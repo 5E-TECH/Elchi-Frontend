@@ -39,7 +39,7 @@ import { getErrorStatus } from "../../../shared/lib/errorKind";
 import { playScanFeedback } from "../../../shared/lib/scanner/feedback";
 import { scanNotify } from "../../../shared/lib/scanner/scanSession";
 import type { ScanTargetListItem } from "../../../shared/lib/scanner/scanTargets";
-import { fetchScanDetail } from "../../scan/lib/scanResource";
+import { fetchScanDetail, isTransientScanError } from "../../scan/lib/scanResource";
 import { useHasNewOrdersTabs } from "../model/useNewOrdersTabs";
 import { extractTodayMarkets, listOf } from "../model/todayMarkets";
 import NewOrdersTabs from "../ui/NewOrdersTabs";
@@ -289,14 +289,52 @@ const NewOrderDetail = () => {
       // `mutate` boshlanishi bilan uziladi (TanStack: faqat oxirgi chaqiruvniki ishlaydi). Sekin internetda USB
       // skaner bilan B oldingi A javobidan oldin skanerlansa, A ning ovozi, hisobi va xatosi yo'qolar, A esa
       // `pendingScanOrderIdsRef` da abadiy qolib, qayta skanerlansa jim e'tiborsiz qolardi.
-      receiveMutation
-        .mutateAsync({ orderIds: [orderId] })
+      const receiveOnce = () => receiveMutation.mutateAsync({ orderIds: [orderId] });
+      // Bu skan ichida qayta yuborilganmi — server «allaqachon» desa, bu o'zimizning birinchi urinishimiz.
+      let retried = false;
+      /**
+       * ⚠️ NATIJA NOMA'LUM — XATO EMAS (skan auditi 2026-11-28).
+       *
+       * Gateway qabulni 8 s kutadi, order-service esa ishni davom ettirib keyinroq yozardi. Javob kelmasa (504/502/
+       * 503/500, tarmoq, timeout) ilgari darhol «Qabul qilishda xatolik» chiqardi, server esa buyurtmani baribir
+       * qabul qilardi — operatorning ikkinchi skani «allaqachon» olib ishlab ketardi. Endi bunday xatoda: avval
+       * buyurtma holati tekshiriladi (yengil qidiruv), «qabul qilingan» bo'lsa — «Qabul qilindi»; aks holda BIR
+       * marta qayta yuboriladi (qabul idempotent — ikki marta yozilmaydi). Filial (transfer) rejimida holatdan
+       * paketga qo'shilgani ko'rinmaydi — to'g'ridan-to'g'ri qayta yuboriladi («allaqachon paketda» — muvaffaqiyat).
+       */
+      const receiveWithRecovery = async (): Promise<{ result?: unknown; verified?: boolean }> => {
+        try {
+          return { result: await receiveOnce() };
+        } catch (error) {
+          if (!isUncertainReceiveError(error)) throw error;
+          scanNotify.info(t("marketOrders.camera.verifying", { id: orderId }), {
+            id: scanToastId(orderId),
+            duration: 0,
+          });
+          if (isReceiveInProgressError(error)) await waitMs(RECEIVE_IN_PROGRESS_WAIT_MS);
+          const token = order.qr_code_token?.trim();
+          if (!shouldUseBranchTransferReceive && token) {
+            const status = await fetchScanDetail(token, { light: true, orderOnly: true, retryTransient: true })
+              .then((detail) => (detail.type === "order" ? unwrapScannedMarketOrder(detail.data)?.status : null))
+              .catch(() => null);
+            if (String(status ?? "").trim().toLowerCase() === "received") return { verified: true };
+          }
+          retried = true;
+          return { result: await receiveOnce() };
+        }
+      };
+
+      receiveWithRecovery()
         .then(
-          (result: unknown) => {
+          ({ result, verified }) => {
             settleReceived();
+            if (verified) {
+              showReceived();
+              return;
+            }
             // Server: «allaqachon qabul qilingan» (idempotent qabul). Shu sahifadan avval yuborilgan bo'lsa (birinchi
             // urinish timeout bo'lib, server baribir yozgan) — bu o'zimizning qabul: «Qabul qilindi».
-            if (readAlreadyReceivedIds(result).has(orderId) && !attemptedBefore) {
+            if (readAlreadyReceivedIds(result).has(orderId) && !attemptedBefore && !retried) {
               showAlreadyReceivedFeedback(orderId);
               return;
             }
@@ -312,7 +350,7 @@ const NewOrderDetail = () => {
 
             if (isAlreadyReceived) {
               settleReceived();
-              if (attemptedBefore) showReceived();
+              if (attemptedBefore || retried) showReceived();
               else showAlreadyReceivedFeedback(orderId);
               return;
             }
@@ -336,6 +374,7 @@ const NewOrderDetail = () => {
       receiveMutation,
       refetchIntake,
       rememberReceivedScan,
+      shouldUseBranchTransferReceive,
       showAlreadyReceivedFeedback,
       showReceivingFeedback,
       t,
@@ -373,7 +412,7 @@ const NewOrderDetail = () => {
 
       try {
         // Yengil javob (id/token/holat/market — shu yerga yetarli) va qop zaxirasisiz: «topilmadi» bitta so'rovda.
-        const detail = await fetchScanDetail(code, { light: true, orderOnly: true });
+        const detail = await fetchScanDetail(code, { light: true, orderOnly: true, retryTransient: true });
         const scanned = detail.type === "order" ? unwrapScannedMarketOrder(detail.data) : null;
         if (!scanned) {
           markMissingCode(rawValue);
@@ -944,6 +983,20 @@ const NewOrderDetail = () => {
     </div>
   );
 };
+
+/** Backend: shu buyurtmaning boshqa qabul so'rovi hali tugamagan (409 `RECEIVE_IN_PROGRESS`). */
+const isReceiveInProgressError = (error: unknown): boolean =>
+  getErrorStatus(error) === 409 &&
+  (error as { response?: { data?: { code?: unknown } } } | null)?.response?.data?.code === "RECEIVE_IN_PROGRESS";
+
+/** Qabul natijasi noma'lum: javob kelmadi / timeout / 5xx yoki boshqa so'rov hali yozmoqda — holat tekshiriladi. */
+const isUncertainReceiveError = (error: unknown): boolean =>
+  isTransientScanError(error) || isReceiveInProgressError(error);
+
+/** «Qabul qilinmoqda» javobidan keyin holatni tekshirishdan oldingi pauza. */
+const RECEIVE_IN_PROGRESS_WAIT_MS = 1_500;
+
+const waitMs = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** Skan natijasi xabarining barqaror kaliti — «Qabul qilinmoqda» xabari natija bilan almashadi. */
 const scanToastId = (orderId: string | number) => `new-orders:scan-receive:${orderId}`;

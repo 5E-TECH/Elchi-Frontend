@@ -782,6 +782,7 @@
       "switcherTitle": "Marketni tanlang",
       "switcherMeta": "{{value}} ta",
       "receiving": "Qabul qilinmoqda №{{id}}…",
+      "verifying": "Javob kechikdi — №{{id}} holati tekshirilmoqda…",
       "receivingShort": "Qabul qilinmoqda…",
       "alreadyReceived": "Allaqachon qabul qilingan №{{id}}",
       "waitBulk": "Ommaviy qabul tugashini kuting — keyin qayta skanerlang"

@@ -286,7 +286,11 @@ describe("Market yangi buyurtmalari — kamera maqsadi", () => {
     await waitFor(() =>
       expect(mocks.playScanFeedback).toHaveBeenCalledWith("error", "Boshqa market: Baraka Shop — qabul qilinmadi"),
     );
-    expect(mocks.fetchScanDetail).toHaveBeenCalledWith("bbbbbbbbbbbbbbbbbbbbbbb7", { light: true, orderOnly: true });
+    expect(mocks.fetchScanDetail).toHaveBeenCalledWith("bbbbbbbbbbbbbbbbbbbbbbb7", {
+      light: true,
+      orderOnly: true,
+      retryTransient: true,
+    });
     expect(mocks.receiveMutateAsync).not.toHaveBeenCalled();
     expect(statsOf()).toEqual({ received: 0, left: 2, missing: 0 });
     expect(target().list).toEqual([]);
@@ -454,30 +458,87 @@ describe("Market yangi buyurtmalari — kamera maqsadi", () => {
     expect(statsOf()).toEqual({ received: 0, left: 1, missing: 0 });
   });
 
-  it("⭐ timeout'dan keyin qayta skan — server «allaqachon» desa bu o'zimizning qabul: «Qabul qilindi», hisobga kiradi", async () => {
-    mocks.receiveMutateAsync
-      .mockRejectedValueOnce(
-        Object.assign(new Error("Gateway Timeout"), {
-          response: { status: 504, data: { statusCode: 504, message: "Buyurtma xizmati vaqtida javob bermadi (timeout)" } },
-        }),
-      )
-      .mockResolvedValueOnce({ data: { received_ids: [], already_received_ids: ["o1"] } });
+  const gatewayTimeout = () =>
+    Object.assign(new Error("Gateway Timeout"), {
+      response: { status: 504, data: { statusCode: 504, message: "Buyurtma xizmati vaqtida javob bermadi (timeout)" } },
+    });
+
+  it("⭐ skan auditi 2026-11-28: qabul 504 — holat tekshiriladi, server yozgan bo'lsa 1-skandayoq «Qabul qilindi» (xato yo'q)", async () => {
+    mocks.receiveMutateAsync.mockRejectedValueOnce(gatewayTimeout());
+    mocks.fetchScanDetail.mockResolvedValue({
+      type: "order",
+      data: { data: { id: "o1", qr_code_token: "aaaaaaaaaaaaaaaaaaaaaaa1", status: "received", market_id: "121" } },
+    });
     renderPage();
     await screen.findByRole("heading", { level: 1, name: "Ipak Yo'li Savdo" });
 
     await act(async () => {
       await target().onScan("aaaaaaaaaaaaaaaaaaaaaaa1", "keyboard");
     });
-    await waitFor(() =>
-      expect(mocks.playScanFeedback).toHaveBeenCalledWith("error", "Buyurtma xizmati vaqtida javob bermadi (timeout)"),
-    );
-    expect(statsOf()).toEqual({ received: 0, left: 2, missing: 0 });
+
+    await waitFor(() => expect(statsOf()).toEqual({ received: 1, left: 1, missing: 0 }));
+    expect(mocks.fetchScanDetail).toHaveBeenCalledWith("aaaaaaaaaaaaaaaaaaaaaaa1", {
+      light: true,
+      orderOnly: true,
+      retryTransient: true,
+    });
+    expect(mocks.receiveMutateAsync).toHaveBeenCalledTimes(1);
+    expect(mocks.playScanFeedback).not.toHaveBeenCalledWith("error", expect.anything());
+    expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("success", "Qabul qilindi №o1", undefined, { voice: "received" });
+  });
+
+  it("qabul 504, holat hali «yangi» — bir marta qayta yuboriladi; server «allaqachon» desa ham bu o'zimizniki: «Qabul qilindi»", async () => {
+    mocks.receiveMutateAsync
+      .mockRejectedValueOnce(gatewayTimeout())
+      .mockResolvedValueOnce({ data: { received_ids: [], already_received_ids: ["o1"] } });
+    mocks.fetchScanDetail.mockResolvedValue({
+      type: "order",
+      data: { data: { id: "o1", qr_code_token: "aaaaaaaaaaaaaaaaaaaaaaa1", status: "new", market_id: "121" } },
+    });
+    renderPage();
+    await screen.findByRole("heading", { level: 1, name: "Ipak Yo'li Savdo" });
 
     await act(async () => {
       await target().onScan("aaaaaaaaaaaaaaaaaaaaaaa1", "keyboard");
     });
+
     await waitFor(() => expect(statsOf()).toEqual({ received: 1, left: 1, missing: 0 }));
-    expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("success", "Qabul qilindi №o1", undefined, { voice: "received" });
+    expect(mocks.receiveMutateAsync).toHaveBeenCalledTimes(2);
+    expect(mocks.playScanFeedback).not.toHaveBeenCalledWith("error", expect.anything());
+  });
+
+  it("qabul 504, tekshiruv ham, qayta yuborish ham yiqilsa — xato (operator qayta skanerlaydi)", async () => {
+    mocks.receiveMutateAsync.mockRejectedValueOnce(gatewayTimeout()).mockRejectedValueOnce(gatewayTimeout());
+    mocks.fetchScanDetail.mockRejectedValue({ code: "ERR_NETWORK" });
+    renderPage();
+    await screen.findByRole("heading", { level: 1, name: "Ipak Yo'li Savdo" });
+
+    await act(async () => {
+      await target().onScan("aaaaaaaaaaaaaaaaaaaaaaa1", "keyboard");
+    });
+
+    await waitFor(() =>
+      expect(mocks.playScanFeedback).toHaveBeenCalledWith("error", "Buyurtma xizmati vaqtida javob bermadi (timeout)"),
+    );
+    expect(statsOf()).toEqual({ received: 0, left: 2, missing: 0 });
+  });
+
+  it("aniq rad (400) — tekshiruv va qayta yuborish yo'q, avvalgidek xato", async () => {
+    mocks.receiveMutateAsync.mockRejectedValueOnce(
+      Object.assign(new Error("Bad Request"), {
+        response: { status: 400, data: { statusCode: 400, message: "Bu buyurtma filialda turibdi" } },
+      }),
+    );
+    renderPage();
+    await screen.findByRole("heading", { level: 1, name: "Ipak Yo'li Savdo" });
+
+    await act(async () => {
+      await target().onScan("aaaaaaaaaaaaaaaaaaaaaaa1", "keyboard");
+    });
+
+    await waitFor(() => expect(mocks.playScanFeedback).toHaveBeenCalledWith("error", "Bu buyurtma filialda turibdi"));
+    expect(mocks.fetchScanDetail).not.toHaveBeenCalled();
+    expect(mocks.receiveMutateAsync).toHaveBeenCalledTimes(1);
   });
 
   it("hammasi qabul qilingach (ro'yxat bo'sh) ham USB skaner tinglaydi — kod serverdan tekshiriladi", async () => {

@@ -111,9 +111,38 @@ const SCAN_LOOKUP = { failFast: true } as const;
  *   - `orderOnly` — 404 da `GET scan/:token` (BeePost qop) zaxirasi so'ralmaydi: qop skanerlanmaydigan ekranda
  *     «topilmadi» bitta so'rovda chiqadi (ikkinchi ketma-ket so'rov yo'q).
  */
-export type ScanLookupOptions = { light?: boolean; orderOnly?: boolean };
+export type ScanLookupOptions = {
+  light?: boolean;
+  orderOnly?: boolean;
+  /**
+   * Vaqtinchalik xatoda (javob kelmadi, timeout, 5xx/502/503/504) BIR marta qayta so'raydi (skan auditi 2026-11-28).
+   * 404/403/400 — qayta so'ralmaydi. Ilgari bitta uzilish «Tekshirib bo'lmadi — qayta skanerlang» bo'lardi va operatorning
+   * ikkinchi skani qayta urinish vazifasini bajarardi.
+   */
+  retryTransient?: boolean;
+};
+
+/** Javob kelmagan yoki server vaqtincha javob bera olmagan — natija noma'lum (qayta so'rash mumkin). */
+export const isTransientScanError = (error: unknown): boolean => {
+  const status = getErrorStatus(error);
+  return status === undefined || status >= 500;
+};
+
+/** Qayta urinishdan oldingi qisqa pauza (uzilish o'tib ketsin). */
+export const SCAN_RETRY_DELAY_MS = 400;
 
 export const fetchScanDetail = async (token: string, options: ScanLookupOptions = {}): Promise<ScanDetailResponse> => {
+  if (!options.retryTransient) return fetchScanDetailOnce(token, options);
+  try {
+    return await fetchScanDetailOnce(token, options);
+  } catch (error) {
+    if (!isTransientScanError(error)) throw error;
+    await new Promise((resolve) => setTimeout(resolve, SCAN_RETRY_DELAY_MS));
+    return fetchScanDetailOnce(token, options);
+  }
+};
+
+const fetchScanDetailOnce = async (token: string, options: ScanLookupOptions): Promise<ScanDetailResponse> => {
   const normalizedToken = normalizeScanToken(token);
   const resourceType = getScanResourceType(normalizedToken);
   const encoded = encodeURIComponent(normalizedToken);

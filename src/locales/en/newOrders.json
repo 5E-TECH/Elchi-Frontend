@@ -805,6 +805,7 @@
       "switcherTitle": "Choose a market",
       "switcherMeta": "{{value}}",
       "receiving": "Receiving №{{id}}…",
+      "verifying": "Response delayed — checking №{{id}}…",
       "receivingShort": "Receiving…",
       "alreadyReceived": "Already received №{{id}}",
       "waitBulk": "Wait for the bulk receive to finish, then scan again"
