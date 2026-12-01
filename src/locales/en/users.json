@@ -398,6 +398,7 @@
       "cancelExtraProofHint": "Proof is required when an extra cost is added on cancellation",
       "partlySellProof": "Proof on partial sale",
       "partlySellProofHint": "Photo or video is required when an order is sold partially (fewer items or a lower price)",
+      "proofPaused": "Paused for now: no one is asked for a photo or video proof. These settings are kept and apply again when proof is turned back on.",
       "extraCost": "Extra cost",
       "extraCostHint": "The courier can add an extra cost to an order",
       "sellCancel": "Sell / cancel",

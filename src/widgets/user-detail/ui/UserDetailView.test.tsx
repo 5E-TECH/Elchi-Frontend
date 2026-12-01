@@ -453,6 +453,33 @@ describe("UserDetailView — ruxsat kalitlari (darhol saqlanadi)", () => {
     );
   });
 
+  it("2026-12-02: `expense_proof_paused: true` — «hozircha o'chirilgan» izohi, kalitlar saqlangan holatda va bosiladi", async () => {
+    const user = userEvent.setup();
+    renderView(
+      makeUser("market", { expense_proof_conditions: ["partly_sell"], expense_proof_paused: true }),
+      "superadmin",
+    );
+
+    expect(screen.getByText(/^Hozircha o'chirilgan: rasm yoki video isbot hech kimdan so'ralmaydi\./)).toHaveAttribute(
+      "role",
+      "status",
+    );
+    const toggle = screen.getByRole("switch", { name: "Qisman sotishda isbot" });
+    expect(toggle).toHaveAttribute("aria-checked", "true");
+    await user.click(toggle);
+    await waitFor(() =>
+      expect(mocks.updateMarketExpenseProof).toHaveBeenLastCalledWith({ id: "201", expense_proof_conditions: [] }),
+    );
+  });
+
+  it("2026-12-02: maydon kelmasa yoki `false` — izoh yo'q", () => {
+    const { unmount } = renderView(makeUser("market", { expense_proof_conditions: ["sell_any"] }), "superadmin");
+    expect(screen.queryByText(/Hozircha o'chirilgan/)).not.toBeInTheDocument();
+    unmount();
+    renderView(makeUser("market", { expense_proof_paused: false }), "superadmin");
+    expect(screen.queryByText(/Hozircha o'chirilgan/)).not.toBeInTheDocument();
+  });
+
   it("kuryer: «Qo'shimcha xarajat» — `can_add_extra_cost`", async () => {
     const user = userEvent.setup();
     renderView(makeUser("courier", { can_add_extra_cost: false }), "admin");

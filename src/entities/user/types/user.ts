@@ -95,6 +95,11 @@ export interface User {
   problem_phone?: string | null;
   expense_proof_conditions?: ExpenseProofCondition[] | null;
   /**
+   * (2026-12-02) `GET /users/:id` (market): `true` — rasm/video isbot talabi butun tizimda vaqtincha o'chiq
+   * (backend global kaliti). `expense_proof_conditions` saqlangan, lekin hozir qo'llanmaydi.
+   */
+  expense_proof_paused?: boolean;
+  /**
    * Shaxsiy Telegram botga ulanganmi (td89SKXQ). Backend xom `telegram_id` ni
    * qaytarmaydi — faqat shu holat; `telegram_username` va `telegram_linked_at`
    * esa ulangan bo'lsa keladi (`GET /auth/my-profile`).
