@@ -41,6 +41,7 @@ import { scanNotify } from "../../../shared/lib/scanner/scanSession";
 import type { ScanTargetListItem } from "../../../shared/lib/scanner/scanTargets";
 import { fetchScanDetail } from "../../scan/lib/scanResource";
 import { useHasNewOrdersTabs } from "../model/useNewOrdersTabs";
+import { extractIntakeProgress, intakeProgressForMarket, liveMarketProgress } from "../model/intakeProgress";
 import { extractTodayMarkets, listOf } from "../model/todayMarkets";
 import NewOrdersTabs from "../ui/NewOrdersTabs";
 import { DetailAlert } from "./detail/DetailAlert";
@@ -152,8 +153,14 @@ const NewOrderDetail = () => {
   const [missingCodes, setMissingCodes] = useState<string[]>([]);
   const lookupKeysRef = useRef<Set<string>>(new Set());
 
-  const { useGetTodayOrders, useGetTodayOrdersByMarket, deleteOrder, createReceiveOrder, createTransferBatch } =
-    useOrders();
+  const {
+    useGetTodayOrders,
+    useGetTodayOrdersByMarket,
+    useIntakeProgress,
+    deleteOrder,
+    createReceiveOrder,
+    createTransferBatch,
+  } = useOrders();
   const receiveMutation = shouldUseBranchTransferReceive ? createTransferBatch : createReceiveOrder;
 
   // Qidiruv mijoz tomonida (backend `markets/:id/new` qidiruv parametrini qabul qilmaydi). Parametrsiz so'rov
@@ -170,6 +177,20 @@ const NewOrderDetail = () => {
     [orders, search, sort],
   );
   const duplicates = useMemo(() => findDuplicatePhoneGroups(orders), [orders]);
+
+  // wTu14ux7: bugun shu marketdan nechta buyurtma bor va nechtasi qabul qilingan (market roli — backend o'zinikini
+  // beradi). Xato bo'lsa jim — sarlavha hisobsiz.
+  const progressQuery = useIntakeProgress(marketId ? { market_id: String(marketId) } : undefined, Boolean(marketId));
+  const todayProgress = useMemo(
+    () =>
+      res === undefined
+        ? null
+        : liveMarketProgress(
+            intakeProgressForMarket(extractIntakeProgress(progressQuery.data), marketId),
+            orders.length,
+          ),
+    [marketId, orders.length, progressQuery.data, res],
+  );
 
   // Sarlavhadagi market nomi: buyurtmadan; ro'yxat bo'sh bo'lsa — marketlar ro'yxati (kesh «Marketlar» bilan umumiy).
   const nameFromOrders = readMarketName(rawOrders, undefined, marketId);
@@ -672,6 +693,14 @@ const NewOrderDetail = () => {
 
   // ─── Ko'rinish ───────────────────────────────────────────────────────────────
   const qty = (count: number) => t("marketOrders.ordersQty", { value: formatNumberLocalized(count, { language }) });
+  const receivedToday = todayProgress ? (
+    <span className="whitespace-nowrap" data-testid="market-orders-received-today">
+      {t("marketOrders.receivedToday", {
+        received: formatNumberLocalized(todayProgress.received, { language }),
+        total: formatNumberLocalized(todayProgress.total, { language }),
+      })}
+    </span>
+  ) : null;
   const money = (value: number) => formatMoneyLocalized(value, { language });
   const isLoaded = res !== undefined;
   const cardTitle = marketName ?? t("marketOrders.titleFallback");
@@ -698,6 +727,7 @@ const NewOrderDetail = () => {
             values={{ value: formatNumberLocalized(orders.length, { language }), sum: money(totalSum) }}
             components={{ strong: <strong className="font-semibold text-text" /> }}
           />
+          {receivedToday ? <> · {receivedToday}</> : null}
         </p>
       ) : null}
     </div>
@@ -868,6 +898,7 @@ const NewOrderDetail = () => {
             <>
               {t("marketOrders.todayNew")} · <span className="whitespace-nowrap">{qty(orders.length)}</span> ·{" "}
               <span className="whitespace-nowrap">{money(totalSum)}</span>
+              {receivedToday ? <> · {receivedToday}</> : null}
             </>
           ) : null
         }

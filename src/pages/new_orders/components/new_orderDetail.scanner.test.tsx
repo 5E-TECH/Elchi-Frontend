@@ -80,6 +80,8 @@ vi.mock("../../../entities/orders", () => ({
   useOrders: () => ({
     useGetTodayOrdersByMarket: (marketId: number | string) => marketResponse(String(marketId)),
     useGetTodayOrders: () => ({ ...query(undefined), data: undefined, refetch: mocks.marketsRefetch }),
+    // wTu14ux7: bugungi qabul hisobi — skaner testlariga ta'sir qilmaydi (hisob yo'q).
+    useIntakeProgress: () => query(undefined),
     useCancelledMarkets: () => query([]),
     useCancelledOrdersByMarket: () => query([]),
     deleteOrder: { mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false },

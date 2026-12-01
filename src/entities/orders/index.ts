@@ -65,6 +65,17 @@ export const todayMarketsQueryOptions = (params?: unknown) => ({
 });
 
 /**
+ * wTu14ux7 — `GET orders/intake-progress` («Qabul va yaratish» kunlik hisobi: bugun nechta buyurtma bor va nechtasi
+ * qabul qilingan; `market_id` — bitta market). Kalit `[orders, …]` ostida: qabul, yaratish va o'chirish
+ * (`invalidateQueries([orders])`) hisobni ham yangilaydi. Shartnoma va o'qish — `pages/new_orders/model/intakeProgress`.
+ */
+export const intakeProgressQueryOptions = (params?: { market_id?: string }) => ({
+  queryKey: [orders, "intake-progress", params ?? null] as const,
+  queryFn: ({ signal }: { signal?: AbortSignal }) =>
+    api.get(API_ENDPOINTS.ORDERS.INTAKE_PROGRESS, { params, signal }).then((res) => res.data),
+});
+
+/**
  * `GET orders/markets/cancelled` (bekor qilingan buyurtmasi bor marketlar) — kalit va `queryFn` bitta joyda:
  * `useCancelledMarkets` («Bekor qilinganlar» ro'yxati, tab soni) va universal skaner «Marketga topshirish» varag'i
  * (`pages/scan`) bir kesh yozuvini ulashadi.
@@ -351,6 +362,13 @@ export const useOrders = () => {
 
   const useGetTodayOrders = (params?: any, enabled: boolean = true) =>
     useQuery({ ...todayMarketsQueryOptions(params), enabled });
+
+  /**
+   * «Qabul va yaratish» kunlik hisobi. Xato — sahifa hisobsiz (eski ko'rinish) ishlaydi, global xabar yo'q: noma'lum
+   * son yolg'on «0» bo'lib chiqmaydi.
+   */
+  const useIntakeProgress = (params?: { market_id?: string }, enabled: boolean = true) =>
+    useQuery({ ...intakeProgressQueryOptions(params), enabled, meta: { silentError: true } });
 
   const useGetTodayOrdersByMarket = (
     marketId: string | number,
@@ -676,6 +694,7 @@ export const useOrders = () => {
     createTransferBatch,
     useGetTodayOrders,
     useGetTodayOrdersByMarket,
+    useIntakeProgress,
     useGetOrderById,
     useGetOrderCourier,
     useGetCourierOrderCounts,
