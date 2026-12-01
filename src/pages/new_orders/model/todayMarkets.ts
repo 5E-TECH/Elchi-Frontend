@@ -1,3 +1,5 @@
+import type { IntakeProgress } from "./intakeProgress";
+
 /**
  * `GET orders/markets/new` — bugun qabul kutayotgan (yangi) buyurtmasi bor marketlar.
  * Qator: `{ market_id, orders_count, total_price_sum, market: { name, phone_number, … } | null }`.
@@ -10,6 +12,11 @@ export type TodayMarketRow = {
   phone_number: string;
   orders_count: number;
   total_price_sum: number;
+  /**
+   * wTu14ux7 — bugun (joriy ish kuni) qabul qilinganlar (`withIntakeProgress`). `undefined` — hisob noma'lum
+   * (so'rov kelmagan yoki xato): ustun «—», xulosa qabul sonisiz.
+   */
+  received_count?: number;
 };
 
 type RawTodayMarket = {
@@ -52,7 +59,8 @@ export const extractTodayMarkets = (response: unknown): TodayMarketRow[] =>
  * Manba ro'yxati qatori (marketlar, filial paketlari, bekor qilinganlar): qidiruv, saralash va xulosa
  * faqat shu maydonlarga tayanadi — funksiyalar istalgan shunday qator uchun umumiy.
  */
-export type SourceListLikeRow = Pick<TodayMarketRow, "name" | "phone_number" | "orders_count" | "total_price_sum">;
+export type SourceListLikeRow = Pick<TodayMarketRow, "name" | "phone_number" | "orders_count" | "total_price_sum"> &
+  Partial<Pick<TodayMarketRow, "received_count">>;
 
 /**
  * Qidiruv — mijoz tomonida: backend `orders/markets/new` qidiruv parametrini qabul qilmaydi (openapi'da
@@ -70,20 +78,56 @@ export const filterTodayMarkets = <T extends SourceListLikeRow>(rows: readonly T
   );
 };
 
-export type TodayMarketsTotals = { markets: number; orders: number; amount: number };
+export type TodayMarketsTotals = {
+  markets: number;
+  orders: number;
+  amount: number;
+  /** wTu14ux7 — bugun qabul qilinganlar yig'indisi; hech bir qatorda hisob bo'lmasa `undefined`. */
+  received?: number;
+};
 
-/** Xulosa: qatorlar soni (`markets`), `orders_count` va `total_price_sum` yig'indilari. */
+/** Xulosa: qatorlar soni (`markets`), `orders_count`, `total_price_sum` va (bo'lsa) `received_count` yig'indilari. */
 export const sumTodayMarkets = (rows: readonly SourceListLikeRow[]): TodayMarketsTotals =>
   rows.reduce<TodayMarketsTotals>(
     (acc, row) => ({
       markets: acc.markets + 1,
       orders: acc.orders + row.orders_count,
       amount: acc.amount + row.total_price_sum,
+      ...(typeof row.received_count === "number" || acc.received !== undefined
+        ? { received: (acc.received ?? 0) + (row.received_count ?? 0) }
+        : {}),
     }),
     { markets: 0, orders: 0, amount: 0 },
   );
 
-export type TodayMarketsSortKey = "name" | "orders" | "amount";
+/**
+ * wTu14ux7 — ro'yxat qatorlariga bugungi qabul soni (`received_count`). Kutayotgan soni va summa ro'yxatnikidan
+ * (`orders/markets/new`) qoladi. Bugun hammasi qabul qilingan (kutayotgani qolmagan) marketlar ham qo'shiladi
+ * (`orders_count: 0`) — «12 / 12» ko'rinsin. Hisob yo'q (`null`) — qatorlar o'zgarishsiz.
+ */
+export const withIntakeProgress = (
+  rows: readonly TodayMarketRow[],
+  progress: IntakeProgress | null,
+): TodayMarketRow[] => {
+  if (!progress) return [...rows];
+  const receivedById = new Map(progress.markets.map((market) => [market.market_id, market.received]));
+  const listed = new Set(rows.map((row) => row.market_id));
+  const merged = rows.map((row) => ({ ...row, received_count: receivedById.get(row.market_id) ?? 0 }));
+  for (const market of progress.markets) {
+    if (listed.has(market.market_id) || market.received <= 0) continue;
+    merged.push({
+      market_id: market.market_id,
+      name: market.name,
+      phone_number: market.phone_number,
+      orders_count: 0,
+      total_price_sum: 0,
+      received_count: market.received,
+    });
+  }
+  return merged;
+};
+
+export type TodayMarketsSortKey = "name" | "orders" | "amount" | "received";
 
 /** Saralash — mijoz tomonida (ro'yxat to'liq keladi, sahifalash yo'q). `null` — server tartibi. */
 export const sortTodayMarkets = <T extends SourceListLikeRow>(
@@ -101,6 +145,8 @@ export const sortTodayMarkets = <T extends SourceListLikeRow>(
         return a.orders_count - b.orders_count;
       case "amount":
         return a.total_price_sum - b.total_price_sum;
+      case "received":
+        return (a.received_count ?? -1) - (b.received_count ?? -1);
       default:
         return 0;
     }

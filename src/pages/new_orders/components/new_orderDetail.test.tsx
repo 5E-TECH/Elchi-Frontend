@@ -17,6 +17,9 @@ const mocks = vi.hoisted(() => ({
   /** «Kun tartibi»: yaratilgan buyurtmalarni qabul qilish vaqti tugaganmi (`useOrderIntake().receiveClosed`). */
   receiveClosed: false,
   intakeRefetch: vi.fn(),
+  /** wTu14ux7: `GET orders/intake-progress` javobi (`undefined` — hisob kelmagan); oxirgi so'rov parametrlari. */
+  progress: undefined as unknown,
+  progressParams: [] as unknown[],
 }));
 
 // «Kun tartibi» (2026-11-10): qabul chegarasi — sukut ochiq; `GET orders/intake-settings` tarmoqqa chiqmaydi.
@@ -91,6 +94,10 @@ vi.mock("../../../entities/orders", () => ({
   useOrders: () => ({
     useGetTodayOrdersByMarket: () => success({ data: mocks.orders }),
     useGetTodayOrders: () => success(mocks.marketsList),
+    useIntakeProgress: (params?: unknown) => {
+      mocks.progressParams.push(params);
+      return success(mocks.progress);
+    },
     useCancelledMarkets: () => success([]),
     useCancelledOrdersByMarket: () => success([]),
     deleteOrder: { mutate: vi.fn(), mutateAsync: mocks.deleteMutateAsync, isPending: false },
@@ -150,6 +157,76 @@ beforeEach(() => {
   mocks.marketsList = undefined;
   mocks.receiveClosed = false;
   mocks.intakeRefetch.mockReset();
+  mocks.progress = undefined;
+  mocks.progressParams = [];
+});
+
+/** wTu14ux7: market 121 — bugun `received` qabul qilingan, `waiting` kutyapti. */
+const progressFor121 = (received: number, waiting: number) => ({
+  statusCode: 200,
+  data: {
+    business_day: "2026-12-01",
+    totals: { total: received + waiting + 3, received: received + 3, waiting },
+    markets: [
+      { market_id: "121", total: received + waiting, received, waiting, market: { id: "121", name: "Ipak Yo'li Savdo" } },
+      { market_id: "7", total: 3, received: 3, waiting: 0, market: { id: "7", name: "Boshqa" } },
+    ],
+  },
+});
+
+describe("NewOrderDetail — bugun qabul qilinganlar (wTu14ux7)", () => {
+  it("⭐ xodim sarlavhasi: «8 / 10 qabul qilindi» (shu market, bugun); so'rov shu market bilan", async () => {
+    mocks.progress = progressFor121(8, 2);
+    renderPage("superadmin");
+
+    expect(await screen.findByTestId("market-orders-received-today")).toHaveTextContent("8 / 10 qabul qilindi");
+    expect(screen.getByText(/Bugungi yangi buyurtmalar/)).toHaveTextContent(
+      /2 ta · 120\s000 so'm · 8 \/ 10 qabul qilindi/,
+    );
+    expect(mocks.progressParams).toContainEqual({ market_id: "121" });
+  });
+
+  it("⭐ qabul qilingan buyurtma ro'yxatdan chiqsa — hisob yangilanguncha ham qabul qilinganga qo'shiladi (jami o'zgarmaydi)", async () => {
+    mocks.progress = progressFor121(8, 2);
+    mocks.receiveMutate.mockImplementation((_vars: unknown, options: { onSuccess?: (body: unknown) => void }) =>
+      options.onSuccess?.({}),
+    );
+    renderPage("superadmin");
+    expect(await screen.findByTestId("market-orders-received-today")).toHaveTextContent("8 / 10 qabul qilindi");
+
+    // Bittasi qabul qilinadi (hammasi qabul qilinsa sahifa «Qabul va yaratish» ga qaytadi).
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("checkbox", { name: "№o1 ni tanlash" }));
+    await user.click(screen.getByRole("button", { name: "Qabul qilish — 1 ta buyurtma" }));
+    await user.click(await screen.findByRole("button", { name: "Tasdiqlash" }));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("market-orders-received-today")).toHaveTextContent("9 / 10 qabul qilindi"),
+    );
+    expect(screen.getByText(/Bugungi yangi buyurtmalar/)).toHaveTextContent(/1 ta ·/);
+  });
+
+  it("bugun shu marketdan hech narsa qabul qilinmagan — «0 / 2»", async () => {
+    mocks.progress = { data: { totals: { total: 0, received: 0, waiting: 0 }, markets: [] } };
+    renderPage("superadmin");
+    expect(await screen.findByTestId("market-orders-received-today")).toHaveTextContent("0 / 2 qabul qilindi");
+  });
+
+  it("hisob kelmagan yoki tanilmagan javob — qator chiqmaydi (yolg'on «0» yo'q)", async () => {
+    mocks.progress = { data: { message: "xato" } };
+    renderPage("superadmin");
+    expect(await screen.findByText(/Bugungi yangi buyurtmalar/)).toHaveTextContent(/2 ta · 120\s000 so'm$/);
+    expect(screen.queryByTestId("market-orders-received-today")).not.toBeInTheDocument();
+  });
+
+  it("⭐ market roli: o'z ro'yxati xulosasida «… · 5 / 7 qabul qilindi»", async () => {
+    mocks.progress = progressFor121(5, 2);
+    renderPage("market");
+    expect(await screen.findByTestId("market-orders-received-today")).toHaveTextContent("5 / 7 qabul qilindi");
+    expect(screen.getByText(/Bugun ·/)).toHaveTextContent(
+      /Bugun · 2 ta buyurtma · jami 120\s000 so'm · 5 \/ 7 qabul qilindi/,
+    );
+  });
 });
 
 describe("NewOrderDetail — 'Qabul qilish' endpointi", () => {

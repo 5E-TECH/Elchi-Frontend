@@ -20,11 +20,13 @@ import {
   type DataTableColumn,
   type DataTableSort,
 } from "../../../shared/ui/primitives";
+import { extractIntakeProgress } from "../model/intakeProgress";
 import {
   extractTodayMarkets,
   filterTodayMarkets,
   sortTodayMarkets,
   sumTodayMarkets,
+  withIntakeProgress,
   type TodayMarketRow,
 } from "../model/todayMarkets";
 import NewOrdersTabs from "../ui/NewOrdersTabs";
@@ -47,7 +49,9 @@ const STRONG = <strong className="font-semibold text-text" />;
  * «QABUL VA YARATISH» → «Marketlar» (`/new-orders`, xodimlar uchun).
  *
  * Bugun qabul kutayotgan buyurtmasi bor marketlar: kartaning boshida qobiq tablari (`NewOrdersTabs`), ostida
- * qidiruv + kunlik xulosa, jadval (telefonda — kartalar ro'yxati). Qobiqqa kiradigan har xodimda tablar kamida
+ * qidiruv + kunlik xulosa, jadval (telefonda — kartalar ro'yxati). wTu14ux7: xulosa va «Qabul qilindi» ustuni —
+ * bugun (ish kuni) nechta buyurtma bor va nechtasi qabul qilingan (`orders/intake-progress`); bugun hammasi
+ * qabul qilingan market ham ro'yxatda qoladi («0 ta», «12 / 12»). Hisob kelmasa — eski ko'rinish. Qobiqqa kiradigan har xodimda tablar kamida
  * ikkita («Marketlar · Kiruvchi posilkalar», maket `manager-new-orders-markets`).
  * Qidiruv va saralash mijoz tomonida (ro'yxat to'liq keladi). Market roli o'z buyurtmalariga yo'naltiriladi.
  */
@@ -69,11 +73,20 @@ const Markets = () => {
     navigate(`/new-orders/${marketId}`, { replace: true });
   }, [isMarketRole, marketId, navigate]);
 
-  const { useGetTodayOrders } = useOrders();
+  const { useGetTodayOrders, useIntakeProgress } = useOrders();
   // Kalit tab sonidagi bilan bir xil (`NewOrdersTabs`) — kesh umumiy.
   const query = useGetTodayOrders(undefined, !isMarketRole);
+  // wTu14ux7: bugungi qabul hisobi — xato bo'lsa jim (sahifa hisobsiz ishlaydi).
+  const progressQuery = useIntakeProgress(undefined, !isMarketRole);
+  const progress = useMemo(() => extractIntakeProgress(progressQuery.data), [progressQuery.data]);
 
-  const allRows = useMemo(() => extractTodayMarkets(query.data), [query.data]);
+  const listRows = useMemo(() => extractTodayMarkets(query.data), [query.data]);
+  // Ro'yxat kelmagan/xato bo'lsa hisobdagi «hammasi qabul qilingan» qatorlar yolg'iz chiqmaydi.
+  const listReady = query.status === "success";
+  const allRows = useMemo(
+    () => (listReady ? withIntakeProgress(listRows, progress) : listRows),
+    [listReady, listRows, progress],
+  );
   // Xulosa — kunlik jami (qidiruvdan qat'i nazar: «Bugun: …»), v1 dagi uchta StatCard o'rnida.
   const totals = useMemo(() => sumTodayMarkets(allRows), [allRows]);
   const rows = useMemo(
@@ -85,6 +98,25 @@ const Markets = () => {
   const count = useCallback((value: number) => formatNumberLocalized(value, { language }), [language]);
   const marketHref = (row: TodayMarketRow) => `/new-orders/${row.market_id}`;
 
+  // «8 / 12»: bugun qabul qilingan / (kutayotgan + qabul qilingan). Hisob noma'lum — «—».
+  const receivedCell = useCallback(
+    (row: TodayMarketRow) => {
+      if (row.received_count === undefined) return <span className="text-text-subtle">—</span>;
+      const total = row.orders_count + row.received_count;
+      const values = { received: count(row.received_count), total: count(total) };
+      const done = row.orders_count === 0 && row.received_count > 0;
+      return (
+        <span
+          className={done ? "font-semibold text-success-fg" : "text-text"}
+          title={t("markets.receivedTitle", values)}
+        >
+          {t("markets.receivedCell", values)}
+        </span>
+      );
+    },
+    [count, t],
+  );
+
   const columns = useMemo<DataTableColumn<TodayMarketRow>[]>(
     () => [
       {
@@ -92,7 +124,7 @@ const Markets = () => {
         header: t("markets.columns.market"),
         sortable: true,
         sortTitle: t("markets.sortByName"),
-        className: "w-[30%]",
+        className: "w-[26%]",
         cell: (row) => (
           <Link
             to={`/new-orders/${row.market_id}`}
@@ -105,7 +137,7 @@ const Markets = () => {
       {
         id: "phone",
         header: t("markets.columns.phone"),
-        className: "w-[22%] whitespace-nowrap",
+        className: "w-[18%] whitespace-nowrap",
         cell: (row) => formatPhone(row.phone_number) || "—",
       },
       {
@@ -115,8 +147,18 @@ const Markets = () => {
         sortable: true,
         firstDirection: "desc",
         sortTitle: t("markets.sortByOrders"),
-        className: "w-[16%]",
+        className: "w-[13%]",
         cell: (row) => t("markets.ordersCell", { value: count(row.orders_count) }),
+      },
+      {
+        id: "received",
+        header: t("markets.columns.received"),
+        align: "end",
+        sortable: true,
+        firstDirection: "desc",
+        sortTitle: t("markets.sortByReceived"),
+        className: "w-[15%] whitespace-nowrap",
+        cell: receivedCell,
       },
       {
         id: "amount",
@@ -125,7 +167,7 @@ const Markets = () => {
         sortable: true,
         firstDirection: "desc",
         sortTitle: t("markets.sortByAmount"),
-        className: "w-[22%]",
+        className: "w-[20%]",
         cell: (row) => <span className="font-semibold text-text">{money(row.total_price_sum)}</span>,
       },
       {
@@ -143,13 +185,20 @@ const Markets = () => {
         },
       },
     ],
-    [count, isAdmin, money, t],
+    [count, isAdmin, money, receivedCell, t],
   );
 
   const renderCard = useCallback(
     (row: TodayMarketRow) => {
       const phone = formatPhone(row.phone_number) || "—";
       const orders = t("markets.ordersSub", { count: row.orders_count, value: count(row.orders_count) });
+      const received =
+        row.received_count === undefined
+          ? null
+          : t("markets.receivedSub", {
+              received: count(row.received_count),
+              total: count(row.orders_count + row.received_count),
+            });
       return (
         <Link to={`/new-orders/${row.market_id}`} className="flex min-h-14 items-center gap-3 px-4 py-3 text-sm text-text">
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -159,6 +208,7 @@ const Markets = () => {
             </span>
             <span className="text-[13px] text-text-muted">
               {phone} · {orders}
+              {received ? <> · <span className="whitespace-nowrap">{received}</span></> : null}
             </span>
           </span>
           <ChevronRight aria-hidden="true" size={18} strokeWidth={2} className="shrink-0 text-text-subtle" />
@@ -190,15 +240,32 @@ const Markets = () => {
 
   // Xulosa: yuklanishda skelet, xatoda yo'q (noma'lum son «0» deb yozilmaydi), bo'sh kunda ham yo'q —
   // «Bugun buyurtma yo'q» holati o'zi aytadi.
+  // wTu14ux7: hisob bo'lsa — «N ta buyurtma · X tasi qabul qilindi · Y tasi kutyapti · kutayotganlar summasi»
+  // (N = X + Y, bugungi ish kuni); bo'lmasa — avvalgidek kutayotganlar soni va summasi.
+  const received = totals.received;
   const summary =
     query.status === "success" && allRows.length > 0 ? (
-      <p className="text-[13px] leading-[18px] text-text-muted">
+      <p className="text-[13px] leading-[18px] text-text-muted" data-testid="new-orders-markets-summary">
         {isAdmin ? null : <>{t("markets.summaryToday")} </>}
         {summaryPart("markets.summaryMarkets", totals.markets)}
         {" · "}
-        {summaryPart("markets.summaryOrders", totals.orders)}
-        {" · "}
-        {summaryPart("markets.summaryTotal", totals.amount, { amount: money(totals.amount) })}
+        {received === undefined ? (
+          <>
+            {summaryPart("markets.summaryOrders", totals.orders)}
+            {" · "}
+            {summaryPart("markets.summaryTotal", totals.amount, { amount: money(totals.amount) })}
+          </>
+        ) : (
+          <>
+            {summaryPart("markets.summaryOrders", totals.orders + received)}
+            {" · "}
+            {summaryPart("markets.summaryReceived", received, { value: count(received) })}
+            {" · "}
+            {summaryPart("markets.summaryWaiting", totals.orders, { value: count(totals.orders) })}
+            {" · "}
+            {summaryPart("markets.summaryWaitingTotal", totals.amount, { amount: money(totals.amount) })}
+          </>
+        )}
       </p>
     ) : isLoading ? (
       <Skeleton width={260} height={14} />
@@ -208,6 +275,7 @@ const Markets = () => {
     t("markets.columns.market"),
     t("markets.columns.phone"),
     t("markets.columns.orders"),
+    t("markets.columns.received"),
     t("markets.columns.amount"),
   ];
 

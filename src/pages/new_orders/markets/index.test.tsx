@@ -236,6 +236,140 @@ describe("Marketlar — telefon (< 768): kartalar", () => {
     expect(cards[0]).toHaveTextContent("Baraka Shop3 420 000 so'm+998 90 315 22 41 · 14 ta buyurtma");
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
+
+  it("⭐ wTu14ux7: kartada «· N / M qabul qilindi»", async () => {
+    respondWithProgress(TODAY_MARKETS, PROGRESS);
+    renderMarkets("manager", "HYBRID");
+
+    const list = await screen.findByRole("list", { name: "Marketlar" });
+    await waitFor(() => expect(within(list).getAllByRole("link")).toHaveLength(4));
+    const cards = within(list).getAllByRole("link");
+    expect(cards[1]).toHaveTextContent(
+      "Nur Elektronika4 860 000 so'm+998 93 604 18 72 · 9 ta buyurtma · 3 / 12 qabul qilindi",
+    );
+    expect(cards[3]).toHaveTextContent("Yangi Do'kon0 so'm+998 97 700 11 22 · 0 ta buyurtma · 4 / 4 qabul qilindi");
+  });
+});
+
+/** wTu14ux7: `GET orders/intake-progress` — 11: 3 ta qabul qilingan; 20: bugun hammasi qabul qilingan (4 ta). */
+const PROGRESS = {
+  statusCode: 200,
+  message: "Intake progress",
+  data: {
+    business_day: "2026-12-01",
+    totals: { total: 32, received: 7, waiting: 25 },
+    markets: [
+      { market_id: "12", total: 14, received: 0, waiting: 14, market: { id: "12", name: "Baraka Shop" } },
+      { market_id: "11", total: 12, received: 3, waiting: 9, market: { id: "11", name: "Nur Elektronika" } },
+      { market_id: "13", total: 2, received: 0, waiting: 2, market: { id: "13", name: "Oila Market" } },
+      {
+        market_id: "20",
+        total: 4,
+        received: 4,
+        waiting: 0,
+        market: { id: "20", name: "Yangi Do'kon", phone_number: "+998977001122" },
+      },
+    ],
+  },
+};
+
+const respondWithProgress = (markets: unknown, progress: unknown) => {
+  mocks.get.mockImplementation((url: string) => {
+    if (url === "orders/markets/new") {
+      return markets instanceof Error ? Promise.reject(markets) : Promise.resolve({ data: { data: markets } });
+    }
+    if (url === "orders/intake-progress") {
+      return progress instanceof Error ? Promise.reject(progress) : Promise.resolve({ data: progress });
+    }
+    return Promise.resolve({ data: { data: [] } });
+  });
+};
+
+const rowByName = (name: string) =>
+  bodyRows().find((row) => within(row).queryAllByRole("link")[0]?.textContent === name)!;
+
+describe("Marketlar — bugun nechta buyurtma bor va nechtasi qabul qilingan (wTu14ux7)", () => {
+  it("⭐ xulosa: jami = kutayotgan + qabul qilingan; summa — kutayotganlarniki", async () => {
+    respondWithProgress(TODAY_MARKETS, PROGRESS);
+    renderMarkets("registrator", "HQ");
+
+    await waitFor(() =>
+      expect(screen.getByTestId("new-orders-markets-summary")).toHaveTextContent(
+        "Bugun: 4 ta market · 32 ta buyurtma · 7 tasi qabul qilindi · 25 tasi kutyapti · kutayotganlar 8 590 000 so'm",
+      ),
+    );
+    expect(mocks.get).toHaveBeenCalledWith("orders/intake-progress", expect.objectContaining({ params: undefined }));
+  });
+
+  it("⭐ «Qabul qilindi» ustuni «qabul / jami»; bugun hammasi qabul qilingan market «0 ta» va «4 / 4» bilan pastda", async () => {
+    respondWithProgress(TODAY_MARKETS, PROGRESS);
+    renderMarkets();
+
+    await waitFor(() =>
+      expect(marketNames()).toEqual(["Baraka Shop", "Nur Elektronika", "Oila Market", "Yangi Do'kon"]),
+    );
+    expect(screen.getByRole("columnheader", { name: /Qabul qilindi/ })).toBeInTheDocument();
+    expect(within(rowByName("Nur Elektronika")).getByText("3 / 12")).toHaveAttribute(
+      "title",
+      "Bugun 12 tadan 3 tasi qabul qilindi",
+    );
+    expect(within(rowByName("Baraka Shop")).getByText("0 / 14")).toBeInTheDocument();
+    const done = rowByName("Yangi Do'kon");
+    expect(within(done).getByText("0 ta")).toBeInTheDocument();
+    expect(within(done).getByText("4 / 4")).toHaveClass("text-success-fg");
+    expect(within(done).getByRole("link", { name: "Yangi Do'kon" })).toHaveAttribute("href", "/new-orders/20");
+    // Summa: hammasi qabul qilingan marketda kutayotgan summa 0.
+    expect(within(done).getByText("0 so'm")).toBeInTheDocument();
+  });
+
+  it("saralash: «Qabul qilindi» bosilsa ko'p qabul qilingan tepada", async () => {
+    const user = userEvent.setup();
+    respondWithProgress(TODAY_MARKETS, PROGRESS);
+    renderMarkets();
+
+    await waitFor(() => expect(bodyRows()).toHaveLength(4));
+    await user.click(screen.getByRole("button", { name: /^Qabul qilindi/ }));
+    expect(marketNames().slice(0, 2)).toEqual(["Yangi Do'kon", "Nur Elektronika"]);
+  });
+
+  it("⭐ hisob so'rovi xato — ro'yxat va eski xulosa, ustunda «—» (yolg'on «0» yo'q)", async () => {
+    respondWithProgress(TODAY_MARKETS, new Error("Network Error"));
+    renderMarkets();
+
+    await waitFor(() =>
+      expect(screen.getByTestId("new-orders-markets-summary")).toHaveTextContent(
+        "3 ta market · 25 ta buyurtma · jami 8 590 000 so'm",
+      ),
+    );
+    expect(bodyRows()).toHaveLength(3);
+    expect(within(rowByName("Nur Elektronika")).getByText("—")).toBeInTheDocument();
+    expect(screen.queryByText(/qabul qilindi/)).not.toBeInTheDocument();
+  });
+
+  it("ro'yxat xato — hisobdagi «hammasi qabul qilingan» qatorlar yolg'iz chiqmaydi", async () => {
+    respondWithProgress(new Error("Network Error"), PROGRESS);
+    renderMarkets();
+
+    expect(await screen.findByRole("button", { name: "Qayta urinish" })).toBeInTheDocument();
+    expect(screen.queryByText("Yangi Do'kon")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("new-orders-markets-summary")).not.toBeInTheDocument();
+  });
+
+  it("kutayotgan qolmagan, lekin bugun qabul qilingan — «Bugun buyurtma yo'q» o'rniga qabul qilinganlar", async () => {
+    respondWithProgress([], {
+      data: {
+        totals: { total: 4, received: 4, waiting: 0 },
+        markets: [PROGRESS.data.markets[3]],
+      },
+    });
+    renderMarkets();
+
+    await waitFor(() => expect(marketNames()).toEqual(["Yangi Do'kon"]));
+    expect(screen.queryByText("Bugun buyurtma yo'q")).not.toBeInTheDocument();
+    expect(screen.getByTestId("new-orders-markets-summary")).toHaveTextContent(
+      "1 ta market · 4 ta buyurtma · 4 tasi qabul qilindi · 0 tasi kutyapti · kutayotganlar 0 so'm",
+    );
+  });
 });
 
 describe("Marketlar — market roli", () => {
