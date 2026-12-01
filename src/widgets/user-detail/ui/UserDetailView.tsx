@@ -567,6 +567,16 @@ export const UserDetailView = memo(({ user, back = "/all-users" }: UserDetailVie
                     {t("v2.detail.proofTitle")}
                   </h3>
                   <p className="m-0 text-[13px] text-text-muted">{t("v2.detail.proofHint")}</p>
+                  {/* 2026-12-02: backend global kaliti (`expense_proof_paused`) — isbot hozir hech kimdan so'ralmaydi,
+                      kalitlar saqlanadi va qayta yoqilganda ishlaydi. */}
+                  {user.expense_proof_paused === true ? (
+                    <p
+                      role="status"
+                      className="m-0 mt-2 rounded-lg bg-warning-soft px-3 py-2 text-[13px] text-warning-fg"
+                    >
+                      {t("v2.detail.proofPaused")}
+                    </p>
+                  ) : null}
                 </div>
                 {/* Bo'lim sarlavhasidan keyingi birinchi qatorda chiziq yo'q (maket). */}
                 <div>
