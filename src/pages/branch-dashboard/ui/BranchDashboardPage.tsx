@@ -1,5 +1,13 @@
 // dizayn-v2: manager-branch-dashboard-main
-import { CircleCheck, CircleX, PackagePlus, Trophy, Truck } from "lucide-react";
+import {
+  Banknote,
+  CircleCheck,
+  CircleX,
+  PackagePlus,
+  ShieldCheck,
+  Trophy,
+  Truck,
+} from "lucide-react";
 import { memo, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "react-redux";
@@ -16,20 +24,35 @@ import {
   type DashboardQuickKey,
 } from "../../../entities/dashboard/lib/period";
 import { readProfileBranchName } from "../../../entities/dashboard/lib/profile";
-import { buildDashboardDateParams, getEffectiveAllTimeRange } from "../../../entities/dashboard/lib/allTime";
+import {
+  buildDashboardDateParams,
+  getEffectiveAllTimeRange,
+} from "../../../entities/dashboard/lib/allTime";
 import { getCurrentBranchId } from "../../../shared/lib/currentBranch";
 import { getTodayRange } from "../../../shared/lib/dateRange";
-import { formatNumberLocalized } from "../../../shared/lib/formatMoney";
+import {
+  CURRENCY_LABEL,
+  formatMoneyLocalized,
+  formatNumberLocalized,
+  resolveMoneyLanguage,
+} from "../../../shared/lib/formatMoney";
 import { removeFilterValue, setMultipleFilters } from "../../../shared/model/filterSlice";
-import { Card, EmptyState, ErrorState } from "../../../shared/ui/primitives";
+import { Card, EmptyState, ErrorState, StatCard } from "../../../shared/ui/primitives";
 import SectionErrorBoundary, { SectionRetryScope } from "../../../shared/ui/SectionErrorBoundary";
 import { DashboardPartError } from "../../../widgets/dashboard-part-error/ui/DashboardPartError";
 import DashboardHeader from "../../../widgets/dashboard-statistics/ui/DashboardHeader";
-import { CardRow, LoadingChartCard } from "../../../widgets/dashboard-statistics/ui/DashboardGrid";
+import {
+  CardRow,
+  KpiRow,
+  LoadingChartCard,
+} from "../../../widgets/dashboard-statistics/ui/DashboardGrid";
 import OrderStatusCard from "../../../widgets/dashboard-statistics/ui/OrderStatusCard";
 import SuccessRateCard from "../../../widgets/dashboard-statistics/ui/SuccessRateCard";
 import { branchRows, toRankItems } from "../../../widgets/dashboard-top-performers/lib/rankItems";
-import { isLowDataRanking, rankingDescription } from "../../../widgets/dashboard-top-performers/model/ranking";
+import {
+  isLowDataRanking,
+  rankingDescription,
+} from "../../../widgets/dashboard-top-performers/model/ranking";
 import TopRankCard from "../../../widgets/dashboard-top-performers/ui/TopRankCard";
 import { adaptBranchDashboard } from "./branchDashboardAdapter";
 import { ActivePackagesCard, CouriersCard, MarketsBreakdownCard } from "./BranchCards";
@@ -78,7 +101,11 @@ const BranchDashboardPage = () => {
     [branchId, fromDate, toDate],
   );
   const { getDashboard } = useDashboard();
-  const { data, isLoading, isFetching, isError, refetch } = getDashboard(analyticsParams, true, analyticsScope);
+  const { data, isLoading, isFetching, isError, refetch } = getDashboard(
+    analyticsParams,
+    true,
+    analyticsScope,
+  );
   const rawBranchDashboard = data?.data?.branchDashboard;
   const failedParts = data?.data?.failedParts;
   // fix3 C9 (CODE-23): filial raqamlari olinmadi — nollar haqiqiy emas, ko'rsatilmaydi.
@@ -88,7 +115,12 @@ const BranchDashboardPage = () => {
       rawBranchDashboard.stats_unavailable === true ||
       // VkwhHqvW: backend `failed_parts: ['branchDashboard']` — filial raqamlari olinmadi.
       hasFailedPart(failedParts, "branchDashboard"));
-  const dashboard = adaptBranchDashboard(rawBranchDashboard, userRole || "OPERATOR", undefined, false);
+  const dashboard = adaptBranchDashboard(
+    rawBranchDashboard,
+    userRole || "OPERATOR",
+    undefined,
+    false,
+  );
 
   const applyRange = useCallback(
     (range: { from: string; to: string }, nextPreset: DashboardQuickKey | null = null) => {
@@ -96,7 +128,11 @@ const BranchDashboardPage = () => {
       setToDate(range.to);
       setPreset(nextPreset);
       dispatch(
-        setMultipleFilters({ dashboardFromDate: range.from, dashboardToDate: range.to, dashboardPreset: nextPreset }),
+        setMultipleFilters({
+          dashboardFromDate: range.from,
+          dashboardToDate: range.to,
+          dashboardPreset: nextPreset,
+        }),
       );
     },
     [dispatch],
@@ -115,6 +151,14 @@ const BranchDashboardPage = () => {
   const branchName = readProfileBranchName(user) ?? t("branchFallback");
   const count = (value: number) => formatNumberLocalized(value, { language });
   const summary = dashboard.orderSummary;
+  // 8Bn5CEjh: sof tushum (narx − filial tarifi) va 24 soatda tasdiqlangani, HAMMA VAQT bo'yicha — backend
+  // `visibility.amounts` (menejer, SA/admin) bersa.
+  const amounts =
+    rawBranchDashboard?.visibility?.amounts === true
+      ? (rawBranchDashboard.cards?.amounts ?? null)
+      : null;
+  const money = (value: number) => formatMoneyLocalized(value, { language, withCurrency: false });
+  const moneyUnit = CURRENCY_LABEL[resolveMoneyLanguage(language)];
   const rate = share(summary.delivered, summary.total);
   const needed = Math.ceil(GOOD_ZONE * summary.total) - summary.delivered;
 
@@ -162,7 +206,13 @@ const BranchDashboardPage = () => {
   const items = toRankItems(rows.slice(0, 5), { t: tDash, language, selfId: branchId, selfBadge });
   const pinned =
     ownIndex >= 5
-      ? toRankItems([rows[ownIndex]], { t: tDash, language, selfId: branchId, selfBadge, startRank: ownIndex + 1 })[0]
+      ? toRankItems([rows[ownIndex]], {
+          t: tDash,
+          language,
+          selfId: branchId,
+          selfBadge,
+          startRank: ownIndex + 1,
+        })[0]
       : undefined;
   const meta = data?.data?.topBranchesMeta;
 
@@ -191,10 +241,17 @@ const BranchDashboardPage = () => {
               rate={rate}
               sold={summary.delivered}
               cancelled={summary.returned}
-              description={tDash("v2Dashboard.success.subScoped", { period: periodText, scope: branchName })}
+              description={tDash("v2Dashboard.success.subScoped", {
+                period: periodText,
+                scope: branchName,
+              })}
               gaugeLabel={tDash("v2Dashboard.success.gaugeTotal")}
               showThreshold={false}
-              note={summary.total > 0 && needed > 0 ? t("v2.success.needed", { count: needed }) : undefined}
+              note={
+                summary.total > 0 && needed > 0
+                  ? t("v2.success.needed", { count: needed })
+                  : undefined
+              }
             />
           ) : null}
           {showOrders ? (
@@ -205,10 +262,34 @@ const BranchDashboardPage = () => {
               listHref="/orders"
               note={t("v2.status.note", { count: count(summary.total) })}
               segments={[
-                { key: "new", label: t("new"), value: summary.new, tone: "info", icon: PackagePlus },
-                { key: "road", label: t("onTheRoad"), value: summary.onTheRoad, tone: "warning", icon: Truck },
-                { key: "sold", label: t("delivered"), value: summary.delivered, tone: "success", icon: CircleCheck },
-                { key: "cancelled", label: t("returned"), value: summary.returned, tone: "danger", icon: CircleX },
+                {
+                  key: "new",
+                  label: t("new"),
+                  value: summary.new,
+                  tone: "info",
+                  icon: PackagePlus,
+                },
+                {
+                  key: "road",
+                  label: t("onTheRoad"),
+                  value: summary.onTheRoad,
+                  tone: "warning",
+                  icon: Truck,
+                },
+                {
+                  key: "sold",
+                  label: t("delivered"),
+                  value: summary.delivered,
+                  tone: "success",
+                  icon: CircleCheck,
+                },
+                {
+                  key: "cancelled",
+                  label: t("returned"),
+                  value: summary.returned,
+                  tone: "danger",
+                  icon: CircleX,
+                },
               ]}
             />
           ) : null}
@@ -217,7 +298,10 @@ const BranchDashboardPage = () => {
             <div className="flex min-w-0 flex-col gap-4 max-md:gap-3">
               {visibility.packages ? (
                 <SectionErrorBoundary>
-                  <ActivePackagesCard packages={dashboard.packages} canOpenBatches={canOpenBatches} />
+                  <ActivePackagesCard
+                    packages={dashboard.packages}
+                    canOpenBatches={canOpenBatches}
+                  />
                 </SectionErrorBoundary>
               ) : null}
               {visibility.couriers ? (
@@ -229,6 +313,29 @@ const BranchDashboardPage = () => {
           ) : null}
         </CardRow>
       )}
+
+      {!isStatsUnavailable && !isLoading && showOrders && amounts ? (
+        <KpiRow count={2} label={t("v2.amounts.label")}>
+          <div data-testid="branch-amounts-grid" className="contents">
+            <StatCard
+              data-testid="branch-amount-sold-net"
+              label={t("v2.amounts.soldNet")}
+              icon={Banknote}
+              value={money(amounts.soldNet)}
+              unit={moneyUnit}
+              hint={t("v2.amounts.soldNetHint", { count: count(amounts.soldCount) })}
+            />
+            <StatCard
+              data-testid="branch-amount-confirmed"
+              label={t("v2.amounts.confirmed")}
+              icon={ShieldCheck}
+              value={money(amounts.confirmed)}
+              unit={moneyUnit}
+              hint={t("v2.amounts.confirmedHint", { hours: amounts.confirmHours })}
+            />
+          </div>
+        </KpiRow>
+      ) : null}
 
       {!isLoading ? (
         <div className="grid gap-4 lg:grid-cols-3 max-md:gap-3">
@@ -251,13 +358,21 @@ const BranchDashboardPage = () => {
                 data-testid="ranking-branches"
                 className={rankingClassName}
                 title={tDash("v2Dashboard.top.branches")}
-                description={rankingDescription(t("v2.top.sub"), meta, (count) => tDash("v2Dashboard.top.periodLastDays", { count }))}
+                description={rankingDescription(t("v2.top.sub"), meta, (count) =>
+                  tDash("v2Dashboard.top.periodLastDays", { count }),
+                )}
                 items={items}
                 pinned={pinned}
                 pinnedLabel={t("v2.top.ownRankAria")}
                 expandable
                 // Bo'sh — ixcham holat (9zbSDkUI): «Bu davrda reyting uchun buyurtma yo'q».
-                empty={<EmptyState size="inline" icon={Trophy} title={tDash("v2Dashboard.top.emptyPeriod")} />}
+                empty={
+                  <EmptyState
+                    size="inline"
+                    icon={Trophy}
+                    title={tDash("v2Dashboard.top.emptyPeriod")}
+                  />
+                }
                 note={
                   items.length > 0 && (isLowDataRanking(rows.slice(0, 5), meta) || items.length < 5)
                     ? tDash("v2Dashboard.top.limited")

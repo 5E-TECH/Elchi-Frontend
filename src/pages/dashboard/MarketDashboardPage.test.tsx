@@ -399,6 +399,102 @@ describe("MarketDashboardPage (v2)", () => {
     expect(within(card).getByRole("alert")).toHaveTextContent("Ma'lumotni yuklab bo'lmadi");
   });
 
+  describe("8Bn5CEjh — market summalari", () => {
+    const withAmounts = (amounts: unknown) => {
+      const response = buildDashboardResponse();
+      (response.data.data.myStat as Record<string, unknown>).amounts = amounts;
+      return response;
+    };
+
+    it("⭐ 3 ta karta: jarayondagi buyurtmalar, sotuvdan sof tushum, tasdiqlangan summa (so'm, hamma vaqt)", () => {
+      getDashboardMock.mockImplementation(() =>
+        withAmounts({
+          inProcess: 9150000,
+          inProcessCount: 11,
+          soldNet: 7000000,
+          soldCount: 25,
+          confirmed: 6600000,
+          confirmHours: 48,
+        }),
+      );
+      renderWithProviders(<MarketDashboardPage />, { preloadedState: marketState() });
+
+      const grid = screen.getByTestId("market-amounts-grid");
+      expect(grid.children).toHaveLength(3);
+      expect(
+        screen.getByRole("region", { name: "Summalar · hamma vaqt uchun" }),
+      ).toBeInTheDocument();
+      const inProcess = screen.getByTestId("market-amount-in-process");
+      expect(inProcess).toHaveTextContent("Jarayondagi buyurtmalar");
+      expect(inProcess).toHaveTextContent("9 150 000");
+      expect(inProcess).toHaveTextContent("so'm");
+      expect(inProcess).toHaveTextContent("11 ta buyurtma · hamma vaqt");
+      const sold = screen.getByTestId("market-amount-sold-net");
+      expect(sold).toHaveTextContent("Sotuvdan sof tushum");
+      expect(sold).toHaveTextContent("7 000 000");
+      // Hamma vaqt soni — davrdagi «Sotilgan» kartasi (soldOrders = 7) emas.
+      expect(sold).toHaveTextContent("25 ta sotilgan · hamma vaqt");
+      const confirmed = screen.getByTestId("market-amount-confirmed");
+      expect(confirmed).toHaveTextContent("Tasdiqlangan summa");
+      expect(confirmed).toHaveTextContent("6 600 000");
+      expect(confirmed).toHaveTextContent("Sotilganiga 48 soatdan oshgan");
+    });
+
+    it("backend summalarni bermasa (eski javob) — qator chizilmaydi, yolg'on 0 yo'q", () => {
+      renderWithProviders(<MarketDashboardPage />, { preloadedState: marketState() });
+
+      expect(screen.getByTestId("market-stats-grid")).toBeInTheDocument();
+      expect(screen.queryByTestId("market-amounts-grid")).not.toBeInTheDocument();
+    });
+
+    it("`myStat` olinmasa (qisman nosozlik) — summalar ham chizilmaydi", () => {
+      getDashboardMock.mockImplementation(() => {
+        const response = withAmounts({
+          inProcess: 1,
+          inProcessCount: 1,
+          soldNet: 1,
+          soldCount: 1,
+          confirmed: 1,
+          confirmHours: 48,
+        });
+        response.data.data.failedParts = ["myStat"];
+        return response;
+      });
+      renderWithProviders(<MarketDashboardPage />, { preloadedState: marketState() });
+
+      expect(screen.queryByTestId("market-amounts-grid")).not.toBeInTheDocument();
+    });
+
+    it("market operatori bosh sahifasida summalar yo'q (taskda faqat market)", () => {
+      getDashboardMock.mockImplementation(() =>
+        withAmounts({
+          inProcess: 1,
+          inProcessCount: 1,
+          soldNet: 1,
+          soldCount: 1,
+          confirmed: 1,
+          confirmHours: 48,
+        }),
+      );
+      renderWithProviders(<MarketDashboardPage variant="operator" />, {
+        preloadedState: {
+          role: { id: "op-9", role: "market_operator", region: null, name: "Op" },
+          user: {
+            user: { id: "op-9", name: "Op", role: "market_operator", market_id: 1 } as never,
+            isAuthenticated: true,
+            accessToken: "token",
+            loading: false,
+            isAppInitializing: false,
+            error: null,
+          },
+        } as never,
+      });
+
+      expect(screen.getByTestId("market-stats-grid")).toBeInTheDocument();
+      expect(screen.queryByTestId("market-amounts-grid")).not.toBeInTheDocument();
+    });
+  });
+
   it("dashboard xatosi — «Qayta urinish»", async () => {
     const refetch = vi.fn();
     getDashboardMock.mockReturnValue({ isError: true, isLoading: false, refetch });

@@ -61,6 +61,13 @@
       "sub": "Sotuv foizi · top 5 va sizning filial",
       "yourBranch": "Sizning filial",
       "ownRankAria": "Sizning filialingiz o'rni"
+    },
+    "amounts": {
+      "label": "Summalar · hamma vaqt uchun",
+      "soldNet": "Sotuvdan sof tushum",
+      "soldNetHint": "{{count}} ta sotilgan · hamma vaqt",
+      "confirmed": "Tasdiqlangan summa",
+      "confirmedHint": "Sotilganiga {{hours}} soatdan oshgan"
     }
   }
 }

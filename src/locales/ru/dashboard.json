@@ -360,6 +360,15 @@
       "colMarket": "Маркет",
       "colRate": "Процент продаж",
       "colPart": "Продано / всего"
+    },
+    "amounts": {
+      "label": "Суммы · за всё время",
+      "inProcess": "Заказы в процессе",
+      "inProcessHint": "{{count}} заказов · за всё время",
+      "soldNet": "Чистая выручка от продаж",
+      "soldNetHint": "Продано {{count}} · за всё время",
+      "confirmed": "Подтверждённая сумма",
+      "confirmedHint": "Прошло более {{hours}} ч после продажи"
     }
   },
   "v2Logist": {

@@ -53,7 +53,11 @@ const managerState = (branchType = "HYBRID") =>
   ({
     role: { id: "manager-1", role: "manager", region: null, name: "Manager" },
     user: {
-      user: { id: "manager-user-1", branch_id: "branch-1", branch: { name: "Urgut filiali", type: branchType } } as never,
+      user: {
+        id: "manager-user-1",
+        branch_id: "branch-1",
+        branch: { name: "Urgut filiali", type: branchType },
+      } as never,
       isAuthenticated: true,
       accessToken: "token",
       loading: false,
@@ -62,7 +66,8 @@ const managerState = (branchType = "HYBRID") =>
     },
   }) as never;
 
-const section = (title: string) => screen.getByRole("heading", { name: title }).closest("section") as HTMLElement;
+const section = (title: string) =>
+  screen.getByRole("heading", { name: title }).closest("section") as HTMLElement;
 
 describe("BranchDashboardPage (v2)", () => {
   beforeEach(() => {
@@ -85,7 +90,11 @@ describe("BranchDashboardPage (v2)", () => {
     expect(screen.queryByRole("combobox", { name: "Yilni tanlash" })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("radio", { name: "Barchasi" }));
-    expect(getDashboardMock).toHaveBeenLastCalledWith({ branch_id: "branch-1", all: true }, true, "manager:manager-user-1");
+    expect(getDashboardMock).toHaveBeenLastCalledWith(
+      { branch_id: "branch-1", all: true },
+      true,
+      "manager:manager-user-1",
+    );
   });
 
   it("⭐ dushanba: «Bu hafta» bosilsa o'zi belgilanadi (oralig'i «Bugun» bilan bir xil)", async () => {
@@ -106,7 +115,17 @@ describe("BranchDashboardPage (v2)", () => {
     const user = userEvent.setup();
     getDashboardMock.mockImplementation((params: { all?: boolean }) => {
       const base = response();
-      return params?.all ? { ...base, data: { data: { ...base.data.data, appliedRange: { clamped: true, from: "2025-10-21", to: "2026-10-20" } } } } : base;
+      return params?.all
+        ? {
+            ...base,
+            data: {
+              data: {
+                ...base.data.data,
+                appliedRange: { clamped: true, from: "2025-10-21", to: "2026-10-20" },
+              },
+            },
+          }
+        : base;
     });
     renderWithProviders(<BranchDashboardPage />, { preloadedState: managerState() });
     await user.click(screen.getByRole("radio", { name: "Barchasi" }));
@@ -122,7 +141,9 @@ describe("BranchDashboardPage (v2)", () => {
     expect(success).toHaveTextContent("42,9%");
     expect(success).toHaveTextContent("Yaxshi zonaga (70%) chiqish uchun yana 2 ta sotuv kerak");
 
-    const status = within(section("Buyurtmalar holati")).getByRole("list", { name: "Holatlar bo'yicha taqsimot" });
+    const status = within(section("Buyurtmalar holati")).getByRole("list", {
+      name: "Holatlar bo'yicha taqsimot",
+    });
     expect(status).toHaveTextContent("Yangi1 ta");
     expect(status).toHaveTextContent("Yo'lda2 ta");
     expect(status).toHaveTextContent("Sotilgan3 ta");
@@ -136,17 +157,25 @@ describe("BranchDashboardPage (v2)", () => {
   });
 
   it("«Paketlar sahifasini ochish» faqat qabul qobiliyati bor filialda (HQ/PICKUP/HYBRID)", () => {
-    const { unmount } = renderWithProviders(<BranchDashboardPage />, { preloadedState: managerState("HYBRID") });
-    expect(within(section("Faol paketlar")).getByRole("link", { name: /Paketlar sahifasini ochish/ })).toHaveAttribute("href", "/batches");
+    const { unmount } = renderWithProviders(<BranchDashboardPage />, {
+      preloadedState: managerState("HYBRID"),
+    });
+    expect(
+      within(section("Faol paketlar")).getByRole("link", { name: /Paketlar sahifasini ochish/ }),
+    ).toHaveAttribute("href", "/batches");
     unmount();
     renderWithProviders(<BranchDashboardPage />, { preloadedState: managerState("REGIONAL") });
-    expect(within(section("Faol paketlar")).queryByRole("link", { name: /Paketlar sahifasini ochish/ })).not.toBeInTheDocument();
+    expect(
+      within(section("Faol paketlar")).queryByRole("link", { name: /Paketlar sahifasini ochish/ }),
+    ).not.toBeInTheDocument();
   });
 
   it("«Top filiallar»: top 5 + o'z filiali 6-qator «Sizning filial»", () => {
     renderWithProviders(<BranchDashboardPage />, { preloadedState: managerState() });
     const top = within(section("Top filiallar"));
-    expect(within(top.getByRole("list", { name: "Top filiallar" })).getAllByRole("listitem")).toHaveLength(5);
+    expect(
+      within(top.getByRole("list", { name: "Top filiallar" })).getAllByRole("listitem"),
+    ).toHaveLength(5);
     // O'z filiali — alohida ro'yxat, o'z nomi bilan (ekran o'quvchi), raqamlash o'z o'rnidan.
     const own = top.getByRole("list", { name: "Sizning filialingiz o'rni" });
     expect(own).toHaveAttribute("start", "7");
@@ -165,12 +194,21 @@ describe("BranchDashboardPage (v2)", () => {
       data: {
         data: {
           ...base.data.data,
-          topBranchesMeta: { periodRule: "last_30_days", periodDays: 30, from: null, to: null, minOrders: 1, filteredOut: 0 },
+          topBranchesMeta: {
+            periodRule: "last_30_days",
+            periodDays: 30,
+            from: null,
+            to: null,
+            minOrders: 1,
+            filteredOut: 0,
+          },
         },
       },
     });
     renderWithProviders(<BranchDashboardPage />, { preloadedState: managerState() });
-    expect(screen.getByTestId("ranking-branches")).toHaveTextContent("Sotuv foizi · top 5 va sizning filial · oxirgi 30 kun");
+    expect(screen.getByTestId("ranking-branches")).toHaveTextContent(
+      "Sotuv foizi · top 5 va sizning filial · oxirgi 30 kun",
+    );
   });
 
   it("VkwhHqvW: `failed_parts: branchDashboard` — filial raqamlari 0 emas, «Statistika vaqtincha mavjud emas»", () => {
@@ -182,7 +220,9 @@ describe("BranchDashboardPage (v2)", () => {
     renderWithProviders(<BranchDashboardPage />, { preloadedState: managerState() });
 
     expect(screen.getAllByRole("alert")[0]).toHaveTextContent("Statistika vaqtincha mavjud emas");
-    expect(screen.queryByRole("heading", { name: "Muvaffaqiyat darajasi" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Muvaffaqiyat darajasi" }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByText("42,9%")).not.toBeInTheDocument();
   });
 
@@ -211,10 +251,14 @@ describe("BranchDashboardPage (v2)", () => {
     const user = userEvent.setup();
     renderWithProviders(<BranchDashboardPage />, { preloadedState: managerState() });
     const card = section("Marketlar bo'yicha");
-    let rows = within(card).getAllByRole("list", { name: "Marketlar bo'yicha" })[0].querySelectorAll("li");
+    let rows = within(card)
+      .getAllByRole("list", { name: "Marketlar bo'yicha" })[0]
+      .querySelectorAll("li");
     expect(rows[0]).toHaveTextContent("Baraka Shop");
     await user.click(within(card).getByRole("radio", { name: "Summa" }));
-    rows = within(card).getAllByRole("list", { name: "Marketlar bo'yicha" })[0].querySelectorAll("li");
+    rows = within(card)
+      .getAllByRole("list", { name: "Marketlar bo'yicha" })[0]
+      .querySelectorAll("li");
     expect(rows[0]).toHaveTextContent("Nur Elektronika");
   });
 
@@ -222,8 +266,12 @@ describe("BranchDashboardPage (v2)", () => {
     getDashboardMock.mockReturnValue(response({ ...branchDashboard, stats_unavailable: true }));
     renderWithProviders(<BranchDashboardPage />, { preloadedState: managerState() });
 
-    expect(screen.getByRole("alert")).toHaveTextContent("Statistika vaqtincha mavjud emas — sahifani yangilang");
-    expect(screen.queryByRole("heading", { name: "Muvaffaqiyat darajasi" })).not.toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Statistika vaqtincha mavjud emas — sahifani yangilang",
+    );
+    expect(
+      screen.queryByRole("heading", { name: "Muvaffaqiyat darajasi" }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByText("42,9%")).not.toBeInTheDocument();
   });
 
@@ -248,5 +296,73 @@ describe("BranchDashboardPage (v2)", () => {
     expect(screen.getByText("Filial ko'rsatkichlarini yuklab bo'lmadi.")).toBeInTheDocument();
     await userEvent.setup().click(screen.getByRole("button", { name: "Qayta urinish" }));
     expect(refetch).toHaveBeenCalled();
+  });
+  describe("8Bn5CEjh — filial summalari", () => {
+    const withAmounts = (amounts: unknown, visible = true) => ({
+      ...branchDashboard,
+      cards: { ...branchDashboard.cards, amounts },
+      visibility: { orders: true, markets: true, packages: true, couriers: true, amounts: visible },
+    });
+
+    it("⭐ menejer: «Sotuvdan sof tushum» va «Tasdiqlangan summa» (24 soat, hamma vaqt)", () => {
+      getDashboardMock.mockReturnValue(
+        response(
+          withAmounts({
+            soldNet: 7_000_000,
+            soldCount: 42,
+            confirmed: 6_000_000,
+            confirmHours: 24,
+          }),
+        ),
+      );
+      renderWithProviders(<BranchDashboardPage />, { preloadedState: managerState() });
+
+      const grid = screen.getByTestId("branch-amounts-grid");
+      expect(grid.children).toHaveLength(2);
+      expect(
+        screen.getByRole("region", { name: "Summalar · hamma vaqt uchun" }),
+      ).toBeInTheDocument();
+      const sold = screen.getByTestId("branch-amount-sold-net");
+      expect(sold).toHaveTextContent("Sotuvdan sof tushum");
+      expect(sold).toHaveTextContent("7 000 000");
+      expect(sold).toHaveTextContent("so'm");
+      // Hamma vaqt soni — davrdagi «Sotilgan» kartasi (delivered = 3) emas.
+      expect(sold).toHaveTextContent("42 ta sotilgan · hamma vaqt");
+      const confirmed = screen.getByTestId("branch-amount-confirmed");
+      expect(confirmed).toHaveTextContent("Tasdiqlangan summa");
+      expect(confirmed).toHaveTextContent("6 000 000");
+      expect(confirmed).toHaveTextContent("Sotilganiga 24 soatdan oshgan");
+    });
+
+    it("visibility.amounts = false (registrator / filial roli) — kartalar yo'q", () => {
+      getDashboardMock.mockReturnValue(
+        response(
+          withAmounts(
+            { soldNet: 7_000_000, soldCount: 1, confirmed: 6_000_000, confirmHours: 24 },
+            false,
+          ),
+        ),
+      );
+      renderWithProviders(<BranchDashboardPage />, { preloadedState: managerState() });
+
+      expect(screen.queryByTestId("branch-amounts-grid")).not.toBeInTheDocument();
+    });
+
+    it("eski backend (amounts yo'q) yoki statistika olinmasa — yolg'on 0 yo'q", () => {
+      renderWithProviders(<BranchDashboardPage />, { preloadedState: managerState() });
+      expect(screen.queryByTestId("branch-amounts-grid")).not.toBeInTheDocument();
+    });
+
+    it("stats_unavailable — summalar ham chizilmaydi", () => {
+      getDashboardMock.mockReturnValue(
+        response({
+          ...withAmounts({ soldNet: 1, soldCount: 1, confirmed: 1, confirmHours: 24 }),
+          stats_unavailable: true,
+        }),
+      );
+      renderWithProviders(<BranchDashboardPage />, { preloadedState: managerState() });
+
+      expect(screen.queryByTestId("branch-amounts-grid")).not.toBeInTheDocument();
+    });
   });
 });

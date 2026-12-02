@@ -362,6 +362,15 @@
       "colMarket": "Market",
       "colRate": "Sell-through",
       "colPart": "Sold / total"
+    },
+    "amounts": {
+      "label": "Amounts · all time",
+      "inProcess": "Orders in process",
+      "inProcessHint": "{{count}} orders · all time",
+      "soldNet": "Net sales revenue",
+      "soldNetHint": "{{count}} sold · all time",
+      "confirmed": "Confirmed amount",
+      "confirmedHint": "More than {{hours}} h since sale"
     }
   },
   "v2Logist": {
