@@ -128,6 +128,20 @@ describe("fetchScanDetail — yo'naltirish", () => {
     expect(apiMock.get).toHaveBeenCalledWith("orders/qr-code/a1b2c3", { failFast: true, params: { view: "light" } });
   });
 
+  it("skan auditi 2026-11-28: `retryTransient` — 504/tarmoq xatosida bir marta qayta so'raydi, 404 da yo'q", async () => {
+    apiMock.get.mockReturnValueOnce(Promise.reject(httpError(504))).mockReturnValueOnce(ok({ data: { id: "7" } }));
+    await expect(fetchScanDetail("a1b2c3", { light: true, orderOnly: true, retryTransient: true })).resolves.toMatchObject({
+      type: "order",
+    });
+    expect(apiMock.get).toHaveBeenCalledTimes(2);
+
+    apiMock.get.mockReset();
+    const notFound = httpError(404);
+    apiMock.get.mockReturnValue(Promise.reject(notFound));
+    await expect(fetchScanDetail("a1b2c3", { orderOnly: true, retryTransient: true })).rejects.toBe(notFound);
+    expect(apiMock.get).toHaveBeenCalledTimes(1);
+  });
+
   it("does not hide other errors behind the fallback (403, 5xx, timeout)", async () => {
     const forbidden = httpError(403);
     apiMock.get.mockReturnValue(Promise.reject(forbidden));
