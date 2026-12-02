@@ -415,29 +415,29 @@ const MarketDashboardPage = ({ variant = "market" }: { variant?: "market" | "ope
         </KpiRow>
       )}
 
-      {/* 8Bn5CEjh: market summalari (buyurtma summasi) — davr yuqoridagi kartalar bilan bir xil. */}
+      {/* 8Bn5CEjh: market summalari — HAMMA VAQT bo'yicha (yuqoridagi davr ularga ta'sir qilmaydi). */}
       {!dashboardError && !statsFailed && !isLoading && amounts ? (
         <KpiRow count={3} label={t("v2Market.amounts.label")}>
           <div data-testid="market-amounts-grid" className="contents">
             <StatCard
-              data-testid="market-amount-handed"
-              label={t("v2Market.amounts.handedToPost")}
+              data-testid="market-amount-in-process"
+              label={t("v2Market.amounts.inProcess")}
               icon={PackageOpen}
-              value={money(amounts.handedToPost)}
+              value={money(amounts.inProcess)}
               unit={moneyUnit}
-              hint={t("v2Market.amounts.handedToPostHint")}
+              hint={t("v2Market.amounts.inProcessHint", { count: count(amounts.inProcessCount) })}
             />
             <StatCard
-              data-testid="market-amount-sold"
-              label={t("v2Market.amounts.sold")}
+              data-testid="market-amount-sold-net"
+              label={t("v2Market.amounts.soldNet")}
               icon={Banknote}
-              value={money(amounts.sold)}
+              value={money(amounts.soldNet)}
               unit={moneyUnit}
-              hint={t("v2Market.amounts.soldHint", { count: count(sold) })}
+              hint={t("v2Market.amounts.soldNetHint", { count: count(amounts.soldCount) })}
             />
             <StatCard
               data-testid="market-amount-confirmed"
-              label={t("v2Market.amounts.confirmed", { hours: amounts.confirmHours })}
+              label={t("v2Market.amounts.confirmed")}
               icon={ShieldCheck}
               value={money(amounts.confirmed)}
               unit={moneyUnit}
@@ -574,7 +574,9 @@ const MarketDashboardPage = ({ variant = "market" }: { variant?: "market" | "ope
       <SectionErrorBoundary>
         {widgets.performanceChart && !dashboardError && !isLoading && salesFailed ? (
           <DashboardPartError
-            data-testid={salesRankingFailed ? "market-ranking-failed" : "performance-markets-failed"}
+            data-testid={
+              salesRankingFailed ? "market-ranking-failed" : "performance-markets-failed"
+            }
             title={t("v2Market.sales.title")}
             onRetry={retryDashboard}
             retrying={dashboardFetching}

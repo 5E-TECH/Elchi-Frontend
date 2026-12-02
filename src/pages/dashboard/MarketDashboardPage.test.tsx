@@ -406,28 +406,37 @@ describe("MarketDashboardPage (v2)", () => {
       return response;
     };
 
-    it("⭐ 3 ta karta: pochtaga berilgan, sotilgan summa, 48 soatda tasdiqlangan (so'm)", () => {
+    it("⭐ 3 ta karta: jarayondagi buyurtmalar, sotuvdan sof tushum, tasdiqlangan summa (so'm, hamma vaqt)", () => {
       getDashboardMock.mockImplementation(() =>
-        withAmounts({ handedToPost: 4150000, sold: 2280000, confirmed: 1830000, confirmHours: 48 }),
+        withAmounts({
+          inProcess: 9150000,
+          inProcessCount: 11,
+          soldNet: 7000000,
+          soldCount: 25,
+          confirmed: 6600000,
+          confirmHours: 48,
+        }),
       );
       renderWithProviders(<MarketDashboardPage />, { preloadedState: marketState() });
 
       const grid = screen.getByTestId("market-amounts-grid");
       expect(grid.children).toHaveLength(3);
-      expect(screen.getByRole("region", { name: "Summalar" })).toBeInTheDocument();
-      const handed = screen.getByTestId("market-amount-handed");
-      expect(handed).toHaveTextContent("Pochtaga berilgan");
-      expect(handed).toHaveTextContent("4 150 000");
-      expect(handed).toHaveTextContent("so'm");
-      expect(handed).toHaveTextContent("To'lanmagan va marketga qaytarilmagan");
-      const sold = screen.getByTestId("market-amount-sold");
-      expect(sold).toHaveTextContent("Sotilgan summa");
-      expect(sold).toHaveTextContent("2 280 000");
-      // «Sotilgan» kartasidagi AYNI buyurtmalar (myStat.soldOrders = 7).
-      expect(sold).toHaveTextContent("Sotilgan buyurtmalar: 7 ta");
+      expect(
+        screen.getByRole("region", { name: "Summalar · hamma vaqt uchun" }),
+      ).toBeInTheDocument();
+      const inProcess = screen.getByTestId("market-amount-in-process");
+      expect(inProcess).toHaveTextContent("Jarayondagi buyurtmalar");
+      expect(inProcess).toHaveTextContent("9 150 000");
+      expect(inProcess).toHaveTextContent("so'm");
+      expect(inProcess).toHaveTextContent("11 ta buyurtma · hamma vaqt");
+      const sold = screen.getByTestId("market-amount-sold-net");
+      expect(sold).toHaveTextContent("Sotuvdan sof tushum");
+      expect(sold).toHaveTextContent("7 000 000");
+      // Hamma vaqt soni — davrdagi «Sotilgan» kartasi (soldOrders = 7) emas.
+      expect(sold).toHaveTextContent("25 ta sotilgan · hamma vaqt");
       const confirmed = screen.getByTestId("market-amount-confirmed");
-      expect(confirmed).toHaveTextContent("Tasdiqlangan (48 soat)");
-      expect(confirmed).toHaveTextContent("1 830 000");
+      expect(confirmed).toHaveTextContent("Tasdiqlangan summa");
+      expect(confirmed).toHaveTextContent("6 600 000");
       expect(confirmed).toHaveTextContent("Sotilganiga 48 soatdan oshgan");
     });
 
@@ -440,7 +449,14 @@ describe("MarketDashboardPage (v2)", () => {
 
     it("`myStat` olinmasa (qisman nosozlik) — summalar ham chizilmaydi", () => {
       getDashboardMock.mockImplementation(() => {
-        const response = withAmounts({ handedToPost: 1, sold: 1, confirmed: 1, confirmHours: 48 });
+        const response = withAmounts({
+          inProcess: 1,
+          inProcessCount: 1,
+          soldNet: 1,
+          soldCount: 1,
+          confirmed: 1,
+          confirmHours: 48,
+        });
         response.data.data.failedParts = ["myStat"];
         return response;
       });
@@ -451,7 +467,14 @@ describe("MarketDashboardPage (v2)", () => {
 
     it("market operatori bosh sahifasida summalar yo'q (taskda faqat market)", () => {
       getDashboardMock.mockImplementation(() =>
-        withAmounts({ handedToPost: 1, sold: 1, confirmed: 1, confirmHours: 48 }),
+        withAmounts({
+          inProcess: 1,
+          inProcessCount: 1,
+          soldNet: 1,
+          soldCount: 1,
+          confirmed: 1,
+          confirmHours: 48,
+        }),
       );
       renderWithProviders(<MarketDashboardPage variant="operator" />, {
         preloadedState: {

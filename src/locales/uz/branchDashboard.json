@@ -63,10 +63,10 @@
       "ownRankAria": "Sizning filialingiz o'rni"
     },
     "amounts": {
-      "label": "Summalar",
-      "sold": "Sotilgan summa",
-      "soldHint": "Sotilgan buyurtmalar: {{count}} ta",
-      "confirmed": "Tasdiqlangan ({{hours}} soat)",
+      "label": "Summalar · hamma vaqt uchun",
+      "soldNet": "Sotuvdan sof tushum",
+      "soldNetHint": "{{count}} ta sotilgan · hamma vaqt",
+      "confirmed": "Tasdiqlangan summa",
       "confirmedHint": "Sotilganiga {{hours}} soatdan oshgan"
     }
   }

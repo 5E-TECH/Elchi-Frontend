@@ -70,20 +70,27 @@ export interface DashboardMyStat {
 }
 
 /**
- * 8Bn5CEjh — market bosh sahifasi summalari (`myStat.amounts`), buyurtma summasi (`total_price`), dashboard davrida:
- * `handedToPost` — pochtaga berilgan, to'lanmagan va marketga qaytarib topshirilmagan; `sold` — «Sotilgan» kartasidagi
- * buyurtmalar; `confirmed` — shulardan sotilganiga `confirmHours` (48) soatdan ko'p bo'lgani.
+ * 8Bn5CEjh — market bosh sahifasi summalari (`myStat.amounts`), HAMMA VAQT bo'yicha (dashboard davriga bog'liq emas):
+ * `inProcess` — «Jarayondagi buyurtmalar» narxi (pochta qabul qilgan, puli marketga berilmagan, marketga qaytarib
+ * topshirilmagan; tarif ayirilmaydi); `soldNet` — sotilganlar narxi − Elchi tarifi; `confirmed` — shundan sotilganiga
+ * `confirmHours` (48) soatdan ko'p bo'lgani.
  */
 export interface MarketSaleAmounts {
-  handedToPost: number;
-  sold: number;
+  inProcess: number;
+  inProcessCount: number;
+  soldNet: number;
+  soldCount: number;
   confirmed: number;
   confirmHours: number;
 }
 
-/** 8Bn5CEjh — filial paneli summalari (`cards.amounts`): «Sotilgan» kartasi summasi va `confirmHours` (24) soatdagi tasdiq. */
+/**
+ * 8Bn5CEjh — filial paneli summalari (`cards.amounts`), hamma vaqt: sotilganlar narxi − filial tarifi va shundan
+ * `confirmHours` (24) soatdan oshgani.
+ */
 export interface BranchSaleAmounts {
-  sold: number;
+  soldNet: number;
+  soldCount: number;
   confirmed: number;
   confirmHours: number;
 }
@@ -360,13 +367,15 @@ const readAmount = (value: unknown): number | null => {
 /** 8Bn5CEjh: `myStat.amounts` — uchala summa bo'lmasa `undefined`. */
 const normalizeMarketSaleAmounts = (value: unknown): MarketSaleAmounts | undefined => {
   const item = asRecord(value);
-  const handedToPost = readAmount(firstDefined(item.handed_to_post, item.handedToPost));
-  const sold = readAmount(item.sold);
+  const inProcess = readAmount(firstDefined(item.in_process, item.inProcess));
+  const soldNet = readAmount(firstDefined(item.sold_net, item.soldNet));
   const confirmed = readAmount(item.confirmed);
-  if (handedToPost == null || sold == null || confirmed == null) return undefined;
+  if (inProcess == null || soldNet == null || confirmed == null) return undefined;
   return {
-    handedToPost,
-    sold,
+    inProcess,
+    inProcessCount: readAmount(firstDefined(item.in_process_count, item.inProcessCount)) ?? 0,
+    soldNet,
+    soldCount: readAmount(firstDefined(item.sold_count, item.soldCount)) ?? 0,
     confirmed,
     confirmHours: readAmount(firstDefined(item.confirm_hours, item.confirmHours)) ?? 48,
   };
@@ -375,11 +384,12 @@ const normalizeMarketSaleAmounts = (value: unknown): MarketSaleAmounts | undefin
 /** 8Bn5CEjh: `cards.amounts` — ikkala summa bo'lmasa `null`. */
 const normalizeBranchSaleAmounts = (value: unknown): BranchSaleAmounts | null => {
   const item = asRecord(value);
-  const sold = readAmount(item.sold);
+  const soldNet = readAmount(firstDefined(item.sold_net, item.soldNet));
   const confirmed = readAmount(item.confirmed);
-  if (sold == null || confirmed == null) return null;
+  if (soldNet == null || confirmed == null) return null;
   return {
-    sold,
+    soldNet,
+    soldCount: readAmount(firstDefined(item.sold_count, item.soldCount)) ?? 0,
     confirmed,
     confirmHours: readAmount(firstDefined(item.confirm_hours, item.confirmHours)) ?? 24,
   };
@@ -431,9 +441,14 @@ const normalizeTopMarket = (value: unknown): TopMarket => {
     market_id: String(
       metrics.item.market_id ?? metrics.item.marketId ?? market.id ?? metrics.item.id ?? "",
     ),
-    market_name: String(
-      metrics.item.market_name ?? metrics.item.marketName ?? market.name ?? metrics.item.name ?? "",
-    ) || null,
+    market_name:
+      String(
+        metrics.item.market_name ??
+          metrics.item.marketName ??
+          market.name ??
+          metrics.item.name ??
+          "",
+      ) || null,
     total_orders: metrics.total_orders,
     successful_orders: metrics.successful_orders,
     success_rate: metrics.success_rate,
@@ -447,9 +462,14 @@ const normalizeTopCourier = (value: unknown): TopCourier => {
     courier_id: String(
       metrics.item.courier_id ?? metrics.item.courierId ?? courier.id ?? metrics.item.id ?? "",
     ),
-    courier_name: String(
-      metrics.item.courier_name ?? metrics.item.courierName ?? courier.name ?? metrics.item.name ?? "",
-    ) || null,
+    courier_name:
+      String(
+        metrics.item.courier_name ??
+          metrics.item.courierName ??
+          courier.name ??
+          metrics.item.name ??
+          "",
+      ) || null,
     total_orders: metrics.total_orders,
     successful_orders: metrics.successful_orders,
     success_rate: metrics.success_rate,
@@ -462,9 +482,9 @@ const normalizeTopOperator = (value: unknown): TopOperator => {
     operator_id: String(
       metrics.item.operator_id ?? metrics.item.operatorId ?? metrics.item.id ?? "",
     ),
-    operator_name: String(
-      metrics.item.operator_name ?? metrics.item.operatorName ?? metrics.item.name ?? "",
-    ) || null,
+    operator_name:
+      String(metrics.item.operator_name ?? metrics.item.operatorName ?? metrics.item.name ?? "") ||
+      null,
     total_orders: metrics.total_orders,
     successful_orders: metrics.successful_orders,
     success_rate: metrics.success_rate,
@@ -491,12 +511,10 @@ export const normalizeRankingMeta = (value: unknown): RankingMeta | null => {
 const normalizeTopBranch = (value: unknown): TopBranch => {
   const metrics = normalizePerformerMetrics(value);
   return {
-    branch_id: String(
-      metrics.item.branch_id ?? metrics.item.branchId ?? metrics.item.id ?? "",
-    ),
-    branch_name: String(
-      metrics.item.branch_name ?? metrics.item.branchName ?? metrics.item.name ?? "",
-    ) || null,
+    branch_id: String(metrics.item.branch_id ?? metrics.item.branchId ?? metrics.item.id ?? ""),
+    branch_name:
+      String(metrics.item.branch_name ?? metrics.item.branchName ?? metrics.item.name ?? "") ||
+      null,
     total_orders: metrics.total_orders,
     successful_orders: metrics.successful_orders,
     success_rate: metrics.success_rate,
@@ -726,18 +744,10 @@ export const normalizeDashboardResponse = (payload: unknown): DashboardResponse 
       },
       markets: Array.isArray(data.markets) ? data.markets.map(normalizeTopMarket) : [],
       couriers: Array.isArray(data.couriers) ? data.couriers.map(normalizeTopCourier) : [],
-      topMarkets: Array.isArray(topMarkets)
-        ? topMarkets.map(normalizeTopMarket)
-        : [],
-      topCouriers: Array.isArray(topCouriers)
-        ? topCouriers.map(normalizeTopCourier)
-        : [],
-      topOperators: Array.isArray(topOperators)
-        ? topOperators.map(normalizeTopOperator)
-        : [],
-      topBranches: Array.isArray(topBranches)
-        ? topBranches.map(normalizeTopBranch)
-        : [],
+      topMarkets: Array.isArray(topMarkets) ? topMarkets.map(normalizeTopMarket) : [],
+      topCouriers: Array.isArray(topCouriers) ? topCouriers.map(normalizeTopCourier) : [],
+      topOperators: Array.isArray(topOperators) ? topOperators.map(normalizeTopOperator) : [],
+      topBranches: Array.isArray(topBranches) ? topBranches.map(normalizeTopBranch) : [],
       topMarketsMeta: normalizeRankingMeta(data.topMarketsMeta ?? data.top_markets_meta),
       topBranchesMeta: normalizeRankingMeta(data.topBranchesMeta ?? data.top_branches_meta),
       branchDashboard: normalizeBranchDashboard(branchDashboard),
@@ -839,9 +849,7 @@ export const normalizeRevenueResponse = (payload: unknown): RevenueResponse => {
       },
       finance: Object.keys(finance).length
         ? {
-            currentSituation: toNumber(
-              finance.currentSituation ?? finance.current_situation,
-            ),
+            currentSituation: toNumber(finance.currentSituation ?? finance.current_situation),
             main: { balance: toNumber(main.balance) },
             markets: {
               marketsTotalBalans: toNumber(

@@ -362,12 +362,12 @@
       "colPart": "Sotilgan / jami"
     },
     "amounts": {
-      "label": "Summalar",
-      "handedToPost": "Pochtaga berilgan",
-      "handedToPostHint": "To'lanmagan va marketga qaytarilmagan",
-      "sold": "Sotilgan summa",
-      "soldHint": "Sotilgan buyurtmalar: {{count}} ta",
-      "confirmed": "Tasdiqlangan ({{hours}} soat)",
+      "label": "Summalar · hamma vaqt uchun",
+      "inProcess": "Jarayondagi buyurtmalar",
+      "inProcessHint": "{{count}} ta buyurtma · hamma vaqt",
+      "soldNet": "Sotuvdan sof tushum",
+      "soldNetHint": "{{count}} ta sotilgan · hamma vaqt",
+      "confirmed": "Tasdiqlangan summa",
       "confirmedHint": "Sotilganiga {{hours}} soatdan oshgan"
     }
   },

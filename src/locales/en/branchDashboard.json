@@ -63,11 +63,11 @@
       "ownRankAria": "Your branch's place"
     },
     "amounts": {
-      "label": "Amounts",
-      "sold": "Sold amount",
-      "soldHint": "Sold orders: {{count}}",
-      "confirmed": "Confirmed ({{hours}} h)",
-      "confirmedHint": "Sold more than {{hours}} h ago"
+      "label": "Amounts · all time",
+      "soldNet": "Net sales revenue",
+      "soldNetHint": "{{count}} sold · all time",
+      "confirmed": "Confirmed amount",
+      "confirmedHint": "More than {{hours}} h since sale"
     }
   }
 }

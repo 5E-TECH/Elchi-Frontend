@@ -135,19 +135,29 @@ describe("dashboard response normalization", () => {
         myStat: {
           totalOrders: 38,
           soldOrders: 7,
-          amounts: { handed_to_post: "4150.5", sold: 2280, confirmed: "1830", confirm_hours: 48 },
+          amounts: {
+            in_process: "9150.5",
+            in_process_count: 11,
+            sold_net: 7000,
+            sold_count: "7",
+            confirmed: "6600",
+            confirm_hours: 48,
+          },
         },
       },
     });
     expect(result.data.myStat?.amounts).toEqual({
-      handedToPost: 4150.5,
-      sold: 2280,
-      confirmed: 1830,
+      inProcess: 9150.5,
+      inProcessCount: 11,
+      soldNet: 7000,
+      soldCount: 7,
+      confirmed: 6600,
       confirmHours: 48,
     });
 
+    // Eski (birinchi variant) maydonlar — yangi kartalar uchun yetarli emas.
     const partial = normalizeDashboardResponse({
-      data: { myStat: { totalOrders: 1, amounts: { sold: 10, confirmed: 5 } } },
+      data: { myStat: { totalOrders: 1, amounts: { handed_to_post: 1, sold: 10, confirmed: 5 } } },
     });
     expect(partial.data.myStat?.amounts).toBeUndefined();
     const missing = normalizeDashboardResponse({ data: { myStat: { totalOrders: 1 } } });
@@ -158,14 +168,18 @@ describe("dashboard response normalization", () => {
     const result = normalizeDashboardResponse({
       data: {
         branchDashboard: {
-          cards: { orders: { delivered: 3 }, amounts: { sold: "7000", confirmed: 6000, confirm_hours: 24 } },
+          cards: {
+            orders: { delivered: 3 },
+            amounts: { sold_net: "9350", sold_count: 4, confirmed: 8500, confirm_hours: 24 },
+          },
           visibility: { amounts: true },
         },
       },
     });
     expect(result.data.branchDashboard?.cards?.amounts).toEqual({
-      sold: 7000,
-      confirmed: 6000,
+      soldNet: 9350,
+      soldCount: 4,
+      confirmed: 8500,
       confirmHours: 24,
     });
     expect(result.data.branchDashboard?.visibility?.amounts).toBe(true);
@@ -280,19 +294,41 @@ describe("dashboard response normalization", () => {
       message: "Dashboard infos",
       data: {
         markets: [
-          { market: { id: "3", name: "Yandex" }, totalOrders: "66", soldOrders: "16", sellingRate: "24.24" },
+          {
+            market: { id: "3", name: "Yandex" },
+            totalOrders: "66",
+            soldOrders: "16",
+            sellingRate: "24.24",
+          },
         ],
         couriers: [
-          { courier: { id: "75", name: "Surxon courier 1" }, totalOrders: 3, soldOrders: 3, successRate: 100 },
+          {
+            courier: { id: "75", name: "Surxon courier 1" },
+            totalOrders: 3,
+            soldOrders: 3,
+            successRate: 100,
+          },
         ],
       },
     });
 
     expect(result.data.markets).toEqual([
-      { market_id: "3", market_name: "Yandex", total_orders: 66, successful_orders: 16, success_rate: 24.24 },
+      {
+        market_id: "3",
+        market_name: "Yandex",
+        total_orders: 66,
+        successful_orders: 16,
+        success_rate: 24.24,
+      },
     ]);
     expect(result.data.couriers).toEqual([
-      { courier_id: "75", courier_name: "Surxon courier 1", total_orders: 3, successful_orders: 3, success_rate: 100 },
+      {
+        courier_id: "75",
+        courier_name: "Surxon courier 1",
+        total_orders: 3,
+        successful_orders: 3,
+        success_rate: 100,
+      },
     ]);
   });
 
@@ -313,8 +349,12 @@ describe("dashboard response normalization", () => {
   });
 
   it("yrLt5oMi: KPI `deliveryCount` — 0 saqlanadi (o'lchanmagan), yo'q bo'lsa null", () => {
-    expect(normalizeKpiResponse({ data: { onTimeRate: 0, deliveryCount: 0 } }).data.deliveryCount).toBe(0);
-    expect(normalizeKpiResponse({ data: { onTimeRate: 80, delivery_count: "12" } }).data.deliveryCount).toBe(12);
+    expect(
+      normalizeKpiResponse({ data: { onTimeRate: 0, deliveryCount: 0 } }).data.deliveryCount,
+    ).toBe(0);
+    expect(
+      normalizeKpiResponse({ data: { onTimeRate: 80, delivery_count: "12" } }).data.deliveryCount,
+    ).toBe(12);
     expect(normalizeKpiResponse({ data: { onTimeRate: 80 } }).data.deliveryCount).toBeNull();
   });
 
@@ -425,15 +465,25 @@ describe("dashboard response normalization", () => {
 
   it("fix3 C9: `stats_unavailable` normalizatsiyada saqlanadi (nollar haqiqiy emas belgisi)", () => {
     const unavailable = normalizeDashboardResponse({
-      data: { branchDashboard: { stats_unavailable: true, today_orders_count: 0, cards: { orders: { total: 0 } } } },
+      data: {
+        branchDashboard: {
+          stats_unavailable: true,
+          today_orders_count: 0,
+          cards: { orders: { total: 0 } },
+        },
+      },
     });
     expect(unavailable.data.branchDashboard?.stats_unavailable).toBe(true);
 
-    const healthy = normalizeDashboardResponse({ data: { branchDashboard: { stats_unavailable: false, today_orders_count: 3 } } });
+    const healthy = normalizeDashboardResponse({
+      data: { branchDashboard: { stats_unavailable: false, today_orders_count: 3 } },
+    });
     expect(healthy.data.branchDashboard?.stats_unavailable).toBe(false);
 
     // Eski backend (belgisiz) — kalit qo'shilmaydi.
-    const legacy = normalizeDashboardResponse({ data: { branchDashboard: { today_orders_count: 3 } } });
+    const legacy = normalizeDashboardResponse({
+      data: { branchDashboard: { today_orders_count: 3 } },
+    });
     expect(legacy.data.branchDashboard).not.toHaveProperty("stats_unavailable");
   });
 
@@ -515,27 +565,48 @@ describe("dashboard response normalization", () => {
     it("dashboard: `failed_parts` (data ichida yoki tepada) va `degraded` da `null` bo'lak — failedParts; ro'yxat [] ga aylansa ham yo'qolmaydi", () => {
       const inData = normalizeDashboardResponse({
         statusCode: 200,
-        data: { orders: { acceptedCount: 3 }, topMarkets: null, top_branches: null, couriers: [], degraded: true, failed_parts: ["couriers"] },
+        data: {
+          orders: { acceptedCount: 3 },
+          topMarkets: null,
+          top_branches: null,
+          couriers: [],
+          degraded: true,
+          failed_parts: ["couriers"],
+        },
       });
       expect(inData.data.degraded).toBe(true);
-      expect(new Set(inData.data.failedParts)).toEqual(new Set(["couriers", "topMarkets", "topBranches"]));
+      expect(new Set(inData.data.failedParts)).toEqual(
+        new Set(["couriers", "topMarkets", "topBranches"]),
+      );
       expect(inData.data.topMarkets).toEqual([]);
 
-      const topLevel = normalizeDashboardResponse({ statusCode: 200, degraded: true, failed_parts: ["topCouriers"], data: { orders: {} } });
+      const topLevel = normalizeDashboardResponse({
+        statusCode: 200,
+        degraded: true,
+        failed_parts: ["topCouriers"],
+        data: { orders: {} },
+      });
       expect(topLevel.data.failedParts).toEqual(["topCouriers"]);
     });
 
     it("sog' javob — degraded yo'q, failedParts bo'sh; `null` bo'lak degraded bo'lmasa olinmagan hisoblanmaydi", () => {
-      const ok = normalizeDashboardResponse({ statusCode: 200, data: { orders: {}, topMarkets: null } });
+      const ok = normalizeDashboardResponse({
+        statusCode: 200,
+        data: { orders: {}, topMarkets: null },
+      });
       expect(ok.data.degraded).toBe(false);
       expect(ok.data.failedParts).toEqual([]);
     });
 
     it("KPI `fulfillment` va revenue `finance` olinmasa — degraded", () => {
-      const kpi = normalizeKpiResponse({ data: { averageOrderValue: 1, degraded: true, failed_parts: ["fulfillment"] } });
+      const kpi = normalizeKpiResponse({
+        data: { averageOrderValue: 1, degraded: true, failed_parts: ["fulfillment"] },
+      });
       expect(kpi.data).toMatchObject({ degraded: true, failedParts: ["fulfillment"] });
 
-      const revenue = normalizeRevenueResponse({ data: { summary: { totalRevenue: 1 }, finance: null, degraded: true } });
+      const revenue = normalizeRevenueResponse({
+        data: { summary: { totalRevenue: 1 }, finance: null, degraded: true },
+      });
       expect(revenue.data).toMatchObject({ degraded: true, failedParts: ["finance"] });
     });
   });
@@ -546,12 +617,33 @@ describe("dashboard javobi — additiv maydonlar (dizayn v2)", () => {
     const response = normalizeDashboardResponse({
       statusCode: 200,
       data: {
-        myStat: { totalOrders: 27, soldOrders: 20, canceledOrders: 2, profit: 500000, successRate: 74.1, inProgress: "5" },
-        topCouriers: [{ courier_id: "100", courier_name: "Rustam", total_orders: 21, successful_orders: 17, success_rate: 81 }],
+        myStat: {
+          totalOrders: 27,
+          soldOrders: 20,
+          canceledOrders: 2,
+          profit: 500000,
+          successRate: 74.1,
+          inProgress: "5",
+        },
+        topCouriers: [
+          {
+            courier_id: "100",
+            courier_name: "Rustam",
+            total_orders: 21,
+            successful_orders: 17,
+            success_rate: 81,
+          },
+        ],
         topCouriersMeta: { min_orders: 1, filtered_out: "2", from: "2026-10-13T19:00:00.000Z" },
         topBranchesMeta: { min_orders: 30, filtered_out: 0 },
         myRank: 3,
-        myRanking: { courier_id: "102", courier_name: "Jasur", total_orders: 27, successful_orders: 20, success_rate: 74.1 },
+        myRanking: {
+          courier_id: "102",
+          courier_name: "Jasur",
+          total_orders: 27,
+          successful_orders: 20,
+          success_rate: 74.1,
+        },
         degraded: true,
         failed_parts: ["topMarkets"],
       },

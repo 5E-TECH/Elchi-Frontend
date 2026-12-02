@@ -364,13 +364,13 @@
       "colPart": "Sold / total"
     },
     "amounts": {
-      "label": "Amounts",
-      "handedToPost": "Handed to post",
-      "handedToPostHint": "Unpaid and not returned to the market",
-      "sold": "Sold amount",
-      "soldHint": "Sold orders: {{count}}",
-      "confirmed": "Confirmed ({{hours}} h)",
-      "confirmedHint": "Sold more than {{hours}} h ago"
+      "label": "Amounts · all time",
+      "inProcess": "Orders in process",
+      "inProcessHint": "{{count}} orders · all time",
+      "soldNet": "Net sales revenue",
+      "soldNetHint": "{{count}} sold · all time",
+      "confirmed": "Confirmed amount",
+      "confirmedHint": "More than {{hours}} h since sale"
     }
   },
   "v2Logist": {
