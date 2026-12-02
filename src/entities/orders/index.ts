@@ -204,6 +204,14 @@ const receiveRefreshTimers = new WeakMap<QueryClient, ReturnType<typeof setTimeo
  * Qabuldan keyin: barcha `orders` so'rovlari darhol ESKIRGAN deb belgilanadi (boshqa sahifaga o'tilsa — yangidan
  * so'raladi), ochiq ro'yxatlar esa skanlar tingach bitta so'rov bilan yangilanadi.
  */
+/**
+ * Marketning yangi buyurtmalari ro'yxati kalitimi (`todayOrdersByMarketKey` — `["orders", <marketId>, params?]`).
+ * Market id raqam yoki raqamli satr; boshqa `orders` kalitlari (`["orders", "markets", …]`, `["orders", params]`) emas.
+ */
+const isMarketNewOrdersKey = (key: readonly unknown[]): boolean =>
+  key[0] === orders &&
+  (typeof key[1] === "number" || (typeof key[1] === "string" && /^\d+$/.test(key[1])));
+
 const refreshOrdersAfterReceive = (client: QueryClient) => {
   void client.invalidateQueries({ queryKey: [orders], refetchType: "none" });
   const previous = receiveRefreshTimers.get(client);
@@ -212,7 +220,17 @@ const refreshOrdersAfterReceive = (client: QueryClient) => {
     client,
     setTimeout(() => {
       receiveRefreshTimers.delete(client);
-      void client.invalidateQueries({ queryKey: [orders] });
+      /**
+       * ⚠️ Ochiq market ro'yxati (skan qilinayotgan sahifa) bu yerda QAYTA YUKLANMAYDI (skan auditi 2026-11-28).
+       * U to'liq boyitilgan (≤5000 qator, har qatorga identity/logistics RPC) so'rov va qabul bilan BIR navbatda
+       * (order-service, prefetch 20) turadi: har skandan 2 s keyin uni qayta yuklash navbatni to'ldirib, keyingi
+       * qabulni gateway'ning 8 s chegarasidan oshirardi (1-skan xato, 2-skan «allaqachon»). Sahifa qabul
+       * qilinganlarni o'zi ro'yxatdan chiqaradi; ro'yxat «eskirgan» belgisi bilan qayta ochilganda yangilanadi.
+       */
+      void client.invalidateQueries({
+        queryKey: [orders],
+        predicate: (query) => !isMarketNewOrdersKey(query.queryKey),
+      });
     }, RECEIVE_LIST_REFRESH_DELAY_MS),
   );
 };
