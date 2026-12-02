@@ -360,6 +360,15 @@
       "colMarket": "Market",
       "colRate": "Sotuv foizi",
       "colPart": "Sotilgan / jami"
+    },
+    "amounts": {
+      "label": "Summalar",
+      "handedToPost": "Pochtaga berilgan",
+      "handedToPostHint": "To'lanmagan va marketga qaytarilmagan",
+      "sold": "Sotilgan summa",
+      "soldHint": "Sotilgan buyurtmalar: {{count}} ta",
+      "confirmed": "Tasdiqlangan ({{hours}} soat)",
+      "confirmedHint": "Sotilganiga {{hours}} soatdan oshgan"
     }
   },
   "v2Logist": {

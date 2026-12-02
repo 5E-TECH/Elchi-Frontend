@@ -362,6 +362,15 @@
       "colMarket": "Market",
       "colRate": "Sell-through",
       "colPart": "Sold / total"
+    },
+    "amounts": {
+      "label": "Amounts",
+      "handedToPost": "Handed to post",
+      "handedToPostHint": "Unpaid and not returned to the market",
+      "sold": "Sold amount",
+      "soldHint": "Sold orders: {{count}}",
+      "confirmed": "Confirmed ({{hours}} h)",
+      "confirmedHint": "Sold more than {{hours}} h ago"
     }
   },
   "v2Logist": {

@@ -249,4 +249,58 @@ describe("BranchDashboardPage (v2)", () => {
     await userEvent.setup().click(screen.getByRole("button", { name: "Qayta urinish" }));
     expect(refetch).toHaveBeenCalled();
   });
+  describe("8Bn5CEjh — filial summalari", () => {
+    const withAmounts = (amounts: unknown, visible = true) => ({
+      ...branchDashboard,
+      cards: { ...branchDashboard.cards, amounts },
+      visibility: { orders: true, markets: true, packages: true, couriers: true, amounts: visible },
+    });
+
+    it("⭐ menejer: «Sotilgan summa» va «Tasdiqlangan (24 soat)»", () => {
+      getDashboardMock.mockReturnValue(
+        response(withAmounts({ sold: 7_000_000, confirmed: 6_000_000, confirmHours: 24 })),
+      );
+      renderWithProviders(<BranchDashboardPage />, { preloadedState: managerState() });
+
+      const grid = screen.getByTestId("branch-amounts-grid");
+      expect(grid.children).toHaveLength(2);
+      expect(screen.getByRole("region", { name: "Summalar" })).toBeInTheDocument();
+      const sold = screen.getByTestId("branch-amount-sold");
+      expect(sold).toHaveTextContent("Sotilgan summa");
+      expect(sold).toHaveTextContent("7 000 000");
+      expect(sold).toHaveTextContent("so'm");
+      // «Sotilgan» kartasi bilan aynan (cards.orders.delivered = 3).
+      expect(sold).toHaveTextContent("Sotilgan buyurtmalar: 3 ta");
+      const confirmed = screen.getByTestId("branch-amount-confirmed");
+      expect(confirmed).toHaveTextContent("Tasdiqlangan (24 soat)");
+      expect(confirmed).toHaveTextContent("6 000 000");
+      expect(confirmed).toHaveTextContent("Sotilganiga 24 soatdan oshgan");
+    });
+
+    it("visibility.amounts = false (registrator / filial roli) — kartalar yo'q", () => {
+      getDashboardMock.mockReturnValue(
+        response(withAmounts({ sold: 7_000_000, confirmed: 6_000_000, confirmHours: 24 }, false)),
+      );
+      renderWithProviders(<BranchDashboardPage />, { preloadedState: managerState() });
+
+      expect(screen.queryByTestId("branch-amounts-grid")).not.toBeInTheDocument();
+    });
+
+    it("eski backend (amounts yo'q) yoki statistika olinmasa — yolg'on 0 yo'q", () => {
+      renderWithProviders(<BranchDashboardPage />, { preloadedState: managerState() });
+      expect(screen.queryByTestId("branch-amounts-grid")).not.toBeInTheDocument();
+    });
+
+    it("stats_unavailable — summalar ham chizilmaydi", () => {
+      getDashboardMock.mockReturnValue(
+        response({
+          ...withAmounts({ sold: 1, confirmed: 1, confirmHours: 24 }),
+          stats_unavailable: true,
+        }),
+      );
+      renderWithProviders(<BranchDashboardPage />, { preloadedState: managerState() });
+
+      expect(screen.queryByTestId("branch-amounts-grid")).not.toBeInTheDocument();
+    });
+  });
 });

@@ -1,5 +1,5 @@
 // dizayn-v2: manager-branch-dashboard-main
-import { CircleCheck, CircleX, PackagePlus, Trophy, Truck } from "lucide-react";
+import { Banknote, CircleCheck, CircleX, PackagePlus, ShieldCheck, Trophy, Truck } from "lucide-react";
 import { memo, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "react-redux";
@@ -19,13 +19,18 @@ import { readProfileBranchName } from "../../../entities/dashboard/lib/profile";
 import { buildDashboardDateParams, getEffectiveAllTimeRange } from "../../../entities/dashboard/lib/allTime";
 import { getCurrentBranchId } from "../../../shared/lib/currentBranch";
 import { getTodayRange } from "../../../shared/lib/dateRange";
-import { formatNumberLocalized } from "../../../shared/lib/formatMoney";
+import {
+  CURRENCY_LABEL,
+  formatMoneyLocalized,
+  formatNumberLocalized,
+  resolveMoneyLanguage,
+} from "../../../shared/lib/formatMoney";
 import { removeFilterValue, setMultipleFilters } from "../../../shared/model/filterSlice";
-import { Card, EmptyState, ErrorState } from "../../../shared/ui/primitives";
+import { Card, EmptyState, ErrorState, StatCard } from "../../../shared/ui/primitives";
 import SectionErrorBoundary, { SectionRetryScope } from "../../../shared/ui/SectionErrorBoundary";
 import { DashboardPartError } from "../../../widgets/dashboard-part-error/ui/DashboardPartError";
 import DashboardHeader from "../../../widgets/dashboard-statistics/ui/DashboardHeader";
-import { CardRow, LoadingChartCard } from "../../../widgets/dashboard-statistics/ui/DashboardGrid";
+import { CardRow, KpiRow, LoadingChartCard } from "../../../widgets/dashboard-statistics/ui/DashboardGrid";
 import OrderStatusCard from "../../../widgets/dashboard-statistics/ui/OrderStatusCard";
 import SuccessRateCard from "../../../widgets/dashboard-statistics/ui/SuccessRateCard";
 import { branchRows, toRankItems } from "../../../widgets/dashboard-top-performers/lib/rankItems";
@@ -115,6 +120,11 @@ const BranchDashboardPage = () => {
   const branchName = readProfileBranchName(user) ?? t("branchFallback");
   const count = (value: number) => formatNumberLocalized(value, { language });
   const summary = dashboard.orderSummary;
+  // 8Bn5CEjh: «Sotilgan» summasi va 24 soatda tasdiqlangani — backend `visibility.amounts` (menejer, SA/admin) bersa.
+  const amounts =
+    rawBranchDashboard?.visibility?.amounts === true ? (rawBranchDashboard.cards?.amounts ?? null) : null;
+  const money = (value: number) => formatMoneyLocalized(value, { language, withCurrency: false });
+  const moneyUnit = CURRENCY_LABEL[resolveMoneyLanguage(language)];
   const rate = share(summary.delivered, summary.total);
   const needed = Math.ceil(GOOD_ZONE * summary.total) - summary.delivered;
 
@@ -229,6 +239,29 @@ const BranchDashboardPage = () => {
           ) : null}
         </CardRow>
       )}
+
+      {!isStatsUnavailable && !isLoading && showOrders && amounts ? (
+        <KpiRow count={2} label={t("v2.amounts.label")}>
+          <div data-testid="branch-amounts-grid" className="contents">
+            <StatCard
+              data-testid="branch-amount-sold"
+              label={t("v2.amounts.sold")}
+              icon={Banknote}
+              value={money(amounts.sold)}
+              unit={moneyUnit}
+              hint={t("v2.amounts.soldHint", { count: count(summary.delivered) })}
+            />
+            <StatCard
+              data-testid="branch-amount-confirmed"
+              label={t("v2.amounts.confirmed", { hours: amounts.confirmHours })}
+              icon={ShieldCheck}
+              value={money(amounts.confirmed)}
+              unit={moneyUnit}
+              hint={t("v2.amounts.confirmedHint", { hours: amounts.confirmHours })}
+            />
+          </div>
+        </KpiRow>
+      ) : null}
 
       {!isLoading ? (
         <div className="grid gap-4 lg:grid-cols-3 max-md:gap-3">

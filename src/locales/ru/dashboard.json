@@ -360,6 +360,15 @@
       "colMarket": "Маркет",
       "colRate": "Процент продаж",
       "colPart": "Продано / всего"
+    },
+    "amounts": {
+      "label": "Суммы",
+      "handedToPost": "Передано на почту",
+      "handedToPostHint": "Не оплачено и не возвращено магазину",
+      "sold": "Сумма продаж",
+      "soldHint": "Проданные заказы: {{count}}",
+      "confirmed": "Подтверждено ({{hours}} ч)",
+      "confirmedHint": "Продано более {{hours}} ч назад"
     }
   },
   "v2Logist": {

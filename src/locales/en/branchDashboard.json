@@ -61,6 +61,13 @@
       "sub": "Sell-through · top 5 and your branch",
       "yourBranch": "Your branch",
       "ownRankAria": "Your branch's place"
+    },
+    "amounts": {
+      "label": "Amounts",
+      "sold": "Sold amount",
+      "soldHint": "Sold orders: {{count}}",
+      "confirmed": "Confirmed ({{hours}} h)",
+      "confirmedHint": "Sold more than {{hours}} h ago"
     }
   }
 }

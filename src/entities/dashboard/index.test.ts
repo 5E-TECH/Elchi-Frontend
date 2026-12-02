@@ -129,6 +129,59 @@ describe("dashboard response normalization", () => {
     });
   });
 
+  it("8Bn5CEjh: market `myStat.amounts` (snake_case, satr summalar) → camelCase; chala bo'lsa undefined", () => {
+    const result = normalizeDashboardResponse({
+      data: {
+        myStat: {
+          totalOrders: 38,
+          soldOrders: 7,
+          amounts: { handed_to_post: "4150.5", sold: 2280, confirmed: "1830", confirm_hours: 48 },
+        },
+      },
+    });
+    expect(result.data.myStat?.amounts).toEqual({
+      handedToPost: 4150.5,
+      sold: 2280,
+      confirmed: 1830,
+      confirmHours: 48,
+    });
+
+    const partial = normalizeDashboardResponse({
+      data: { myStat: { totalOrders: 1, amounts: { sold: 10, confirmed: 5 } } },
+    });
+    expect(partial.data.myStat?.amounts).toBeUndefined();
+    const missing = normalizeDashboardResponse({ data: { myStat: { totalOrders: 1 } } });
+    expect(missing.data.myStat?.amounts).toBeUndefined();
+  });
+
+  it("8Bn5CEjh: filial `cards.amounts` va `visibility.amounts`; yo'q bo'lsa null", () => {
+    const result = normalizeDashboardResponse({
+      data: {
+        branchDashboard: {
+          cards: { orders: { delivered: 3 }, amounts: { sold: "7000", confirmed: 6000, confirm_hours: 24 } },
+          visibility: { amounts: true },
+        },
+      },
+    });
+    expect(result.data.branchDashboard?.cards?.amounts).toEqual({
+      sold: 7000,
+      confirmed: 6000,
+      confirmHours: 24,
+    });
+    expect(result.data.branchDashboard?.visibility?.amounts).toBe(true);
+
+    const hidden = normalizeDashboardResponse({
+      data: {
+        branchDashboard: {
+          cards: { orders: { delivered: 3 }, amounts: null },
+          visibility: { amounts: false },
+        },
+      },
+    });
+    expect(hidden.data.branchDashboard?.cards?.amounts).toBeNull();
+    expect(hidden.data.branchDashboard?.visibility?.amounts).toBe(false);
+  });
+
   it("normalizes a market's operator leaderboard", () => {
     const result = normalizeDashboardResponse({
       data: {

@@ -65,6 +65,27 @@ export interface DashboardMyStat {
   successRate: number;
   /** Market: hali yakunlanmagan (yo'lda, kutilmoqda, filialda) buyurtmalar — backend `market_stat`. */
   inProgress?: number;
+  /** 8Bn5CEjh: market summalari (operatorda va eski backendda yo'q — `undefined`, kartalar chizilmaydi). */
+  amounts?: MarketSaleAmounts;
+}
+
+/**
+ * 8Bn5CEjh — market bosh sahifasi summalari (`myStat.amounts`), buyurtma summasi (`total_price`), dashboard davrida:
+ * `handedToPost` — pochtaga berilgan, to'lanmagan va marketga qaytarib topshirilmagan; `sold` — «Sotilgan» kartasidagi
+ * buyurtmalar; `confirmed` — shulardan sotilganiga `confirmHours` (48) soatdan ko'p bo'lgani.
+ */
+export interface MarketSaleAmounts {
+  handedToPost: number;
+  sold: number;
+  confirmed: number;
+  confirmHours: number;
+}
+
+/** 8Bn5CEjh — filial paneli summalari (`cards.amounts`): «Sotilgan» kartasi summasi va `confirmHours` (24) soatdagi tasdiq. */
+export interface BranchSaleAmounts {
+  sold: number;
+  confirmed: number;
+  confirmHours: number;
 }
 
 export interface BranchDashboardOrdersCard {
@@ -122,12 +143,15 @@ export interface BranchDashboardPayload {
     markets: BranchDashboardMarketCard[] | null;
     packages: BranchDashboardPackagesCard | null;
     couriers: BranchDashboardCouriersCard | null;
+    /** 8Bn5CEjh: menejer va SA/admin; registrator/filial roli, hisob olinmagan yoki eski backend — `null`. */
+    amounts?: BranchSaleAmounts | null;
   };
   visibility?: {
     orders?: boolean;
     markets?: boolean;
     packages?: boolean;
     couriers?: boolean;
+    amounts?: boolean;
   };
 }
 
@@ -326,6 +350,41 @@ const asRecord = (value: unknown): UnknownRecord =>
 const firstDefined = (...values: unknown[]): unknown =>
   values.find((value) => value !== undefined && value !== null);
 
+/** Summa maydoni: yo'q yoki son emas — `null` (yolg'on 0 chizilmasin). */
+const readAmount = (value: unknown): number | null => {
+  if (value === undefined || value === null || value === "") return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+};
+
+/** 8Bn5CEjh: `myStat.amounts` — uchala summa bo'lmasa `undefined`. */
+const normalizeMarketSaleAmounts = (value: unknown): MarketSaleAmounts | undefined => {
+  const item = asRecord(value);
+  const handedToPost = readAmount(firstDefined(item.handed_to_post, item.handedToPost));
+  const sold = readAmount(item.sold);
+  const confirmed = readAmount(item.confirmed);
+  if (handedToPost == null || sold == null || confirmed == null) return undefined;
+  return {
+    handedToPost,
+    sold,
+    confirmed,
+    confirmHours: readAmount(firstDefined(item.confirm_hours, item.confirmHours)) ?? 48,
+  };
+};
+
+/** 8Bn5CEjh: `cards.amounts` — ikkala summa bo'lmasa `null`. */
+const normalizeBranchSaleAmounts = (value: unknown): BranchSaleAmounts | null => {
+  const item = asRecord(value);
+  const sold = readAmount(item.sold);
+  const confirmed = readAmount(item.confirmed);
+  if (sold == null || confirmed == null) return null;
+  return {
+    sold,
+    confirmed,
+    confirmHours: readAmount(firstDefined(item.confirm_hours, item.confirmHours)) ?? 24,
+  };
+};
+
 const getDashboardOrdersRecord = (data: UnknownRecord): UnknownRecord => {
   const directOrders = asRecord(data.orders);
   if (Object.keys(directOrders).length) return directOrders;
@@ -505,6 +564,7 @@ const normalizeBranchDashboard = (value: unknown): BranchDashboardPayload | null
             };
           })
         : [],
+      amounts: normalizeBranchSaleAmounts(cards.amounts),
       packages: Object.keys(packages).length
         ? {
             on_the_way: toNumber(packages.on_the_way ?? packages.onTheWay),
@@ -540,6 +600,7 @@ const normalizeBranchDashboard = (value: unknown): BranchDashboardPayload | null
       markets: toOptionalBoolean(visibility.markets),
       packages: toOptionalBoolean(visibility.packages),
       couriers: toOptionalBoolean(visibility.couriers),
+      amounts: toOptionalBoolean(visibility.amounts),
     },
   };
 };
@@ -580,6 +641,7 @@ export const normalizeDashboardResponse = (payload: unknown): DashboardResponse 
             profit: toNumber(myStat.profit),
             successRate: toNumber(myStat.successRate ?? myStat.success_rate),
             inProgress: toOptionalNumber(myStat.inProgress ?? myStat.in_progress),
+            amounts: normalizeMarketSaleAmounts(myStat.amounts),
           }
         : undefined,
       orders: {

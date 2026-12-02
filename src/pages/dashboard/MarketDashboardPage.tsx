@@ -1,9 +1,12 @@
 // dizayn-v2: market-dashboard-home, market-dashboard-extra-cost-approvals
 import {
+  Banknote,
   CircleCheck,
   CircleX,
+  PackageOpen,
   Plus,
   RefreshCw,
+  ShieldCheck,
   ShoppingBag,
   Truck,
   Unlink,
@@ -199,6 +202,8 @@ const MarketDashboardPage = ({ variant = "market" }: { variant?: "market" | "ope
   const inProgress =
     myStat?.inProgress ?? orders?.inProgress ?? inProgressCount(accepted, sold, cancelled);
   const successRate = myStat?.successRate ?? share(sold, accepted);
+  // 8Bn5CEjh: summalar faqat market bosh sahifasida; backend bermasa (operator, eski javob) — qator chizilmaydi.
+  const amounts = isOperator ? undefined : myStat?.amounts;
 
   // Oldingi davr bo'lagi olinmagan bo'lsa — 0 bilan solishtirilmaydi.
   const prevFailed = hasFailedPart(previousData?.data?.failedParts, "orders", "myStat");
@@ -233,6 +238,8 @@ const MarketDashboardPage = ({ variant = "market" }: { variant?: "market" | "ope
     hint: value != null ? hint : undefined,
   });
   const count = (value: number) => formatNumberLocalized(value, { language });
+  const money = (value: number) => formatMoneyLocalized(value, { language, withCurrency: false });
+  const moneyUnit = CURRENCY_LABEL[resolveMoneyLanguage(language)];
 
   const applyRange = useCallback(
     (range: { from: string; to: string }, nextPreset: DashboardQuickKey | null = null) => {
@@ -399,14 +406,46 @@ const MarketDashboardPage = ({ variant = "market" }: { variant?: "market" | "ope
               label={t("cards.profit")}
               icon={Wallet}
               loading={isLoading}
-              value={formatMoneyLocalized(profit, { language, withCurrency: false })}
-              unit={CURRENCY_LABEL[resolveMoneyLanguage(language)]}
+              value={money(profit)}
+              unit={moneyUnit}
               valueTone={profit < 0 ? "danger" : undefined}
               {...deltaProps(delta(profit, prevProfit))}
             />
           </div>
         </KpiRow>
       )}
+
+      {/* 8Bn5CEjh: market summalari (buyurtma summasi) — davr yuqoridagi kartalar bilan bir xil. */}
+      {!dashboardError && !statsFailed && !isLoading && amounts ? (
+        <KpiRow count={3} label={t("v2Market.amounts.label")}>
+          <div data-testid="market-amounts-grid" className="contents">
+            <StatCard
+              data-testid="market-amount-handed"
+              label={t("v2Market.amounts.handedToPost")}
+              icon={PackageOpen}
+              value={money(amounts.handedToPost)}
+              unit={moneyUnit}
+              hint={t("v2Market.amounts.handedToPostHint")}
+            />
+            <StatCard
+              data-testid="market-amount-sold"
+              label={t("v2Market.amounts.sold")}
+              icon={Banknote}
+              value={money(amounts.sold)}
+              unit={moneyUnit}
+              hint={t("v2Market.amounts.soldHint", { count: count(sold) })}
+            />
+            <StatCard
+              data-testid="market-amount-confirmed"
+              label={t("v2Market.amounts.confirmed", { hours: amounts.confirmHours })}
+              icon={ShieldCheck}
+              value={money(amounts.confirmed)}
+              unit={moneyUnit}
+              hint={t("v2Market.amounts.confirmedHint", { hours: amounts.confirmHours })}
+            />
+          </div>
+        </KpiRow>
+      ) : null}
 
       {!dashboardError ? (
         <CardRow>
