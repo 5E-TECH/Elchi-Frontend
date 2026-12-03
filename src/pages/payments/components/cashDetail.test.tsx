@@ -1308,7 +1308,21 @@ describe("CashDetail — HQ filial sahifasida asosiy kassa jufti (2026-12-03)", 
             amount: 2707000,
             balance_after: 341111,
             payment_method: "cash",
-            createdAt: "2026-12-02T09:59:00.000Z",
+            // Bir to'lovning ikki oyog'i — bir lahzada yoziladi.
+            createdAt: "2026-12-02T10:00:00.000Z",
+          },
+          {
+            // J2LZT8tG: kechikkan tuzatish ta'sir qilgan eski qator — backend qayta hisoblagan qoldiq.
+            id: "250",
+            cashbox_id: "30",
+            source_type: "sell",
+            source_id: "477",
+            operation_type: "income",
+            amount: 75000,
+            balance_after: 1110000,
+            restated_balance_after: 990000,
+            payment_method: "cash",
+            createdAt: "2026-11-20T10:00:00.000Z",
           },
         ],
       },
@@ -1332,7 +1346,8 @@ describe("CashDetail — HQ filial sahifasida asosiy kassa jufti (2026-12-03)", 
     let dialog = await screen.findByRole("dialog", { name: "Kirim operatsiyasi" });
     expect(dialog).toHaveTextContent(/Kassa turi\s*Asosiy kassa/);
     expect(dialog).not.toHaveTextContent("Filial kassasi");
-    expect(within(dialog).queryByText("Operatsiyadan keyingi balans")).not.toBeInTheDocument();
+    // J2LZT8tG: asosiy kassa qoldig'i emas — shu o'tkazmaning filial oyog'idagi qoldiq (= «Qabul qilinishi kerak»).
+    expect(dialog).toHaveTextContent(/Operatsiyadan keyingi balans\s*341\D111 so'm/);
     expect(dialog).not.toHaveTextContent(/7\D096\D000/);
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Kirim operatsiyasi" })).not.toBeInTheDocument());
@@ -1342,6 +1357,14 @@ describe("CashDetail — HQ filial sahifasida asosiy kassa jufti (2026-12-03)", 
     expect(dialog).toHaveTextContent(/Kassa turi\s*Filial kassasi/);
     expect(within(dialog).getByText("Operatsiyadan keyingi balans")).toBeInTheDocument();
     expect(dialog).toHaveTextContent(/341\D111 so'm/);
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Chiqim operatsiyasi" })).not.toBeInTheDocument());
+
+    // J2LZT8tG: eski qator — qayta hisoblangan qoldiq (990 000), daftardagi 1 110 000 emas.
+    await user.click(screen.getByRole("button", { name: /Sotuv · №477, Kirim \+75\D000/ }));
+    dialog = await screen.findByRole("dialog", { name: "Kirim operatsiyasi" });
+    expect(dialog).toHaveTextContent(/Operatsiyadan keyingi balans\s*990\D000 so'm/);
+    expect(dialog).not.toHaveTextContent(/1\D110\D000/);
   });
 });
 

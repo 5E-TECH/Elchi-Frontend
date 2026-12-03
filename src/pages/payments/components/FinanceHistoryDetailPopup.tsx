@@ -121,8 +121,10 @@ interface Props {
   /**
    * Ko'rilayotgan kassa ID si (cash-detail). Superadmin/admin filial sahifasida ro'yxatda asosiy kassaning juft
    * yozuvlari ham bor («Filialdan HQ'ga o'tkazma» kirimi): ularning `balance_after` i — ASOSIY kassa qoldig'i, filialniki
-   * emas. Boshqa kassa yozuvida «Operatsiyadan keyingi balans» chiqmaydi (2026-12-03: filial sahifasida asosiy kassa
-   * qoldig'i filial balansi bo'lib ko'rinardi). Berilmasa yoki yozuv kassasi noma'lum — avvalgidek chiqadi.
+   * emas. Boshqa kassa yozuvida «Operatsiyadan keyingi balans» — ko'rilayotgan kassaning shu operatsiyadan keyingi
+   * qoldig'i (`viewed_balance_after`, juft filial oyog'idan — J2LZT8tG, Dilshod: filial sahifasidagi har operatsiyada
+   * u «Qabul qilinishi kerak» bilan bir xil), juft topilmasa — chiqmaydi (asosiy kassa qoldig'i hech qachon).
+   * Berilmasa yoki yozuv kassasi noma'lum — avvalgidek chiqadi.
    */
   balanceCashboxId?: string | null;
 }
@@ -252,7 +254,12 @@ const FinanceHistoryDetailPopup = memo(({ row, onClose, hideCashboxType = false,
     return {
       operation_type: current.operation_type ?? detail?.operation_type ?? undefined,
       amount: current.amount ?? detail?.amount,
-      balance_after: current.balance_after ?? detail?.balance_after,
+      // J2LZT8tG: kechikkan tuzatishdan keyin qayta hisoblangan qoldiq ustun (backend `restated_balance_after`).
+      balance_after:
+        current.restated_balance_after ??
+        detail?.restated_balance_after ??
+        current.balance_after ??
+        detail?.balance_after,
       source_type: current.source_type ?? detail?.source_type ?? undefined,
       payment_method: current.payment_method ?? detail?.payment_method ?? undefined,
       // «Tuzatilgan» — tuzatish vaqti (C1, `historyRowDate`), qolganlari — to'lov sanasi, bo'lmasa yaratilgan vaqt.
@@ -310,8 +317,11 @@ const FinanceHistoryDetailPopup = memo(({ row, onClose, hideCashboxType = false,
     : formatSignedMoneyLocalized(signedAmount, { language, withCurrency: false });
   const currency = CURRENCY_LABEL[resolveMoneyLanguage(language)];
   // Iz jufti qoldiqni o'zgartirmaydi — juftdan keyingi qoldiq (oyoqning oraliq qoldig'i emas).
+  // Boshqa kassa yozuvi (filial sahifasidagi asosiy kassa jufti) — filial oyog'idagi qoldiq, topilmasa yo'q.
   const balanceAfter = isOtherCashboxEntry
-    ? null
+    ? current.viewed_balance_after === undefined
+      ? null
+      : toFiniteNumber(current.viewed_balance_after)
     : passThrough
       ? (passThrough.balanceAfter ?? null)
       : toFiniteNumber(display.balance_after);

@@ -229,6 +229,37 @@ const toOptionalNumber = (value: unknown): number | undefined => {
 };
 
 /**
+ * J2LZT8tG (Dilshod 2026-12-03: filial sahifasidagi har operatsiyada «Operatsiyadan keyingi balans» = «Qabul qilinishi
+ * kerak»). Superadmin/admin filial sahifasida «Filialdan HQ'ga o'tkazma» ikki yozuv: asosiy kassa kirimi (boshqa
+ * kassa, qoldig'i — asosiy kassaniki) va filial kassasi chiqimi. Asosiy kassa yozuvi uchun — shu o'tkazmaning filial
+ * oyog'idagi qoldiq: bir lahzada (`createdAt`, bo'lmasa `payment_date`) teskari amalli, teng summali
+ * `branch_to_main` yozuvi ko'rilayotgan kassada. Topilmasa — `undefined` (tafsilotda balans chiqmaydi).
+ */
+const viewedLegBalanceAfter = (
+  items: readonly Record<string, unknown>[],
+  item: Record<string, unknown>,
+  viewedCashboxId: string | undefined,
+): number | undefined => {
+  if (!viewedCashboxId) return undefined;
+  const cashboxId = toOptionalString(item["cashbox_id"]) ?? toOptionalString(asRecord(item["cashbox"]).id);
+  const sourceType = toOptionalString(item["source_type"]);
+  if (!cashboxId || cashboxId === viewedCashboxId || sourceType !== "branch_to_main") return undefined;
+  const createdAt = toOptionalString(item["createdAt"]);
+  const paymentDate = toOptionalString(item["payment_date"]);
+  const amount = Math.abs(toNumber(item["amount"]));
+  const leg = items.find((other) => {
+    const otherCashboxId = toOptionalString(other["cashbox_id"]) ?? toOptionalString(asRecord(other["cashbox"]).id);
+    if (otherCashboxId !== viewedCashboxId || toOptionalString(other["source_type"]) !== sourceType) return false;
+    if (other["operation_type"] === item["operation_type"] || Math.abs(toNumber(other["amount"])) !== amount) return false;
+    const sameMoment =
+      (createdAt !== undefined && toOptionalString(other["createdAt"]) === createdAt) ||
+      (paymentDate !== undefined && toOptionalString(other["payment_date"]) === paymentDate);
+    return sameMoment && other["is_deleted"] !== true && other["isDeleted"] !== true;
+  });
+  return leg ? (toOptionalNumber(leg["restated_balance_after"]) ?? toOptionalNumber(leg["balance_after"])) : undefined;
+};
+
+/**
  * O'tkazma izining juft oyog'i — ekran ro'yxatida server uni kirim oyog'iga biriktiradi (`pass_through_partner`,
  * BE #800): ro'yxatda yo'q, lekin «Kuryer → Market» va tafsilot uchun kerak.
  */
@@ -1118,7 +1149,10 @@ const CashDetail = () => {
           toOptionalString(cashbox?.cashbox_type),
         // «Balans harakati» uchun (additiv): qaysi kassa qatori va operatsiyadan keyingi qoldiq.
         cashbox_id: toOptionalString(item["cashbox_id"]) ?? toOptionalString(asRecord(item["cashbox"]).id),
-        balance_after: toOptionalNumber(item["balance_after"]),
+        // J2LZT8tG: kechikkan tuzatish ta'sir qilgan qatorda qayta hisoblangan qoldiq (popup, «Balans harakati»).
+        balance_after: toOptionalNumber(item["restated_balance_after"]) ?? toOptionalNumber(item["balance_after"]),
+        restated_balance_after: toOptionalNumber(item["restated_balance_after"]),
+        viewed_balance_after: viewedLegBalanceAfter(cashboxHistory, item, toOptionalString(cashbox?.id)),
         created_by: createdByName,
         created_by_user: createdByUser,
         createdByUser: toActor(item["createdByUser"]),
@@ -1149,6 +1183,7 @@ const CashDetail = () => {
     });
   }, [
     cashbox?.cashbox_type,
+    cashbox?.id,
     cashboxHistory,
     entityName,
     isBranchDetailRequest,

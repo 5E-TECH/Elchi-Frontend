@@ -258,9 +258,13 @@ const toPaymentRows = (response: CashboxResponse | undefined, role: CashboxRole)
         // Menejer (filial kassasi) qo'lda chiqimining xarajat kategoriyasi — Elchi Pochta №1.
         expense_category_id: toOptionalString(item["expense_category_id"]) ?? null,
         expense_category_name: toOptionalString(item["expense_category_name"]) ?? null,
-        balance_after: item["balance_after"] === undefined || item["balance_after"] === null
-          ? undefined
-          : toNumber(item["balance_after"]),
+        // J2LZT8tG: kechikkan tuzatish ta'sir qilgan qatorda qayta hisoblangan qoldiq.
+        balance_after:
+          item["restated_balance_after"] !== undefined && item["restated_balance_after"] !== null
+            ? toNumber(item["restated_balance_after"])
+            : item["balance_after"] === undefined || item["balance_after"] === null
+              ? undefined
+              : toNumber(item["balance_after"]),
         createdAt: item["createdAt"] as string | undefined,
         created_at: item["created_at"] as string | undefined,
         cashbox: item["cashbox"] as PaymentRow["cashbox"],
