@@ -68,6 +68,59 @@
     "open": "Open refused mail {{id}}",
     "cardLabel": "Refused mail {{id}}, {{region}}, {{date}}, {{orders}}, {{amount}} — open",
     "courierNote": "Mail with your cancelled orders. The branch receives it — you can only view it.",
-    "courierDescription": "View only — the branch does the receiving"
+    "courierDescription": "View only — the branch does the receiving",
+    "views": {
+      "label": "Refused section",
+      "mails": "Mails",
+      "quick": "Quick receive"
+    }
+  },
+  "quick": {
+    "noteTitle": "Scan — HQ receives it right away",
+    "noteText": "A cancelled order sitting at a branch moves to HQ, whatever its region and whether or not it was put in a return mail. Orders in any other state are not changed.",
+    "cameraTitle": "Quick receive",
+    "cameraContext": "Cancelled orders → HQ",
+    "manualLabel": "Order number or QR code",
+    "manualPlaceholder": "EL-100081 or QR code",
+    "manualInvalid": "Enter an order number (EL-100081) or a QR code",
+    "submit": "Receive",
+    "statsLabel": "Scan results",
+    "stats": {
+      "received": "Received",
+      "already": "Already",
+      "rejected": "Rejected"
+    },
+    "listTitle": "Scanned",
+    "emptyTitle": "Nothing scanned yet",
+    "emptyText": "Scan the QR code on the parcel or enter the order number.",
+    "entryTitle": "{{number}} · {{name}}",
+    "pending": "Receiving…",
+    "fromBranch": "Received from {{branch}} branch",
+    "fromPost": "Received from mail #{{id}}",
+    "fromPostClosed": "Received from mail #{{id}} — mail closed",
+    "receivedPlain": "Received at HQ",
+    "receivedMessage": "{{title}} — received at HQ",
+    "already": "Already received at HQ",
+    "alreadyMessage": "{{title}} is already received at HQ",
+    "alreadyShort": "{{code}} — just received",
+    "inFlight": "{{code}} — receiving, please wait",
+    "notFound": "Order not found",
+    "notFoundMessage": "{{code}} — order not found",
+    "unreadable": "Code not read — scan an Elchi label",
+    "rejectedPlain": "Could not receive",
+    "retry": "Server did not respond — scan again",
+    "offline": "No internet — scan again once connected",
+    "reasons": {
+      "order_not_cancelled": "Order is not cancelled — HQ cannot receive it",
+      "cancelled_with_courier": "Order is with the courier — scan after they hand it to the branch",
+      "cancelled_before_pickup": "Order was cancelled before pickup — the parcel never reached a branch",
+      "cancelled_in_transit_to_branch": "Order is in a return mail going to a branch — the branch receives it",
+      "order_handed_to_market": "Order was handed to the market",
+      "order_closed": "Order is closed",
+      "cancelled_post_missing": "Order's mail not found — scan again",
+      "hq_cancelled_receive_conflict": "Order just changed — scan again",
+      "canceled_post_conflict": "Mail just changed — scan again",
+      "hq_scan_receive_hq_only": "Quick receive is for HQ staff only"
+    }
   }
 }

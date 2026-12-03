@@ -1172,6 +1172,80 @@ export const useReceiveCanceledPost = () => {
   });
 };
 
+/** «Tezkor qabul» so'rovi: skanerlangan QR token yoki qo'lda kiritilgan buyurtma id'si. */
+export type HqQuickReceivePayload = { qr_token: string } | { order_id: string };
+
+/** Javobdagi yengil buyurtma (`order.find_by_qr_light`): skaner qatori uchun. */
+export type HqQuickReceiveOrder = {
+  id: string;
+  orderNumber: string | null;
+  customerName: string | null;
+  marketName: string | null;
+  place: string | null;
+};
+
+export type HqQuickReceiveResult = {
+  orderId: string;
+  result: "received" | "already_received";
+  source: "branch" | "post" | null;
+  fromBranchName: string | null;
+  postId: string | null;
+  postClosed: boolean | null;
+  order: HqQuickReceiveOrder | null;
+};
+
+const recordOf = (value: unknown): Record<string, unknown> | null =>
+  value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
+const textOf = (value: unknown): string | null =>
+  typeof value === "string" && value.trim() ? value.trim() : typeof value === "number" ? String(value) : null;
+const nameOf = (value: unknown) => textOf(recordOf(value)?.name);
+
+/** `POST post/cancel/hq-receive` javobi (`{ data: { result, source, from_branch, order … } }`) → UI shakli. */
+export const toHqQuickReceiveResult = (payload: unknown): HqQuickReceiveResult => {
+  const data = recordOf(recordOf(payload)?.data) ?? {};
+  const order = recordOf(data.order);
+  const source = data.source === "branch" || data.source === "post" ? data.source : null;
+  return {
+    orderId: textOf(data.order_id) ?? textOf(order?.id) ?? "",
+    result: data.result === "already_received" ? "already_received" : "received",
+    source,
+    fromBranchName: nameOf(data.from_branch),
+    postId: textOf(data.post_id),
+    postClosed: typeof data.post_closed === "boolean" ? data.post_closed : null,
+    order: order
+      ? {
+          id: textOf(order.id) ?? "",
+          orderNumber: textOf(order.order_number),
+          customerName: nameOf(order.customer),
+          marketName: nameOf(order.market),
+          place: nameOf(order.district) ?? nameOf(order.region),
+        }
+      : null,
+  };
+};
+
+/**
+ * «Rad etilgan → Tezkor qabul» (CY4FfGex): bekor qilingan, filialda turgan buyurtma HQ ga qabul qilinadi
+ * (viloyat va qaytish pochtasidan qat'i nazar) — `POST post/cancel/hq-receive`. Ikkinchi skan — `already_received`
+ * (xato emas). Rad javoblari (`data.reason`) sahifada o'qiladi. Natijadan keyin rad etilgan pochtalar, eski
+ * pochtalar va bekor buyurtmalar ro'yxatlari eskirgan deb belgilanadi (xatoda ham: shu orada o'zgargan bo'lishi
+ * mumkin).
+ */
+export const useHqQuickReceiveCancelled = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: HqQuickReceivePayload) =>
+      api.post(API_ENDPOINTS.POSTS.CANCEL_HQ_RECEIVE, payload).then((res) => toHqQuickReceiveResult(res.data)),
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: [MAILS_KEY, "refused"] });
+      queryClient.invalidateQueries({ queryKey: [MAILS_KEY, "old"] });
+      queryClient.invalidateQueries({ queryKey: ["orders", "markets", "cancelled"] });
+      queryClient.invalidateQueries({ queryKey: ["orders"], refetchType: "none" });
+    },
+  });
+};
+
 /**
  * HQ: rad etilgan pochtadagi TANLANGAN buyurtmalarni jo'natgan filialga qaytarish —
  * `POST post/cancel/return/:id { order_ids }` (bo'sh ro'yxat yuborilmaydi). Filial ularni «Rad etilgan

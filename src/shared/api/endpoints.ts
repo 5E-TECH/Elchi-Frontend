@@ -255,6 +255,8 @@ export const API_ENDPOINTS = {
     // Buyurtmani SHU pochtadan o'chirish (soft-delete), faqat superadmin va NEW pochta (yokjwjXG). 409 — sabab matnda.
     DELETE_ORDERS: "post/delete", // POST { post_id, order_ids, reason }
     CANCEL_RECEIVE: (postId: string | number) => `post/cancel/receive/${postId}`, // POST receive canceled post (admin)
+    // «Rad etilgan → Tezkor qabul» (CY4FfGex): bekor + filialda turgan buyurtmani HQ skan bilan qabul qiladi.
+    CANCEL_HQ_RECEIVE: "post/cancel/hq-receive", // POST { qr_token } | { order_id }
     // HQ: rad etilgan pochtadagi TANLANGAN buyurtmalarni jo'natgan filialga qaytarish (POST { order_ids }).
     CANCEL_RETURN: (postId: string | number) => `post/cancel/return/${postId}`,
     CHECK: (id: string | number) => `post/check/${id}`, // POST check post order by qr token
