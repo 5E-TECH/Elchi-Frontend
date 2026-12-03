@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../shared/api/api";
 import { API_ENDPOINTS } from "../../shared/api";
+import { referenceListQueryOptions } from "../../shared/config/listLimits";
 
 export const markets = "markets";
 
@@ -12,11 +13,13 @@ export const useMarkets = () => {
     onSuccess: () => client.invalidateQueries({ queryKey: [markets] }),
   });
 
+  /** To'liq ro'yxat (`limit: FULL_LIST_LIMIT`) — 5 daqiqa kesh (`referenceListQueryOptions`). */
   const useGetMarkets = (params?: any, enabled: boolean = true) =>
     useQuery({
       queryKey: [markets, params],
       queryFn: () => api.get(API_ENDPOINTS.MARKETS.BASE, { params }).then((res) => res.data),
       enabled,
+      ...referenceListQueryOptions(params),
     });
 
   /** `silentError` — sahifa xatoni o'zi hal qiladi (masalan narxni ko'rsatmaydi), global xabar chiqmaydi. */
