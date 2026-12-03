@@ -313,6 +313,20 @@ describe("Market yangi buyurtmalari — kamera maqsadi", () => {
     expect(mocks.receiveMutateAsync).not.toHaveBeenCalled();
   });
 
+  it("⭐ kesilgan kod (ro'yxatdagi bitta tokenning bo'lagi) — «to'liq o'qilmadi», serverga so'rov va «Topilmadi» yo'q", async () => {
+    renderPage();
+    await screen.findByRole("heading", { level: 1, name: "Ipak Yo'li Savdo" });
+
+    await act(async () => {
+      await target().onScan("aaaaaaaaaaa1", "manual");
+    });
+
+    expect(mocks.playScanFeedback).toHaveBeenCalledWith("error", "№o1 kodi to'liq o'qilmadi — qayta skanerlang");
+    expect(mocks.fetchScanDetail).not.toHaveBeenCalled();
+    expect(mocks.receiveMutateAsync).not.toHaveBeenCalled();
+    expect(statsOf()).toEqual({ received: 0, left: 2, missing: 0 });
+  });
+
   it("begona QR (403 order_not_in_your_branch, #620): lokal sabab, «qayta skanerlang» yo'q, hisob o'zgarmaydi", async () => {
     mocks.fetchScanDetail.mockRejectedValue(
       Object.assign(new Error("Forbidden"), {

@@ -1,6 +1,11 @@
 import { renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readScannerKey, useKeyboardScanner } from "./useKeyboardScanner";
+import {
+  readScannerKey,
+  SCANNER_STALL_MS,
+  SCANNER_STREAM_MIN_CHARS,
+  useKeyboardScanner,
+} from "./useKeyboardScanner";
 
 /**
  * USB/Bluetooth skaner (klaviatura kabi): bufer, Enter, pauza/tozalash va rQX8TqRV tuzatishlari —
@@ -179,6 +184,76 @@ describe("useKeyboardScanner", () => {
     at("y", 5100);
     at("Enter", 5105);
     expect(onScan).toHaveBeenCalledWith("y");
+  });
+
+  describe("skaner oqimi ichidagi to'xtash (Bluetooth, prod o'lchovi 2026-12-03)", () => {
+    const at = (key: string, timeStamp: number) => {
+      const event = keyEvent({ key, code: key === "Enter" ? "Enter" : undefined });
+      Object.defineProperty(event, "timeStamp", { value: timeStamp });
+      window.dispatchEvent(event);
+    };
+    /** Skaner tezligida (5 ms oraliq) belgilar; oxirgi belgi vaqtini qaytaradi. */
+    const burst = (text: string, start: number) => {
+      [...text].forEach((char, index) => at(char, start + index * 5));
+      return start + (text.length - 1) * 5;
+    };
+    const TOKEN = "3c9d1e0a7b2f4c6d8e0a1b2c";
+
+    it("6+ belgidan keyin to'xtash (300 ms) — kod kesilmaydi, butun token", () => {
+      const onScan = vi.fn();
+      renderHook(() => useKeyboardScanner({ onScan }));
+      const last = burst(TOKEN.slice(0, 10), 1000);
+      const end = burst(TOKEN.slice(10), last + 300);
+      at("Enter", end + 5);
+      expect(onScan).toHaveBeenCalledWith(TOKEN);
+    });
+
+    it("Enter oldidan to'xtash (600 ms) — skan tashlanmaydi", () => {
+      const onScan = vi.fn();
+      renderHook(() => useKeyboardScanner({ onScan }));
+      const last = burst(TOKEN, 1000);
+      at("Enter", last + 600);
+      expect(onScan).toHaveBeenCalledWith(TOKEN);
+    });
+
+    it("to'xtash `SCANNER_STALL_MS` dan uzun — avvalgidek yangi oqim, kech Enter skan emas", () => {
+      const onScan = vi.fn();
+      renderHook(() => useKeyboardScanner({ onScan }));
+      const last = burst(TOKEN.slice(0, 10), 1000);
+      const end = burst(TOKEN.slice(10), last + SCANNER_STALL_MS + 100);
+      at("Enter", end + 5);
+      expect(onScan).toHaveBeenLastCalledWith(TOKEN.slice(10));
+
+      onScan.mockClear();
+      const tail = burst(TOKEN, 10_000);
+      at("Enter", tail + SCANNER_STALL_MS + 100);
+      expect(onScan).not.toHaveBeenCalled();
+    });
+
+    it("oqim emas (6 tadan kam tez belgi) — pauza buferni avvalgidek tashlaydi, kech Enter skan emas", () => {
+      const onScan = vi.fn();
+      renderHook(() => useKeyboardScanner({ onScan }));
+      const prefix = "a".repeat(SCANNER_STREAM_MIN_CHARS - 1);
+      const last = burst(prefix, 1000);
+      const end = burst("bcdefgh", last + 200);
+      at("Enter", end + 5);
+      expect(onScan).toHaveBeenLastCalledWith("bcdefgh");
+
+      onScan.mockClear();
+      const short = burst("abc", 10_000);
+      at("Enter", short + 500);
+      expect(onScan).not.toHaveBeenCalled();
+    });
+
+    it("ikki alohida skan (orasida Enter) — qo'shilib ketmaydi", () => {
+      const onScan = vi.fn();
+      renderHook(() => useKeyboardScanner({ onScan }));
+      const first = burst(TOKEN, 1000);
+      at("Enter", first + 5);
+      const second = burst("ffffffffffffffffffffffff", first + 300);
+      at("Enter", second + 5);
+      expect(onScan.mock.calls).toEqual([[TOKEN], ["ffffffffffffffffffffffff"]]);
+    });
   });
 
   it("Ctrl/Meta/Alt bilan bosilgan tugma va (sukutda) matn maydonidagi yozuv hisoblanmaydi", () => {
