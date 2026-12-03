@@ -39,8 +39,8 @@ export type IntegrationMode = "spec" | "adapter";
  * o'zbekcha qolib ketardi. Endi qiymat — `integrations` nomlar fazosidagi
  * kalit, tarjima esa `locales/{uz,ru,en}/integrations.json` da.
  *
- * ⚠️ IKKI MANBA YARATILMADI. Bu xarita ikki sahifada ishlatiladi
- * (integratsiyalar konsoli va `new_orders/external_orders`). Matnni bu
+ * ⚠️ IKKI MANBA YARATILMADI. Bu xarita integratsiyalar sahifalarida ishlatiladi
+ * (konsol, katalog, usta). Matnni bu
  * yerda qoldirib, yoniga kalit qo'shsak, bir yorliq ikki joyda yashardi va
  * bir kuni ular ajralib ketardi. Shu bois ikkala iste'molchi ham `t()`
  * orqali o'qiydi.

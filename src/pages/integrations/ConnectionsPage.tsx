@@ -1,9 +1,9 @@
-// dizayn-v2: superadmin-integrations-partners-console, superadmin-integrations-external-console, superadmin-integrations-marketplace-console, superadmin-integrations-carrier-console, admin-integrations-partners, admin-integrations-external, admin-integrations-marketplace, admin-integrations-carrier-console
+// dizayn-v2: superadmin-integrations-sites, admin-integrations-sites, superadmin-integrations-partners-console, superadmin-integrations-external-console, superadmin-integrations-marketplace-console, superadmin-integrations-carrier-console, admin-integrations-partners, admin-integrations-external, admin-integrations-marketplace, admin-integrations-carrier-console
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Activity, ChevronRight, CircleCheck, CircleX, Clock, Plug, Plus, RefreshCw } from "lucide-react";
+import { Activity, ChevronRight, CircleCheck, CircleX, Clock, FileText, Plug, Plus, RefreshCw } from "lucide-react";
 import { canManageCarrierAccounts } from "../../app/lib/access";
 import { CATEGORY_LABEL, type Integration } from "../../entities/integrations";
 import { useCarrierAccounts } from "../../entities/integrations/carriers";
@@ -22,6 +22,8 @@ import { MINUS_SIGN, formatNumberLocalized, formatPercentLocalized } from "../..
 import {
   Badge,
   Button,
+  ButtonIcon,
+  buttonClasses,
   Card,
   DataTable,
   EmptyState,
@@ -48,11 +50,18 @@ import {
 import { isConfigured, useConnections, type Connection } from "./useConnections";
 import NewPartnerModal from "./NewPartnerModal";
 import { CarrierConsole } from "./carrier/CarrierConsole";
+import { SitesConsole } from "./sites/SitesConsole";
+import { SiteDocDialog } from "./sites/SiteDocDialog";
+import { SITE_NEW_PATH, SITES_MONITOR_PATH } from "./sites/siteLinks";
 import { InlineAlert, InlineLegend, SegBar } from "./ui";
 
 /**
- * KONSOL — «Integratsiyalar» (maket `*-partners-console`, `*-external-console`, `*-marketplace-console`,
- * `*-carrier-console`).
+ * KONSOL — «Integratsiyalar» (maket `*-integrations-sites`, `*-partners-console`, `*-external-console`,
+ * `*-marketplace-console`, `*-carrier-console`).
+ *
+ * 1-tab «Saytlar» (`?scope=site`, SUKUT — `/integrations` shu yerga ochiladi; ega 2026-12-03): QR bo'yicha buyurtma
+ * olinadigan tashqi saytlar (`category = 'site'`), o'z konsoli (`sites/SitesConsole`) — KPI qatorisiz; sarlavhada
+ * «Status monitori» (24 soatda yetmagani bo'lsa son bilan), «Saytlar uchun hujjat» va asosiy «Sayt ulash».
  *
  * 4-tab «Tashqi yetkazuvchilar» (`?scope=carrier`, Carrier API) — faqat superadmin va admin
  * (`canManageCarrierAccounts`; backend `admin/carriers`). Uning o'z konsoli (`carrier/CarrierConsole`): KPI yo'q,
@@ -68,13 +77,21 @@ import { InlineAlert, InlineLegend, SegBar } from "./ui";
  * Sparklinelar va «Chiziqlar — oxirgi 7 kun» — «Taklif» (kunlik seriya API'da yo'q), chizilmaydi.
  */
 
-const BASE_SCOPES: Scope[] = ["partner", "external", "marketplace"];
+const BASE_SCOPES: Scope[] = ["site", "partner", "external", "marketplace"];
 /** Scope tablari `id` prefiksi — ikki joyda chizilgan tab qatorida bir xil (fokusni qaytarish uchun). */
 const SCOPE_TABS_ID = "integrations-scope";
 const ALL_SCOPES: Scope[] = [...BASE_SCOPES, "carrier"];
 
 /** Har scope uchun i18n kalitlari — tab, izoh, bo'sh holat, «Yangi» yorlig'i, ro'yxat nomi. */
 const SCOPE_KEY: Record<Scope, { tab: string; subtitle: string; empty: string; emptyHint: string; neu: string; list: string }> = {
+  site: {
+    tab: "sites.tab",
+    subtitle: "sites.flow4",
+    empty: "sites.emptyTitle",
+    emptyHint: "sites.emptyText",
+    neu: "sites.new",
+    list: "sites.listAria",
+  },
   partner: {
     tab: "navPartners",
     subtitle: "scPartnerSubtitle",
@@ -123,6 +140,7 @@ const ConnectionsPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [query, setQuery] = useState("");
   const [newPartnerOpen, setNewPartnerOpen] = useState(false);
+  const [siteDocOpen, setSiteDocOpen] = useState(false);
   const navigate = useNavigate();
   const canManageCarriers = useSelector(canManageCarrierAccounts);
   const SCOPES = canManageCarriers ? ALL_SCOPES : BASE_SCOPES;
@@ -131,7 +149,7 @@ const ConnectionsPage = () => {
 
   const legacyPath = legacyConnectionPath(searchParams);
   const scopeParam = searchParams.get("scope");
-  const scope: Scope = SCOPES.includes(scopeParam as Scope) ? (scopeParam as Scope) : "partner";
+  const scope: Scope = SCOPES.includes(scopeParam as Scope) ? (scopeParam as Scope) : "site";
   const meta = SCOPE_KEY[scope];
 
   /** Shu scope'ga tegishli ulanishlar — jadval va tanlov SHU ro'yxatdan. */
@@ -147,6 +165,11 @@ const ConnectionsPage = () => {
   );
 
   const byUid = useMemo(() => metricsByUid(metricsQuery.data), [metricsQuery.data]);
+  /** «Status monitori» tugmasidagi son — saytlarga 24 soatda yetmagan statuslar. */
+  const siteFailed = useMemo(
+    () => connections.filter((c) => matchScope(c, "site")).reduce((acc, c) => acc + (byUid.get(c.uid)?.failed ?? 0), 0),
+    [connections, byUid],
+  );
 
   /**
    * Scope tab qatori ikki joyda chiziladi (carrier — `CarrierConsole` kartasida, qolganlari — shu sahifa kartasida):
@@ -167,7 +190,8 @@ const ConnectionsPage = () => {
   }, [scope]);
 
   const onNew = () => {
-    if (scope === "partner") setNewPartnerOpen(true);
+    if (scope === "site") navigate(SITE_NEW_PATH);
+    else if (scope === "partner") setNewPartnerOpen(true);
     else if (scope === "carrier") {
       // Yaratish oynasi `CarrierConsole` ichida: `?new=1` — ochish so'rovi; konsol ro'yxat yuklangach uni bir marta
       // o'qib oynani mahalliy holatda ochadi va parametrni URL'dan oladi (oyna URL'ga bog'liq emas).
@@ -464,6 +488,29 @@ const ConnectionsPage = () => {
         title={t("pageTitle")}
         description={t("pageSubtitle")}
         actions={
+          scope === "site" ? (
+            <>
+              <Link
+                to={SITES_MONITOR_PATH}
+                className={buttonClasses({ variant: "secondary" })}
+                aria-label={siteFailed > 0 ? t("sites.monitorAria", { count: num(siteFailed) }) : undefined}
+              >
+                <ButtonIcon icon={Activity} px={18} />
+                {t("sites.monitorButton")}
+                {siteFailed > 0 ? (
+                  <Badge tone="danger" size="sm">
+                    {num(siteFailed)}
+                  </Badge>
+                ) : null}
+              </Link>
+              <Button variant="secondary" leftIcon={FileText} onClick={() => setSiteDocOpen(true)} aria-haspopup="dialog">
+                {t("sites.doc")}
+              </Button>
+              <Button variant="primary" leftIcon={Plus} onClick={onNew}>
+                {t("sites.new")}
+              </Button>
+            </>
+          ) : (
           <Button
             variant="primary"
             leftIcon={Plus}
@@ -475,10 +522,13 @@ const ConnectionsPage = () => {
           >
             {t(meta.neu)}
           </Button>
+          )
         }
       />
 
-      {scope === "carrier" ? (
+      {scope === "site" ? (
+        <SitesConsole tabs={scopeTabs} />
+      ) : scope === "carrier" ? (
         <CarrierConsole tabs={scopeTabs} />
       ) : isError ? (
         <InlineAlert
@@ -659,6 +709,7 @@ const ConnectionsPage = () => {
       )}
 
       <NewPartnerModal open={newPartnerOpen} onClose={() => setNewPartnerOpen(false)} onCreated={refetch} />
+      <SiteDocDialog open={siteDocOpen} onClose={() => setSiteDocOpen(false)} />
     </div>
   );
 };

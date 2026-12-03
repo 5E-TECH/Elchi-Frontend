@@ -178,7 +178,7 @@ const ExternalSitesPage = () => {
               title={t("sites.emptyTitle")}
               description={t("sites.emptyText")}
               action={
-                <Button variant="secondary" size="sm" onClick={() => navigate("/integrations/connections")}>
+                <Button variant="secondary" size="sm" onClick={() => navigate("/integrations/connections?scope=site")}>
                   {t("sites.emptyAction")}
                 </Button>
               }

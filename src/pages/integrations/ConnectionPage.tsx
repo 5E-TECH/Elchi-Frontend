@@ -2,7 +2,7 @@
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { Plug, RefreshCw, ScanLine } from "lucide-react";
 import { CATEGORY_LABEL, integrationKeys, type Integration } from "../../entities/integrations";
 import { connectionHealth, metricsByUid, metricsKey, useIntegrationMetrics } from "../../entities/integrations/metrics";
@@ -45,6 +45,7 @@ import ConnectionSettlement from "./panels/ConnectionSettlement";
 import ConnectionShipments from "./panels/ConnectionShipments";
 import ConnectionControl from "./panels/ConnectionControl";
 import { InlineAlert } from "./ui";
+import { sitePath } from "./sites/siteLinks";
 
 /**
  * BITTA ULANISH — `/integrations/connections/:connectionId` (`integration-3`, `partner-7`), panel tabi `?t=`.
@@ -76,6 +77,17 @@ const ConnectionPage = () => {
     },
     [setSearchParams],
   );
+
+  // Sayt (`category = 'site'`) — o'z sahifasida (`/integrations/sites/:id`): eski havola u yerga yo'naltiriladi.
+  if (connection && connection.kind === "integration" && connection.category === "site") {
+    const legacyTab = searchParams.get("t");
+    return (
+      <Navigate
+        replace
+        to={sitePath(connection.id, legacyTab === "settings" ? "settings" : legacyTab === "log" ? "sync" : null)}
+      />
+    );
+  }
 
   if (!connection) {
     const failed = isError || partialError;

@@ -1,7 +1,7 @@
 // dizayn-v2: superadmin-integrations-wizard, admin-integrations-wizard
 import { useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate, useParams } from "react-router-dom";
+import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { Check, CircleX, RefreshCw } from "lucide-react";
 import { usePartnerActions, type WebhookTestResult } from "../../../entities/partners";
 import { useCreateIntegration } from "../../../entities/integrations";
@@ -13,6 +13,7 @@ import { cx } from "../../../shared/lib/cx";
 import { Badge, Button, Card, EmptyState, PageHeader, type Tone } from "../../../shared/ui/primitives";
 import ConnectionFields, { buildChangedPayload, type FieldValue, type FieldValues } from "../ConnectionFields";
 import { findConnectionType, type ConnectionField, type ConnectionTypeMeta } from "../connections";
+import { SITE_NEW_PATH } from "../sites/siteLinks";
 import { CopyValue, InlineAlert } from "../ui";
 import { missingForReady } from "../useConnections";
 import { outboundChecks, partnerChecks, type CheckState, type StepCheck } from "./steps";
@@ -136,6 +137,9 @@ const ConnectWizard = () => {
    * ko'rsatish IMKONSIZ. «Yakunlash» shu belgigacha o'chirilgan turadi.
    */
   const [keyCopied, setKeyCopied] = useState(false);
+
+  // «Marketplace (biz ulanamiz)» o'rnini «Saytlar» formasi egalladi (ega 2026-12-03) — eski havola o'sha formaga.
+  if (type?.key === "marketplace_outbound") return <Navigate replace to={SITE_NEW_PATH} />;
 
   if (!type) {
     return (
