@@ -1,6 +1,7 @@
 import { queryOptions, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../../shared/api/api";
 import { API_ENDPOINTS } from "../../../shared/api";
+import { referenceListQueryOptions } from "../../../shared/config/listLimits";
 import { useDispatch, useStore } from "react-redux";
 import type { RootState } from "../../../app/config/store";
 import { setProfile } from "../model/slice";
@@ -220,6 +221,8 @@ export const useUser = () => {
       queryFn: () => fetchUserList(params),
       enabled,
       placeholderData: (prev) => prev,
+      // To'liq ro'yxat (`limit: FULL_LIST_LIMIT` — tanlash oynalari) — 5 daqiqa kesh; sahifalangan — sukut.
+      ...referenceListQueryOptions(params),
       ...(options?.silentError ? { meta: { silentError: true } } : {}),
       ...(options?.refetchInterval ? { refetchInterval: options.refetchInterval } : {}),
     });
@@ -229,6 +232,7 @@ export const useUser = () => {
       queryKey: ["couriers", params],
       queryFn: () => api.get(API_ENDPOINTS.COURIERS.BASE, { params }).then((res) => res.data),
       enabled,
+      ...referenceListQueryOptions(params),
     });
 
   const useGetManagers = (params?: IUserFilter, enabled: boolean = true) =>
@@ -236,6 +240,7 @@ export const useUser = () => {
       queryKey: ["managers", params],
       queryFn: () => api.get(API_ENDPOINTS.MANAGERS.BASE, { params }).then((res: any) => res.data),
       enabled,
+      ...referenceListQueryOptions(params),
     });
 
   const createAdmin = useMutation({
@@ -294,11 +299,12 @@ export const useUser = () => {
   const useGetUserById = (
     id: string,
     params?: Pick<IUserFilter, "fromDate" | "toDate">,
-    options?: { silentError?: boolean; refetchInterval?: (data: unknown) => number | false },
+    options?: { silentError?: boolean; refetchInterval?: (data: unknown) => number | false; staleTime?: number },
   ) =>
     useQuery({
       ...userDetailQuery(id, params),
       enabled: !!id,
+      ...(options?.staleTime !== undefined ? { staleTime: options.staleTime } : {}),
       ...(options?.silentError ? { meta: { silentError: true } } : {}),
       ...(options?.refetchInterval
         ? { refetchInterval: (query: { state: { data?: unknown } }) => options.refetchInterval!(query.state.data) }

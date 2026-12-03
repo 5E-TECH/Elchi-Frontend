@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { OrderListItem } from "../../../entities/order/types/order";
 import {
   extractMarketCancelledQrToken,
@@ -14,6 +14,9 @@ import {
   scannerContainsMarketCancelledQr,
   splitCountdown,
   toOrderCardData,
+  HANDOVER_RETRY_DELAYS_MS,
+  isRetryableHandoverError,
+  withHandoverRetry,
 } from "./cancelledModel";
 import uz from "../../../locales/uz/newOrders.json";
 import ru from "../../../locales/ru/newOrders.json";
@@ -254,5 +257,42 @@ describe("newOrders:cancelled — uz/ru/en kalitlari", () => {
     expect(uz.cancelled.market.handoverHint).toBe(
       "Qabul qilish tugmasini bosing va chiqqan QR kodni pochtada skaner qildiring.",
     );
+  });
+});
+
+describe("withHandoverRetry — darhol natija so'rovining fondagi qayta urinishi", () => {
+  const http = (status: number) => ({ response: { status, data: { statusCode: status } } });
+
+  it("qayta urinadigan xato: javobsiz, 5xx, 429; qolgan 4xx — yo'q", () => {
+    expect(isRetryableHandoverError(new TypeError("Network Error"))).toBe(true);
+    expect(isRetryableHandoverError({ code: "ECONNABORTED" })).toBe(true);
+    expect(isRetryableHandoverError(http(500))).toBe(true);
+    expect(isRetryableHandoverError(http(503))).toBe(true);
+    expect(isRetryableHandoverError(http(429))).toBe(true);
+    for (const status of [400, 403, 404, 409]) expect(isRetryableHandoverError(http(status))).toBe(false);
+  });
+
+  it("sukut — 2 marta qayta urinish (0,7 s va 2 s)", () => {
+    expect(HANDOVER_RETRY_DELAYS_MS).toEqual([700, 2_000]);
+  });
+
+  it("5xx dan keyin muvaffaqiyat — natija qaytadi, kutish oraliqlari tartib bilan", async () => {
+    const slept: number[] = [];
+    const run = vi.fn().mockRejectedValueOnce(http(502)).mockRejectedValueOnce(http(503)).mockResolvedValueOnce("ok");
+    await expect(withHandoverRetry(run, [10, 20], async (ms) => void slept.push(ms))).resolves.toBe("ok");
+    expect(run).toHaveBeenCalledTimes(3);
+    expect(slept).toEqual([10, 20]);
+  });
+
+  it("4xx — darhol tashlanadi, qayta urinilmaydi", async () => {
+    const run = vi.fn().mockRejectedValue(http(409));
+    await expect(withHandoverRetry(run, [10, 20], async () => undefined)).rejects.toEqual(http(409));
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it("urinishlar tugasa — oxirgi xato tashlanadi", async () => {
+    const run = vi.fn().mockRejectedValue(http(503));
+    await expect(withHandoverRetry(run, [10, 20], async () => undefined)).rejects.toEqual(http(503));
+    expect(run).toHaveBeenCalledTimes(3);
   });
 });
