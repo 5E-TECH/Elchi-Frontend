@@ -939,6 +939,17 @@ describe("FinanceHistoryDetailPopup — «Qayerdan» filial va karta (2026-11-14
       expect(dialog).not.toHaveTextContent("7 096 000");
     });
 
+    it("⭐ J2LZT8tG: juft filial oyog'i topilgan (`viewed_balance_after`) — «Operatsiyadan keyingi balans» = filial qoldig'i", async () => {
+      detailState.result = { data: branchDetail({ balance_after: 7_096_000 }), isLoading: false, isError: false };
+      open({ ...branchRow, viewed_balance_after: 300_111 }, "superadmin", { balanceCashboxId: BRANCH_CASHBOX });
+
+      const dialog = await screen.findByRole("dialog", { name: "Kirim operatsiyasi" });
+      expect(valueOf(dialog, "Kassa turi")).toHaveTextContent("Asosiy kassa");
+      expect(within(dialog).getByText("Operatsiyadan keyingi balans")).toBeInTheDocument();
+      expect(within(dialog).getByText("300 111 so'm")).toBeInTheDocument();
+      expect(dialog).not.toHaveTextContent("7 096 000");
+    });
+
     it("yozuv qatorida kassa ID si yo'q — tafsilotdagi kassa bo'yicha (asosiy kassa) qoldiq chiqmaydi", async () => {
       detailState.result = { data: branchDetail(), isLoading: false, isError: false };
       open({ ...branchRow, cashbox_id: undefined }, "superadmin", { balanceCashboxId: BRANCH_CASHBOX });
@@ -959,6 +970,38 @@ describe("FinanceHistoryDetailPopup — «Qayerdan» filial va karta (2026-11-14
       expect(valueOf(dialog, "Kassa turi")).toHaveTextContent("Filial kassasi");
       expect(within(dialog).getByText("Operatsiyadan keyingi balans")).toBeInTheDocument();
       expect(within(dialog).getByText("341 111 so'm")).toBeInTheDocument();
+    });
+
+    it("⭐ J2LZT8tG: kechikkan tuzatishdan keyin qayta hisoblangan qoldiq (`restated_balance_after`) — qatordan, bo'lmasa tafsilotdan", async () => {
+      detailState.result = {
+        data: branchDetail({ id: "292", cashbox_id: BRANCH_CASHBOX, cashbox: { id: BRANCH_CASHBOX, cashbox_type: "branch" } }),
+        isLoading: false,
+        isError: false,
+      };
+      const first = open(
+        { ...branchLeg, balance_after: 1_110_000, restated_balance_after: 990_000 },
+        "superadmin",
+        { balanceCashboxId: BRANCH_CASHBOX },
+      );
+      let dialog = await screen.findByRole("dialog", { name: "Chiqim operatsiyasi" });
+      expect(within(dialog).getByText("990 000 so'm")).toBeInTheDocument();
+      expect(dialog).not.toHaveTextContent("1 110 000");
+      first.unmount();
+
+      // Qatorda kalit yo'q (masalan boshqa ro'yxatdan ochilgan) — tafsilotdagi qayta hisoblangan qoldiq.
+      detailState.result = {
+        data: branchDetail({
+          id: "292",
+          cashbox_id: BRANCH_CASHBOX,
+          cashbox: { id: BRANCH_CASHBOX, cashbox_type: "branch" },
+          restated_balance_after: 990_000,
+        }),
+        isLoading: false,
+        isError: false,
+      };
+      open({ ...branchLeg, balance_after: undefined }, "manager");
+      dialog = await screen.findByRole("dialog", { name: "Chiqim operatsiyasi" });
+      expect(within(dialog).getByText("990 000 so'm")).toBeInTheDocument();
     });
 
     it("asosiy kassa sahifasi (o'z kassasi yoki `balanceCashboxId` yo'q) — qoldiq avvalgidek chiqadi", async () => {

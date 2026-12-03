@@ -988,7 +988,10 @@ const MainCashbox = () => {
   };
   const balanceAfterText = (row: PaymentRow) => {
     // Iz jufti qoldiqni o'zgartirmaydi — juftdan keyingi (keyin yozilgan oyoq) qoldig'i.
-    const value = isPassThroughRow(row) ? passThroughView(row, t).balanceAfter : row.balance_after;
+    // J2LZT8tG: kechikkan tuzatish ta'sir qilgan qatorda — qayta hisoblangan qoldiq.
+    const value = isPassThroughRow(row)
+      ? passThroughView(row, t).balanceAfter
+      : (row.restated_balance_after ?? row.balance_after);
     if (value === undefined || value === null || !Number.isFinite(Number(value))) return null;
     return t("v2MainCashbox.history.balanceAfter", { amount: formatMoneyLocalized(value, { language }) });
   };

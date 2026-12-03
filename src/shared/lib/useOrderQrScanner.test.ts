@@ -1,7 +1,7 @@
 import { renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getActiveScanTarget, resetScanTargets } from "./scanner/scanTargets";
-import { useOrderQrScanner } from "./useOrderQrScanner";
+import { findPartialTokenMatch, useOrderQrScanner } from "./useOrderQrScanner";
 
 /** Ro'yxatdagi buyurtmani QR bilan topish: USB va (1-bosqich) kamera maqsadi — bitta moslash funksiyasi. */
 
@@ -110,5 +110,57 @@ describe("useOrderQrScanner", () => {
     expect(onMatch).not.toHaveBeenCalled();
     expect(onPausedScan).toHaveBeenNthCalledWith(1, "65f0c1aa22bb33cc44dd55ee", "keyboard");
     expect(onPausedScan).toHaveBeenNthCalledWith(2, "10254", "camera");
+  });
+
+  describe("kesilgan kod — `onPartial` (prod o'lchovi 2026-12-03)", () => {
+    const TWO = [
+      { id: 1, qr_code_token: "11112222333344445555aaaa" },
+      // Ikkalasining oxiri bir xil («5555aaaa») — shu bo'lak aniq emas.
+      { id: 2, qr_code_token: "66667777888899995555aaaa" },
+    ];
+
+    it("kod bitta tokenning oxiri yoki boshi — `onPartial`, `onMissing` emas", () => {
+      const onPartial = vi.fn();
+      const onMissing = vi.fn();
+      renderHook(() => useOrderQrScanner({ orders: TWO, onMatch: vi.fn(), onMissing, onPartial }));
+
+      scan("333344445555aaaa");
+      expect(onPartial).toHaveBeenLastCalledWith(TWO[0], "333344445555aaaa", "keyboard");
+      scan("6666777788");
+      expect(onPartial).toHaveBeenLastCalledWith(TWO[1], "6666777788", "keyboard");
+      expect(onMissing).not.toHaveBeenCalled();
+    });
+
+    it("ikki tokenga to'g'ri keladi (aniq emas) yoki hech biriga — `onMissing`", () => {
+      const onPartial = vi.fn();
+      const onMissing = vi.fn();
+      renderHook(() => useOrderQrScanner({ orders: TWO, onMatch: vi.fn(), onMissing, onPartial }));
+
+      scan("5555aaaa");
+      scan("45555aaaa");
+      scan("abcdefabcdef");
+      expect(onPartial).toHaveBeenCalledTimes(1);
+      expect(onPartial).toHaveBeenCalledWith(TWO[0], "45555aaaa", "keyboard");
+      expect(onMissing.mock.calls.map(([value]) => value)).toEqual(["5555aaaa", "abcdefabcdef"]);
+    });
+
+    it("`onPartial` berilmasa — avvalgidek `onMissing`; to'liq token — `onMatch`", () => {
+      const onMatch = vi.fn();
+      const onMissing = vi.fn();
+      renderHook(() => useOrderQrScanner({ orders: TWO, onMatch, onMissing }));
+
+      scan("333344445555aaaa");
+      scan("11112222333344445555AAAA");
+      expect(onMissing).toHaveBeenCalledWith("333344445555aaaa", "keyboard");
+      expect(onMatch).toHaveBeenCalledWith(TWO[0], "11112222333344445555AAAA", "keyboard");
+    });
+
+    it("`findPartialTokenMatch`: `minLength` dan qisqa bo'lak hisoblanmaydi; aniq emas yoki to'liq token — `null`", () => {
+      const tokens = TWO.map((order) => [order.qr_code_token, order] as const);
+      expect(findPartialTokenMatch(["22223"], tokens, 6)).toBeNull();
+      expect(findPartialTokenMatch(["222233"], tokens, 6)).toBe(TWO[0]);
+      expect(findPartialTokenMatch(["55aaaa"], tokens, 6)).toBeNull();
+      expect(findPartialTokenMatch(["11112222333344445555aaaa"], tokens, 6)).toBeNull();
+    });
   });
 });

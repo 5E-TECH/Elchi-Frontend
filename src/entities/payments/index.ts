@@ -125,6 +125,8 @@ export interface FinanceHistoryDetail {
    * kassasi bitta jami — bunday qatorda karta va o'tkazma manbasi ma'nosiz (ko'rsatilmaydi).
    */
   branch_leg?: boolean | null;
+  /** J2LZT8tG — kechikkan tuzatishdan keyin qayta hisoblangan «Operatsiyadan keyingi balans» (bo'lsa). */
+  restated_balance_after?: number | null;
 }
 
 /** Tarix tafsilotidagi karta — faqat ko'rsatish maydonlari (oxirgi 4 raqam, to'liq raqam yo'q). */

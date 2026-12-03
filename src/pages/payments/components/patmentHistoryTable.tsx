@@ -89,6 +89,18 @@ export interface PaymentRow {
   pass_through_pair_id?: string | null;
   /** Ro'yxatda birlashtirilgan juft qator — faqat mijozda (`collapsePassThroughPairs`). */
   pass_through_partner?: PaymentRow | null;
+  /**
+   * J2LZT8tG (BE): kechikkan tuzatish (mig 259 — eski menejer sotuvining yozilmagan chiqimi) ta'sir qilgan qatorda
+   * qayta hisoblangan «Operatsiyadan keyingi balans»: chiqim sotuv paytida yozilganda bo'ladigan qoldiq. Bo'lsa —
+   * `balance_after` o'rniga ko'rsatiladi. Boshqa qatorlarda kalit yo'q.
+   */
+  restated_balance_after?: number;
+  /**
+   * J2LZT8tG (faqat mijozda): boshqa kassa yozuvi — superadmin/admin filial sahifasidagi asosiy kassa jufti
+   * («Filialdan HQ'ga o'tkazma» kirimi) — uchun ko'rilayotgan (filial) kassaning shu o'tkazmadan keyingi qoldig'i
+   * (juft filial oyog'idan). Tafsilotda «Operatsiyadan keyingi balans» shu bo'ladi.
+   */
+  viewed_balance_after?: number;
   createdAt?: string;
   created_at?: string;
   cashbox?: {

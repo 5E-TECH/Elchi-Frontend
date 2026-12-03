@@ -4,6 +4,8 @@ interface UseKeyboardScannerOptions {
   enabled?: boolean;
   idleMs?: number;
   clearMs?: number;
+  /** Skaner oqimi ichidagi eng uzun to'xtash (`SCANNER_STALL_MS`): belgilar orasida ham, Enter oldidan ham. */
+  stallMs?: number;
   captureEditableTargets?: boolean;
   /**
    * `captureEditableTargets` bilan: skan matni kursor turgan maydonga (qidiruv) ham yoziladi. `true` bo'lsa, skan
@@ -45,6 +47,20 @@ export const SCANNER_KEY_GAP_MS = DEFAULT_IDLE_MS;
 const DEFAULT_CLEAR_MS = 350;
 /** Oxirgi skan belgisidan Enter gacha eng katta oraliq — keyinroq kelgan Enter skanning oxiri emas. */
 export const SCANNER_ENTER_GAP_MS = DEFAULT_CLEAR_MS;
+
+/**
+ * SKANER OQIMI ICHIDAGI TO'XTASH (prod o'lchovi 2026-12-03). Bluetooth skaner kod o'rtasida to'xtab qolishi mumkin
+ * (radio qayta yuborishi, uyqudan uyg'onish): ilgari `idleMs` dan uzun har qanday oraliq buferni tashlardi —
+ * serverga kodning faqat oxiri ketardi va «Topilmadi» chiqardi, darhol qayta skan esa ishlardi (prod: QR qidiruvining
+ * 43% i 404, 111 marta 404 dan ~2 s keyin muvaffaqiyatli qabul). Endi:
+ *  - bufer kamida `SCANNER_STREAM_MIN_CHARS` belgi skaner tezligida (`idleMs` dan tez) yig'ilgan bo'lsa — bu skaner
+ *    oqimi: keyingi belgi yoki Enter `SCANNER_STALL_MS` gacha kechiksa ham oqim davom etadi;
+ *  - oqim bo'lmasa (odam yozishi, 1–5 belgi) — avvalgidek: pauzada bufer yangidan, kech Enter skan emas.
+ * Odam 6 belgini har biri `idleMs` dan tez yozmaydi, ikki skan esa 0,8 s ichida ketma-ket kelmaydi (operator ~2–3 s).
+ */
+export const SCANNER_STREAM_MIN_CHARS = 6;
+const DEFAULT_STALL_MS = 800;
+export const SCANNER_STALL_MS = DEFAULT_STALL_MS;
 
 /**
  * US tartibidagi belgi (`event.code` → [Shift'siz, Shift bilan]). USB/Bluetooth skaner (HID) tugma
@@ -134,6 +150,7 @@ export const useKeyboardScanner = ({
   enabled = true,
   idleMs = DEFAULT_IDLE_MS,
   clearMs = DEFAULT_CLEAR_MS,
+  stallMs = DEFAULT_STALL_MS,
   captureEditableTargets = false,
   restoreEditableOnScan = false,
   onScan,
@@ -171,9 +188,14 @@ export const useKeyboardScanner = ({
         return;
       }
 
+      // Bufer skaner oqimimi (kamida N belgi skaner tezligida) — to'xtashga chidaydi (`SCANNER_STALL_MS`).
+      const inStream = scannerBufferRef.current.length >= SCANNER_STREAM_MIN_CHARS;
+
       if (event.key === "Enter") {
-        // Oxirgi belgidan `clearMs` dan keyin kelgan Enter — skan emas (bufer eskirgan).
-        const stale = scannerKeyTime(event) - scannerLastKeyAtRef.current > clearMs;
+        // Oxirgi belgidan `clearMs` dan keyin kelgan Enter — skan emas (bufer eskirgan). Skaner oqimida — `stallMs`
+        // gacha kutiladi: Bluetooth skaner Enter'ni ham kechiktirishi mumkin.
+        const gap = scannerKeyTime(event) - scannerLastKeyAtRef.current;
+        const stale = gap > clearMs && !(inStream && gap <= stallMs);
         const scannedValue = stale ? "" : scannerBufferRef.current.trim();
         const snapshot = editableSnapshotRef.current;
         clearScannerBuffer();
@@ -194,7 +216,9 @@ export const useKeyboardScanner = ({
       if (char === null) return;
 
       const now = scannerKeyTime(event);
-      if (now - scannerLastKeyAtRef.current > idleMs) {
+      const gap = now - scannerLastKeyAtRef.current;
+      // Pauza — yangi oqim. Skaner oqimi ichidagi qisqa to'xtash (`stallMs` gacha) esa kodni kesmaydi.
+      if (gap > idleMs && !(inStream && gap <= stallMs)) {
         scannerBufferRef.current = "";
         // Yangi oqim: `keydown` belgi maydonga yozilishidan OLDIN keladi — qiymat hali skansiz.
         editableSnapshotRef.current = restoreEditableOnScan ? snapshotEditable(event.target) : null;
@@ -209,5 +233,5 @@ export const useKeyboardScanner = ({
     return () => {
       window.removeEventListener("keydown", handleScannerKeyDown, true);
     };
-  }, [captureEditableTargets, clearMs, enabled, idleMs, restoreEditableOnScan]);
+  }, [captureEditableTargets, clearMs, enabled, idleMs, restoreEditableOnScan, stallMs]);
 };

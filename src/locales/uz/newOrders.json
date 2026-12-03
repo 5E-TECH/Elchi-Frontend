@@ -794,7 +794,8 @@
       "verifying": "Javob kechikdi — №{{id}} holati tekshirilmoqda…",
       "receivingShort": "Qabul qilinmoqda…",
       "alreadyReceived": "Allaqachon qabul qilingan №{{id}}",
-      "waitBulk": "Ommaviy qabul tugashini kuting — keyin qayta skanerlang"
+      "waitBulk": "Ommaviy qabul tugashini kuting — keyin qayta skanerlang",
+      "partialCode": "№{{id}} kodi to'liq o'qilmadi — qayta skanerlang"
     },
     "duplicateTitle": "Takroriy telefon raqamlar aniqlandi",
     "duplicateBody": "{{value}} ta telefon raqam bir nechta yangi buyurtmada takrorlanmoqda. Qabul qilishdan oldin tekshiring.",
