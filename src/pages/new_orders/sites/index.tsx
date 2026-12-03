@@ -41,7 +41,7 @@ const ROW_LINK =
  * keyingi sahifada QR'ni skanerlaydi — buyurtma saytdan olinadi va «Qabul qilish» bilan Elchi'ga tushadi.
  *
  * Maket yo'q — eng yaqini `superadmin-neworders-incoming-sources` (qobiq tablari bilan boshlanadigan karta, izoh +
- * «Yangilash», manbalar jadvali) va `superadmin-integrations-legacy-sources` (ulanish nomi + slug). Ro'yxat
+ * «Yangilash», manbalar jadvali) va eski `*-integrations-legacy-sources` (ulanish nomi + slug; 2026-12-03 da olib tashlandi). Ro'yxat
  * `GET /integrations` dan (superadmin, admin; 9rzmWFVm dan registrator ham — unga backend sozlamasiz sayt
  * ko'rinishini beradi): faol, marketga bog'langan ulanishlar.
  */

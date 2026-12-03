@@ -4,7 +4,7 @@
 > yuritiladi), `src/app/lib/routes.tsx` (yo'llar va guardlar), `design/kit/views.json` (maketlar). Qayta yaratish:
 > `npm run design:screens`; tekshirish: `npm run design:screens -- --check`.
 
-**87 ta route** (+ qobiq) · **889 ta maket** (518 sahifa, 349 oyna, 22 tizim taxtasi; 756 ta fragment fayli) · kodda yo'q: **143** · qisman: **190** · v2 ga ko'chirilgan route: **86 / 87**
+**87 ta route** (+ qobiq) · **899 ta maket** (524 sahifa, 353 oyna, 22 tizim taxtasi; 766 ta fragment fayli) · kodda yo'q: **143** · qisman: **190** · v2 ga ko'chirilgan route: **86 / 87**
 
 ## Qanday ishlatiladi
 
@@ -120,13 +120,13 @@
 | `/delivery-tariffs` | Hududlar | `src/pages/delivery-tariffs/index.tsx` | superadmin, admin | 4 | v2 |
 | `/branches` | Filiallar | `src/pages/branches/ui/BranchesPage.tsx` | superadmin | 3 | v2 |
 | `/branches/:id` | Filiallar | `src/pages/branches/ui/BranchDetailPage.tsx` | superadmin | 2 | v2 |
-| `/integrations/connections` | Integratsiyalar | `src/pages/integrations/ConnectionsPage.tsx` | superadmin, admin, manager (HQ · PICKUP · HYBRID), registrator | 20 | v2 |
+| `/integrations/connections` | Integratsiyalar | `src/pages/integrations/ConnectionsPage.tsx` | superadmin, admin, manager (HQ · PICKUP · HYBRID), registrator | 24 | v2 |
 | `/integrations/connections/:connectionId` | Integratsiyalar | `src/pages/integrations/ConnectionPage.tsx` | superadmin, admin, manager (HQ · PICKUP · HYBRID), registrator | 21 | v2 |
 | `/integrations/new` | Integratsiyalar | `src/pages/integrations/CatalogPage.tsx` | superadmin, admin, manager (HQ · PICKUP · HYBRID), registrator | 2 | v2 |
 | `/integrations/new/:typeKey` | Integratsiyalar | `src/pages/integrations/wizard/ConnectWizard.tsx` | superadmin, admin, manager (HQ · PICKUP · HYBRID), registrator | 2 | v2 |
-| `/integrations/sources` | Integratsiyalar | `src/pages/new_orders/external_orders/index.tsx` | superadmin, admin, manager (HQ · PICKUP · HYBRID), registrator | 2 | v2 |
-| `/integrations/sources/create` | Integratsiyalar | `src/pages/new_orders/external_orders/create.tsx` | superadmin, admin, manager (HQ · PICKUP · HYBRID), registrator | 1 | v2 |
-| `/integrations/sources/:id` | Integratsiyalar | `src/pages/new_orders/external_orders/detail.tsx` | superadmin, admin, manager (HQ · PICKUP · HYBRID), registrator | 1 | v2 |
+| `/integrations/sites/new` | Integratsiyalar | `src/pages/integrations/sites/SiteCreatePage.tsx` | superadmin, admin, manager (HQ · PICKUP · HYBRID), registrator | 4 | v2 |
+| `/integrations/sites/monitor` | Integratsiyalar | `src/pages/integrations/sites/SitesMonitorPage.tsx` | superadmin, admin, manager (HQ · PICKUP · HYBRID), registrator | 2 | v2 |
+| `/integrations/sites/:siteId` | Integratsiyalar | `src/pages/integrations/sites/SitePage.tsx` | superadmin, admin, manager (HQ · PICKUP · HYBRID), registrator | 10 | v2 |
 | `/notifications` | Bildirishnomalar | `src/pages/notifications/ui/NotificationsPage.tsx` | superadmin, admin | 30 | v2 |
 | `/notifications/send` | Bildirishnomalar | `src/pages/notification-send/index.tsx` | superadmin, admin | 18 | v2 |
 | `/notifications/sent` | Bildirishnomalar | `src/pages/notification-sent/index.tsx` | superadmin, admin | 12 | v2 |
@@ -616,7 +616,7 @@ Har route: fayllar (birinchisi — routes.tsx dagi sahifa), guard zanjiri, kim o
 
 | Route | Rol | Maket (`npm run design:shot -- <nom>`) | Fragment | Tur | Holat |
 |---|---|---|---|---|---|
-| `/new-orders/sites/:integrationId` | superadmin | — Maket yo'q — eng yaqini: superadmin-integrations-legacy-source-detail (skan + «Skanerlangan buyurtmalar») va superadmin-neworders-incoming-scan | — | — | v2 |
+| `/new-orders/sites/:integrationId` | superadmin | — Maket yo'q — eng yaqini: superadmin-neworders-incoming-scan (skaner maydoni, skanerlangan ro'yxat, «Qabul qilish») | — | — | v2 |
 | `/new-orders/sites/:integrationId` | admin | — Maket yo'q — eng yaqini: admin-neworders-incoming-scan | — | — | v2 |
 
 #### `/new-orders/branches` — Filial paketlari — filiallar
@@ -1850,17 +1850,19 @@ Har route: fayllar (birinchisi — routes.tsx dagi sahifa), guard zanjiri, kim o
 
 ### Integratsiyalar
 
-#### `/integrations/connections` — Integratsiyalar — ulanishlar ro'yxati: Hamkorlar · Tashqi tizimlar · Marketplace · Tashqi yetkazuvchilar (dizayn v2)
+#### `/integrations/connections` — Integratsiyalar — ulanishlar ro'yxati: Saytlar · Hamkorlar · Tashqi tizimlar · Marketplace · Tashqi yetkazuvchilar (dizayn v2)
 
-- **Fayllar:** `src/pages/integrations/ConnectionsPage.tsx` · `src/pages/integrations/connectionMeta.ts` · `src/pages/integrations/index.tsx` · `src/pages/integrations/useConnections.ts` · `src/pages/integrations/NewPartnerModal.tsx` · `src/pages/integrations/ui/index.ts` · `src/pages/integrations/ui/layout.tsx` · `src/pages/integrations/ui/charts.tsx` · `src/pages/integrations/ui/FilterChips.tsx` · `src/pages/integrations/ui/InlineAlert.tsx` · `src/pages/integrations/ui/inputs.tsx` · `src/pages/integrations/ui/Switch.tsx` · `src/pages/integrations/carrier/CarrierConsole.tsx` · `src/pages/integrations/carrier/CarrierAccountDetail.tsx` · `src/pages/integrations/carrier/CarrierCreateDialog.tsx` · `src/pages/integrations/carrier/CarrierKeyDialog.tsx` · `src/pages/integrations/carrier/CarrierRotateDialog.tsx` · `src/pages/integrations/carrier/CarrierStatusDialog.tsx` · `src/pages/integrations/carrier/CarrierRollbackToggle.tsx` · `src/pages/integrations/carrier/CarrierEditDialog.tsx` · `src/pages/integrations/carrier/IpAllowlistField.tsx` · `src/pages/integrations/carrier/carrierParts.tsx`
+- **Fayllar:** `src/pages/integrations/ConnectionsPage.tsx` · `src/pages/integrations/connectionMeta.ts` · `src/pages/integrations/index.tsx` · `src/pages/integrations/useConnections.ts` · `src/pages/integrations/NewPartnerModal.tsx` · `src/pages/integrations/ui/index.ts` · `src/pages/integrations/ui/layout.tsx` · `src/pages/integrations/ui/charts.tsx` · `src/pages/integrations/ui/FilterChips.tsx` · `src/pages/integrations/ui/InlineAlert.tsx` · `src/pages/integrations/ui/inputs.tsx` · `src/pages/integrations/ui/Switch.tsx` · `src/pages/integrations/carrier/CarrierConsole.tsx` · `src/pages/integrations/carrier/CarrierAccountDetail.tsx` · `src/pages/integrations/carrier/CarrierCreateDialog.tsx` · `src/pages/integrations/carrier/CarrierKeyDialog.tsx` · `src/pages/integrations/carrier/CarrierRotateDialog.tsx` · `src/pages/integrations/carrier/CarrierStatusDialog.tsx` · `src/pages/integrations/carrier/CarrierRollbackToggle.tsx` · `src/pages/integrations/carrier/CarrierEditDialog.tsx` · `src/pages/integrations/carrier/IpAllowlistField.tsx` · `src/pages/integrations/carrier/carrierParts.tsx` · `src/pages/integrations/sites/SitesConsole.tsx` · `src/pages/integrations/sites/SiteDocDialog.tsx` · `src/pages/integrations/sites/siteStatus.ts` · `src/pages/integrations/sites/siteUi.tsx`
 - **Qobiq:** DashboardLayout › IntegrationsPage (`src/pages/integrations/index.tsx`) · **Guard:** `canManageExternalIntegrations` (access.ts → canReceiveExternalOrders)
 - **Rollar:** superadmin, admin, manager (HQ · PICKUP · HYBRID), registrator
 - **Menyuda:** «Integratsiyalar» (`integrations`, `/integrations` orqali) — superadmin, admin
 - **Holat:** v2
-- **Izoh:** Ega qarori 2026-11-25 («Alohida sahifa»): qator bosilsa ulanishning o'z sahifasi — /integrations/connections/:connectionId; *-console maketidagi «tanlangan ulanish» kartasi o'sha sahifada (maket fayllari tegilmadi). Eski ?c=integration:3&t=log havolasi yangi manzilga yo'naltiriladi. «Olingan buyurtmalar» ustuni — imported_orders (hamkorda yo'q). ?scope=partner|external|marketplace → *-console / admin-integrations-{partners,external,marketplace}; ?t=settings|shipments|log|settlement|control|security → panel maketlari (log = «Hodisalar»); ?t=overview (sukut) — konsol maketining o'zi. Dizayn v2 (G2): eski ui.ts / OverviewPage / ConnectionSubNav / FilterPills o'chirildi; scope tablari konsol kartasi ichida (D2, layout index.tsx faqat Outlet). KPI «kechaga nisbatan» — qo'shimcha GET integrations/metrics?hours=48 (kecha = 48 − 24 soat; ikkinchi so'rov yiqilsa meta qatori yashirinadi; ega savoli 8 — sukut: ha). Kalitni yangilash, to'xtatish va hisob-kitob to'lovi — tasdiq oynasi orqali. Chizilmagan (Taklif / API yo'q, spec §5): KPI sparklinelari, «Hodisalar · oxirgi 7 kun», «Soatlar bo'yicha», «O'rtacha javob vaqti» trendi (avg_ms — bitta son), «Qarz harakati · 30 kun». Sahifadagi xato holatlari global xabarni takrorlamaydi (meta.silentError). Hisob-kitob (DxdZFdIk, utIffRFx): «To'lov olindi» MAIN kassaga kirim yozadi (N3yNa6rO) — eski «Bu ekran kassa emas» matni o'chirildi; javobda cashbox_posted (false → «Kassaga yozilmadi» + «Asosiy kassa tarixini tekshiring»). «Olingan to'lovlar» (IS-3) — GET integrations/:id/remittances (status, from_date, to_date; sana, amount, settled_count/settled_amount, unapplied_amount, advance_applied, reference, note, status, cashbox_posted, cancel_reason); bekor qilish (IS-3) — POST integrations/:id/remittances/:rid/cancel (reason ≤ 500), reverse_cashbox faqat eski yozuvda (majburiy radio; aks holda 409). «Hozir bekor qilib bo'lmaydi» (avans keyingi to'lovda ishlatilgan) — frontda oldindan (hissa > hamkor avansi), 409 zaxira; 502 / kassa rad etsa — «Kassadan chiqim yozib bo'lmadi»; idempotent javob — «allaqachon bekor qilingan» xabari. 409/502 xom matni (faqat o'zbekcha) ko'rsatilmaydi. «Olingan to'lovlar» chiplarida o'z kaliti (remittances.filterAll «Barchasi»). Bekor qilingan eski yozuvda (cashbox_posted = null) kassa holati saqlanmaydi → «Kassa: eski yozuv». «Kim kiritdi / bekor qildi» ismi — Taklif · backend kerak (javobda faqat created_by / cancelled_by id; created_by_name / cancelled_by_name so'raladi). Ortiqcha summa — sukut A: backend ortig'ini hamkor avansiga o'tkazadi (bloklash — faqat ega savoli). Panelda «barchasi» chipi ikkala guruhda «Barchasi» (integrations.filterAll i18n almashadi). To'lov raqamlari «№82» ko'rinishida. Carrier API (ega 2026-11-10, «Tasdiqlayman»): ?scope=carrier → *-carrier-console — 4-tab «Tashqi yetkazuvchilar», faqat superadmin va admin (canManageCarrierAccounts; backend admin/carriers @Roles(SUPERADMIN, ADMIN)), ?c=carrier:<id>, ?new=1 → *-carrier-create-dialog (ro'yxat yuklangach bir marta o'qiladi va URL'dan olinadi; yaratish faqat ro'yxat yuklangach). KPI yo'q. Ma'lumot: GET admin/carriers (id, name, courier_user_id, ip_allowlist, is_active, createdAt, updatedAt); kuryer — GET users/:id (ism, telefon, status, branch, tariflar; 404 → «Kuryer topilmadi»); HQ — GET branches/hq; «Qabul qilinishi kerak» — GET finance/cashbox/user/:id?cashbox_type=couriers (olinishi_kerak — «Kuryer kassasi» sahifasidagi son; olinmasa «—»). Kalit bir marta (*-carrier-key-dialog): keshga / localStorage'ga yozilmaydi (mutatsiya gcTime 0 + reset), oyna yopilganda o'chadi; «nusxaladim» belgisisiz yopilmaydi; so'rov ketayotganda va kalit oynasi ochiq turganda sahifani yangilash / yopish brauzer tasdig'ini so'raydi (beforeunload). Kalitni yangilash va to'xtatish / yoqish — tasdiq oynasi (*-carrier-rotate-dialog, *-carrier-status-dialog), server rad javobi va «Javob kelmadi» holatlari bilan. Tahrirlash (*-carrier-edit-dialog) — nom va IP (qatorma-qator tekshiruv, backend canonicalIpAllowlistRule bilan bir xil). O'chirish yo'q (backendda yo'q). Kuryer tanlovi faqat frontend biladigan sabablarni o'chiradi (bog'langan, nofaol); qolgani — server javobi (409 / 400 / 404 / 503). «Rollback ruxsati» (ega so'rovi 2026-11-14): akkaunt tafsilotidagi «Ulanish holati» bo'limida bitta ichki kalit — PATCH admin/carriers/:id { rollback_enabled }, sukut o'chiq, ikkala yo'nalish tasdiq oynasi bilan; backend maydonni bermasa (eski versiya) — o'chiq, kalit o'chirilgan va «Backend yangilanishi kerak». Maket yo'q — eng yaqini: *-carrier-console «Ulanish holati» bloki + *-panel-control kalit qatori, tasdiq — *-carrier-status-dialog naqshi. Kompaniyaga ko'rsatilmaydi: «Kompaniya dasturchisi uchun» blokidagi holat endpointi matnidan rollback olib tashlandi (maketda hali bor — ega qarori bilan faqat kodda olib tashlandi; maket fayllari tegilmadi). Ega qarori 2026-11-15 («faqat integratsiya qilingan tashqi yetkazuvchiga faqat HQ ga ochilgan o'z kurieri bo'lsagina biriktirish mumkin bo'lishi kerak»): *-carrier-create-dialog kuryer tanlovi — faqat HQ xodimlari (GET branches/:hqId/users, COURIER; mijoz tomonida qidiruv ism / telefon bo'yicha), HQ'da bo'lmagan kuryer «Bog'lab bo'lmaydi» («HQ kuryeri emas — bog'lab bo'lmaydi»); maketdagi «Kuryer … da» ogohlantirishi («Davom etish mumkin, lekin tavsiya: HQ») olib tashlandi — maket ziddiyati (AGENTS.md) shu ega qarori bilan hal qilindi, maket fayllari tegilmadi; «Tavsiya:» → «Faqat …». Server 400 courier_not_hq — «Yaratilmadi: kuryer HQ'da emas» ogohlantirishi; HQ aniqlanmasa (GET branches/hq yiqildi) — kuryer maydoni o'rnida ErrorState «HQ filialini aniqlab bo'lmadi …» + «Qayta urinish», maydon va «Yaratish» o'chiq. Eski (HQ'dan tashqari) akkauntlar tafsilotidagi «Kuryer … da» izohi qoladi.
+- **Izoh:** «Saytlar» (ega 2026-12-03, 1-bosqich): ?scope=site — birinchi va sukut tab (/integrations shu yerga), *-integrations-sites; ro'yxat — GET integrations (category = site), market nomi javobdagi markets dan; «Status yuborish · 24 soat» — GET integrations/metrics (N ta yetmadi · Hammasi yetdi · O'chiq · Tekshirilmagan); sarlavhada «Status monitori» (24 soatda yetmagani bo'lsa son bilan), «Saytlar uchun hujjat» (*-integrations-site-doc: ochiq havola /docs/sayt-integratsiyasi.html — public/docs, Telegram uchun matn, tarkib) va asosiy «Sayt ulash». Sayt Marketplace va Tashqi tizimlar tablarida chiqmaydi. Katalogda «Ko'zgu (eksport)», «To'lov tizimi» va «Marketplace (biz ulanamiz)» yashirildi (catalogHidden), mavjud yozuvlar o'z tabida. Ega qarori 2026-11-25 («Alohida sahifa»): qator bosilsa ulanishning o'z sahifasi — /integrations/connections/:connectionId; *-console maketidagi «tanlangan ulanish» kartasi o'sha sahifada (maket fayllari tegilmadi). Eski ?c=integration:3&t=log havolasi yangi manzilga yo'naltiriladi. «Olingan buyurtmalar» ustuni — imported_orders (hamkorda yo'q). ?scope=partner|external|marketplace → *-console / admin-integrations-{partners,external,marketplace}; ?t=settings|shipments|log|settlement|control|security → panel maketlari (log = «Hodisalar»); ?t=overview (sukut) — konsol maketining o'zi. Dizayn v2 (G2): eski ui.ts / OverviewPage / ConnectionSubNav / FilterPills o'chirildi; scope tablari konsol kartasi ichida (D2, layout index.tsx faqat Outlet). KPI «kechaga nisbatan» — qo'shimcha GET integrations/metrics?hours=48 (kecha = 48 − 24 soat; ikkinchi so'rov yiqilsa meta qatori yashirinadi; ega savoli 8 — sukut: ha). Kalitni yangilash, to'xtatish va hisob-kitob to'lovi — tasdiq oynasi orqali. Chizilmagan (Taklif / API yo'q, spec §5): KPI sparklinelari, «Hodisalar · oxirgi 7 kun», «Soatlar bo'yicha», «O'rtacha javob vaqti» trendi (avg_ms — bitta son), «Qarz harakati · 30 kun». Sahifadagi xato holatlari global xabarni takrorlamaydi (meta.silentError). Hisob-kitob (DxdZFdIk, utIffRFx): «To'lov olindi» MAIN kassaga kirim yozadi (N3yNa6rO) — eski «Bu ekran kassa emas» matni o'chirildi; javobda cashbox_posted (false → «Kassaga yozilmadi» + «Asosiy kassa tarixini tekshiring»). «Olingan to'lovlar» (IS-3) — GET integrations/:id/remittances (status, from_date, to_date; sana, amount, settled_count/settled_amount, unapplied_amount, advance_applied, reference, note, status, cashbox_posted, cancel_reason); bekor qilish (IS-3) — POST integrations/:id/remittances/:rid/cancel (reason ≤ 500), reverse_cashbox faqat eski yozuvda (majburiy radio; aks holda 409). «Hozir bekor qilib bo'lmaydi» (avans keyingi to'lovda ishlatilgan) — frontda oldindan (hissa > hamkor avansi), 409 zaxira; 502 / kassa rad etsa — «Kassadan chiqim yozib bo'lmadi»; idempotent javob — «allaqachon bekor qilingan» xabari. 409/502 xom matni (faqat o'zbekcha) ko'rsatilmaydi. «Olingan to'lovlar» chiplarida o'z kaliti (remittances.filterAll «Barchasi»). Bekor qilingan eski yozuvda (cashbox_posted = null) kassa holati saqlanmaydi → «Kassa: eski yozuv». «Kim kiritdi / bekor qildi» ismi — Taklif · backend kerak (javobda faqat created_by / cancelled_by id; created_by_name / cancelled_by_name so'raladi). Ortiqcha summa — sukut A: backend ortig'ini hamkor avansiga o'tkazadi (bloklash — faqat ega savoli). Panelda «barchasi» chipi ikkala guruhda «Barchasi» (integrations.filterAll i18n almashadi). To'lov raqamlari «№82» ko'rinishida. Carrier API (ega 2026-11-10, «Tasdiqlayman»): ?scope=carrier → *-carrier-console — 4-tab «Tashqi yetkazuvchilar», faqat superadmin va admin (canManageCarrierAccounts; backend admin/carriers @Roles(SUPERADMIN, ADMIN)), ?c=carrier:<id>, ?new=1 → *-carrier-create-dialog (ro'yxat yuklangach bir marta o'qiladi va URL'dan olinadi; yaratish faqat ro'yxat yuklangach). KPI yo'q. Ma'lumot: GET admin/carriers (id, name, courier_user_id, ip_allowlist, is_active, createdAt, updatedAt); kuryer — GET users/:id (ism, telefon, status, branch, tariflar; 404 → «Kuryer topilmadi»); HQ — GET branches/hq; «Qabul qilinishi kerak» — GET finance/cashbox/user/:id?cashbox_type=couriers (olinishi_kerak — «Kuryer kassasi» sahifasidagi son; olinmasa «—»). Kalit bir marta (*-carrier-key-dialog): keshga / localStorage'ga yozilmaydi (mutatsiya gcTime 0 + reset), oyna yopilganda o'chadi; «nusxaladim» belgisisiz yopilmaydi; so'rov ketayotganda va kalit oynasi ochiq turganda sahifani yangilash / yopish brauzer tasdig'ini so'raydi (beforeunload). Kalitni yangilash va to'xtatish / yoqish — tasdiq oynasi (*-carrier-rotate-dialog, *-carrier-status-dialog), server rad javobi va «Javob kelmadi» holatlari bilan. Tahrirlash (*-carrier-edit-dialog) — nom va IP (qatorma-qator tekshiruv, backend canonicalIpAllowlistRule bilan bir xil). O'chirish yo'q (backendda yo'q). Kuryer tanlovi faqat frontend biladigan sabablarni o'chiradi (bog'langan, nofaol); qolgani — server javobi (409 / 400 / 404 / 503). «Rollback ruxsati» (ega so'rovi 2026-11-14): akkaunt tafsilotidagi «Ulanish holati» bo'limida bitta ichki kalit — PATCH admin/carriers/:id { rollback_enabled }, sukut o'chiq, ikkala yo'nalish tasdiq oynasi bilan; backend maydonni bermasa (eski versiya) — o'chiq, kalit o'chirilgan va «Backend yangilanishi kerak». Maket yo'q — eng yaqini: *-carrier-console «Ulanish holati» bloki + *-panel-control kalit qatori, tasdiq — *-carrier-status-dialog naqshi. Kompaniyaga ko'rsatilmaydi: «Kompaniya dasturchisi uchun» blokidagi holat endpointi matnidan rollback olib tashlandi (maketda hali bor — ega qarori bilan faqat kodda olib tashlandi; maket fayllari tegilmadi). Ega qarori 2026-11-15 («faqat integratsiya qilingan tashqi yetkazuvchiga faqat HQ ga ochilgan o'z kurieri bo'lsagina biriktirish mumkin bo'lishi kerak»): *-carrier-create-dialog kuryer tanlovi — faqat HQ xodimlari (GET branches/:hqId/users, COURIER; mijoz tomonida qidiruv ism / telefon bo'yicha), HQ'da bo'lmagan kuryer «Bog'lab bo'lmaydi» («HQ kuryeri emas — bog'lab bo'lmaydi»); maketdagi «Kuryer … da» ogohlantirishi («Davom etish mumkin, lekin tavsiya: HQ») olib tashlandi — maket ziddiyati (AGENTS.md) shu ega qarori bilan hal qilindi, maket fayllari tegilmadi; «Tavsiya:» → «Faqat …». Server 400 courier_not_hq — «Yaratilmadi: kuryer HQ'da emas» ogohlantirishi; HQ aniqlanmasa (GET branches/hq yiqildi) — kuryer maydoni o'rnida ErrorState «HQ filialini aniqlab bo'lmadi …» + «Qayta urinish», maydon va «Yaratish» o'chiq. Eski (HQ'dan tashqari) akkauntlar tafsilotidagi «Kuryer … da» izohi qoladi.
 
 | Route | Rol | Maket (`npm run design:shot -- <nom>`) | Fragment | Tur | Holat |
 |---|---|---|---|---|---|
+| `/integrations/connections` | superadmin | `superadmin-integrations-sites` — Saytlar — konsol (birinchi tab): oqim, qidiruv, saytlar jadvali | [design/fragments/superadmin--integrations-sites.html](fragments/superadmin--integrations-sites.html) | sahifa | v2 |
+| `/integrations/connections` | superadmin | `superadmin-integrations-site-doc` — Saytlar uchun hujjat — ochiq havola, Telegram matni, tarkib (popup) | [design/fragments/superadmin--integrations-site-doc.html](fragments/superadmin--integrations-site-doc.html) | oyna | v2 |
 | `/integrations/connections` | superadmin | `superadmin-integrations-partners-console` — Integratsiyalar — Hamkorlar (konsol) | [design/fragments/superadmin--integrations-partners-console.html](fragments/superadmin--integrations-partners-console.html) | sahifa | v2 |
 | `/integrations/connections` | superadmin | `superadmin-integrations-external-console` — Integratsiyalar — Tashqi tizimlar | [design/fragments/superadmin--integrations-external-console.html](fragments/superadmin--integrations-external-console.html) | sahifa | v2 |
 | `/integrations/connections` | superadmin | `superadmin-integrations-marketplace-console` — Integratsiyalar — Marketplace | [design/fragments/superadmin--integrations-marketplace-console.html](fragments/superadmin--integrations-marketplace-console.html) | sahifa | v2 |
@@ -1871,6 +1873,8 @@ Har route: fayllar (birinchisi — routes.tsx dagi sahifa), guard zanjiri, kim o
 | `/integrations/connections` | superadmin | `superadmin-integrations-carrier-rotate-dialog` — Kalitni yangilash — tasdiq, rad javobi, javob kelmadi (popup) | [design/fragments/superadmin--integrations-carrier-rotate-dialog.html](fragments/superadmin--integrations-carrier-rotate-dialog.html) | oyna | v2 |
 | `/integrations/connections` | superadmin | `superadmin-integrations-carrier-status-dialog` — Ulanishni to'xtatish / yoqish — oqibatlar va rad javobi (popup) | [design/fragments/superadmin--integrations-carrier-status-dialog.html](fragments/superadmin--integrations-carrier-status-dialog.html) | oyna | v2 |
 | `/integrations/connections` | superadmin | `superadmin-integrations-carrier-edit-dialog` — Tahrirlash — nom va IP ro'yxati, qatorma-qator tekshiruv (popup) | [design/fragments/superadmin--integrations-carrier-edit-dialog.html](fragments/superadmin--integrations-carrier-edit-dialog.html) | oyna | v2 |
+| `/integrations/connections` | admin | `admin-integrations-sites` — Saytlar — konsol (birinchi tab): oqim, qidiruv, saytlar jadvali | [design/fragments/admin--integrations-sites.html](fragments/admin--integrations-sites.html) | sahifa | v2 |
+| `/integrations/connections` | admin | `admin-integrations-site-doc` — Saytlar uchun hujjat — ochiq havola, Telegram matni, tarkib (popup) | [design/fragments/admin--integrations-site-doc.html](fragments/admin--integrations-site-doc.html) | oyna | v2 |
 | `/integrations/connections` | admin | `admin-integrations-partners` — Integratsiyalar — Hamkorlar | [design/fragments/admin--integrations-partners.html](fragments/admin--integrations-partners.html) | sahifa | v2 |
 | `/integrations/connections` | admin | `admin-integrations-external` — Integratsiyalar — Tashqi tizimlar | [design/fragments/admin--integrations-external.html](fragments/admin--integrations-external.html) | sahifa | v2 |
 | `/integrations/connections` | admin | `admin-integrations-marketplace` — Integratsiyalar — Marketplace | [design/fragments/admin--integrations-marketplace.html](fragments/admin--integrations-marketplace.html) | sahifa | v2 |
@@ -1951,53 +1955,63 @@ Har route: fayllar (birinchisi — routes.tsx dagi sahifa), guard zanjiri, kim o
 | `/integrations/new/:typeKey` | manager | — Maket yo'q — admin-integrations-wizard ga qarang. | — | — | v2 |
 | `/integrations/new/:typeKey` | registrator | — Maket yo'q — admin-integrations-wizard ga qarang. | — | — | v2 |
 
-#### `/integrations/sources` — Tashqi manbalar (eski: integratsiyalar ro'yxati)
+#### `/integrations/sites/new` — Sayt ulash — forma (Asosiy · Saytga ulanish · QR · Status yuborish) va «Ulanishni tekshirish» oynasi
 
-- **Fayllar:** `src/pages/new_orders/external_orders/index.tsx`
+- **Fayllar:** `src/pages/integrations/sites/SiteCreatePage.tsx` · `src/pages/integrations/sites/SiteForm.tsx` · `src/pages/integrations/sites/siteConfig.ts` · `src/pages/integrations/sites/SiteTestDialog.tsx` · `src/pages/integrations/sites/siteTest.ts` · `src/pages/integrations/sites/siteUi.tsx` · `src/pages/integrations/sites/siteLinks.ts`
 - **Qobiq:** DashboardLayout › IntegrationsPage (`src/pages/integrations/index.tsx`) · **Guard:** `canManageExternalIntegrations` (access.ts → canReceiveExternalOrders)
 - **Rollar:** superadmin, admin, manager (HQ · PICKUP · HYBRID), registrator
 - **Menyuda:** yo'q — sahifa ichidagi havola yoki URL orqali ochiladi
 - **Holat:** v2
-- **Izoh:** Dizayn v2 (G2): «Eski sahifa» belgisi; eski yo'llar (/new-orders/external, /new-orders/integrations …) kanonik /integrations/sources* ga yo'naltiriladi (D9); o'chirish — tasdiq oynasi.
+- **Izoh:** Ega 2026-12-03 (Integratsiyalar qayta dizayni, 1-bosqich «Saytlar»). POST /integrations: role=source, category=site, base_url = api_url, auth_type api_key | login (sirlar yozish uchun, javobda yo'q), field_mapping (13 kalit, Beepost nomlari), status_mapping (hodisa kalitlari sold/canceled/rollback/waiting), status_sync_config {enabled, skip_actions, external_search.endpoint (/qrorder/find), external_update {endpoint, method PUT|PATCH|POST, status_field, order_id_field, include_order_id_in_body, use_auth}}. Sukut shakli — «Courier API» (POST /orderstatus/update, {order_id, status}); «Yo'lda ID» — PUT /orders/{id}/status. Slug nomdan, saqlangach o'zgarmaydi. «Tekshirish va saqlash»: avval saqlanadi (sinov saqlangan ulanish bilan ishlaydi), so'ng oyna: healthcheck → search-by-qr → POST :id/status-test (waiting); 3-qadam yiqilsa «Saqlash (status yuborish o'chiq)» — PATCH status_sync_config.enabled=false. «Formaga qaytish» — sayt sahifasining Sozlamalar tabi (qayta yaratilmasin). Maketdagi «Yaratilgan sana» qatori — faqat ma'lumot (backend o'qimaydi).
 
 | Route | Rol | Maket (`npm run design:shot -- <nom>`) | Fragment | Tur | Holat |
 |---|---|---|---|---|---|
-| `/integrations/sources` | superadmin | `superadmin-integrations-legacy-sources` — Tashqi manbalar (eski: Integratsiyalar ro'yxati) | [design/fragments/superadmin--integrations-legacy-sources.html](fragments/superadmin--integrations-legacy-sources.html) | sahifa | v2 |
-| `/integrations/sources` | admin | `admin-integrations-legacy-sources` — Integratsiyalar manbalari (eski) | [design/fragments/admin--integrations-legacy-sources.html](fragments/admin--integrations-legacy-sources.html) | sahifa | v2 |
-| `/integrations/sources` | manager | — Maket yo'q — admin-integrations-legacy-sources ga qarang. | — | — | v2 |
-| `/integrations/sources` | registrator | — Maket yo'q — admin-integrations-legacy-sources ga qarang. | — | — | v2 |
+| `/integrations/sites/new` | superadmin | `superadmin-integrations-site-new` — Sayt ulash / sozlamalari — Asosiy, Saytga ulanish, QR, Status yuborish (shakllar, moslash, namuna) | [design/fragments/superadmin--integrations-site-new.html](fragments/superadmin--integrations-site-new.html) | sahifa | v2 |
+| `/integrations/sites/new` | superadmin | `superadmin-integrations-site-test` — Ulanishni tekshirish — kirish, QR bo'yicha buyurtma, status sinovi (popup) | [design/fragments/superadmin--integrations-site-test.html](fragments/superadmin--integrations-site-test.html) | oyna | v2 |
+| `/integrations/sites/new` | admin | `admin-integrations-site-new` — Sayt ulash / sozlamalari — Asosiy, Saytga ulanish, QR, Status yuborish (shakllar, moslash, namuna) | [design/fragments/admin--integrations-site-new.html](fragments/admin--integrations-site-new.html) | sahifa | v2 |
+| `/integrations/sites/new` | admin | `admin-integrations-site-test` — Ulanishni tekshirish — kirish, QR bo'yicha buyurtma, status sinovi (popup) | [design/fragments/admin--integrations-site-test.html](fragments/admin--integrations-site-test.html) | oyna | v2 |
+| `/integrations/sites/new` | manager | — Menyuda yo'q (faqat URL) — admin-integrations-site-new ga qarang. | — | — | v2 |
+| `/integrations/sites/new` | registrator | — Menyuda yo'q (faqat URL) — admin-integrations-site-new ga qarang. | — | — | v2 |
 
-#### `/integrations/sources/create` — Integratsiya yaratish (eski forma)
+#### `/integrations/sites/monitor` — Status monitori — barcha saytlarga status yuborish
 
-- **Fayllar:** `src/pages/new_orders/external_orders/create.tsx`
+- **Fayllar:** `src/pages/integrations/sites/SitesMonitorPage.tsx` · `src/pages/integrations/sites/SitesConsole.tsx` · `src/pages/integrations/sites/siteStatus.ts`
 - **Qobiq:** DashboardLayout › IntegrationsPage (`src/pages/integrations/index.tsx`) · **Guard:** `canManageExternalIntegrations` (access.ts → canReceiveExternalOrders)
 - **Rollar:** superadmin, admin, manager (HQ · PICKUP · HYBRID), registrator
 - **Menyuda:** yo'q — sahifa ichidagi havola yoki URL orqali ochiladi
 - **Holat:** v2
-- **Izoh:** Dizayn v2 (G2). auth_type qiymatlari (none/bearer/basic) o'zgartirilmagan — backend AuthType 'api_key' | 'login'; gateway moslashuvi alohida tekshiriladi.
+- **Izoh:** KPI — GET integrations/metrics (faqat saytlar): navbatda, yetdi · 24 soat, yetmadi · 24 soat. Prototipdagi «Jarayonda» KPI chizilmadi — metrikada alohida son yo'q (Taklif). Qator → sayt sahifasining «Status yuborish» tabi (yetmagani bo'lsa ?f=failed). «Oxirgi xato» — faqat yetmagani bor saytda GET integrations/:id/sync-events?status=failed&limit=1. «Hamma yetmaganlarni qayta yuborish» — tasdiq bilan, har sayt uchun POST integrations/:id/retry.
 
 | Route | Rol | Maket (`npm run design:shot -- <nom>`) | Fragment | Tur | Holat |
 |---|---|---|---|---|---|
-| `/integrations/sources/create` | superadmin | `superadmin-integrations-legacy-source-create` — Integratsiya yaratish (eski forma) | [design/fragments/superadmin--integrations-legacy-source-create.html](fragments/superadmin--integrations-legacy-source-create.html) | sahifa | v2 |
-| `/integrations/sources/create` | admin | — Maket yo'q — superadmin-integrations-legacy-source-create ga qarang. | — | — | v2 |
-| `/integrations/sources/create` | manager | — Maket yo'q — superadmin-integrations-legacy-source-create ga qarang. | — | — | v2 |
-| `/integrations/sources/create` | registrator | — Maket yo'q — superadmin-integrations-legacy-source-create ga qarang. | — | — | v2 |
+| `/integrations/sites/monitor` | superadmin | `superadmin-integrations-sites-monitor` — Status monitori — barcha saytlar bo'yicha | [design/fragments/superadmin--integrations-sites-monitor.html](fragments/superadmin--integrations-sites-monitor.html) | sahifa | v2 |
+| `/integrations/sites/monitor` | admin | `admin-integrations-sites-monitor` — Status monitori — barcha saytlar bo'yicha | [design/fragments/admin--integrations-sites-monitor.html](fragments/admin--integrations-sites-monitor.html) | sahifa | v2 |
+| `/integrations/sites/monitor` | manager | — Menyuda yo'q (faqat URL) — admin-integrations-sites-monitor ga qarang. | — | — | v2 |
+| `/integrations/sites/monitor` | registrator | — Menyuda yo'q (faqat URL) — admin-integrations-sites-monitor ga qarang. | — | — | v2 |
 
-#### `/integrations/sources/:id` — Integratsiya — QR skaner (eski tafsilot)
+#### `/integrations/sites/:siteId` — Sayt sahifasi — Umumiy · Status yuborish · Sozlamalar
 
-- **Fayllar:** `src/pages/new_orders/external_orders/detail.tsx`
+- **Fayllar:** `src/pages/integrations/sites/SitePage.tsx` · `src/pages/integrations/sites/SiteOverview.tsx` · `src/pages/integrations/sites/SiteSyncEvents.tsx` · `src/pages/integrations/sites/SiteForm.tsx` · `src/pages/integrations/sites/SiteTestDialog.tsx` · `src/pages/integrations/sites/SiteDocDialog.tsx`
 - **Qobiq:** DashboardLayout › IntegrationsPage (`src/pages/integrations/index.tsx`) · **Guard:** `canManageExternalIntegrations` (access.ts → canReceiveExternalOrders)
 - **Rollar:** superadmin, admin, manager (HQ · PICKUP · HYBRID), registrator
 - **Menyuda:** yo'q — sahifa ichidagi havola yoki URL orqali ochiladi
 - **Holat:** v2
-- **Izoh:** Dizayn v2 (G2). Ega savoli 7 — sukut: maketdagi «Qidirish» maydoni chizilmaydi (POST integrations/{slug}/search-by-qr bor, lekin oqim kelishilmagan).
+- **Izoh:** ?t=overview (sukut) → *-site-detail; ?t=sync (+ ?f=all|delivered|failed|queued) → *-site-sync; ?t=settings → *-site-new (tahrir: slug qulf, sirlar bo'sh = o'zgarmaydi; PATCH status_sync_config backendda qismlab birlashtiriladi). Sarlavha: «Skanerlashga o'tish» (/new-orders/sites/:id, faqat faol + marketli sayt), «Hujjat», «Ulanishni tekshirish». Ma'lumot: GET integrations/:id (imported_orders, market), GET integrations/metrics, GET integrations/:id/sync-events (items + order xulosasi, counts, meta), POST :id/retry-many {queue_ids}, POST :id/retry {queue_id?}. Tasdiqlangan prototipdan farq: tablar sahifa fonida, KPI va kartalar alohida (prototipda tab kartasi ichida — DESIGN_SYSTEM §5 «karta ichida karta yo'q»); «Yuborilmagan eski» filtri va «Eski buyurtmalarni navbatga qo'shish» kartasi — backend'da yo'q (Taklif); «Oxirgi olingan buyurtmalar» jadvali o'rniga market buyurtmalariga havola (sayt bo'yicha buyurtmalar ro'yxati API'da yo'q); «Natija» ustuni qo'shildi (Barchasi filtrida yetdi / yetmadi / navbatda). Sayt bo'lmagan ulanish (category ≠ site) — /integrations/connections/integration-:id ga yo'naltiriladi; sayt eski ulanish havolasida ochilsa — shu sahifaga.
 
 | Route | Rol | Maket (`npm run design:shot -- <nom>`) | Fragment | Tur | Holat |
 |---|---|---|---|---|---|
-| `/integrations/sources/:id` | superadmin | `superadmin-integrations-legacy-source-detail` — Integratsiya — QR skaner (eski) | [design/fragments/superadmin--integrations-legacy-source-detail.html](fragments/superadmin--integrations-legacy-source-detail.html) | sahifa | v2 |
-| `/integrations/sources/:id` | admin | — Maket yo'q — superadmin-integrations-legacy-source-detail ga qarang. | — | — | v2 |
-| `/integrations/sources/:id` | manager | — Maket yo'q — superadmin-integrations-legacy-source-detail ga qarang. | — | — | v2 |
-| `/integrations/sources/:id` | registrator | — Maket yo'q — superadmin-integrations-legacy-source-detail ga qarang. | — | — | v2 |
+| `/integrations/sites/:siteId` | superadmin | `superadmin-integrations-site-detail` — Sayt sahifasi — Umumiy: KPI, yetmagan statuslar, status moslash, ulanish | [design/fragments/superadmin--integrations-site-detail.html](fragments/superadmin--integrations-site-detail.html) | sahifa | v2 |
+| `/integrations/sites/:siteId` | superadmin | `superadmin-integrations-site-sync` — Sayt sahifasi — Status yuborish: filtrlar, tanlab qayta yuborish | [design/fragments/superadmin--integrations-site-sync.html](fragments/superadmin--integrations-site-sync.html) | sahifa | v2 |
+| `/integrations/sites/:siteId` | superadmin | `superadmin-integrations-site-new` — Sayt ulash / sozlamalari — Asosiy, Saytga ulanish, QR, Status yuborish (shakllar, moslash, namuna) | [design/fragments/superadmin--integrations-site-new.html](fragments/superadmin--integrations-site-new.html) | sahifa | v2 |
+| `/integrations/sites/:siteId` | superadmin | `superadmin-integrations-site-test` — Ulanishni tekshirish — kirish, QR bo'yicha buyurtma, status sinovi (popup) | [design/fragments/superadmin--integrations-site-test.html](fragments/superadmin--integrations-site-test.html) | oyna | v2 |
+| `/integrations/sites/:siteId` | superadmin | `superadmin-integrations-site-doc` — Saytlar uchun hujjat — ochiq havola, Telegram matni, tarkib (popup) | [design/fragments/superadmin--integrations-site-doc.html](fragments/superadmin--integrations-site-doc.html) | oyna | v2 |
+| `/integrations/sites/:siteId` | admin | `admin-integrations-site-detail` — Sayt sahifasi — Umumiy: KPI, yetmagan statuslar, status moslash, ulanish | [design/fragments/admin--integrations-site-detail.html](fragments/admin--integrations-site-detail.html) | sahifa | v2 |
+| `/integrations/sites/:siteId` | admin | `admin-integrations-site-sync` — Sayt sahifasi — Status yuborish: filtrlar, tanlab qayta yuborish | [design/fragments/admin--integrations-site-sync.html](fragments/admin--integrations-site-sync.html) | sahifa | v2 |
+| `/integrations/sites/:siteId` | admin | `admin-integrations-site-new` — Sayt ulash / sozlamalari — Asosiy, Saytga ulanish, QR, Status yuborish (shakllar, moslash, namuna) | [design/fragments/admin--integrations-site-new.html](fragments/admin--integrations-site-new.html) | sahifa | v2 |
+| `/integrations/sites/:siteId` | admin | `admin-integrations-site-test` — Ulanishni tekshirish — kirish, QR bo'yicha buyurtma, status sinovi (popup) | [design/fragments/admin--integrations-site-test.html](fragments/admin--integrations-site-test.html) | oyna | v2 |
+| `/integrations/sites/:siteId` | admin | `admin-integrations-site-doc` — Saytlar uchun hujjat — ochiq havola, Telegram matni, tarkib (popup) | [design/fragments/admin--integrations-site-doc.html](fragments/admin--integrations-site-doc.html) | oyna | v2 |
+| `/integrations/sites/:siteId` | manager | — Menyuda yo'q (faqat URL) — admin-integrations-site-detail ga qarang. | — | — | v2 |
+| `/integrations/sites/:siteId` | registrator | — Menyuda yo'q (faqat URL) — admin-integrations-site-detail ga qarang. | — | — | v2 |
 
 ### Bildirishnomalar
 
@@ -2269,7 +2283,11 @@ Bu yo'llar sahifa emas — routes.tsx ularni yangi joyga yo'naltiradi (xatcho'p 
 
 | Eski yo'l | → Yangi joy | Guard |
 |---|---|---|
-| `/integrations` | `/integrations/connections?scope=partner` | — |
+| `/integrations` | `/integrations/connections?scope=site` | — |
+| `/integrations/sites` | `/integrations/connections?scope=site` | — |
+| `/integrations/sources` | `/integrations/connections?scope=site` | — |
+| `/integrations/sources/create` | `/integrations/sites/new` | — |
+| `/integrations/sources/:id` | `/integrations/sites/:id` | — |
 | `/integrations/incoming` | `/new-orders/incoming` | — |
 | `/finance-operators` | `FINANCE_OPERATORS_MOVED_TO` | `canViewOpsPages` |
 | `/integrations-ops` | `/integrations` | `canViewOpsPages` |
@@ -2281,13 +2299,13 @@ Bu yo'llar sahifa emas — routes.tsx ularni yangi joyga yo'naltiradi (xatcho'p 
 | `/orders/add` | `/new-orders/create` | — |
 | `/orders/create` | `/new-orders/create` | — |
 | `/orders/:orderId` | `/orders/edit/:orderId` | `canViewOrders` |
-| `/new-orders/external` | `/integrations/sources` | `canCreateOrdersByRoleAndBranchType` |
-| `/new-orders/external/:id` | `/integrations/sources` | `canCreateOrdersByRoleAndBranchType` |
-| `/new-orders/integrations` | `/integrations/sources` | `canCreateOrdersByRoleAndBranchType` |
+| `/new-orders/external` | `/integrations/connections?scope=site` | `canCreateOrdersByRoleAndBranchType` |
+| `/new-orders/external/:id` | `/integrations/connections?scope=site` | `canCreateOrdersByRoleAndBranchType` |
+| `/new-orders/integrations` | `/integrations/connections?scope=site` | `canCreateOrdersByRoleAndBranchType` |
 | `/new-orders/integrations/incoming` | `/new-orders/incoming` | `canCreateOrdersByRoleAndBranchType` |
-| `/new-orders/integrations/create` | `/integrations/sources/create` | `canCreateOrdersByRoleAndBranchType` |
+| `/new-orders/integrations/create` | `/integrations/sites/new` | `canCreateOrdersByRoleAndBranchType` |
 | `/new-orders/branches/:branchId/:batchId` | `/new-orders/branches/:branchId/batches/:batchId` | `canCreateOrdersByRoleAndBranchType` → `canViewBranchPackages` |
-| `/new-orders/integrations/:id` | `/integrations/sources/:id` | `canCreateOrdersByRoleAndBranchType` |
+| `/new-orders/integrations/:id` | `/integrations/sites/:id` | `canCreateOrdersByRoleAndBranchType` |
 | `/payments/shift-report/:id` | `/payments/shifts/:id` | — |
 | `/payments/shift-settings` | `opsTabPath(SHIFT_SETTINGS_TAB)` | `canManageShiftSettings` |
 | `/notification` | `/notifications` | — |
@@ -2300,7 +2318,7 @@ Har maket qaysi route/faylda yashaydi. `yangi (kodda yo'q)` — maket chizilgan,
 
 ### superadmin — Superadmin
 
-365 ta maket · kodda bor: 286 · kodda yo'q: 79
+369 ta maket · kodda bor: 290 · kodda yo'q: 79
 
 | Maket | Sarlavha | Tur | Route | Asosiy fayl | Holat |
 |---|---|---|---|---|---|
@@ -2430,6 +2448,13 @@ Har maket qaysi route/faylda yashaydi. `yangi (kodda yo'q)` — maket chizilgan,
 | `superadmin-branches-create-dialog` | Yangi filial (modal) | oyna | `/branches` | `src/features/branch/ui/BranchFormDialog.tsx` | v2 |
 | `superadmin-branches-detail` | Filial tafsiloti | sahifa | `/branches/:id` | `src/pages/branches/ui/BranchDetailPage.tsx` | v2 |
 | `superadmin-branches-add-employee-dialog` | Xodim qo'shish (modal) | oyna | `/branches/:id` | `src/features/branch-add-employee/ui/AddEmployeeModal.tsx` | v2 |
+| `superadmin-integrations-sites` | Saytlar — konsol (birinchi tab): oqim, qidiruv, saytlar jadvali | sahifa | `/integrations/connections` | `src/pages/integrations/ConnectionsPage.tsx` | v2 |
+| `superadmin-integrations-site-new` | Sayt ulash / sozlamalari — Asosiy, Saytga ulanish, QR, Status yuborish (shakllar, moslash, namuna) | sahifa | `/integrations/sites/new`, `/integrations/sites/:siteId` | `src/pages/integrations/sites/SiteCreatePage.tsx`, `src/pages/integrations/sites/SitePage.tsx` | v2 |
+| `superadmin-integrations-site-test` | Ulanishni tekshirish — kirish, QR bo'yicha buyurtma, status sinovi (popup) | oyna | `/integrations/sites/new`, `/integrations/sites/:siteId` | `src/pages/integrations/sites/SiteCreatePage.tsx`, `src/pages/integrations/sites/SitePage.tsx` | v2 |
+| `superadmin-integrations-site-detail` | Sayt sahifasi — Umumiy: KPI, yetmagan statuslar, status moslash, ulanish | sahifa | `/integrations/sites/:siteId` | `src/pages/integrations/sites/SitePage.tsx` | v2 |
+| `superadmin-integrations-site-sync` | Sayt sahifasi — Status yuborish: filtrlar, tanlab qayta yuborish | sahifa | `/integrations/sites/:siteId` | `src/pages/integrations/sites/SitePage.tsx` | v2 |
+| `superadmin-integrations-sites-monitor` | Status monitori — barcha saytlar bo'yicha | sahifa | `/integrations/sites/monitor` | `src/pages/integrations/sites/SitesMonitorPage.tsx` | v2 |
+| `superadmin-integrations-site-doc` | Saytlar uchun hujjat — ochiq havola, Telegram matni, tarkib (popup) | oyna | `/integrations/connections`, `/integrations/sites/:siteId` | `src/pages/integrations/ConnectionsPage.tsx`, `src/pages/integrations/sites/SitePage.tsx` | v2 |
 | `superadmin-integrations-partners-console` | Integratsiyalar — Hamkorlar (konsol) | sahifa | `/integrations/connections` | `src/pages/integrations/ConnectionsPage.tsx` | v2 |
 | `superadmin-integrations-external-console` | Integratsiyalar — Tashqi tizimlar | sahifa | `/integrations/connections` | `src/pages/integrations/ConnectionsPage.tsx` | v2 |
 | `superadmin-integrations-marketplace-console` | Integratsiyalar — Marketplace | sahifa | `/integrations/connections` | `src/pages/integrations/ConnectionsPage.tsx` | v2 |
@@ -2447,9 +2472,6 @@ Har maket qaysi route/faylda yashaydi. `yangi (kodda yo'q)` — maket chizilgan,
 | `superadmin-integrations-new-partner-dialog` | Yangi hamkor (modal) | oyna | `/integrations/connections` | `src/pages/integrations/NewPartnerModal.tsx` | v2 |
 | `superadmin-integrations-catalog` | Yangi ulanish — katalog | sahifa | `/integrations/new` | `src/pages/integrations/CatalogPage.tsx` | v2 |
 | `superadmin-integrations-wizard` | Ulash ustasi (Nomi → Kalitlar → Sinash → Tayyor) | sahifa | `/integrations/new/:typeKey` | `src/pages/integrations/wizard/ConnectWizard.tsx` | v2 |
-| `superadmin-integrations-legacy-sources` | Tashqi manbalar (eski: Integratsiyalar ro'yxati) | sahifa | `/integrations/sources` | `src/pages/new_orders/external_orders/index.tsx` | v2 |
-| `superadmin-integrations-legacy-source-create` | Integratsiya yaratish (eski forma) | sahifa | `/integrations/sources/create` | `src/pages/new_orders/external_orders/create.tsx` | v2 |
-| `superadmin-integrations-legacy-source-detail` | Integratsiya — QR skaner (eski) | sahifa | `/integrations/sources/:id` | `src/pages/new_orders/external_orders/detail.tsx` | v2 |
 | `superadmin-notifications-telegram-groups` | Bildirishnomalar — Telegram guruhlari | sahifa | `/notifications` | `src/pages/notifications/ui/NotificationsPage.tsx` | qisman — Kodda bor (NG-A, NG-C, v2). Nofaollik sababi (inactive_reason, G085w5Qr) maketdagidek: bot chiqarilgan / guruh topilmadi — qizil «Nofaol» + «Bot guruhdan chiqarilgan — …» / «Guruh topilmadi — …», qo'lda — neytral «Qo'lda nofaol qilingan»; faollashtirish ogohlantirishi bot chiqarilganda «Bot guruhdan chiqarilgan». Maketdan farq: blocked_on_send matni maketda yo'q («Bot guruhga xabar yubora olmadi — …», qizil); sabab null yoki noma'lum — neytral umumiy izoh «Xabarlar bu guruhga yuborilmayapti» va ogohlantirish «Bot guruhda ekanini tekshiring» (D1); inactive_at bo'lsa izoh ostida «Nofaol bo'lgan: {sana}» (maketda yo'q). |
 | `superadmin-notifications-create-dialog` | Bildirishnoma qo'shish (modal) | oyna | `/notifications` | `src/features/notification-create/ui/NotificationFormModal.tsx` | v2 |
 | `superadmin-notifications-delete-dialog` | Bildirishnomani o'chirish (tasdiq) | oyna | `/notifications` | `src/features/notification-delete/ui/useDeleteNotificationConfirm.tsx` | v2 |
@@ -2672,7 +2694,7 @@ Har maket qaysi route/faylda yashaydi. `yangi (kodda yo'q)` — maket chizilgan,
 
 ### admin — Admin
 
-194 ta maket · kodda bor: 167 · kodda yo'q: 27
+200 ta maket · kodda bor: 173 · kodda yo'q: 27
 
 | Maket | Sarlavha | Tur | Route | Asosiy fayl | Holat |
 |---|---|---|---|---|---|
@@ -2782,6 +2804,13 @@ Har maket qaysi route/faylda yashaydi. `yangi (kodda yo'q)` — maket chizilgan,
 | `admin-regions-sato-codes` | SATO kodlari | sahifa | `/regions/sato-management` | `src/pages/region/ui/sato/SatoCodesPanel.tsx`, `src/pages/region/ui/sato/SatoCodesTable.tsx`, `src/pages/region/model/satoModel.ts` | v2 |
 | `admin-regions-sato-codes-edit` | SATO kodlari — kodni tahrirlash («kod band») | sahifa | `/regions/sato-management` | `src/pages/region/ui/sato/SatoCodeEditor.tsx`, `src/pages/region/ui/sato/useSatoCodeEditor.ts` | v2 |
 | `admin-regions-logist-assignment` | Logist biriktirish | sahifa | `/regions/logist-assignment` | `src/pages/region/pages/logist-assignment/index.tsx` | v2 |
+| `admin-integrations-sites` | Saytlar — konsol (birinchi tab): oqim, qidiruv, saytlar jadvali | sahifa | `/integrations/connections` | `src/pages/integrations/ConnectionsPage.tsx` | v2 |
+| `admin-integrations-site-new` | Sayt ulash / sozlamalari — Asosiy, Saytga ulanish, QR, Status yuborish (shakllar, moslash, namuna) | sahifa | `/integrations/sites/new`, `/integrations/sites/:siteId` | `src/pages/integrations/sites/SiteCreatePage.tsx`, `src/pages/integrations/sites/SitePage.tsx` | v2 |
+| `admin-integrations-site-test` | Ulanishni tekshirish — kirish, QR bo'yicha buyurtma, status sinovi (popup) | oyna | `/integrations/sites/new`, `/integrations/sites/:siteId` | `src/pages/integrations/sites/SiteCreatePage.tsx`, `src/pages/integrations/sites/SitePage.tsx` | v2 |
+| `admin-integrations-site-detail` | Sayt sahifasi — Umumiy: KPI, yetmagan statuslar, status moslash, ulanish | sahifa | `/integrations/sites/:siteId` | `src/pages/integrations/sites/SitePage.tsx` | v2 |
+| `admin-integrations-site-sync` | Sayt sahifasi — Status yuborish: filtrlar, tanlab qayta yuborish | sahifa | `/integrations/sites/:siteId` | `src/pages/integrations/sites/SitePage.tsx` | v2 |
+| `admin-integrations-sites-monitor` | Status monitori — barcha saytlar bo'yicha | sahifa | `/integrations/sites/monitor` | `src/pages/integrations/sites/SitesMonitorPage.tsx` | v2 |
+| `admin-integrations-site-doc` | Saytlar uchun hujjat — ochiq havola, Telegram matni, tarkib (popup) | oyna | `/integrations/connections`, `/integrations/sites/:siteId` | `src/pages/integrations/ConnectionsPage.tsx`, `src/pages/integrations/sites/SitePage.tsx` | v2 |
 | `admin-integrations-partners` | Integratsiyalar — Hamkorlar | sahifa | `/integrations/connections` | `src/pages/integrations/ConnectionsPage.tsx` | v2 |
 | `admin-integrations-external` | Integratsiyalar — Tashqi tizimlar | sahifa | `/integrations/connections` | `src/pages/integrations/ConnectionsPage.tsx` | v2 |
 | `admin-integrations-marketplace` | Integratsiyalar — Marketplace | sahifa | `/integrations/connections` | `src/pages/integrations/ConnectionsPage.tsx` | v2 |
@@ -2798,7 +2827,6 @@ Har maket qaysi route/faylda yashaydi. `yangi (kodda yo'q)` — maket chizilgan,
 | `admin-integrations-new-partner-dialog` | Yangi hamkor oynasi | oyna | `/integrations/connections` | `src/pages/integrations/NewPartnerModal.tsx` | v2 |
 | `admin-integrations-catalog` | Yangi ulanish — katalog | sahifa | `/integrations/new` | `src/pages/integrations/CatalogPage.tsx` | v2 |
 | `admin-integrations-wizard` | Ulash ustasi | sahifa | `/integrations/new/:typeKey` | `src/pages/integrations/wizard/ConnectWizard.tsx` | v2 |
-| `admin-integrations-legacy-sources` | Integratsiyalar manbalari (eski) | sahifa | `/integrations/sources` | `src/pages/new_orders/external_orders/index.tsx` | v2 |
 | `admin-activity-logs-list` | Faoliyat jurnali | sahifa | `/activity-logs` | `src/pages/activity-logs/index.tsx` | v2 |
 | `admin-activity-logs-row-expanded` | Jurnal yozuvi ochilgan | sahifa | `/activity-logs` | `src/widgets/activity-log/ui/ActivityLogDetail.tsx` | v2 |
 | `admin-notifications-send` | Xabar yuborish | sahifa | `/notifications/send` | `src/pages/notification-send/index.tsx` | v2 |
@@ -3533,6 +3561,20 @@ Tegayotgan fayl qaysi route(lar)ga tegishli — o'sha route'ning maketlarini 2-b
 | `src/pages/integrations/panels/settlement/CancelRemittanceDialog.tsx` | `/integrations/connections/:connectionId` |
 | `src/pages/integrations/panels/settlement/PayResultDialog.tsx` | `/integrations/connections/:connectionId` |
 | `src/pages/integrations/panels/settlement/RemittancesSection.tsx` | `/integrations/connections/:connectionId` |
+| `src/pages/integrations/sites/SiteCreatePage.tsx` | `/integrations/sites/new` |
+| `src/pages/integrations/sites/SiteDocDialog.tsx` | `/integrations/connections`, `/integrations/sites/:siteId` |
+| `src/pages/integrations/sites/SiteForm.tsx` | `/integrations/sites/new`, `/integrations/sites/:siteId` |
+| `src/pages/integrations/sites/SiteOverview.tsx` | `/integrations/sites/:siteId` |
+| `src/pages/integrations/sites/SitePage.tsx` | `/integrations/sites/:siteId` |
+| `src/pages/integrations/sites/SiteSyncEvents.tsx` | `/integrations/sites/:siteId` |
+| `src/pages/integrations/sites/SiteTestDialog.tsx` | `/integrations/sites/new`, `/integrations/sites/:siteId` |
+| `src/pages/integrations/sites/SitesConsole.tsx` | `/integrations/connections`, `/integrations/sites/monitor` |
+| `src/pages/integrations/sites/SitesMonitorPage.tsx` | `/integrations/sites/monitor` |
+| `src/pages/integrations/sites/siteConfig.ts` | `/integrations/sites/new` |
+| `src/pages/integrations/sites/siteLinks.ts` | `/integrations/sites/new` |
+| `src/pages/integrations/sites/siteStatus.ts` | `/integrations/connections`, `/integrations/sites/monitor` |
+| `src/pages/integrations/sites/siteTest.ts` | `/integrations/sites/new` |
+| `src/pages/integrations/sites/siteUi.tsx` | `/integrations/connections`, `/integrations/sites/new` |
 | `src/pages/integrations/ui/FilterChips.tsx` | `/integrations/connections` |
 | `src/pages/integrations/ui/InlineAlert.tsx` | `/integrations/connections` |
 | `src/pages/integrations/ui/Switch.tsx` | `/integrations/connections` |
@@ -3639,9 +3681,6 @@ Tegayotgan fayl qaysi route(lar)ga tegishli — o'sha route'ning maketlarini 2-b
 | `src/pages/new_orders/components/newOrderUpdateRules.ts` | `/orders/edit/:orderId`, `/new-orders/:marketId/edit/:orderId` |
 | `src/pages/new_orders/components/new_orderDetail.tsx` | `/new-orders/:marketId` |
 | `src/pages/new_orders/components/new_orderUpdate.tsx` | `/orders/edit/:orderId`, `/new-orders/:marketId/edit/:orderId` |
-| `src/pages/new_orders/external_orders/create.tsx` | `/integrations/sources/create` |
-| `src/pages/new_orders/external_orders/detail.tsx` | `/integrations/sources/:id` |
-| `src/pages/new_orders/external_orders/index.tsx` | `/integrations/sources` |
 | `src/pages/new_orders/index.tsx` | `/new-orders` |
 | `src/pages/new_orders/markets/index.tsx` | `/new-orders` |
 | `src/pages/new_orders/sites/index.tsx` | `/new-orders/sites` |
@@ -4012,7 +4051,7 @@ Manba: `src/widgets/Sidebar/model/menuConfig.tsx` (kod) va `design/kit/roles.jso
 | Hududlar | `regions` | `/regions` | `/regions` | — | `superadmin-regions-map` (+3) |
 | Bildirishnoma sozlamalari | `notifications` | `/notifications` | `/notifications` | — | `superadmin-notifications-telegram-groups` (+14) |
 | Filiallar | `branches` | `/branches` | `/branches` | — | `superadmin-branches-list-tree` (+2) |
-| Integratsiyalar | `integrations` | `/integrations` | `/integrations/connections` | — | `superadmin-integrations-partners-console` (+9) |
+| Integratsiyalar | `integrations` | `/integrations` | `/integrations/connections` | — | `superadmin-integrations-sites` (+11) |
 | Faoliyat jurnali | `activityLogs` | `/activity-logs` | `/activity-logs` | — | `superadmin-activity-logs-list` (+2) |
 | Ops vositalari | `ops` | `/ops` | `/ops` | — | `superadmin-payments-shift-settings` (+29) |
 
@@ -4034,7 +4073,7 @@ Manba: `src/widgets/Sidebar/model/menuConfig.tsx` (kod) va `design/kit/roles.jso
 | AI yordamchi | `aiAssistant` | `/ai-assistant` | `/ai-assistant` | — | — |
 | Hududlar | `regions` | `/regions` | `/regions` | — | `admin-regions-map` (+3) |
 | Filiallar | `branches` | `/branches` | `/branches` | — | — |
-| Integratsiyalar | `integrations` | `/integrations` | `/integrations/connections` | — | `admin-integrations-partners` (+9) |
+| Integratsiyalar | `integrations` | `/integrations` | `/integrations/connections` | — | `admin-integrations-sites` (+11) |
 | Bildirishnoma sozlamalari | `notifications` | `/notifications` | `/notifications` | — | `admin-notifications-telegram-groups` (+14) |
 | Faoliyat jurnali | `activityLogs` | `/activity-logs` | `/activity-logs` | — | `admin-activity-logs-list` (+1) |
 
