@@ -39,6 +39,8 @@ const localeOf = (lang: string): Record<string, string> => {
 describe("Integratsiya taksonomiyasi", () => {
   const ROLES: IntegrationRole[] = ["carrier", "source", "payment", "mirror"];
   const CATEGORIES: IntegrationCategory[] = [
+    // Backend 2026-12-03 (#834): «Sayt» — Integratsiyalar → «Saytlar» tabi.
+    "site",
     "marketplace",
     "crm",
     "cargo",
