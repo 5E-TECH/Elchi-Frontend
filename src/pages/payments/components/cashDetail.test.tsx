@@ -1271,6 +1271,81 @@ describe("CashDetail — dizayn v2", () => {
 });
 
 /**
+ * 2026-12-03 (FpzBN1uK follow-up): superadmin/admin filial sahifasida tarix ikki manbadan — asosiy kassadagi juft
+ * yozuv (`cashbox: { cashbox_type: "main" }`, tekis `cashbox_type` yo'q) sahifa turini (filial) olmasin, tafsilotida
+ * asosiy kassa qoldig'i filial balansi bo'lib ko'rinmasin.
+ */
+describe("CashDetail — HQ filial sahifasida asosiy kassa jufti (2026-12-03)", () => {
+  afterEach(() => {
+    cashboxState.response = undefined;
+    cashboxState.calls = [];
+    historyState.data = undefined;
+  });
+
+  it("asosiy kassa qatori: tafsilotda «Asosiy kassa», asosiy kassa qoldig'i yo'q; filial qatori o'zgarmagan", async () => {
+    cashboxState.response = {
+      data: { cashbox: { id: "30", cashbox_type: "branch", user_id: "10", balance: 341111 }, history: [] },
+    };
+    historyState.data = {
+      data: {
+        items: [
+          {
+            id: "293",
+            cashbox_id: "1",
+            cashbox: { id: "1", cashbox_type: "main" },
+            source_type: "branch_to_main",
+            operation_type: "income",
+            amount: 2707000,
+            balance_after: 7096000,
+            payment_method: "cash",
+            createdAt: "2026-12-02T10:00:00.000Z",
+          },
+          {
+            id: "292",
+            cashbox_id: "30",
+            source_type: "branch_to_main",
+            operation_type: "expense",
+            amount: 2707000,
+            balance_after: 341111,
+            payment_method: "cash",
+            createdAt: "2026-12-02T09:59:00.000Z",
+          },
+        ],
+      },
+    };
+    renderWithProviders(
+      <Routes>
+        <Route path="/payments/cash-detail/:id" element={<CashDetail />} />
+      </Routes>,
+      {
+        route: {
+          pathname: "/payments/cash-detail/10",
+          search: "?type=branch",
+          state: { type: "branch", entity: { id: "10", name: "Ramzi", branch_name: "Qashqadaryo", role: "branch", amount: 341111 } },
+        },
+        preloadedState: superadmin,
+      },
+    );
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole("button", { name: /Kirim \+2\D707\D000/ }));
+    let dialog = await screen.findByRole("dialog", { name: "Kirim operatsiyasi" });
+    expect(dialog).toHaveTextContent(/Kassa turi\s*Asosiy kassa/);
+    expect(dialog).not.toHaveTextContent("Filial kassasi");
+    expect(within(dialog).queryByText("Operatsiyadan keyingi balans")).not.toBeInTheDocument();
+    expect(dialog).not.toHaveTextContent(/7\D096\D000/);
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Kirim operatsiyasi" })).not.toBeInTheDocument());
+
+    await user.click(screen.getByRole("button", { name: /Chiqim [−-]2\D707\D000/ }));
+    dialog = await screen.findByRole("dialog", { name: "Chiqim operatsiyasi" });
+    expect(dialog).toHaveTextContent(/Kassa turi\s*Filial kassasi/);
+    expect(within(dialog).getByText("Operatsiyadan keyingi balans")).toBeInTheDocument();
+    expect(dialog).toHaveTextContent(/341\D111 so'm/);
+  });
+});
+
+/**
  * 2crjWf7v — `GET finance/cashbox/user/:id?cashbox_type=couriers` tarixidagi `courier_payment`
  * qatorlarida `payment_ack` bor: tarixda «Kuryer: noto'g'ri» / «Kuryer tasdiqladi» belgisi (KI-S1), `null` — belgisiz.
  */
