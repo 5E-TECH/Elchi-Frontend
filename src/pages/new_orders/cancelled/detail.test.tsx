@@ -345,7 +345,7 @@ describe("Bekor qilinganlarni topshirish — market QR (biznes qoida)", () => {
     expect(await screen.findByText("Allaqachon topshirilgan №501")).toBeInTheDocument();
   });
 
-  it("so'rov ketayotganda: qatorda «Topshirilmoqda…», shu buyurtmaning takror skani yuborilmaydi, boshqasi — yuboriladi", async () => {
+  it("⭐ skan — DARHOL natija: so'rov javobini kutmasdan ovoz va «Topshirildi» («Topshirilmoqda…» belgisi bilan); takror skani yuborilmaydi, boshqasi — yuboriladi", async () => {
     mocks.scanMutateAsync.mockResolvedValue(AUTH);
     const first = deferred();
     mocks.handoverMutateAsync.mockReturnValueOnce(first.promise);
@@ -354,10 +354,11 @@ describe("Bekor qilinganlarni topshirish — market QR (biznes qoida)", () => {
     await screen.findByText("Market QR skanerlandi");
 
     await scan("tok-501");
-    const table = screen.getByRole("table", { name: "Bekor qilingan buyurtmalar" });
-    const row = within(table).getByRole("link", { name: "№501" }).closest("tr") as HTMLElement;
-    expect(within(row).getByRole("status")).toHaveTextContent("Topshirilmoqda…");
-    expect(within(row).queryByRole("button", { name: "QR buzilgan" })).toBeNull();
+    // Server hali javob bermadi — qator allaqachon «Topshirildi» da, ovoz chiqdi (BeePost naqshi).
+    expect(pendingRow("501")).toBeNull();
+    expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("success", "Topshirildi №501");
+    const handedRow = within(handedTable()).getByRole("link", { name: "№501" }).closest("tr") as HTMLElement;
+    expect(within(handedRow).getByRole("status")).toHaveTextContent("Topshirilmoqda…");
     // Skan = topshirish: so'rov ketayotganda skaner TO'XTAMAYDI.
     expect(mocks.scanner.current!.paused).toBe(false);
 
@@ -378,8 +379,85 @@ describe("Bekor qilinganlarni topshirish — market QR (biznes qoida)", () => {
       first.resolve({ data: {} });
       await first.promise;
     });
-    await waitFor(() => expect(pendingRow("501")).toBeNull());
-    expect(within(handedTable()).getByRole("link", { name: "№501" })).toBeInTheDocument();
+    // Tasdiqlandi — belgi olinadi, qayta ovoz yo'q.
+    await waitFor(() =>
+      expect(
+        within(within(handedTable()).getByRole("link", { name: "№501" }).closest("tr") as HTMLElement).queryByRole("status"),
+      ).toBeNull(),
+    );
+    expect(pendingRow("501")).toBeNull();
+  });
+
+  it("⭐ server keyin rad etsa — darhol ko'chirilgan qator ro'yxatga QAYTADI, xato ovozi va sababi", async () => {
+    mocks.scanMutateAsync.mockResolvedValue(AUTH);
+    const first = deferred();
+    mocks.handoverMutateAsync.mockReturnValueOnce(first.promise);
+    renderDetail();
+    await scan("MCR-baraka-201");
+    await screen.findByText("Market QR skanerlandi");
+
+    await scan("tok-501");
+    expect(pendingRow("501")).toBeNull();
+    expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("success", "Topshirildi №501");
+
+    await act(async () => {
+      first.reject({ response: { status: 409, data: { statusCode: 409, message: "Buyurtma holati o'zgargan" } } });
+      await first.promise.catch(() => undefined);
+    });
+    await waitFor(() => expect(pendingRow("501")).not.toBeNull());
+    expect(screen.queryByTestId("handed-over-card")).toBeNull();
+    expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("error", "Buyurtma holati o'zgargan");
+    expect(await screen.findByText("№501 ni marketga topshirib bo'lmadi")).toBeInTheDocument();
+    // 4xx — qayta urinilmaydi.
+    expect(mocks.handoverMutateAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it("javobsiz / 5xx — fonda qayta uriniladi; muvaffaqiyatli bo'lsa qator «Topshirildi» da qoladi, xato yo'q", async () => {
+    mocks.scanMutateAsync.mockResolvedValue(AUTH);
+    mocks.handoverMutateAsync
+      .mockRejectedValueOnce({ response: { status: 503, data: { statusCode: 503, message: "Vaqtincha" } } })
+      .mockResolvedValueOnce({ data: {} });
+    renderDetail();
+    await scan("MCR-baraka-201");
+    await screen.findByText("Market QR skanerlandi");
+
+    await scan("tok-501");
+    await waitFor(() => expect(mocks.handoverMutateAsync).toHaveBeenCalledTimes(2), { timeout: 3000 });
+    await waitFor(() =>
+      expect(
+        within(within(handedTable()).getByRole("link", { name: "№501" }).closest("tr") as HTMLElement).queryByRole("status"),
+      ).toBeNull(),
+    );
+    expect(pendingRow("501")).toBeNull();
+    expect(mocks.playScanFeedback).not.toHaveBeenCalledWith("error", expect.anything());
+    expect(screen.queryByText("№501 ni marketga topshirib bo'lmadi")).toBeNull();
+  });
+
+  it("internet yo'q (navigator.onLine = false) — darhol natija yo'q: qator «Topshirilmoqda…», javob kutiladi", async () => {
+    mocks.scanMutateAsync.mockResolvedValue(AUTH);
+    const first = deferred();
+    mocks.handoverMutateAsync.mockReturnValueOnce(first.promise);
+    const online = vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
+    try {
+      renderDetail();
+      await scan("MCR-baraka-201");
+      await screen.findByText("Market QR skanerlandi");
+
+      await scan("tok-501");
+      const table = screen.getByRole("table", { name: "Bekor qilingan buyurtmalar" });
+      const row = within(table).getByRole("link", { name: "№501" }).closest("tr") as HTMLElement;
+      expect(within(row).getByRole("status")).toHaveTextContent("Topshirilmoqda…");
+      expect(mocks.playScanFeedback).not.toHaveBeenCalledWith("success", "Topshirildi №501");
+
+      await act(async () => {
+        first.resolve({ data: {} });
+        await first.promise;
+      });
+      await waitFor(() => expect(pendingRow("501")).toBeNull());
+      expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("success", "Topshirildi №501");
+    } finally {
+      online.mockRestore();
+    }
   });
 
   it("kamera ochiq: so'rov ketayotgan buyurtma qayta skanerlansa — kamera qatorida ovozsiz «Topshirilmoqda №…»", async () => {
@@ -405,11 +483,14 @@ describe("Bekor qilinganlarni topshirish — market QR (biznes qoida)", () => {
       unmount();
     }
 
+    // Natija ovozi skan paytida chiqqan (darhol natija); tasdiq kelganda qayta ovoz yo'q.
+    expect(mocks.playScanFeedback).toHaveBeenCalledWith("success", "Topshirildi №501");
+    const feedbackCalls = mocks.playScanFeedback.mock.calls.length;
     await act(async () => {
       first.resolve({ data: {} });
       await first.promise;
     });
-    expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("success", "Topshirildi №501");
+    expect(mocks.playScanFeedback).toHaveBeenCalledTimes(feedbackCalls);
   });
 
   it("QR kerak, hali skanerlanmagan: buyurtma skani hech narsa yubormaydi — «Avval market QR'ini skanerlang»", async () => {

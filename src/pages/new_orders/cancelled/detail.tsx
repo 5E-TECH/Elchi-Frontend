@@ -54,6 +54,7 @@ import {
   resolveHandoverQrStage,
   scannerContainsMarketCancelledQr,
   toOrderCardData,
+  withHandoverRetry,
   type CancelledMarketQr,
   type HandoverAuthMethod,
 } from "./cancelledModel";
@@ -291,11 +292,40 @@ const CancelledMarketDetail = () => {
     return () => window.clearInterval(timer);
   }, [authorizationExpiresAt, authorizationToken, clearAuthorization]);
 
+  /** Qator «Topshirildi» ga (ro'yxatdan chiqadi). `pending` — skan bilan darhol, server javobi hali kelmagan. */
+  const markHanded = useCallback((order: OrderListItem, handover: CancelHandoverInfo, pending: boolean) => {
+    const orderId = String(order.id);
+    sentRef.current.add(orderId);
+    setSentIds(new Set(sentRef.current));
+    setHandedOver((previous) => [
+      { order, at: Date.now(), handover, pending },
+      ...previous.filter((row) => String(row.order.id) !== orderId),
+    ]);
+  }, []);
+
+  /** Server tasdiqladi — «Topshirilmoqda…» belgisi olinadi. */
+  const confirmHanded = useCallback((orderId: string) => {
+    setHandedOver((previous) =>
+      previous.map((row) => (String(row.order.id) === orderId && row.pending ? { ...row, pending: false } : row)),
+    );
+  }, []);
+
+  /** Server rad etdi — darhol ko'chirilgan qator ro'yxatga qaytadi. */
+  const undoHanded = useCallback((orderId: string) => {
+    sentRef.current.delete(orderId);
+    setSentIds(new Set(sentRef.current));
+    setHandedOver((previous) => previous.filter((row) => String(row.order.id) !== orderId));
+  }, []);
+
   /**
-   * Bitta buyurtmani DARHOL marketga topshirish (skan yoki «Qo'lda topshirish»). Har chaqiriq — alohida so'rov
-   * (`mutateAsync`: tez ketma-ket skanlarda har biri o'z javobini oladi; `mutate` callback'lari faqat oxirgisiga
-   * keladi). Muvaffaqiyat — qator «Topshirildi» ga; xato — qator ro'yxatda qoladi, ruxsat 403 bo'lsa (muddati
-   * tugagan / boshqa xodim) — ruxsat tozalanadi va sahifa «Market QR kerak» ni ko'rsatadi.
+   * Bitta buyurtmani marketga topshirish (skan yoki «Qo'lda topshirish»). Har chaqiriq — alohida so'rov
+   * (`mutateAsync`: tez ketma-ket skanlarda har biri o'z javobini oladi).
+   *
+   * SKAN — DARHOL NATIJA (BeePost kuryer skaneri naqshi, 2026-12-03; ilgari har skan server javobini ~0,25–1 s
+   * kutardi): ovoz va qator «Topshirildi» ga («Topshirilmoqda…» belgisi bilan) so'rov ketishi bilan o'tadi, so'rov
+   * fonda (javobsiz / 5xx / 429 — `withHandoverRetry`). Rad etilsa (400, 409, 403 …) — qator ro'yxatga qaytadi, xato
+   * ovozi va sababi; 403 (ruxsat tugagan / boshqa xodim) — ruxsat tozalanadi, sahifa «Market QR kerak» ga qaytadi.
+   * Internet yo'q bo'lsa (`navigator.onLine === false`) va «Qo'lda topshirish» (oyna) — avvalgidek javob kutiladi.
    */
   const handOver = useCallback(
     async (order: OrderListItem, options: { manualReason?: string } = {}) => {
@@ -304,14 +334,8 @@ const CancelledMarketDetail = () => {
       const isManual = manualReasonCode !== undefined;
       if (!marketId) return;
 
-      if (sentRef.current.has(orderId)) {
-        const message = t("cancelled.camera.alreadyHanded", { id: orderId });
-        void playScanFeedback("duplicate", message);
-        if (!isManual) scanNotify.warning(message, { duration: 2000 });
-        return;
-      }
-      // So'rov hali ketmoqda — «topshirilgan» deb aytilmaydi (409/403 bilan qaytishi mumkin); yakuniy natijani
-      // ketayotgan so'rovning o'zi bitta ovoz bilan aytadi. Ikkinchi so'rov yuborilmaydi.
+      // So'rov hali ketmoqda (darhol ko'chirilgan bo'lsa ham) — «topshirilgan» deb aytilmaydi (409/403 bilan
+      // qaytishi mumkin); yakuniy natijani ketayotgan so'rovning o'zi aytadi. Ikkinchi so'rov yuborilmaydi.
       if (handingRef.current.has(orderId)) {
         const message = t("cancelled.camera.handing", { id: orderId });
         // Kamera ochiq bo'lsa toast jim (`scanNotify`) — xabar kamera qatorida, ovozsiz (natija ovozi keyin keladi).
@@ -320,6 +344,12 @@ const CancelledMarketDetail = () => {
         } else if (!isManual) {
           scanNotify.info(message, { duration: 1500 });
         }
+        return;
+      }
+      if (sentRef.current.has(orderId)) {
+        const message = t("cancelled.camera.alreadyHanded", { id: orderId });
+        void playScanFeedback("duplicate", message);
+        if (!isManual) scanNotify.warning(message, { duration: 2000 });
         return;
       }
 
@@ -336,23 +366,26 @@ const CancelledMarketDetail = () => {
       const handover: CancelHandoverInfo = isManual
         ? { method: "manual", reason: manualReasonCode }
         : { method: isCancelledHandoverQrRequired ? authorizationMethod : "no_qr", reason: null };
+      const optimistic = !isManual && !(typeof navigator !== "undefined" && navigator.onLine === false);
 
       handingRef.current.add(orderId);
       setHandingIds(new Set(handingRef.current));
+      if (optimistic) {
+        markHanded(order, handover, true);
+        void playScanFeedback("success", t("cancelled.camera.handed", { id: orderId }));
+      }
       try {
-        const result = await handoverCancelledOrders.mutateAsync({
-          marketId,
-          orderIds: [orderId],
-          authorizationToken: isCancelledHandoverQrRequired ? token : undefined,
-          // Faqat enum kodi — tarjima yoki "QR buzilgan" fallback'i EMAS (FE-RET-05).
-          manualOverrides: isManual ? [{ order_id: orderId, reason: manualReasonCode }] : [],
-        });
-        sentRef.current.add(orderId);
-        setSentIds(new Set(sentRef.current));
-        setHandedOver((previous) => [
-          { order, at: Date.now(), handover },
-          ...previous.filter((row) => String(row.order.id) !== orderId),
-        ]);
+        const send = () =>
+          handoverCancelledOrders.mutateAsync({
+            marketId,
+            orderIds: [orderId],
+            authorizationToken: isCancelledHandoverQrRequired ? token : undefined,
+            // Faqat enum kodi — tarjima yoki "QR buzilgan" fallback'i EMAS (FE-RET-05).
+            manualOverrides: isManual ? [{ order_id: orderId, reason: manualReasonCode }] : [],
+          });
+        const result = optimistic ? await withHandoverRetry(send) : await send();
+        if (optimistic) confirmHanded(orderId);
+        else markHanded(order, handover, false);
         // Skan auditi #38: server «allaqachon topshirilgan» dedi (oldingi urinish javobi yo'qolgan/kechikkan, yoki
         // boshqa xodim topshirgan) — posilka marketda, xato emas.
         if (readAlreadyHandedIds(result).has(orderId)) {
@@ -365,10 +398,11 @@ const CancelledMarketDetail = () => {
             description: `#${orderId} · ${getManualReasonLabel(manualReasonCode)}`,
             duration: 3000,
           });
-        } else {
+        } else if (!optimistic) {
           void playScanFeedback("success", t("cancelled.camera.handed", { id: orderId }));
         }
       } catch (error: unknown) {
+        if (optimistic) undoHanded(orderId);
         const title = t("cancelled.notify.handError", { id: orderId });
         const message = getBackendErrorMessage(error) ?? title;
         // Faqat SHU so'rovning tokeni hali joriy bo'lsa: eski (muddati o'tgan) tokenning kechikkan 403 javobi
@@ -394,11 +428,14 @@ const CancelledMarketDetail = () => {
     [
       authorizationMethod,
       clearAuthorization,
+      confirmHanded,
       getManualReasonLabel,
       handoverCancelledOrders,
       isCancelledHandoverQrRequired,
+      markHanded,
       marketId,
       t,
+      undoHanded,
     ],
   );
 
