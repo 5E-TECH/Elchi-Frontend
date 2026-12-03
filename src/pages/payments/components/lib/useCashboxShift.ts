@@ -4,6 +4,9 @@ import type { RootState } from "../../../../app/config/store";
 import { normalizeCashboxShift, useCashBox, type CashboxShift } from "../../../../entities/payments";
 import { useUser } from "../../../../entities/user/api/userApi";
 
+/** Smenani ochgan xodim ismi kam o'zgaradi — `GET users/:id` keshi muddati. */
+const SHIFT_OPENER_STALE_MS = 10 * 60_000;
+
 /**
  * KASSA SMENASI HOLATI (kfdfYDik, ega javoblari CB-S1…S5).
  *
@@ -93,9 +96,11 @@ export const useCashboxShift = ({
   const openedBy = shift?.opened_by ?? "";
   const isSelf = Boolean(openedBy) && openedBy === currentUserId;
   const { useGetUserById } = useUser();
-  // Boshqa xodim ochgan smena — ismi `GET users/:id` dan (jim; xato bo'lsa «—»).
+  // Boshqa xodim ochgan smena — ismi `GET users/:id` dan (jim; xato bo'lsa «—»). Faqat ism kerak: 10 daqiqa kesh —
+  // sukut (30 s) bilan kassa sahifasiga har kirishda qayta so'ralardi (prod, 2026-12-03: bitta xodim ~950 / kun).
   const openerQuery = useGetUserById(resolveOpener && openedBy && !isSelf ? openedBy : "", undefined, {
     silentError: true,
+    staleTime: SHIFT_OPENER_STALE_MS,
   });
 
   const openedByName = !shift

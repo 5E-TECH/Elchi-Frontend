@@ -16,6 +16,9 @@ import {
 /** Bugungi qabul holati — bitta kesh (sarlavha, yaratish sahifasi). */
 export const ORDER_INTAKE_KEY = ["order-intake"] as const;
 
+/** Qabul sozlamasi fonda shu oraliqda yangilanadi va shuncha vaqt yangi hisoblanadi. */
+export const INTAKE_REFRESH_MS = 5 * 60_000;
+
 const fetchOrderIntake = async (): Promise<OrderIntakeState> => {
   try {
     // Fonda (5 daqiqada) so'raladi, xatosi global xabar bermaydi — javobsizlikda ham (2026-11-20).
@@ -66,9 +69,11 @@ export const useOrderIntake = (options?: { enabled?: boolean }) => {
     queryKey: ORDER_INTAKE_KEY,
     queryFn: fetchOrderIntake,
     enabled: options?.enabled ?? true,
-    staleTime: 60_000,
+    // Fondagi yangilanish (5 daqiqa) bilan bir xil: sarlavha va sahifalar har ochilganda qayta so'ralmaydi (prod,
+    // 2026-12-03: ~1 740 so'rov / kun). Chegaralar (`closes_at` / `reopens_at`) baribir `useBoundaryNow` bilan.
+    staleTime: INTAKE_REFRESH_MS,
     // Boshqa admin o'zgartirsa — ochiq sahifalar ham bilib oladi (oyna fonda bo'lsa so'ralmaydi).
-    refetchInterval: 5 * 60_000,
+    refetchInterval: INTAKE_REFRESH_MS,
     meta: { silentError: true },
   });
   const state = query.data ?? UNSUPPORTED_INTAKE;

@@ -42,5 +42,7 @@ export const useRegionOptions = (options?: { enabled?: boolean; silentError?: bo
       return extractRegionOptions(response.data);
     },
     enabled: options?.enabled ?? true,
+    // Viloyatlar deyarli o'zgarmaydi — boshqa `GET /region` hooklari (`useRegionLookup`, `useGetRegions`) bilan bir xil.
+    staleTime: 5 * 60_000,
     ...(options?.silentError ? { meta: { silentError: true } } : {}),
   });
