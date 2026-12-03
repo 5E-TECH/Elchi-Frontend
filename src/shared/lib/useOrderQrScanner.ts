@@ -8,6 +8,34 @@ type OrderQrScannerItem = {
   qr_code_token?: string | null;
 };
 
+/**
+ * KESILGAN KOD (prod o'lchovi 2026-12-03): skanerlangan qiymat ro'yxatdagi AYNAN BITTA buyurtma tokenining bo'lagi —
+ * skaner kodning boshi yoki oxirini yo'qotgan. Kamida `minLength` belgi; to'liq token (aniq moslik) bu yerga kelmaydi.
+ * Ikki va undan ko'p tokenga to'g'ri kelsa — aniq emas, `null`. Faqat xabar uchun (qabul qilinmaydi): xato moslik
+ * zararsiz — «Topilmadi» o'rniga «to'liq o'qilmadi» chiqadi.
+ */
+export const findPartialTokenMatch = <TOrder extends OrderQrScannerItem>(
+  candidates: readonly string[],
+  tokens: ReadonlyArray<readonly [token: string, order: TOrder]>,
+  minLength: number,
+): TOrder | null => {
+  for (const candidate of candidates) {
+    if (candidate.length < minLength) continue;
+    let found: TOrder | null = null;
+    let ambiguous = false;
+    for (const [token, order] of tokens) {
+      if (token === candidate || !token.includes(candidate)) continue;
+      if (found && found !== order) {
+        ambiguous = true;
+        break;
+      }
+      found = order;
+    }
+    if (found && !ambiguous) return found;
+  }
+  return null;
+};
+
 type UseOrderQrScannerOptions<TOrder extends OrderQrScannerItem> = {
   orders: TOrder[];
   enabled?: boolean;
@@ -33,6 +61,11 @@ type UseOrderQrScannerOptions<TOrder extends OrderQrScannerItem> = {
   onMatch: (order: TOrder, rawValue: string, source: ScanSource) => void;
   onMissing: (rawValue: string, source: ScanSource) => void;
   /**
+   * Kesilgan kod (`findPartialTokenMatch`): kod ro'yxatdagi bitta buyurtma tokenining bo'lagi — sahifa «to'liq
+   * o'qilmadi — qayta skanerlang» deydi (serverga so'rov yo'q, «Topilmadi» ga kirmaydi). Berilmasa — `onMissing`.
+   */
+  onPartial?: (order: TOrder, rawValue: string, source: ScanSource) => void;
+  /**
    * Kamera (kontekstli markaziy tugma, Trello v1eLN2tV): berilsa hook o'zi skan maqsadini ro'yxatdan
    * o'tkazadi (`useScanTarget`). Kamera o'qigan kod USB bilan AYNAN bir xil moslashdan o'tadi
    * (topildi → `onMatch`, aks holda `onMissing`). Maqsad faqat `enabled=false` bo'lsa yo'q (markaziy tugma
@@ -52,10 +85,12 @@ export const useOrderQrScanner = <TOrder extends OrderQrScannerItem>({
   onPausedScan,
   onMatch,
   onMissing,
+  onPartial,
   camera,
 }: UseOrderQrScannerOptions<TOrder>) => {
-  const orderScanIndex = useMemo(() => {
+  const { orderScanIndex, orderTokens } = useMemo(() => {
     const index = new Map<string, TOrder>();
+    const tokens: Array<readonly [string, TOrder]> = [];
 
     orders.forEach((order) => {
       index.set(String(order.id).toLowerCase(), order);
@@ -63,10 +98,11 @@ export const useOrderQrScanner = <TOrder extends OrderQrScannerItem>({
       const token = order.qr_code_token?.trim();
       if (token) {
         index.set(token.toLowerCase(), order);
+        tokens.push([token.toLowerCase(), order]);
       }
     });
 
-    return index;
+    return { orderScanIndex: index, orderTokens: tokens };
   }, [orders]);
 
   const matchScan = useCallback((rawValue: string, source: ScanSource) => {
@@ -91,9 +127,15 @@ export const useOrderQrScanner = <TOrder extends OrderQrScannerItem>({
       return false;
     }
 
+    const partialOrder = onPartial ? findPartialTokenMatch(candidates, orderTokens, minLength) : null;
+    if (partialOrder && onPartial) {
+      onPartial(partialOrder, rawValue, source);
+      return true;
+    }
+
     onMissing(rawValue, source);
     return true;
-  }, [minLength, onMatch, onMissing, onPausedScan, orderScanIndex, paused]);
+  }, [minLength, onMatch, onMissing, onPartial, onPausedScan, orderScanIndex, orderTokens, paused]);
 
   const handleKeyboardScan = useCallback((rawValue: string) => matchScan(rawValue, "keyboard"), [matchScan]);
 

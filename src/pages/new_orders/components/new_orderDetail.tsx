@@ -255,6 +255,30 @@ const NewOrderDetail = () => {
     [t],
   );
 
+  /**
+   * Kesilgan kod (prod o'lchovi 2026-12-03: QR qidiruvining 43% i 404, ko'pi — skaner kodning bir qismini yo'qotgan):
+   * kod ro'yxatdagi bitta buyurtma tokenining bo'lagi. «Topilmadi» emas va serverga so'rov yo'q — qaysi posilka
+   * ekani ma'lum, operator shu posilkani qayta skanerlaydi. Shu sahifada qabul qilingan / javobi kutilayotgan bo'lsa —
+   * o'sha holat aytiladi.
+   */
+  const showPartialScanFeedback = useCallback(
+    (order: MarketOrder) => {
+      const orderId = String(order.id);
+      if (receivedIdsRef.current.has(orderId)) {
+        showAlreadyReceivedFeedback(orderId);
+        return;
+      }
+      if (pendingScanOrderIdsRef.current.has(orderId)) {
+        showReceivingFeedback(orderId);
+        return;
+      }
+      const message = t("marketOrders.camera.partialCode", { id: orderId });
+      void playScanFeedback("error", message);
+      scanNotify.warning(message, { id: scanToastId(orderId), duration: 3000 });
+    },
+    [showAlreadyReceivedFeedback, showReceivingFeedback, t],
+  );
+
   const receiveScannedOrder = useCallback(
     (order: MarketOrder, rawValue: string) => {
       const orderId = String(order.id);
@@ -554,6 +578,7 @@ const NewOrderDetail = () => {
     onMissing: (rawValue: string) => {
       void handleMissingScannedOrder(rawValue);
     },
+    onPartial: showPartialScanFeedback,
     camera: {
       id: `new-orders:market:${marketId}`,
       title: isTransfer ? t("marketOrders.camera.titleTransfer") : t("marketOrders.camera.title"),
