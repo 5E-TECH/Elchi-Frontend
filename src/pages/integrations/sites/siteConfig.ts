@@ -349,7 +349,9 @@ export const validateSiteForm = (state: SiteFormState, mode: "create" | "edit"):
   if (!base) errors.base_url = "required";
   else if (!isHttpUrl(base)) errors.base_url = "url";
   if (state.auth_type === "login") {
+    // Login manzili — to'liq URL (backend unga to'g'ridan-to'g'ri so'rov yuboradi).
     if (!state.auth_url.trim()) errors.auth_url = "required";
+    else if (!isHttpUrl(state.auth_url.trim())) errors.auth_url = "url";
     if (!state.username.trim()) errors.username = "required";
     if (mode === "create" && !state.password.trim()) errors.password = "required";
   }
