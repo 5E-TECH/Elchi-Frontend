@@ -3,7 +3,9 @@ import { memo, useCallback, useMemo, useState } from "react";
 import { Info, Map as MapIcon, MapPin, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
-import { Select, TONE_SOFT, type SelectOption } from "../../../shared/ui/primitives";
+import { useSearchParams } from "react-router-dom";
+import { canQuickReceiveCancelled } from "../../../app/lib/access";
+import { SegmentedControl, Select, TONE_SOFT, type SelectOption } from "../../../shared/ui/primitives";
 import { cx } from "../../../shared/lib/cx";
 import { formatDateTimeLocalized } from "../../../shared/lib/formatDateTime";
 import { formatMoneyLocalized, formatNumberLocalized } from "../../../shared/lib/formatMoney";
@@ -14,6 +16,12 @@ import type { MailsTabBodyProps } from "../model/mailsLayout";
 import { toMailListRow, useRefusedMails, type MailListRow } from "../model/mailsLists";
 import { buildRegionFilterOptions, regionSearchFilter } from "./lib/regionFilterOptions";
 import MailsListBody from "./MailsListBody";
+import CancelledQuickReceive from "./quickReceive/CancelledQuickReceive";
+
+/** Ichki tablar (CY4FfGex): «Pochtalar» — avvalgi ro'yxat, «Tezkor qabul» — skan bilan HQ qabuli. */
+type RefusedView = "mails" | "quick";
+/** URL: `/mails/refused?view=quick` — yangilansa yoki havola ulashilsa ham o'sha tab. */
+const VIEW_PARAM = "view";
 
 /**
  * «RAD ETILGAN POCHTALAR» — `/mails/refused` (dizayn v2).
@@ -32,6 +40,11 @@ import MailsListBody from "./MailsListBody";
  *
  * Ochish: `/mails/:id` + `{ fromTab: "refused", type: "refused", fallbackRegionId, fallbackRegionName,
  * expectedOrderCount }` (v1 dagidek).
+ *
+ * Ichki tablar (CY4FfGex, ega 2026-12-03) — faqat HQ xodimida (`canQuickReceiveCancelled`: superadmin, admin, HQ
+ * menejeri / registratori): «Pochtalar» (yuqoridagi ro'yxat, o'zgarishsiz) va «Tezkor qabul» — bekor qilingan,
+ * filialda turgan buyurtmani skanerlash bilan HQ darhol qabul qiladi (viloyat va qaytish pochtasidan qat'i nazar,
+ * `CancelledQuickReceive`). Boshqa rollarda tablar yo'q, sahifa avvalgidek.
  */
 const RefusedMails = ({ layout }: MailsTabBodyProps) => {
   const { t, i18n } = useTranslation(["mailsShell", "mails"]);
@@ -41,6 +54,23 @@ const RefusedMails = ({ layout }: MailsTabBodyProps) => {
   const branchColumn = useSelector(selectMailsBranchColumn);
   const branchName = useMailBranchName(branchColumn && hasMailBranch(mails));
   const [regionId, setRegionId] = useState("");
+  const canQuick = useSelector(canQuickReceiveCancelled);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const view: RefusedView = canQuick && searchParams.get(VIEW_PARAM) === "quick" ? "quick" : "mails";
+  const setView = useCallback(
+    (next: RefusedView) => {
+      setSearchParams(
+        (previous) => {
+          const params = new URLSearchParams(previous);
+          if (next === "quick") params.set(VIEW_PARAM, "quick");
+          else params.delete(VIEW_PARAM);
+          return params;
+        },
+        { replace: true },
+      );
+    },
+    [setSearchParams],
+  );
 
   const regionOptions = useMemo<SelectOption[]>(
     () => [{ value: "", label: t("filter.all") }, ...buildRegionFilterOptions(mails)],
@@ -121,7 +151,32 @@ const RefusedMails = ({ layout }: MailsTabBodyProps) => {
     </div>
   );
 
-  return (
+  const viewSwitch = canQuick ? (
+    <div className="px-5 pt-4 max-md:px-4">
+      <SegmentedControl<RefusedView>
+        ariaLabel={t("refused.views.label")}
+        size="lg"
+        fullWidth
+        value={view}
+        onValueChange={setView}
+        options={[
+          { value: "mails", label: t("refused.views.mails") },
+          { value: "quick", label: t("refused.views.quick") },
+        ]}
+      />
+    </div>
+  ) : null;
+
+  if (view === "quick") {
+    return (
+      <>
+        {viewSwitch}
+        <CancelledQuickReceive />
+      </>
+    );
+  }
+
+  const list = (
     <MailsListBody
       layout={layout}
       query={query}
@@ -158,6 +213,15 @@ const RefusedMails = ({ layout }: MailsTabBodyProps) => {
       }}
       cards={cardView ? { showCourier: !isCourier, ...(isCourier ? { cardLabel: courierCardLabel } : {}) } : undefined}
     />
+  );
+
+  return viewSwitch ? (
+    <>
+      {viewSwitch}
+      {list}
+    </>
+  ) : (
+    list
   );
 };
 

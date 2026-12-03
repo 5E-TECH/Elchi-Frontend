@@ -13,6 +13,8 @@ vi.mock("../../../entities/mails", () => ({
     useGetRefusedMails: getRefusedMailsMock,
     useGetRefusedMailsCourier: getRefusedMailsCourierMock,
   }),
+  // CY4FfGex «Tezkor qabul» (ichki tab) — so'rov shu faylda tekshirilmaydi (`quickReceive/*.test.tsx`).
+  useHqQuickReceiveCancelled: () => ({ mutateAsync: vi.fn() }),
 }));
 
 /** «Filial» ustuni nomlari — `GET branches` (superadmin, admin; `model/mailBranchNames.ts`). */
@@ -29,6 +31,8 @@ const branchesMock = vi.hoisted(() =>
 vi.mock("../../../entities/branch", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../entities/branch")>()),
   useBranches: branchesMock,
+  // HQ registratori «Filial» ustuni (`GET branches/dispatch-destinations`) — CY4FfGex ichki tablar testida.
+  useDispatchBranchNames: () => new Map([["16", "Urgut filiali"]]),
 }));
 
 const roleState = (role: string) => ({ role: { id: "1", role, region: null, name: role } });
@@ -53,6 +57,7 @@ const LocationProbe = () => {
   return (
     <>
       <output data-testid="location">{location.pathname}</output>
+      <output data-testid="location-search">{location.search}</output>
       <output data-testid="location-state">{JSON.stringify(location.state ?? null)}</output>
     </>
   );
@@ -320,5 +325,60 @@ describe("RefusedMails", () => {
     expect(card).toHaveTextContent("9 ta buyurtma");
     expect(card).toHaveTextContent("Rad etilgan");
     vi.restoreAllMocks();
+  });
+});
+
+describe("RefusedMails — ichki tablar «Pochtalar | Tezkor qabul» (CY4FfGex)", () => {
+  beforeEach(() => {
+    getRefusedMailsMock.mockReturnValue(loaded(MAILS));
+    getRefusedMailsCourierMock.mockReturnValue(idle);
+  });
+
+  const hqState = (role: string, branchType: string) => ({
+    ...roleState(role),
+    user: {
+      user: { id: `${role}-1`, role, branch: { id: "1", type: branchType } },
+      isAuthenticated: true,
+      accessToken: null,
+      loading: false,
+      isAppInitializing: false,
+      error: null,
+    },
+  });
+
+  it.each([
+    ["superadmin", roleState("superadmin")],
+    ["admin", roleState("admin")],
+    ["HQ menejeri", hqState("manager", "HQ")],
+    ["HQ registratori", hqState("registrator", "HQ")],
+  ])("%s: ikki tab, sukut «Pochtalar» (ro'yxat avvalgidek); «Tezkor qabul» → ?view=quick", async (_label, state) => {
+    const user = userEvent.setup();
+    renderRefused("card", "superadmin", state);
+    const group = screen.getByRole("radiogroup", { name: "Rad etilganlar bo'limi" });
+    expect(within(group).getByRole("radio", { name: "Pochtalar" })).toBeChecked();
+    expect(screen.getByText("Surxondaryo")).toBeInTheDocument();
+
+    await user.click(within(group).getByRole("radio", { name: "Tezkor qabul" }));
+    expect(screen.getByTestId("location-search")).toHaveTextContent("?view=quick");
+    expect(screen.getByRole("textbox", { name: "Buyurtma raqami yoki QR kod" })).toBeInTheDocument();
+    expect(screen.queryByText("Surxondaryo")).not.toBeInTheDocument();
+
+    await user.click(within(group).getByRole("radio", { name: "Pochtalar" }));
+    expect(screen.getByTestId("location-search")).toBeEmptyDOMElement();
+    expect(screen.getByText("Surxondaryo")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["kuryer", "page" as const, roleState("courier")],
+    ["viloyat filiali menejeri", "card" as const, hqState("manager", "REGIONAL")],
+    ["viloyat registratori", "card" as const, hqState("registrator", "REGIONAL")],
+  ])("%s: ichki tablar yo'q, ?view=quick e'tiborsiz", (_label, layout, state) => {
+    if (layout === "page") getRefusedMailsCourierMock.mockReturnValue(loaded(MAILS));
+    renderWithProviders(<RefusedMails layout={layout} />, {
+      route: "/mails/refused?view=quick",
+      preloadedState: state as never,
+    });
+    expect(screen.queryByRole("radiogroup", { name: "Rad etilganlar bo'limi" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Buyurtma raqami yoki QR kod" })).not.toBeInTheDocument();
   });
 });

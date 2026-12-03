@@ -242,6 +242,17 @@ export const canReceiveRefusedMail: Predicate = (state) =>
     (roleOf(state) === "registrator" && branchTypeOf(state) === "HQ"));
 
 /**
+ * «Pochta → Rad etilgan → Tezkor qabul» (CY4FfGex, ega 2026-12-03): bekor qilingan va filialda turgan buyurtmani
+ * skanerlash bilan HQ darhol qabul qiladi (`POST post/cancel/hq-receive`). Backend: rollar bekor pochta HQ qabuli
+ * bilan bir xil, menejer va registrator — faqat HQ filialida (boshqasiga 403 `hq_scan_receive_hq_only`). Shuning
+ * uchun bu yerda ham: superadmin/admin yoki HQ filialidagi menejer/registrator, `/mails` ga kirishi bor.
+ */
+export const canQuickReceiveCancelled: Predicate = (state) =>
+  canViewMails(state) &&
+  (hasRole("superadmin", "admin")(state) ||
+    ((roleOf(state) === "manager" || roleOf(state) === "registrator") && branchTypeOf(state) === "HQ"));
+
+/**
  * Bekor qilingan mollarni marketga QR orqali topshirish ("Yangi buyurtmalar"
  * → "Bekor qilinganlar" tabi va market bo'yicha topshirish sahifasi).
  *
