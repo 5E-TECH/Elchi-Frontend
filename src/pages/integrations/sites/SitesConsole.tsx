@@ -249,12 +249,13 @@ export const SitesConsole = ({ tabs }: { tabs: ReactNode }) => {
         <p className="flex flex-wrap items-center gap-x-2.5 gap-y-2 rounded-xl bg-sunken px-4 py-3 text-[13px] leading-[18px] text-text-muted">
           <b className="font-semibold text-text">{t("sites.flowTitle")}</b>
           <span>{t("sites.flow1")}</span>
-          <FlowArrow />
-          <span>{t("sites.flow2")}</span>
-          <FlowArrow />
-          <span>{t("sites.flow3")}</span>
-          <FlowArrow />
-          <span>{t("sites.flow4")}</span>
+          {/* O'q keyingi qadam bilan bir bo'lak — tor ekranda qator oxirida «osilib» qolmaydi. */}
+          {(["sites.flow2", "sites.flow3", "sites.flow4"] as const).map((key) => (
+            <span key={key} className="inline-flex items-center gap-2.5">
+              <FlowArrow />
+              {t(key)}
+            </span>
+          ))}
         </p>
         {!isLoading && rows.length > 0 ? (
           <TextInput

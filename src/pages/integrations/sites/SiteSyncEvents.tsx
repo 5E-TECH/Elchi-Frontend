@@ -25,12 +25,14 @@ import {
   ErrorState,
   Pagination,
   SegmentedControl,
+  Select,
   SkeletonTable,
   StatusBadge,
   useConfirm,
   type DataTableColumn,
   type Tone,
 } from "../../../shared/ui/primitives";
+import { useIsPhone } from "../../../shared/ui/primitives/date/useIsPhone";
 import { InlineAlert } from "../ui";
 import type { SiteSyncTabFilter } from "./siteLinks";
 import { eventOf } from "./siteStatus";
@@ -66,6 +68,7 @@ export const SiteSyncEvents = ({ site, filter, onFilter, syncOn, onOpenSettings 
   const language = i18n.language;
   const num = (value: number) => formatNumberLocalized(value, { language });
   const confirm = useConfirm();
+  const isPhone = useIsPhone();
 
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
@@ -157,7 +160,10 @@ export const SiteSyncEvents = ({ site, filter, onFilter, syncOn, onOpenSettings 
   const orderCell = (row: SyncEvent) => (
     <span className="flex min-w-0 flex-col gap-0.5">
       {row.order_id ? (
-        <Link to={`/orders/edit/${encodeURIComponent(row.order_id)}`} className="font-semibold text-text hover:text-action-fg hover:underline">
+        <Link
+          to={`/orders/edit/${encodeURIComponent(row.order_id)}`}
+          className="font-semibold text-text hover:text-action-fg hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center"
+        >
           {orderLabel(row)}
         </Link>
       ) : (
@@ -232,7 +238,8 @@ export const SiteSyncEvents = ({ site, filter, onFilter, syncOn, onOpenSettings 
   ];
 
   const renderCard = (row: SyncEvent) => (
-    <div className={cx("flex min-w-0 flex-col gap-1.5 py-3 pr-4", isFailed(row) ? "pl-12" : "pl-4")}>
+    // Chap 48 px — jadvalning tanlash katagi (har qatorda; qayta yuborib bo'lmaydiganida o'chiq).
+    <div className="flex min-w-0 flex-col gap-1.5 py-3 pl-12 pr-4">
       <div className="flex items-start justify-between gap-2">
         {orderCell(row)}
         {retryButton(row)}
@@ -252,6 +259,13 @@ export const SiteSyncEvents = ({ site, filter, onFilter, syncOn, onOpenSettings 
       {reasonCell(row)}
     </div>
   );
+
+  const countOf = (value: SiteSyncTabFilter): number | null =>
+    counts ? (value === "all" ? counts.all : counts[value]) : null;
+  const filterLabel = (value: SiteSyncTabFilter) => {
+    const count = countOf(value);
+    return count === null ? t(`sites.syncTab.filter.${value}`) : `${t(`sites.syncTab.filter.${value}`)} · ${num(count)}`;
+  };
 
   const emptyKey = filter === "all" ? "emptyAll" : filter === "failed" ? "emptyFailed" : filter === "delivered" ? "emptyDelivered" : "emptyQueued";
   const failedTotal = counts?.failed ?? 0;
@@ -288,28 +302,39 @@ export const SiteSyncEvents = ({ site, filter, onFilter, syncOn, onOpenSettings 
         }
       >
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 max-md:px-4">
-          <SegmentedControl
-            ariaLabel={t("sites.syncTab.filterAria")}
-            options={FILTERS.map((value) => {
-              const count = counts ? (value === "all" ? counts.all : counts[value]) : null;
-              return {
-                value,
-                label: (
-                  <span className="inline-flex items-center gap-1.5">
-                    {t(`sites.syncTab.filter.${value}`)}
-                    {count !== null ? (
-                      <span className={cx("tabular-nums", value === "failed" && count > 0 ? "text-danger-fg" : "text-text-muted")}>
-                        {num(count)}
-                      </span>
-                    ) : null}
-                  </span>
-                ),
-              };
-            })}
-            value={filter}
-            onValueChange={changeFilter}
-            className="max-md:w-full max-md:overflow-x-auto"
-          />
+          {/* Telefonda 4 ta variant sonlari bilan sig'maydi — tanlash ro'yxati (`/ops` tablari naqshi). */}
+          {isPhone ? (
+            <div className="w-full">
+              <Select
+                aria-label={t("sites.syncTab.filterAria")}
+                options={FILTERS.map((value) => ({ value, label: filterLabel(value) }))}
+                value={filter}
+                onChange={(value) => changeFilter(value ?? "all")}
+              />
+            </div>
+          ) : (
+            <SegmentedControl
+              ariaLabel={t("sites.syncTab.filterAria")}
+              options={FILTERS.map((value) => {
+                const count = countOf(value);
+                return {
+                  value,
+                  label: (
+                    <span className="inline-flex items-center gap-1.5">
+                      {t(`sites.syncTab.filter.${value}`)}
+                      {count !== null ? (
+                        <span className={cx("tabular-nums", value === "failed" && count > 0 ? "text-danger-fg" : "text-text-muted")}>
+                          {num(count)}
+                        </span>
+                      ) : null}
+                    </span>
+                  ),
+                };
+              })}
+              value={filter}
+              onValueChange={changeFilter}
+            />
+          )}
           <div className="flex flex-wrap gap-2 max-md:w-full max-md:[&>*]:flex-1">
             <Button
               variant="secondary"

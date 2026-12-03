@@ -57,7 +57,8 @@ const SitePage = () => {
   const { t } = useTranslation("integrations");
   const { siteId } = useParams<{ siteId: string }>();
   const query = useGetIntegrationById(siteId, { silentError: true });
-  const site = query.data?.data;
+  // Javobda `id` bo'lmasa (bo'sh / eski qobiq) — topilmadi deb hisoblanadi.
+  const site = query.data?.data && query.data.data.id != null ? query.data.data : undefined;
 
   if (query.isPending) {
     return (

@@ -2,7 +2,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowRight, Box, CalendarCheck, CircleCheck, CircleX, Inbox, KeyRound, Languages, Link2, Pencil } from "lucide-react";
+import { ArrowRight, Box, CalendarCheck, CircleCheck, CircleX, Inbox, KeyRound, Languages, Link2, Pencil, TriangleAlert } from "lucide-react";
 import type { Integration } from "../../../entities/integrations";
 import type { ConnectionMetrics } from "../../../entities/integrations/metrics";
 import { importedOrdersOf } from "../../../entities/integrations/siteSource";
@@ -83,6 +83,7 @@ export const SiteOverview = ({ site, marketName, metrics, metricsLoading, failed
       {failedCount > 0 ? (
         <InlineAlert
           tone="danger"
+          icon={TriangleAlert}
           title={t("sites.overview.failedTitle", { count: num(failedCount) })}
           actionPlacement="below"
           action={

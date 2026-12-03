@@ -181,6 +181,7 @@ export const SiteForm = ({ mode, integration, initial, pending, submitLabel, onS
       checked={state.send[event]}
       onChange={(next) => setState((s) => ({ ...s, send: { ...s.send, [event]: next } }))}
       aria-label={t("sites.form.sendAria", { status: t(`sites.events.${event}`) })}
+      className="max-md:min-w-11 max-md:justify-center"
     />
   );
   const mapColumns: DataTableColumn<MapRow>[] = [
@@ -196,7 +197,7 @@ export const SiteForm = ({ mode, integration, initial, pending, submitLabel, onS
   const mapCard = ({ event }: MapRow) => (
     <div className="flex flex-col gap-2 px-4 py-3">
       <div className="flex items-start justify-between gap-3">
-        <span className="flex min-w-0 flex-col gap-1">
+        <span className="flex min-w-0 flex-col items-start gap-1">
           <EventBadge event={event} />
           <span className="text-[13px] leading-[18px] text-text-muted">{t(`sites.eventWhen.${event}`)}</span>
         </span>
@@ -306,8 +307,7 @@ export const SiteForm = ({ mode, integration, initial, pending, submitLabel, onS
             ]}
             value={state.auth_type}
             onValueChange={(value) => set("auth_type", value)}
-            fullWidth={false}
-            className="max-md:w-full"
+            className="self-start max-md:self-stretch"
           />
         </Field>
         {state.auth_type === "api_key" ? (
@@ -457,8 +457,7 @@ export const SiteForm = ({ mode, integration, initial, pending, submitLabel, onS
                 options={presetOptions}
                 value={preset}
                 onValueChange={applyPreset}
-                fullWidth={false}
-                className="max-md:w-full"
+                className="self-start max-md:self-stretch"
               />
             </Field>
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.4fr)_auto_minmax(0,1fr)]">
@@ -483,8 +482,7 @@ export const SiteForm = ({ mode, integration, initial, pending, submitLabel, onS
                   options={SITE_METHODS.map((m) => ({ value: m, label: m }))}
                   value={state.update_method}
                   onValueChange={(value: SiteMethod) => set("update_method", value)}
-                  fullWidth={false}
-                  className="max-md:w-full"
+                  className="self-start max-md:self-stretch"
                 />
               </Field>
               <Field label={t("sites.form.statusField")} required hint={t("sites.form.statusFieldHint")} error={err("status_field")}>
