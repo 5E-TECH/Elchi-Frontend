@@ -494,7 +494,19 @@ export const API_ENDPOINTS = {
       `integrations/${id}/remittances/${remittanceId}/cancel`, // POST
     HEALTHCHECK: (id: string | number) => `integrations/${id}/healthcheck`, // POST
     TEST: (id: string | number) => `integrations/${id}/test`, // POST
-    RETRY: (id: string | number) => `integrations/${id}/retry`, // POST
+    RETRY: (id: string | number) => `integrations/${id}/retry`, // POST — `{ queue_id? }`: bitta yoki barcha yetmagan
+    /**
+     * SAYT «STATUS YUBORISH» TABI (backend 2026-12-03): navbat hodisalari — `?status=delivered|failed|queued&page&limit`,
+     * har qatorda buyurtma xulosasi (`order`), `counts` (barchasi / yetdi / yetmadi / navbatda) va `meta`.
+     */
+    SYNC_EVENTS: (id: string | number) => `integrations/${id}/sync-events`, // GET
+    /** Tanlangan yetmagan statuslarni qayta navbatga qo'yish — `{ queue_ids }` (200 tagacha) → `{ requeued, skipped }`. */
+    RETRY_MANY: (id: string | number) => `integrations/${id}/retry-many`, // POST
+    /**
+     * «Ulanishni tekshirish» 3-qadami — saytga bitta haqiqiy status so'rovi, navbatsiz: `{ external_order_id, action? }`
+     * (sukut `waiting`) → `{ ok, request: { method, endpoint, body }, error, response }`.
+     */
+    STATUS_TEST: (id: string | number) => `integrations/${id}/status-test`, // POST
     SYNC: (id: string | number) => `integrations/${id}/sync`, // POST
     SYNC_QUEUE: (id: string | number) => `integrations/${id}/sync/queue`, // POST
     // Status solishtiruvini hoziroq yurgizish (fG48Xv5X): 409 — master o'chiq yoki boshqasi ishlayapti, 400 — status_query yo'q.

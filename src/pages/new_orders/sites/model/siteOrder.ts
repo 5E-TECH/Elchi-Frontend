@@ -201,13 +201,25 @@ export const toSitePreview = (
 /** Saytning QR qidiruv manzili — BeePost odati (`<api_url>/qrorder/find`). */
 export const DEFAULT_QR_SEARCH_ENDPOINT = "/qrorder/find";
 
+const originOf = (value: string): string | null => {
+  try {
+    return new URL(value).origin;
+  } catch {
+    return null;
+  }
+};
+
 /**
  * `search-by-qr` ga yuboriladigan `endpoint`.
  *
  * Ulanishda qidiruv sozlangan bo'lsa (`status_sync_config.external_search.endpoint`) — `undefined`: backend o'zinikini
- * oladi. Sozlanmagan bo'lsa backend 400 («External endpoint is required») beradi — shuning uchun BeePost'dagi kabi
- * `/qrorder/find`. API manzilining o'zi shu bilan tugasa — to'liq manzil (backend `http…` endpoint'ni o'zgartirmaydi,
- * aks holda yo'l ikki marta qo'shilardi).
+ * oladi. Sozlanmagan bo'lsa — BeePost'dagi kabi nisbiy `/qrorder/find` (backend 2026-12-03 dan o'zi ham shu sukutni
+ * oladi; eski backend esa endpointsiz 400 berardi). API manzilining o'zi shu bilan tugasa — to'liq manzil (yo'l ikki
+ * marta qo'shilmasin).
+ *
+ * ⚠️ BOSHQA HOSTGA TO'LIQ MANZIL YUBORILMAYDI (backend 2026-12-03): so'rov saytning kaliti bilan ketadi, shuning uchun
+ * backend to'liq manzilni faqat ulanishning o'z hostida (`api_url || base_url`) qabul qiladi. Hostlar mos kelmasa —
+ * `undefined` (backend sukuti).
  */
 export const qrSearchEndpoint = (integration: {
   base_url?: string | null;
@@ -217,7 +229,11 @@ export const qrSearchEndpoint = (integration: {
   const configured = readPath(integration.status_sync_config, "external_search.endpoint");
   if (typeof configured === "string" && configured.trim()) return undefined;
   const base = text(integration.base_url) || text(integration.api_url);
-  if (/^https?:\/\//i.test(base) && /\/qrorder\/find\/?$/i.test(base)) return base;
+  if (/^https?:\/\//i.test(base) && /\/qrorder\/find\/?$/i.test(base)) {
+    const host = text(integration.api_url) || text(integration.base_url);
+    const origin = originOf(base);
+    return origin !== null && origin === originOf(host) ? base : undefined;
+  }
   return DEFAULT_QR_SEARCH_ENDPOINT;
 };
 
