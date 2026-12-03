@@ -1172,7 +1172,7 @@ export const useReceiveCanceledPost = () => {
   });
 };
 
-/** «Tezkor qabul» so'rovi: skanerlangan QR token yoki qo'lda kiritilgan buyurtma id'si. */
+/** «Universal qabul» so'rovi: skanerlangan QR token yoki qo'lda kiritilgan buyurtma id'si. */
 export type HqQuickReceivePayload = { qr_token: string } | { order_id: string };
 
 /** Javobdagi yengil buyurtma (`order.find_by_qr_light`): skaner qatori uchun. */
@@ -1225,7 +1225,7 @@ export const toHqQuickReceiveResult = (payload: unknown): HqQuickReceiveResult =
 };
 
 /**
- * «Rad etilgan → Tezkor qabul» (CY4FfGex): bekor qilingan, filialda turgan buyurtma HQ ga qabul qilinadi
+ * «Rad etilgan → Universal qabul» (CY4FfGex): bekor qilingan, filialda turgan buyurtma HQ ga qabul qilinadi
  * (viloyat va qaytish pochtasidan qat'i nazar) — `POST post/cancel/hq-receive`. Ikkinchi skan — `already_received`
  * (xato emas). Rad javoblari (`data.reason`) sahifada o'qiladi. Natijadan keyin rad etilgan pochtalar, eski
  * pochtalar va bekor buyurtmalar ro'yxatlari eskirgan deb belgilanadi (xatoda ham: shu orada o'zgargan bo'lishi

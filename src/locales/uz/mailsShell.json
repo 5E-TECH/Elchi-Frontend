@@ -68,13 +68,13 @@
     "views": {
       "label": "Rad etilganlar bo'limi",
       "mails": "Pochtalar",
-      "quick": "Tezkor qabul"
+      "quick": "Universal qabul"
     }
   },
   "quick": {
     "noteTitle": "Skanerlang — HQ darhol qabul qiladi",
     "noteText": "Bekor qilingan va filialda turgan buyurtma HQ ga o'tadi: viloyati va qaytish pochtasiga solingan-solinmaganidan qat'i nazar. Boshqa holatdagi buyurtma o'zgarmaydi.",
-    "cameraTitle": "Tezkor qabul",
+    "cameraTitle": "Universal qabul",
     "cameraContext": "Bekor qilingan buyurtmalar → HQ",
     "manualLabel": "Buyurtma raqami yoki QR kod",
     "manualPlaceholder": "EL-100081 yoki QR kod",
@@ -116,7 +116,7 @@
       "cancelled_post_missing": "Buyurtma pochtasi topilmadi — qayta skanerlang",
       "hq_cancelled_receive_conflict": "Buyurtma shu orada o'zgardi — qayta skanerlang",
       "canceled_post_conflict": "Pochta shu orada o'zgardi — qayta skanerlang",
-      "hq_scan_receive_hq_only": "Tezkor qabul faqat HQ xodimlari uchun"
+      "hq_scan_receive_hq_only": "Universal qabul faqat HQ xodimlari uchun"
     }
   }
 }

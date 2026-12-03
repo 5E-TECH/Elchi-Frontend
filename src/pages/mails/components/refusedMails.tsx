@@ -18,7 +18,7 @@ import { buildRegionFilterOptions, regionSearchFilter } from "./lib/regionFilter
 import MailsListBody from "./MailsListBody";
 import CancelledQuickReceive from "./quickReceive/CancelledQuickReceive";
 
-/** Ichki tablar (CY4FfGex): «Pochtalar» — avvalgi ro'yxat, «Tezkor qabul» — skan bilan HQ qabuli. */
+/** Ichki tablar (CY4FfGex): «Pochtalar» — avvalgi ro'yxat, «Universal qabul» — skan bilan HQ qabuli. */
 type RefusedView = "mails" | "quick";
 /** URL: `/mails/refused?view=quick` — yangilansa yoki havola ulashilsa ham o'sha tab. */
 const VIEW_PARAM = "view";
@@ -42,7 +42,7 @@ const VIEW_PARAM = "view";
  * expectedOrderCount }` (v1 dagidek).
  *
  * Ichki tablar (CY4FfGex, ega 2026-12-03) — faqat HQ xodimida (`canQuickReceiveCancelled`: superadmin, admin, HQ
- * menejeri / registratori): «Pochtalar» (yuqoridagi ro'yxat, o'zgarishsiz) va «Tezkor qabul» — bekor qilingan,
+ * menejeri / registratori): «Pochtalar» (yuqoridagi ro'yxat, o'zgarishsiz) va «Universal qabul» — bekor qilingan,
  * filialda turgan buyurtmani skanerlash bilan HQ darhol qabul qiladi (viloyat va qaytish pochtasidan qat'i nazar,
  * `CancelledQuickReceive`). Boshqa rollarda tablar yo'q, sahifa avvalgidek.
  */

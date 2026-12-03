@@ -7,7 +7,7 @@ import { renderWithProviders } from "../../../../test/test-utils";
 import CancelledQuickReceive from "./CancelledQuickReceive";
 
 /**
- * CY4FfGex — «Pochta → Rad etilgan → Tezkor qabul»: kod → `POST post/cancel/hq-receive`, natija ro'yxatda
+ * CY4FfGex — «Pochta → Rad etilgan → Universal qabul»: kod → `POST post/cancel/hq-receive`, natija ro'yxatda
  * (yangisi tepada), ovoz `playScanFeedback`; oyna yopilmaydi, ketma-ket skanlar.
  */
 
@@ -150,11 +150,11 @@ describe("CancelledQuickReceive", () => {
     expect(feedback).toHaveBeenLastCalledWith("duplicate", "EL-100081 — hozirgina qabul qilindi", "manual");
   });
 
-  it("kamera (markaziy tugma): maqsad «Tezkor qabul», /scan/ havolasidan token; begona havola — so'rovsiz", async () => {
+  it("kamera (markaziy tugma): maqsad «Universal qabul», /scan/ havolasidan token; begona havola — so'rovsiz", async () => {
     http.post.mockResolvedValue(received());
     renderWithProviders(<CancelledQuickReceive />);
     const target = getActiveScanTarget();
-    expect(target?.title).toBe("Tezkor qabul");
+    expect(target?.title).toBe("Universal qabul");
 
     void target?.onScan(`${window.location.origin}/scan/tok-81`, "camera");
     await waitFor(() => expect(http.post).toHaveBeenCalledWith("post/cancel/hq-receive", { qr_token: "tok-81" }));
