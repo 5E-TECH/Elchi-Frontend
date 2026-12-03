@@ -17,6 +17,8 @@ export interface HandedOverOrder {
   /** Topshirilgan vaqt (ms). */
   at: number;
   handover: CancelHandoverInfo;
+  /** Skan bilan darhol ko'chirilgan, server javobi hali kelmagan (rad etilsa qator ro'yxatga qaytadi). */
+  pending?: boolean;
 }
 
 /**
@@ -35,6 +37,13 @@ export const HandedOverCard = ({ rows }: { rows: readonly HandedOverOrder[] }) =
   const placeLine = (row: HandedOverOrder) =>
     [row.order.branch?.name?.trim() || null, methodLabel(row.handover)].filter(Boolean).join(" · ");
   const districtOf = (row: HandedOverOrder) => row.order.district?.name?.trim() || null;
+  // Server javobi kutilmoqda — «Topshirilmoqda…» (ro'yxat qatoridagi matn bilan bir xil).
+  const pendingLine = (row: HandedOverOrder) =>
+    row.pending ? (
+      <span role="status" className="text-[13px] text-text-muted">
+        {t("cancelled.table.handing")}
+      </span>
+    ) : null;
 
   // Qatorlar kam (sessiya ichida topshirilganlar) — ustunlar har chizishda quriladi.
   const columns: DataTableColumn<HandedOverOrder>[] = [
@@ -71,6 +80,7 @@ export const HandedOverCard = ({ rows }: { rows: readonly HandedOverOrder[] }) =
         <div className="flex flex-col items-start gap-1">
           <OrderStatusBadge status="returned_to_market" />
           <span className="text-[13px] text-text-muted">{placeLine(row)}</span>
+          {pendingLine(row)}
         </div>
       ),
     },
@@ -112,6 +122,7 @@ export const HandedOverCard = ({ rows }: { rows: readonly HandedOverOrder[] }) =
         </span>
       </span>
       <span className="text-[13px] text-text-muted">{placeLine(row)}</span>
+      {pendingLine(row)}
     </Link>
   );
 

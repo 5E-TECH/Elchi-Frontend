@@ -1,4 +1,5 @@
 import type { OrderListItem } from "../../../entities/order/types/order";
+import { getErrorStatus } from "../../../shared/lib/errorKind";
 import { normalizeScannerCandidates } from "../../../shared/lib/scanToken";
 import type { ApiOrder } from "../model/apiOrder";
 
@@ -276,4 +277,37 @@ export const resolveHandoverQrStage = ({
 }): HandoverQrStage => {
   if (!qrRequired) return "notRequired";
   return qrScanned && authorizationToken ? "scanned" : "required";
+};
+
+/**
+ * Skan bilan topshirish — DARHOL natija (BeePost kuryer skaneri naqshi, 2026-12-03): ovoz va qator «Topshirildi» ga
+ * so'rov javobini kutmasdan o'tadi, so'rov fonda ketadi. Javobsiz (tarmoq, vaqt tugadi), 5xx yoki 429 — shu
+ * oraliqlar bilan qayta uriniladi (server takroriy topshirishni «allaqachon topshirilgan» deb qaytaradi — xavfsiz);
+ * 4xx (403 ruxsat, 409, 400) — qayta urinilmaydi, qator ro'yxatga qaytariladi.
+ */
+export const HANDOVER_RETRY_DELAYS_MS: readonly number[] = [700, 2_000];
+
+/** Qayta urinsa natija o'zgarishi mumkin bo'lgan xato: javobsiz, 5xx yoki 429. */
+export const isRetryableHandoverError = (error: unknown) => {
+  const status = getErrorStatus(error);
+  return status === undefined || status === 429 || status >= 500;
+};
+
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** `run` ni `delays` oraliqlari bilan qayta urinadi (faqat `isRetryableHandoverError`); oxirgi xato tashlanadi. */
+export const withHandoverRetry = async <T>(
+  run: () => Promise<T>,
+  delays: readonly number[] = HANDOVER_RETRY_DELAYS_MS,
+  sleep: (ms: number) => Promise<void> = wait,
+): Promise<T> => {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await run();
+    } catch (error) {
+      const delay = delays[attempt];
+      if (delay === undefined || !isRetryableHandoverError(error)) throw error;
+      await sleep(delay);
+    }
+  }
 };
