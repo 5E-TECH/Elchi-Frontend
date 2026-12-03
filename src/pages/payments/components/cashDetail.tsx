@@ -229,37 +229,6 @@ const toOptionalNumber = (value: unknown): number | undefined => {
 };
 
 /**
- * J2LZT8tG (Dilshod 2026-12-03: filial sahifasidagi har operatsiyada «Operatsiyadan keyingi balans» = «Qabul qilinishi
- * kerak»). Superadmin/admin filial sahifasida «Filialdan HQ'ga o'tkazma» ikki yozuv: asosiy kassa kirimi (boshqa
- * kassa, qoldig'i — asosiy kassaniki) va filial kassasi chiqimi. Asosiy kassa yozuvi uchun — shu o'tkazmaning filial
- * oyog'idagi qoldiq: bir lahzada (`createdAt`, bo'lmasa `payment_date`) teskari amalli, teng summali
- * `branch_to_main` yozuvi ko'rilayotgan kassada. Topilmasa — `undefined` (tafsilotda balans chiqmaydi).
- */
-const viewedLegBalanceAfter = (
-  items: readonly Record<string, unknown>[],
-  item: Record<string, unknown>,
-  viewedCashboxId: string | undefined,
-): number | undefined => {
-  if (!viewedCashboxId) return undefined;
-  const cashboxId = toOptionalString(item["cashbox_id"]) ?? toOptionalString(asRecord(item["cashbox"]).id);
-  const sourceType = toOptionalString(item["source_type"]);
-  if (!cashboxId || cashboxId === viewedCashboxId || sourceType !== "branch_to_main") return undefined;
-  const createdAt = toOptionalString(item["createdAt"]);
-  const paymentDate = toOptionalString(item["payment_date"]);
-  const amount = Math.abs(toNumber(item["amount"]));
-  const leg = items.find((other) => {
-    const otherCashboxId = toOptionalString(other["cashbox_id"]) ?? toOptionalString(asRecord(other["cashbox"]).id);
-    if (otherCashboxId !== viewedCashboxId || toOptionalString(other["source_type"]) !== sourceType) return false;
-    if (other["operation_type"] === item["operation_type"] || Math.abs(toNumber(other["amount"])) !== amount) return false;
-    const sameMoment =
-      (createdAt !== undefined && toOptionalString(other["createdAt"]) === createdAt) ||
-      (paymentDate !== undefined && toOptionalString(other["payment_date"]) === paymentDate);
-    return sameMoment && other["is_deleted"] !== true && other["isDeleted"] !== true;
-  });
-  return leg ? (toOptionalNumber(leg["restated_balance_after"]) ?? toOptionalNumber(leg["balance_after"])) : undefined;
-};
-
-/**
  * O'tkazma izining juft oyog'i — ekran ro'yxatida server uni kirim oyog'iga biriktiradi (`pass_through_partner`,
  * BE #800): ro'yxatda yo'q, lekin «Kuryer → Market» va tafsilot uchun kerak.
  */
@@ -642,24 +611,12 @@ const CashDetail = () => {
     }),
     [dateParams, isCourierDetailRequest, isHqBranchReceiveRequest, isMarketDetailRequest, methodCardQuery],
   );
-  // 2026-11-15: HQ ko'rinishida asosiy kassa qatorlari `source_branch_id` bilan — faqat filial → HQ va uning
-  // teskari yozuvi. `source_user_id` da market/kuryer id'lari ham turadi (filial id'lari alohida sanaladi): prod'da
-  // HQ'ning id'si 11 bo'lgan marketga to'lovi «Toshkent Shahar» (filial 11) tarixida «Market to'lovi» bo'lib chiqqan.
+  // Filial sahifasi tarixi — faqat filial kassasining o'z qatorlari (menejer ham, superadmin/admin ham). Dilshod
+  // 2026-12-03: «yashillar kerak emas, faqat chiqim bo'lgani ko'rinsa bo'ldi» — HQ ko'rinishi avval asosiy kassadagi
+  // juft yozuvlarni ham (`source_branch_id`, 2026-11-15) qo'shardi: «Filialdan HQ'ga o'tkazma» +X / −X ikki qator
+  // bo'lib chiqardi. Ikkala oyoq bitta amalda yoziladi (2026-05 dan beri), chek ikkalasiga bog'langan
+  // (`counter_history_id`) — filialdan chiqim (−X) oyog'i to'lovni to'liq ko'rsatadi. Asosiy kassa sahifasi o'zgarmagan.
   const branchHistoryParams = useMemo(
-    () => ({
-      page: 1,
-      limit: HISTORY_PAGE_LIMIT,
-      ...(id
-        ? isHqBranchReceiveRequest
-          ? { source_branch_id: id, cashbox_type: "main" }
-          : { user_id: id, cashbox_type: "branch" }
-        : {}),
-      ...dateParams,
-      ...methodCardQuery,
-    }),
-    [dateParams, id, isHqBranchReceiveRequest, methodCardQuery],
-  );
-  const branchOwnHistoryParams = useMemo(
     () => ({
       page: 1,
       limit: HISTORY_PAGE_LIMIT,
@@ -680,10 +637,6 @@ const CashDetail = () => {
     dateParams,
   );
   const branchHistoryQuery = useGetFinanceHistory(branchHistoryParams, isBranchDetailRequest);
-  const branchOwnHistoryQuery = useGetFinanceHistory(
-    branchOwnHistoryParams,
-    isHqBranchReceiveRequest,
-  );
   // FE-PAY-15: HQ (superadmin/admin) filialdan qabul qilganda "Qabul
   // qilinishi kerak" summasi serverdan — oynadagi qator va karta summasi
   // bilan bir manba (GET /branches → `berilishi_kerak`), router state'idagi
@@ -746,10 +699,7 @@ const CashDetail = () => {
   const cashboxHistory = useMemo(
     () => {
       if (isBranchDetailRequest) {
-        return mergeHistoryRows(
-          getArrayFromResponse(branchHistoryQuery.data),
-          getArrayFromResponse(branchOwnHistoryQuery.data),
-        );
+        return mergeHistoryRows(getArrayFromResponse(branchHistoryQuery.data));
       }
       if (isMarketDetailRequest) {
         return mergeHistoryRows(getArrayFromResponse(detailEntry));
@@ -759,7 +709,6 @@ const CashDetail = () => {
     },
     [
       branchHistoryQuery.data,
-      branchOwnHistoryQuery.data,
       detailEntry,
       isBranchDetailRequest,
       isMarketDetailRequest,
@@ -1019,7 +968,6 @@ const CashDetail = () => {
     Promise.all([
       refetchCashbox(),
       isBranchDetailRequest ? branchHistoryQuery.refetch() : Promise.resolve(),
-      isHqBranchReceiveRequest ? branchOwnHistoryQuery.refetch() : Promise.resolve(),
       isHqBranchReceiveRequest ? hqBranchesQuery.refetch() : Promise.resolve(undefined),
     ]);
 
@@ -1035,7 +983,7 @@ const CashDetail = () => {
     setBalanceOverride(reduceBalanceTowardsZero(settlementBalance, amount));
     resetActionForm();
 
-    const [refreshed, , , refreshedBranches] = await refetchPaymentState();
+    const [refreshed, , refreshedBranches] = await refetchPaymentState();
 
     if (hasServerBranchPayable) {
       // Filial qarzi ledger'dan (to'lovdan keyin u asinxron yangilanadi):
@@ -1140,9 +1088,8 @@ const CashDetail = () => {
         operation_type: operationType,
         source_type: toOptionalString(item["source_type"]) ?? toOptionalString(item["type"]),
         source_id: toOptionalString(item["source_id"]),
-        // Qatorning o'z kassasi turi: superadmin/admin filial sahifasida asosiy kassaning juft yozuvlari ham bor (tekis
-        // `cashbox_type` yo'q, faqat ichki `cashbox.cashbox_type: "main"`) — ular sahifa turini (filial) olmasin
-        // (2026-12-03: tafsilotda «Kassa turi: Filial kassasi» va «Qayerdan» xodim chiqardi).
+        // Qatorning o'z kassasi turi (tekis, bo'lmasa ichki `cashbox.cashbox_type`), keyingina sahifa turi — boshqa
+        // kassaning yozuvi sahifa turini olmasin (2026-12-03: asosiy kassa jufti «Filial kassasi» bo'lib chiqardi).
         cashbox_type:
           toOptionalString(item["cashbox_type"]) ??
           toOptionalString(asRecord(item["cashbox"]).cashbox_type) ??
@@ -1152,7 +1099,6 @@ const CashDetail = () => {
         // J2LZT8tG: kechikkan tuzatish ta'sir qilgan qatorda qayta hisoblangan qoldiq (popup, «Balans harakati»).
         balance_after: toOptionalNumber(item["restated_balance_after"]) ?? toOptionalNumber(item["balance_after"]),
         restated_balance_after: toOptionalNumber(item["restated_balance_after"]),
-        viewed_balance_after: viewedLegBalanceAfter(cashboxHistory, item, toOptionalString(cashbox?.id)),
         created_by: createdByName,
         created_by_user: createdByUser,
         createdByUser: toActor(item["createdByUser"]),
@@ -1183,7 +1129,6 @@ const CashDetail = () => {
     });
   }, [
     cashbox?.cashbox_type,
-    cashbox?.id,
     cashboxHistory,
     entityName,
     isBranchDetailRequest,
@@ -1192,9 +1137,8 @@ const CashDetail = () => {
     historyTab,
   ]);
 
-  // «Balans harakati» — faqat ko'rilayotgan kassaning qatorlari. Superadmin/admin filial sahifasida tarix ikki
-  // manbadan yig'iladi (asosiy kassadagi filial to'lovlari + filialning o'z kassasi): asosiy kassa qatorining
-  // qoldig'i (`balance_after`) filial kassasiniki emas. Kuryer, market va menejer sahifalarida — barcha qatorlar.
+  // «Balans harakati» — faqat ko'rilayotgan kassaning qatorlari (boshqa kassa qatorining `balance_after` i shu kassaniki
+  // emas). Filial sahifasi tarixi 2026-12-03 dan faqat filial kassasidan — qo'riqchi sifatida qoladi.
   // O'tkazma izi (`pass_through`, ega 2026-11-26) kirmaydi: pul kassaga kirmagan, juft qoldiqni o'zgartirmaydi —
   // qolgan qatorlarning `balance_after` zanjiri buzilmaydi, «Kirim» / «Chiqim» esa shishmaydi.
   const viewedCashboxId = toOptionalString(cashbox?.id);
@@ -1844,14 +1788,8 @@ const CashDetail = () => {
   };
 
   // Tarix ro'yxati holati: filial sahifasida — tarix so'rovlari, kuryer/market — kassa javobi (sana/tab almashganda).
-  const branchHistoryLoading =
-    branchHistoryQuery.isLoading || (isHqBranchReceiveRequest && branchOwnHistoryQuery.isLoading);
-  const historyLoading = isBranchDetailRequest ? Boolean(branchHistoryLoading) : isRefreshingCashbox;
-  const branchHistoryError = branchHistoryQuery.isError
-    ? (branchHistoryQuery.error ?? true)
-    : isHqBranchReceiveRequest && branchOwnHistoryQuery.isError
-      ? (branchOwnHistoryQuery.error ?? true)
-      : undefined;
+  const historyLoading = isBranchDetailRequest ? branchHistoryQuery.isLoading : isRefreshingCashbox;
+  const branchHistoryError = branchHistoryQuery.isError ? (branchHistoryQuery.error ?? true) : undefined;
   // Kuryer/market: sana/tab almashgach kassa so'rovi yiqilsa — oldingi filtrning tarixi (saqlangan javob)
   // yangi filtr natijasidek ko'rinmasin: ro'yxat o'rnida xato + «Qayta urinish».
   const historyError = isBranchDetailRequest
@@ -2181,10 +2119,9 @@ const CashDetail = () => {
               return;
             }
             void branchHistoryQuery.refetch();
-            if (isHqBranchReceiveRequest) void branchOwnHistoryQuery.refetch();
           }}
           showSourceUser={type === "branch"}
-          // Tafsilotda «Operatsiyadan keyingi balans» — faqat shu kassa yozuvlarida (asosiy kassa juftida yo'q).
+          // Tafsilotda «Operatsiyadan keyingi balans» — faqat shu kassa yozuvlarida.
           balanceCashboxId={viewedCashboxId}
         />
       </div>

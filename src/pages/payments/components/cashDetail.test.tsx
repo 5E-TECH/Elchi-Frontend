@@ -370,13 +370,15 @@ describe("CashDetail without router state (F5 / shared link)", () => {
     expect(screen.getByText("Pul filial kassasidan asosiy kassaga tushadi")).toBeInTheDocument();
   });
 
-  it("2026-11-15: HQ filial tarixi asosiy kassadan `source_branch_id` bilan (id'si filialnikiga teng market to'lovi aralashmaydi)", () => {
+  it("⭐ Dilshod 2026-12-03: HQ filial tarixi — faqat filial kassasi; asosiy kassa jufti (`source_branch_id`, «yashil» +X) so'ralmaydi", () => {
     historyState.calls = [];
     openWithoutState("/payments/cash-detail/11?type=branch");
 
     const enabledParams = historyState.calls.filter((call) => call.enabled !== false).map((call) => call.params);
-    expect(enabledParams).toContainEqual(expect.objectContaining({ source_branch_id: "11", cashbox_type: "main" }));
     expect(enabledParams).toContainEqual(expect.objectContaining({ user_id: "11", cashbox_type: "branch" }));
+    expect(enabledParams).not.toContainEqual(expect.objectContaining({ cashbox_type: "main" }));
+    expect(historyState.calls.some((call) => Object.hasOwn(call.params as object, "source_branch_id"))).toBe(false);
+    // 2026-11-15: id'si filialnikiga teng market to'lovi aralashmasin — `source_user_id` bilan so'ralmaydi.
     expect(historyState.calls.some((call) => Object.hasOwn(call.params as object, "source_user_id"))).toBe(false);
   });
 
@@ -1271,50 +1273,41 @@ describe("CashDetail — dizayn v2", () => {
 });
 
 /**
- * 2026-12-03 (FpzBN1uK follow-up): superadmin/admin filial sahifasida tarix ikki manbadan — asosiy kassadagi juft
- * yozuv (`cashbox: { cashbox_type: "main" }`, tekis `cashbox_type` yo'q) sahifa turini (filial) olmasin, tafsilotida
- * asosiy kassa qoldig'i filial balansi bo'lib ko'rinmasin.
+ * 2026-12-03 (Dilshod: «yashillar kerak emas, faqat chiqim bo'lgani ko'rinsa bo'ldi»): superadmin/admin filial
+ * sahifasida tarix faqat filial kassasidan — «Filialdan HQ'ga o'tkazma» bitta qator (filialdan chiqim −X), asosiy
+ * kassa jufti (+X) yo'q. J2LZT8tG: kechikkan tuzatish ta'sir qilgan eski qatorda qayta hisoblangan qoldiq.
  */
-describe("CashDetail — HQ filial sahifasida asosiy kassa jufti (2026-12-03)", () => {
+describe("CashDetail — HQ filial sahifasi: faqat filial kassasi qatorlari (2026-12-03)", () => {
   afterEach(() => {
     cashboxState.response = undefined;
     cashboxState.calls = [];
     historyState.data = undefined;
   });
 
-  it("asosiy kassa qatori: tafsilotda «Asosiy kassa», asosiy kassa qoldig'i yo'q; filial qatori o'zgarmagan", async () => {
+  it("⭐ o'tkazma — bitta chiqim qatori, yashil +X yo'q; jami va balans filial kassasidan; eski qator 990 000", async () => {
     cashboxState.response = {
       data: { cashbox: { id: "30", cashbox_type: "branch", user_id: "10", balance: 341111 }, history: [] },
     };
+    // `GET /finance/history?user_id=10&cashbox_type=branch` — faqat filial kassasi yozuvlari.
     historyState.data = {
       data: {
         items: [
           {
-            id: "293",
-            cashbox_id: "1",
-            cashbox: { id: "1", cashbox_type: "main" },
-            source_type: "branch_to_main",
-            operation_type: "income",
-            amount: 2707000,
-            balance_after: 7096000,
-            payment_method: "cash",
-            createdAt: "2026-12-02T10:00:00.000Z",
-          },
-          {
             id: "292",
             cashbox_id: "30",
+            cashbox: { id: "30", cashbox_type: "branch" },
             source_type: "branch_to_main",
             operation_type: "expense",
             amount: 2707000,
             balance_after: 341111,
             payment_method: "cash",
-            // Bir to'lovning ikki oyog'i — bir lahzada yoziladi.
             createdAt: "2026-12-02T10:00:00.000Z",
           },
           {
             // J2LZT8tG: kechikkan tuzatish ta'sir qilgan eski qator — backend qayta hisoblagan qoldiq.
             id: "250",
             cashbox_id: "30",
+            cashbox: { id: "30", cashbox_type: "branch" },
             source_type: "sell",
             source_id: "477",
             operation_type: "income",
@@ -1327,6 +1320,7 @@ describe("CashDetail — HQ filial sahifasida asosiy kassa jufti (2026-12-03)", 
         ],
       },
     };
+    historyState.calls = [];
     renderWithProviders(
       <Routes>
         <Route path="/payments/cash-detail/:id" element={<CashDetail />} />
@@ -1342,21 +1336,19 @@ describe("CashDetail — HQ filial sahifasida asosiy kassa jufti (2026-12-03)", 
     );
     const user = userEvent.setup();
 
-    await user.click(screen.getByRole("button", { name: /Kirim \+2\D707\D000/ }));
-    let dialog = await screen.findByRole("dialog", { name: "Kirim operatsiyasi" });
-    expect(dialog).toHaveTextContent(/Kassa turi\s*Asosiy kassa/);
-    expect(dialog).not.toHaveTextContent("Filial kassasi");
-    // J2LZT8tG: asosiy kassa qoldig'i emas — shu o'tkazmaning filial oyog'idagi qoldiq (= «Qabul qilinishi kerak»).
-    expect(dialog).toHaveTextContent(/Operatsiyadan keyingi balans\s*341\D111 so'm/);
-    expect(dialog).not.toHaveTextContent(/7\D096\D000/);
-    await user.keyboard("{Escape}");
-    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Kirim operatsiyasi" })).not.toBeInTheDocument());
+    // So'rov — faqat filial kassasi.
+    const enabledParams = historyState.calls.filter((call) => call.enabled !== false).map((call) => call.params);
+    expect(enabledParams.length).toBeGreaterThan(0);
+    expect(enabledParams.every((params) => (params as { cashbox_type?: string }).cashbox_type === "branch")).toBe(true);
+
+    // Ro'yxat: o'tkazma bitta qator (chiqim), yashil +2 707 000 yo'q.
+    expect(screen.queryByRole("button", { name: /Kirim \+2\D707\D000/ })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /Chiqim [−-]2\D707\D000/ })).toHaveLength(1);
 
     await user.click(screen.getByRole("button", { name: /Chiqim [−-]2\D707\D000/ }));
-    dialog = await screen.findByRole("dialog", { name: "Chiqim operatsiyasi" });
+    let dialog = await screen.findByRole("dialog", { name: "Chiqim operatsiyasi" });
     expect(dialog).toHaveTextContent(/Kassa turi\s*Filial kassasi/);
-    expect(within(dialog).getByText("Operatsiyadan keyingi balans")).toBeInTheDocument();
-    expect(dialog).toHaveTextContent(/341\D111 so'm/);
+    expect(dialog).toHaveTextContent(/Operatsiyadan keyingi balans\s*341\D111 so'm/);
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Chiqim operatsiyasi" })).not.toBeInTheDocument());
 
