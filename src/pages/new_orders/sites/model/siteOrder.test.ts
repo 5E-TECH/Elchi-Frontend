@@ -264,6 +264,16 @@ describe("qrSearchEndpoint — search-by-qr ga endpoint", () => {
       "https://x.uz/api/qrorder/find",
     );
   });
+
+  it("⭐ boshqa hostga to'liq manzil YUBORILMAYDI (backend 2026-12-03 rad etadi — kalit begona serverga ketmasin)", () => {
+    // base_url bir hostda, api_url boshqasida: backend `api_url || base_url` hosti bilan solishtiradi.
+    expect(
+      qrSearchEndpoint({ base_url: "https://a.uz/api/qrorder/find", api_url: "https://b.uz/api" }),
+    ).toBeUndefined();
+    expect(
+      qrSearchEndpoint({ base_url: "https://a.uz/api/qrorder/find", api_url: "https://a.uz/api/qrorder/find" }),
+    ).toBe("https://a.uz/api/qrorder/find");
+  });
 });
 
 describe("qabul sabablari", () => {
