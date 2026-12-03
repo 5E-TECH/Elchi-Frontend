@@ -216,7 +216,7 @@ export const SiteForm = ({ mode, integration, initial, pending, submitLabel, onS
       requestAnimationFrame(() => {
         const first = document.querySelector<HTMLElement>("[data-site-form] [aria-invalid='true']");
         first?.focus();
-        first?.scrollIntoView({ block: "center", behavior: "smooth" });
+        first?.scrollIntoView?.({ block: "center", behavior: "smooth" });
       });
       return;
     }
