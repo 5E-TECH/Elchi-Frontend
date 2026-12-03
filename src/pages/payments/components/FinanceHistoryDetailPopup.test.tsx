@@ -63,7 +63,7 @@ const sellDetail = {
 const open = (
   row: PaymentRow | null,
   role = "superadmin",
-  props: { hideCashboxType?: boolean; rows?: readonly PaymentRow[] } = {},
+  props: { hideCashboxType?: boolean; rows?: readonly PaymentRow[]; balanceCashboxId?: string | null } = {},
 ) => {
   const onClose = vi.fn();
   const { unmount } = renderWithProviders(<FinanceHistoryDetailPopup row={row} onClose={onClose} {...props} />, {
@@ -914,5 +914,63 @@ describe("FinanceHistoryDetailPopup — «Qayerdan» filial va karta (2026-11-14
     open({ ...branchRow, operation_type: "expense", cashbox_id: "20", cashbox_type: "branch" });
     dialog = await screen.findByRole("dialog", { name: "Chiqim operatsiyasi" });
     expect(valueOf(dialog, "Qayerga")).not.toHaveTextContent("Samarqand filiali");
+  });
+
+  describe("filial sahifasidagi asosiy kassa jufti (`balanceCashboxId`, 2026-12-03)", () => {
+    const BRANCH_CASHBOX = "20";
+    const branchLeg: PaymentRow = {
+      ...branchRow,
+      id: "292",
+      operation_type: "expense",
+      cashbox_id: BRANCH_CASHBOX,
+      cashbox_type: "branch",
+      balance_after: 341_111,
+    };
+
+    it("⭐ asosiy kassa yozuvi: «Kassa turi: Asosiy kassa», «Qayerdan» — filial; asosiy kassa qoldig'i chiqmaydi", async () => {
+      detailState.result = { data: branchDetail({ balance_after: 7_096_000 }), isLoading: false, isError: false };
+      open(branchRow, "superadmin", { balanceCashboxId: BRANCH_CASHBOX });
+
+      const dialog = await screen.findByRole("dialog", { name: "Kirim operatsiyasi" });
+      expect(dialog.querySelector("[data-history-amount]")).toHaveTextContent("+5 000 000so'm");
+      expect(valueOf(dialog, "Kassa turi")).toHaveTextContent("Asosiy kassa");
+      expect(valueOf(dialog, "Qayerdan")).toHaveTextContent("Samarqand filiali");
+      expect(within(dialog).queryByText("Operatsiyadan keyingi balans")).not.toBeInTheDocument();
+      expect(dialog).not.toHaveTextContent("7 096 000");
+    });
+
+    it("yozuv qatorida kassa ID si yo'q — tafsilotdagi kassa bo'yicha (asosiy kassa) qoldiq chiqmaydi", async () => {
+      detailState.result = { data: branchDetail(), isLoading: false, isError: false };
+      open({ ...branchRow, cashbox_id: undefined }, "superadmin", { balanceCashboxId: BRANCH_CASHBOX });
+
+      const dialog = await screen.findByRole("dialog", { name: "Kirim operatsiyasi" });
+      expect(within(dialog).queryByText("Operatsiyadan keyingi balans")).not.toBeInTheDocument();
+    });
+
+    it("filialning o'z yozuvi — o'zgarmagan: «Filial kassasi» va filial qoldig'i", async () => {
+      detailState.result = {
+        data: branchDetail({ id: "292", cashbox_id: BRANCH_CASHBOX, cashbox: { id: BRANCH_CASHBOX, cashbox_type: "branch" } }),
+        isLoading: false,
+        isError: false,
+      };
+      open(branchLeg, "superadmin", { balanceCashboxId: BRANCH_CASHBOX });
+
+      const dialog = await screen.findByRole("dialog", { name: "Chiqim operatsiyasi" });
+      expect(valueOf(dialog, "Kassa turi")).toHaveTextContent("Filial kassasi");
+      expect(within(dialog).getByText("Operatsiyadan keyingi balans")).toBeInTheDocument();
+      expect(within(dialog).getByText("341 111 so'm")).toBeInTheDocument();
+    });
+
+    it("asosiy kassa sahifasi (o'z kassasi yoki `balanceCashboxId` yo'q) — qoldiq avvalgidek chiqadi", async () => {
+      detailState.result = { data: branchDetail(), isLoading: false, isError: false };
+      const first = open(branchRow, "superadmin", { balanceCashboxId: "1" });
+      let dialog = await screen.findByRole("dialog", { name: "Kirim operatsiyasi" });
+      expect(within(dialog).getByText("7 096 000 so'm")).toBeInTheDocument();
+      first.unmount();
+
+      open(branchRow, "superadmin");
+      dialog = await screen.findByRole("dialog", { name: "Kirim operatsiyasi" });
+      expect(within(dialog).getByText("7 096 000 so'm")).toBeInTheDocument();
+    });
   });
 });

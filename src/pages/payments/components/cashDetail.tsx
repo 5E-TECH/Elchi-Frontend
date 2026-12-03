@@ -1109,7 +1109,13 @@ const CashDetail = () => {
         operation_type: operationType,
         source_type: toOptionalString(item["source_type"]) ?? toOptionalString(item["type"]),
         source_id: toOptionalString(item["source_id"]),
-        cashbox_type: toOptionalString(item["cashbox_type"]) ?? toOptionalString(cashbox?.cashbox_type),
+        // Qatorning o'z kassasi turi: superadmin/admin filial sahifasida asosiy kassaning juft yozuvlari ham bor (tekis
+        // `cashbox_type` yo'q, faqat ichki `cashbox.cashbox_type: "main"`) — ular sahifa turini (filial) olmasin
+        // (2026-12-03: tafsilotda «Kassa turi: Filial kassasi» va «Qayerdan» xodim chiqardi).
+        cashbox_type:
+          toOptionalString(item["cashbox_type"]) ??
+          toOptionalString(asRecord(item["cashbox"]).cashbox_type) ??
+          toOptionalString(cashbox?.cashbox_type),
         // «Balans harakati» uchun (additiv): qaysi kassa qatori va operatsiyadan keyingi qoldiq.
         cashbox_id: toOptionalString(item["cashbox_id"]) ?? toOptionalString(asRecord(item["cashbox"]).id),
         balance_after: toOptionalNumber(item["balance_after"]),
@@ -2143,6 +2149,8 @@ const CashDetail = () => {
             if (isHqBranchReceiveRequest) void branchOwnHistoryQuery.refetch();
           }}
           showSourceUser={type === "branch"}
+          // Tafsilotda «Operatsiyadan keyingi balans» — faqat shu kassa yozuvlarida (asosiy kassa juftida yo'q).
+          balanceCashboxId={viewedCashboxId}
         />
       </div>
     </Card>

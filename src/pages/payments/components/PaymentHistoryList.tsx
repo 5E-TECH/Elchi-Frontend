@@ -274,6 +274,11 @@ export interface PaymentHistoryListProps {
   /** So'rov xatosi — `ErrorState` (+ «Qayta urinish», `onRetry` berilsa). */
   error?: unknown;
   onRetry?: () => void;
+  /**
+   * Ko'rilayotgan kassa ID si: tafsilotda «Operatsiyadan keyingi balans» faqat shu kassa yozuvlarida chiqadi
+   * (`FinanceHistoryDetailPopup` → `balanceCashboxId`). Berilmasa — har doim.
+   */
+  balanceCashboxId?: string | null;
 }
 
 const PaymentHistoryList = ({
@@ -285,6 +290,7 @@ const PaymentHistoryList = ({
   pageSize = 10,
   error,
   onRetry,
+  balanceCashboxId,
 }: PaymentHistoryListProps) => {
   const { t } = useTranslation("payments");
   const viewerRole = useSelector((state: RootState) => state.role.role);
@@ -345,7 +351,12 @@ const PaymentHistoryList = ({
 
   // Tafsilot «Bog'liq yozuv» ni barcha qatorlardan izlaydi (birlashtirilgan iz oyog'i ham).
   const detail = (
-    <FinanceHistoryDetailPopup row={selectedRow} rows={data ?? EMPTY_ROWS} onClose={() => setSelectedRow(null)} />
+    <FinanceHistoryDetailPopup
+      row={selectedRow}
+      rows={data ?? EMPTY_ROWS}
+      onClose={() => setSelectedRow(null)}
+      balanceCashboxId={balanceCashboxId}
+    />
   );
 
   if (withContainer) {

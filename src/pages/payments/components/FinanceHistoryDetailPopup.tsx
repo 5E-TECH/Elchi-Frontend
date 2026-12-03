@@ -118,6 +118,13 @@ interface Props {
    * ochilgandagidek: `payment_ack`, izoh, chek …). Topilmasa — sintetik qator.
    */
   rows?: readonly PaymentRow[];
+  /**
+   * Ko'rilayotgan kassa ID si (cash-detail). Superadmin/admin filial sahifasida ro'yxatda asosiy kassaning juft
+   * yozuvlari ham bor («Filialdan HQ'ga o'tkazma» kirimi): ularning `balance_after` i — ASOSIY kassa qoldig'i, filialniki
+   * emas. Boshqa kassa yozuvida «Operatsiyadan keyingi balans» chiqmaydi (2026-12-03: filial sahifasida asosiy kassa
+   * qoldig'i filial balansi bo'lib ko'rinardi). Berilmasa yoki yozuv kassasi noma'lum — avvalgidek chiqadi.
+   */
+  balanceCashboxId?: string | null;
 }
 
 type Party = Partial<FinanceHistoryActor> | null | undefined;
@@ -162,7 +169,7 @@ const DT = "text-text-muted";
 const DD = "m-0 min-w-0 break-words font-semibold text-text";
 const SUNKEN = "rounded-xl bg-sunken";
 
-const FinanceHistoryDetailPopup = memo(({ row, onClose, hideCashboxType = false, rows }: Props) => {
+const FinanceHistoryDetailPopup = memo(({ row, onClose, hideCashboxType = false, rows, balanceCashboxId }: Props) => {
   const { t, i18n } = useTranslation("payments");
   const language = i18n.resolvedLanguage ?? i18n.language;
   const viewerRole = useSelector((state: RootState) => state.role.role);
@@ -228,6 +235,10 @@ const FinanceHistoryDetailPopup = memo(({ row, onClose, hideCashboxType = false,
   const detailCashboxId = getHistoryCashboxId(fetchedDetail);
   const isMismatchedDetail = Boolean(rowCashboxId && detailCashboxId && rowCashboxId !== detailCashboxId);
   const detail = isMismatchedDetail ? null : fetchedDetail;
+  // Ko'rilayotgan sahifa boshqa kassaniki (filial sahifasidagi asosiy kassa jufti) — qoldiq o'sha kassaniki, chiqmaydi.
+  const entryCashboxId = rowCashboxId || getHistoryCashboxId(detail);
+  const viewedCashboxId = balanceCashboxId == null ? "" : String(balanceCashboxId);
+  const isOtherCashboxEntry = Boolean(viewedCashboxId && entryCashboxId && entryCashboxId !== viewedCashboxId);
 
   // T6: tuzatish — avval tafsilotdan (tuzatishdan keyin ro'yxat qatori eskirgan bo'ladi), bo'lmasa qatordan.
   const correction = useMemo(
@@ -299,9 +310,11 @@ const FinanceHistoryDetailPopup = memo(({ row, onClose, hideCashboxType = false,
     : formatSignedMoneyLocalized(signedAmount, { language, withCurrency: false });
   const currency = CURRENCY_LABEL[resolveMoneyLanguage(language)];
   // Iz jufti qoldiqni o'zgartirmaydi — juftdan keyingi qoldiq (oyoqning oraliq qoldig'i emas).
-  const balanceAfter = passThrough
-    ? (passThrough.balanceAfter ?? null)
-    : toFiniteNumber(display.balance_after);
+  const balanceAfter = isOtherCashboxEntry
+    ? null
+    : passThrough
+      ? (passThrough.balanceAfter ?? null)
+      : toFiniteNumber(display.balance_after);
   const dateText = dateTime(display.payment_date);
   const title = passThrough
     ? t("v2Common.passThrough.detailTitle")
