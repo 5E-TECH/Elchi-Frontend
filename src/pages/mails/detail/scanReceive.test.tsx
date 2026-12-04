@@ -25,6 +25,8 @@ type Row = {
   total_price: number;
   qr_code_token: string;
   return_requested?: boolean;
+  return_reason?: string | null;
+  holder_type?: string | null;
   in_post_now?: boolean;
   customer: { id: string; name: string; phone_number: string };
   market: { id: string; name: string };
@@ -494,6 +496,56 @@ describe("MailDetailPage — skan = darhol qabul (kuryer, o'z jo'natilgan pochta
     await waitFor(() =>
       expect(mocks.receive).toHaveBeenCalledWith({ postId: POST_ID, payload: { order_ids: ["103"], scan: true } }),
     );
+  });
+});
+
+/**
+ * 2026-12-04 (ega talabi): kuryer pochtasida topilmagan / «kelmagan» buyurtma kuryerda «Kutilmoqda» qoladi
+ * (`waiting` + `return_requested`). Pochta hali `sent` bo'lsa u izohda sanaladi; kuryer topib skanerlasa — so'rov
+ * qaytarib olinadi (`scan: true`, backend faqat belgini o'chiradi), «Allaqachon qabul qilingan» emas.
+ */
+describe("MailDetailPage — kuryerdagi «topilmagan» so'rov (kutilmoqda + belgi)", () => {
+  const heldRequest = (id: string, over: Partial<Row> = {}) =>
+    order(id, { status: "waiting", return_requested: true, holder_type: "COURIER", ...over });
+
+  it("⭐ izohda sanaladi; skanerlansa — `scan: true` so'rovi (qaytarib olish), izohdan chiqadi", async () => {
+    const found = heldRequest("103");
+    setup(() => [order("101"), found]);
+    mocks.receive.mockResolvedValue(ok(["103"]));
+    renderPage(courier());
+    expect(screen.getByTestId("mail-requested-notice")).toHaveTextContent("№103");
+    expect(checkbox("103")).toBeNull();
+
+    scanRow(found);
+
+    expect(mocks.playScanFeedback).not.toHaveBeenCalledWith("duplicate", "Allaqachon qabul qilingan №103", "keyboard");
+    expect(screen.queryByTestId("mail-requested-notice")).toBeNull();
+    await waitFor(() =>
+      expect(mocks.receive).toHaveBeenCalledWith({ postId: POST_ID, payload: { order_ids: ["103"], scan: true } }),
+    );
+  });
+
+  it("marketga qaytarish sababi bor (initiate-return) — izohda yo'q, skan «Allaqachon qabul qilingan», so'rovsiz", async () => {
+    const marketReturn = heldRequest("103", { return_reason: "Mijoz rad etdi" });
+    setup(() => [order("101"), marketReturn]);
+    renderPage(courier());
+    expect(screen.queryByTestId("mail-requested-notice")).toBeNull();
+
+    scanRow(marketReturn);
+
+    expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("duplicate", "Allaqachon qabul qilingan №103", "keyboard");
+    expect(mocks.receive).not.toHaveBeenCalled();
+  });
+
+  it("belgisiz kutilmoqda — avvalgidek «Allaqachon qabul qilingan», so'rovsiz", async () => {
+    const received = order("103", { status: "waiting", holder_type: "COURIER" });
+    setup(() => [order("101"), received]);
+    renderPage(courier());
+
+    scanRow(received);
+
+    expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("duplicate", "Allaqachon qabul qilingan №103", "keyboard");
+    expect(mocks.receive).not.toHaveBeenCalled();
   });
 });
 

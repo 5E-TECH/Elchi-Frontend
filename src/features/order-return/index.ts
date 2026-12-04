@@ -2,6 +2,7 @@ export {
   canInitiateReturn,
   canMarkReturnedToMarket,
   extractMarketQrToken,
+  isCourierHeldNotFoundRequest,
   readHandoverAuthorization,
 } from "./model/orderReturnRules";
 export { default as InitiateReturnModal } from "./ui/InitiateReturnModal";

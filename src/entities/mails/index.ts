@@ -143,10 +143,15 @@ export interface PostOrder {
   current_canceled_post_id?: string | null;
   /**
    * Qaytarish so'rovi bor. Jo'natilgan (`sent`) pochtada — kuryer (o'z pochtasida) yoki manzil filial menejeri
-   * (o'tkazma pochtasida) «kelmagan» deb bildirgan (yoki qisman qabulda tanlamagan) buyurtma: holat «yo'lda» qoladi,
-   * so'rov «Qaytarish» bo'limida ko'rib chiqiladi.
+   * (o'tkazma pochtasida) «kelmagan» deb bildirgan (yoki qisman qabulda tanlamagan) buyurtma, so'rov «Qaytarish»
+   * bo'limida ko'rib chiqiladi. O'tkazma pochtasida holat «yo'lda» qoladi; kuryer pochtasida (2026-12-04) buyurtma
+   * kuryerda «Kutilmoqda» (`waiting`) turadi.
    */
   return_requested?: boolean | null;
+  /** Marketga qaytarish sababi (initiate-return / bekor) — «topilmagan» so'rovida bo'sh. */
+  return_reason?: string | null;
+  /** Saqlovchi (custody): kuryer / filial / HQ. */
+  holder_type?: "HQ" | "BRANCH" | "COURIER" | "MARKET" | null;
 }
 
 export interface HomeOrders {

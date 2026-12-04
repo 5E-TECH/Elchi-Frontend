@@ -30,6 +30,11 @@ export const actionLabelMap: Record<string, string> = {
   // Filial menejeri o'z filialiga jo'natilgan o'tkazma pochtasidagi buyurtma kelmaganini bildirdi — qaytarish so'rovi
   // (holat o'zgarmaydi — yo'lda; ega qarori 2026-11-04).
   branch_return_requested: "tracking.action.branchReturnRequested",
+  // 2026-12-04: kuryer pochtasida topilmagan buyurtma kuryerda «Kutilmoqda» turgan so'rovning natijasi (holat
+  // o'zgarmaydi — `waiting`): kuryer topib skanerladi / admin tasdiqladi (kuryerdan omborga) / rad etdi (kuryerda).
+  courier_return_withdrawn: "tracking.action.courierReturnWithdrawn",
+  return_request_approved: "tracking.action.returnRequestApproved",
+  return_request_rejected: "tracking.action.returnRequestRejected",
   // 2026-11-16: operatori yo'q buyurtmaga keyin operator biriktirildi (`PUT /orders/:id/operator`, holat o'zgarmaydi).
   operator_assigned: "tracking.action.operatorAssigned",
   // COURIER-SCAN (ega, 2026-11-17): kuryer skani = qabul — kuryer buyurtmani skan bilan oldi (holat → kutilmoqda).

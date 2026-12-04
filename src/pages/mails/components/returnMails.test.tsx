@@ -103,7 +103,7 @@ describe("ReturnMails (Pochta → Qaytarish)", () => {
     expect(mocks.useGetReturnMails).toHaveBeenCalledWith();
     expect(screen.getByText("Ali")).toBeInTheDocument();
     expect(screen.getByText("Kuryer qabul qilmagan")).toBeInTheDocument();
-    expect(screen.getByText("Kuryer qo'lida")).toBeInTheDocument();
+    expect(screen.getByText("Topilmagan · kuryerda kutilmoqda")).toBeInTheDocument();
     // Planshet nusxasi (Holati ostida) + «Qayerga» ustuni — har so'rovda ikkitadan.
     expect(screen.getAllByText("Filialga")).toHaveLength(4);
     expect(screen.queryByText("Markazga")).not.toBeInTheDocument();
@@ -136,7 +136,7 @@ describe("ReturnMails (Pochta → Qaytarish)", () => {
     const region = selectionRegion();
     expect(within(region).getByText("Hech biri tanlanmagan")).toBeInTheDocument();
     expect(
-      within(region).getByText("Tasdiqlangan buyurtmalar omborga qaytadi, rad etilganlari joyida qoladi (kuryerda yoki filial pochtasida)"),
+      within(region).getByText("Tasdiqlangan buyurtmalar kuryerdan olinib omborga qaytadi; rad etilganlari kuryerda «Kutilmoqda» qoladi va kuryer ularni sotishi mumkin (filial o'tkazmasi — filial pochtasida qoladi)"),
     ).toBeInTheDocument();
     for (const name of ["Tasdiqlash", "Rad etish", "Tanlovni bekor qilish"]) {
       expect(within(region).getByRole("button", { name })).toBeDisabled();
@@ -286,7 +286,7 @@ describe("ReturnMails — tasdiq oynasi va natija (u5HTJtqK)", () => {
     expect(within(jasurGroup).getByText("JT")).toBeInTheDocument();
     // Holat — jadval badge'i matni (`on the road` → «Kuryer qabul qilmagan»), xom qiymat emas.
     expect(within(jasurGroup).getByText("Kuryer qabul qilmagan")).toBeInTheDocument();
-    expect(within(jasurGroup).getAllByText("Kuryer qo'lida")).toHaveLength(2);
+    expect(within(jasurGroup).getAllByText("Topilmagan · kuryerda kutilmoqda")).toHaveLength(2);
     expect(dialog).not.toHaveTextContent("on the road");
     // Telefonda guruhlar ro'yxati 30dvh bilan cheklanadi — xato bloki pastki tugmalar ortida qolmaydi.
     expect(groups.className).toContain("max-md:max-h-[min(340px,30dvh)]");
@@ -489,7 +489,7 @@ describe("ReturnMails — tasdiq oynasi va natija (u5HTJtqK)", () => {
     let dialog = await openDialog(user, "reject");
 
     expect(dialog).toHaveTextContent(
-      "7 ta so'rov rad etiladi: buyurtmalar omborga qaytmaydi, kuryerda (yoki filial pochtasida) qoladi.",
+      "7 ta so'rov rad etiladi: buyurtmalar omborga qaytmaydi — kuryerda «Kutilmoqda» qoladi, kuryer ularni sotishi yoki bekor qilishi mumkin (filial o'tkazmasi — filial pochtasida qoladi).",
     );
     expect(within(dialog).getByText("Jasur Tursunov")).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Bekor qilish" }));
@@ -503,7 +503,7 @@ describe("ReturnMails — tasdiq oynasi va natija (u5HTJtqK)", () => {
     expect(mocks.rejectMutateAsync).toHaveBeenCalledWith({ order_ids: ALL_IDS });
     expect(mocks.approveMutateAsync).not.toHaveBeenCalled();
     expect(await screen.findByText("7 ta so'rov rad etildi")).toBeInTheDocument();
-    expect(screen.getByText("Buyurtmalar kuryerda yoki filial pochtasida qoldi.")).toBeInTheDocument();
+    expect(screen.getByText("Buyurtmalar kuryerda «Kutilmoqda» (yoki filial pochtasida) qoldi.")).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole("alertdialog", REJECT_DIALOG)).not.toBeInTheDocument());
     expect(within(selectionRegion()).getByRole("button", { name: "Rad etish" })).toBeDisabled();
   });
@@ -519,7 +519,7 @@ describe("ReturnMails — tasdiq oynasi va natija (u5HTJtqK)", () => {
     expect(await screen.findByText("6 ta rad etildi, 1 tasi o'tkazib yuborildi")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Buyurtmalar kuryerda yoki filial pochtasida qoldi. №9004 ni shu orada boshqa xodim ko'rib chiqqan yoki holati o'zgargan.",
+        "Buyurtmalar kuryerda «Kutilmoqda» (yoki filial pochtasida) qoldi. №9004 ni shu orada boshqa xodim ko'rib chiqqan yoki holati o'zgargan.",
       ),
     ).toBeInTheDocument();
   });
@@ -799,7 +799,7 @@ describe("mailsArchive locales — uz/ru/en parity", () => {
 
   it("uses exact mockup texts in uz", () => {
     expect(archiveUz.return.selectionHint).toBe(
-      "Tasdiqlangan buyurtmalar omborga qaytadi, rad etilganlari joyida qoladi (kuryerda yoki filial pochtasida)",
+      "Tasdiqlangan buyurtmalar kuryerdan olinib omborga qaytadi; rad etilganlari kuryerda «Kutilmoqda» qoladi va kuryer ularni sotishi mumkin (filial o'tkazmasi — filial pochtasida qoladi)",
     );
     expect(archiveUz.return.clearSelection).toBe("Tanlovni bekor qilish");
     expect(archiveUz.old.export).toBe("Excelga yuklash");

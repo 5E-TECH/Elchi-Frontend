@@ -10,6 +10,9 @@ import { extractScannerToken } from "../../../shared/lib/scanToken";
  *   (menejer, registrator); qaytarish so'ralgan va buyurtma sotilmagan /
  *   allaqachon qaytarilmagan. Backend market QR ruxsatini (`authorization_token`)
  *   MAJBURIY talab qiladi.
+ *   2026-12-04: kuryer qo'lidagi «pochtada topilmagan» so'rovi (sababsiz,
+ *   `return_reason` yo'q) — marketga qaytarish emas, admin «Qaytarish»da ko'rib
+ *   chiqadi: topshirish tugmasi yo'q (backend ham 400).
  */
 
 const normalizeStatus = (status: unknown) =>
@@ -22,7 +25,20 @@ const HANDOVER_ROLES = new Set(["manager", "registrator"]);
 // Backend rad etadi: sotilgan/to'langan (avval rollback) yoki allaqachon qaytarilgan.
 const NOT_HANDOVERABLE_STATUSES = new Set(["sold", "paid", "partly paid", "returned to market"]);
 
-type OrderLike = { status?: unknown; return_requested?: unknown; return_reason?: unknown } | null | undefined;
+type OrderLike =
+  | { status?: unknown; return_requested?: unknown; return_reason?: unknown; holder_type?: unknown }
+  | null
+  | undefined;
+
+/** Kuryerda «Kutilmoqda» turgan «pochtada topilmagan» qaytarish so'rovi (marketga qaytarish sababi yo'q). */
+export const isCourierHeldNotFoundRequest = (order: OrderLike) => {
+  const request = readReturnRequest(order);
+  return (
+    request.requested &&
+    !request.reason &&
+    String(order?.holder_type ?? "").trim().toUpperCase() === "COURIER"
+  );
+};
 
 export const canInitiateReturn = (role: string | null | undefined, order: OrderLike) =>
   INITIATE_ROLES.has(String(role ?? "")) &&
@@ -32,6 +48,7 @@ export const canInitiateReturn = (role: string | null | undefined, order: OrderL
 export const canMarkReturnedToMarket = (role: string | null | undefined, order: OrderLike) =>
   HANDOVER_ROLES.has(String(role ?? "")) &&
   readReturnRequest(order).requested &&
+  !isCourierHeldNotFoundRequest(order) &&
   !NOT_HANDOVERABLE_STATUSES.has(normalizeStatus(order?.status));
 
 /**

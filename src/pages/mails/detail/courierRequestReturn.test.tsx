@@ -193,7 +193,7 @@ describe("MailDetailPage — kuryer: «Bu buyurtma kelmagan — qaytarish so'rov
     expect(checkbox("103")).toBeNull();
     expect(checkbox("104")).toBeNull();
     expect(screen.getByTestId("mail-requested-notice")).toHaveTextContent(
-      "2 ta buyurtma uchun qaytarish so'rovi yuborilgan: №103, №104 — «Qaytarish»da ko'rib chiqiladi",
+      "2 ta buyurtma uchun qaytarish so'rovi yuborilgan: №103, №104 — «Qaytarish»da ko'rib chiqiladi, hozircha sizda «Kutilmoqda». Topsangiz, QR'ini skanerlang",
     );
     expect(screen.getByRole("region", { name: "Pochtadagi buyurtmalar" })).toHaveTextContent("2 ta");
     // Skaner ro'yxatida ular bor (QR'i skanerlansa — ro'yxatga qaytadi).
@@ -269,9 +269,9 @@ describe("MailDetailPage — kuryer: «Bu buyurtma kelmagan — qaytarish so'rov
     expect(dialog).toHaveTextContent("Guliston · Baraka Shop");
     expect(dialog.textContent?.replace(/\s/g, " ")).toMatch(/185 000 so'm/);
     expect(dialog).toHaveTextContent(
-      "So'rov «Qaytarish» bo'limiga tushadi — tasdiqlangach buyurtma u kelgan omborga qaytadi",
+      "So'rov «Qaytarish» bo'limiga tushadi: tasdiqlansa buyurtma sizdan olinib omborga qaytadi, rad etilsa yoki hali ko'rilmagan bo'lsa — sizda qoladi va uni sota olasiz",
     );
-    expect(dialog).toHaveTextContent("Buyurtma qabul qilinmaydi va bu ro'yxatdan chiqadi");
+    expect(dialog).toHaveTextContent("Buyurtma bu ro'yxatdan chiqadi va «Kutilmoqda»da «Qaytarish so'ralgan» belgisi bilan turadi");
     expect(dialog).toHaveTextContent("Qolgan 1 ta buyurtmani odatdagidek qabul qilasiz");
     expect(mocks.requestReturn).not.toHaveBeenCalled();
 

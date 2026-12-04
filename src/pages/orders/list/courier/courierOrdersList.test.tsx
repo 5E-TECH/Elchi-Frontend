@@ -302,6 +302,22 @@ describe("Kuryer buyurtmalari — jadval qatori (v2)", () => {
     expect(within(row).getByText("Toshkent vil.")).toBeInTheDocument();
   });
 
+  it("⭐ 12-04: pochtada topilmagan (qaytarish so'ralgan) — «Kutilayotgan»da belgi bilan, Sotish va Bekor qilish bor", () => {
+    state.rows = [
+      order("1001", "Topilmagan mijoz", { status: "waiting", return_requested: true, holder_type: "COURIER" }),
+      order("1002", "Oddiy mijoz", { status: "waiting" }),
+    ];
+    renderPage();
+
+    const requested = screen.getByText("Topilmagan mijoz").closest("tr")!;
+    expect(within(requested).getByTestId("return-requested-badge")).toHaveTextContent("Qaytarish so'ralgan");
+    expect(within(requested).getByRole("button", { name: "№1001 ni sotish" })).toBeEnabled();
+    expect(within(requested).getByRole("button", { name: "№1001 ni bekor qilish" })).toBeEnabled();
+
+    const plain = screen.getByText("Oddiy mijoz").closest("tr")!;
+    expect(within(plain).queryByTestId("return-requested-badge")).toBeNull();
+  });
+
   it("«Barchasi»: faol — Sotish + Bekor qilish, sotilgan — Qayta tiklash, to'langan — «Amal yo'q»", async () => {
     const user = userEvent.setup();
     state.rows = [

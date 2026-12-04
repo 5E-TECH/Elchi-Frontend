@@ -33,6 +33,7 @@ import {
   receiptPackageWithoutQr,
   useReceiptPrint,
 } from "../../../features/print-receipts";
+import { isCourierHeldNotFoundRequest } from "../../../features/order-return";
 import { getUserBranchType } from "../../../widgets/Sidebar/model/menuConfig";
 import PrintModeSelect from "../../../shared/components/PrintModeSelect";
 import { api } from "../../../shared/api/api";
@@ -673,8 +674,9 @@ const MailDetailPage = () => {
     ],
   );
   /**
-   * Jo'natilgan pochtada (kuryerniki yoki menejer filialiga o'tkazma) qaytarish so'rovi yuborilgan (hali yo'ldagi)
-   * buyurtmalar — karta izohi.
+   * Jo'natilgan pochtada (kuryerniki yoki menejer filialiga o'tkazma) qaytarish so'rovi yuborilgan buyurtmalar —
+   * karta izohi. O'tkazma pochtasida ular yo'lda; kuryer pochtasida 2026-12-04 dan kuryerda «Kutilmoqda»
+   * (`waiting` + belgi, marketga qaytarish sababisiz) — skanerlansa so'rov qaytarib olinadi.
    */
   const requestedOrders = useMemo(
     () =>
@@ -682,14 +684,15 @@ const MailDetailPage = () => {
         ? rawOrders.filter(
             (order) =>
               isInPostNow(order) &&
-              order.status === "on the road" &&
+              (order.status === "on the road" ||
+                (!isOwnBranchTransferPost && order.status === "waiting" && isCourierHeldNotFoundRequest(order))) &&
               order.return_requested === true &&
               !reclaimedOrderIds.has(order.id) &&
               // So'rovi bor buyurtma skanerlab qabul qilinsa — izohdan ham chiqadi.
               !scanHiddenAll.has(order.id),
           )
         : [],
-    [isSentReturnReceive, rawOrders, reclaimedOrderIds, scanHiddenAll],
+    [isSentReturnReceive, isOwnBranchTransferPost, rawOrders, reclaimedOrderIds, scanHiddenAll],
   );
   const requestedOrderIds = useMemo(() => new Set(requestedOrders.map((order) => order.id)), [requestedOrders]);
   /** Skaner ro'yxati: qabul qilinadiganlar + so'rovi borlar (QR'i skanerlansa, buyurtma ro'yxatga qaytadi). */
@@ -1171,6 +1174,18 @@ const MailDetailPage = () => {
    * `PATCH post/receive/:id {order_ids: [id], scan: true}` navbatga. Qaytarish so'ralgan buyurtma ham to'g'ridan
    * qabul qilinadi (backend so'rovni bekor qiladi) — `reclaimedOrderIds` ga tegilmaydi.
    */
+  /**
+   * 2026-12-04: kuryerning o'z pochtasidagi «topilmagan» so'rovi (kuryerda «Kutilmoqda» + belgi, marketga qaytarish
+   * sababisiz) — skan bilan qaytarib olinadi. O'tkazma pochtasi (menejer) — yo'q (u yerda so'rovli buyurtma yo'lda).
+   */
+  const isCourierWithdrawableRequest = useCallback(
+    (order: PostOrder) =>
+      isCourier &&
+      !isOwnBranchTransferPost &&
+      String(order.status ?? "").toLowerCase() === "waiting" &&
+      isCourierHeldNotFoundRequest(order),
+    [isCourier, isOwnBranchTransferPost],
+  );
   const receiveScannedOrder = useCallback(
     (order: PostOrder, source?: ScanSource) => {
       if (!postId) return;
@@ -1178,18 +1193,21 @@ const MailDetailPage = () => {
       touchRecentScan(`order:${orderId}`);
       const pending = scanPendingRef.current;
       const received = scanReceivedRef.current;
+      // 2026-12-04: kuryerning o'z «topilmagan» so'rovi (kuryerda «Kutilmoqda» + belgi) — skan so'rovni qaytarib
+      // oladi (backend faqat belgini o'chiradi), «allaqachon qabul qilingan» emas.
+      const withdrawsRequest = isCourierWithdrawableRequest(order);
       if (
         pending.has(orderId) ||
         received.has(orderId) ||
         queuedOrderIdsRef.current.has(orderId) ||
-        String(order.status ?? "").toLowerCase() === "waiting"
+        (String(order.status ?? "").toLowerCase() === "waiting" && !withdrawsRequest)
       ) {
         const message = t("detailPage.scanReceive.duplicate", { id: orderId });
         void playScanFeedback("duplicate", message, source);
         scanNotify.warning(message, { duration: 2000 });
         return;
       }
-      if (!isScanReceivableStatus(order.status)) {
+      if (!withdrawsRequest && !isScanReceivableStatus(order.status)) {
         const message = t("detailPage.scanReceive.notReceivable", { id: orderId });
         void playScanFeedback("error", message, source);
         scanNotify.error(message, { duration: 3000 });
@@ -1273,7 +1291,16 @@ const MailDetailPage = () => {
           },
         );
     },
-    [count, finishScanReceive, postId, refetchRegularDetail, scanReceivePost, t, touchRecentScan],
+    [
+      count,
+      finishScanReceive,
+      isCourierWithdrawableRequest,
+      postId,
+      refetchRegularDetail,
+      scanReceivePost,
+      t,
+      touchRecentScan,
+    ],
   );
 
   /** Skan-qabul: indeksda yo'q kod — faqat skan javobidagi buyurtma id'si pochta qatoriga AYNAN teng bo'lsa qabul. */
@@ -1671,7 +1698,13 @@ const MailDetailPage = () => {
           tone: "info",
           icon: RotateCcw,
         },
-        { text: t("detailPage.requestReturn.consequenceHidden") },
+        {
+          text: t(
+            isOwnBranchTransferPost
+              ? "detailPage.requestReturn.consequenceHidden"
+              : "detailPage.requestReturn.consequenceHiddenCourier",
+          ),
+        },
         left > 0
           ? { text: t("detailPage.requestReturn.consequenceRemaining", { value: count(left) }) }
           : { text: t("detailPage.requestReturn.consequenceLast") },

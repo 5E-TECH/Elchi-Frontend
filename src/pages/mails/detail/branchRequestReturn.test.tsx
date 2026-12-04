@@ -400,7 +400,7 @@ describe("MailDetailPage — filial menejeri: «Bu buyurtma kelmagan — qaytari
     const dialog = await screen.findByRole("alertdialog", { name: "Buyurtma kelmadimi?" });
     expect(dialog).toHaveTextContent("№101 sizga kelmagan deb belgilanadi va qaytarish so'rovi yuboriladi.");
     expect(dialog).toHaveTextContent(
-      "So'rov «Qaytarish» bo'limiga tushadi — tasdiqlangach buyurtma u kelgan omborga qaytadi",
+      "So'rov «Qaytarish» bo'limiga tushadi: tasdiqlansa buyurtma sizdan olinib omborga qaytadi, rad etilsa yoki hali ko'rilmagan bo'lsa — sizda qoladi va uni sota olasiz",
     );
     expect(dialog).not.toHaveTextContent("HQ ko'rib chiqadi");
   });
@@ -413,7 +413,7 @@ describe("MailDetailPage — filial menejeri: «Bu buyurtma kelmagan — qaytari
     });
     renderPage(stateFor("courier", { id: COURIER_ID }));
     expect(screen.getByTestId("mail-requested-notice")).toHaveTextContent(
-      "1 ta buyurtma uchun qaytarish so'rovi yuborilgan: №103 — «Qaytarish»da ko'rib chiqiladi",
+      "1 ta buyurtma uchun qaytarish so'rovi yuborilgan: №103 — «Qaytarish»da ko'rib chiqiladi, hozircha sizda «Kutilmoqda». Topsangiz, QR'ini skanerlang",
     );
   });
 
