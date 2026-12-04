@@ -490,12 +490,34 @@ export const isCancelledPostReturnedEvent = (event: TrackingEvent) => {
 };
 
 /**
- * Kuryer jo'natilgan pochtadagi buyurtma kelmaganini bildirdi — qaytarish so'rovi (`courier_return_requested`, holat
- * o'zgarmaydi — `on the road`); metadata `{ post_id }`. Backend izohi («Kuryer buyurtma kelmaganini bildirdi — …»)
- * jumlada takrorlanmaydi.
+ * Kuryer jo'natilgan pochtadagi buyurtma kelmaganini bildirdi — qaytarish so'rovi (`courier_return_requested`);
+ * metadata `{ post_id }`. Eski yozuvlarda holat o'zgarmaydi (`on the road`); 2026-12-04 dan buyurtma kuryerda
+ * «Kutilmoqda» qoladi (`on the road → waiting`, metadata `source`: `not_arrived` — «kelmagan» tugmasi, `post_receive`
+ * — pochta qabulida topilmagan). Backend izohi jumlada takrorlanmaydi.
  */
 export const isCourierReturnRequestedEvent = (event: TrackingEvent) =>
   normalizeKey(event.action) === "courier_return_requested";
+
+/**
+ * 2026-12-04 — kuryerdagi («Kutilmoqda») qaytarish so'rovining natijasi, holat o'zgarmaydi: kuryer topdi
+ * (`courier_return_withdrawn`), admin tasdiqladi (`return_request_approved`) yoki rad etdi (`return_request_rejected`).
+ */
+const RETURN_REQUEST_OUTCOME_TEMPLATES: Record<string, string> = {
+  courier_return_withdrawn: "courierReturnWithdrawn",
+  return_request_approved: "returnRequestApproved",
+  return_request_rejected: "returnRequestRejected",
+};
+export const returnRequestOutcomeTemplate = (event: TrackingEvent): string | null =>
+  RETURN_REQUEST_OUTCOME_TEMPLATES[normalizeKey(event.action)] ?? null;
+
+/** `courier_return_requested` jumlasi: eski (yo'lda qoldi) yoki 2026-12-04 dan (kuryerda «Kutilmoqda» qoldi). */
+const courierReturnRequestedTemplate = (event: TrackingEvent): string => {
+  const metadata = isRecord(event.metadata) ? event.metadata : {};
+  const source = typeof metadata.source === "string" ? metadata.source : null;
+  if (normalizeKey(source) === "post_receive") return "courierReturnRequestedFromPost";
+  const newStatus = normalizeKey(event.new_value?.status ?? event.to_status);
+  return newStatus === "waiting" ? "courierReturnRequestedKept" : "courierReturnRequested";
+};
 
 /**
  * Filial menejeri o'z filialiga jo'natilgan o'tkazma pochtasidagi buyurtma kelmaganini bildirdi — qaytarish so'rovi
@@ -566,8 +588,10 @@ const getSentenceTemplate = (
       { branch: to },
     );
   }
-  if (isCourierReturnRequestedEvent(event)) return dynamic("courierReturnRequested");
+  if (isCourierReturnRequestedEvent(event)) return dynamic(courierReturnRequestedTemplate(event));
   if (isBranchReturnRequestedEvent(event)) return dynamic("branchReturnRequested");
+  const returnRequestOutcome = returnRequestOutcomeTemplate(event);
+  if (returnRequestOutcome) return dynamic(returnRequestOutcome);
   if (isCourierScanReceivedEvent(event)) {
     // Migratsiya 240 eski «Yo'lda» skan qatorlarini tizim nomidan ko'chiradi — «Tizim buyurtmani skan bilan oldi»
     // deyilmasin: tizim faqat holatni o'tkazdi, skanni kuryer qilgan.

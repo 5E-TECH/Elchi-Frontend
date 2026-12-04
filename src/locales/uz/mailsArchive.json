@@ -5,7 +5,7 @@
     "selectionLabel": "Tanlangan so'rovlar",
     "selected": "{{count}} ta so'rov tanlandi",
     "noneSelected": "Hech biri tanlanmagan",
-    "selectionHint": "Tasdiqlangan buyurtmalar omborga qaytadi, rad etilganlari joyida qoladi (kuryerda yoki filial pochtasida)",
+    "selectionHint": "Tasdiqlangan buyurtmalar kuryerdan olinib omborga qaytadi; rad etilganlari kuryerda «Kutilmoqda» qoladi va kuryer ularni sotishi mumkin (filial o'tkazmasi — filial pochtasida qoladi)",
     "clearSelection": "Tanlovni bekor qilish",
     "tableLabel": "Qaytarish so'rovlari",
     "selectAll": "Barcha so'rovlarni tanlash",
@@ -58,7 +58,7 @@
     },
     "reject": {
       "title": "Qaytarish so'rovlarini rad eting",
-      "description": "{{value}} ta so'rov rad etiladi: buyurtmalar omborga qaytmaydi, kuryerda (yoki filial pochtasida) qoladi.",
+      "description": "{{value}} ta so'rov rad etiladi: buyurtmalar omborga qaytmaydi — kuryerda «Kutilmoqda» qoladi, kuryer ularni sotishi yoki bekor qilishi mumkin (filial o'tkazmasi — filial pochtasida qoladi).",
       "confirm": "{{value}} tasini rad etish",
       "loading": "Rad etilmoqda…",
       "errors": {
@@ -69,7 +69,7 @@
       },
       "result": {
         "successTitle": "{{value}} ta so'rov rad etildi",
-        "kept": "Buyurtmalar kuryerda yoki filial pochtasida qoldi.",
+        "kept": "Buyurtmalar kuryerda «Kutilmoqda» (yoki filial pochtasida) qoldi.",
         "partialTitle": "{{done}} ta rad etildi, {{skipped}} tasi o'tkazib yuborildi"
       }
     },

@@ -3,7 +3,13 @@ import { memo, useMemo, useState, type ReactNode } from "react";
 import { Clock, Copy, Phone, RotateCcw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { formatOrderRef, orderNumberOf, OrderStatusBadge, ReplacementTag } from "../../../../../../entities/order";
+import {
+  formatOrderRef,
+  orderNumberOf,
+  OrderStatusBadge,
+  ReplacementTag,
+  ReturnRequestedTag,
+} from "../../../../../../entities/order";
 import {
   getActivePendingApproval,
   isExtraCostAction,
@@ -347,6 +353,8 @@ const CourierOrdersTable = ({
           <ExtraCostRequestTag order={order} />
           {/* lQjt6sKP: almashtirish — sotishda «Eski mahsulotni oldim» so'raladi. */}
           <ReplacementTag order={order} />
+          {/* 2026-12-04: pochtada topilmagan — qaytarish so'rovi admin ko'rib chiqquncha kuryerda «Kutilmoqda». */}
+          <ReturnRequestedTag order={order} />
         </div>
       ),
     },
@@ -411,6 +419,7 @@ const CourierOrdersTable = ({
             <ApprovalBadge order={order} />
             <ExtraCostRequestTag order={order} />
             <ReplacementTag order={order} />
+            <ReturnRequestedTag order={order} />
             {delivery(order)}
             <span className="ml-auto whitespace-nowrap text-xs text-text-muted">
               {formatDateTimeLocalized(order.created_at, { language })}
