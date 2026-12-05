@@ -150,6 +150,13 @@ export interface ConnectionTypeMeta {
    */
   /** Katalog kartasidagi "sizga kerak bo'ladi" ro'yxati (i18n kalitlari). */
   prereqKeys: string[];
+  /**
+   * Katalogda KO'RSATILMAYDI (ega 2026-12-03, Integratsiyalar qayta dizayni). Tur registrda QOLADI: mavjud
+   * yozuvlar o'z tabida chiziladi va Sozlamalar shu maydonlardan quriladi (`fieldsFor`), backend ham o'zgarmaydi.
+   *   - `marketplace_outbound` — o'rnini «Saytlar» formasi (`/integrations/sites/new`) egalladi;
+   *   - `payment`, `mirror` — hozircha ishlatilmaydi.
+   */
+  catalogHidden?: boolean;
 }
 
 /** Har turda takrorlanadigan maydonlar — bir joyda. */
@@ -687,6 +694,7 @@ export const CONNECTION_TYPES: ConnectionTypeMeta[] = [
   },
   {
     key: "marketplace_outbound",
+    catalogHidden: true,
     labelKey: "fMarketplaceOutboundLabel",
     descKey: "fMarketplaceOutboundDesc",
     kind: "integration",
@@ -776,6 +784,7 @@ export const CONNECTION_TYPES: ConnectionTypeMeta[] = [
   },
   {
     key: "payment",
+    catalogHidden: true,
     labelKey: "fPaymentLabel",
     descKey: "fPaymentDesc",
     kind: "integration",
@@ -806,6 +815,7 @@ export const CONNECTION_TYPES: ConnectionTypeMeta[] = [
   },
   {
     key: "mirror",
+    catalogHidden: true,
     labelKey: "fMirrorLabel",
     descKey: "fMirrorDesc",
     kind: "integration",
@@ -884,6 +894,7 @@ export const TYPE_CHANGE_FIELDS: ConnectionField[] = [
     labelKey: "fCategoryLabel",
     type: "select",
     options: [
+      { value: "site", labelKey: "fOptSiteLabel" },
       { value: "marketplace", labelKey: "fOptMarketplaceLabel" },
       { value: "crm", label: "CRM" },
       { value: "cargo", labelKey: "fOptCargoLabel" },

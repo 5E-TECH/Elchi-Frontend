@@ -13,7 +13,8 @@ const metrics48 = fixture("integrations/metrics-48h.json");
 
 defineScene({
   id: "integrations",
-  route: "/integrations/connections",
+  // Ega 2026-12-03: sukut tab — «Saytlar»; sahna «Hamkorlar» konsolini suratga oladi (tab qatorida «Saytlar» ham bor).
+  route: "/integrations/connections?scope=partner",
   role: "superadmin",
   maket: ["superadmin-integrations-partners-console"],
   api: {

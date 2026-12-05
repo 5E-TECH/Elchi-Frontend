@@ -19,7 +19,7 @@ import en from "../../locales/en/integrations.json";
 type Dict = Record<string, string>;
 
 /**
- * Ichma-ich bo'limlar (dizayn v2: `console.*`, `legacySources.*`) nuqtali kalitga
+ * Ichma-ich bo'limlar (dizayn v2: `console.*`, `sites.*`) nuqtali kalitga
  * yoyiladi — i18next ularni `t("console.kpiTitle")` bilan o'qiydi, tekshiruvlar esa har barg qiymatga
  * xuddi tekis kalitdek qo'llanadi (bo'lim ichida ham uch til teng bo'lishi shart).
  */
@@ -39,7 +39,7 @@ const RU = flatten(ru);
 const EN = flatten(en);
 
 const SOURCES = import.meta.glob(
-  ["./**/*.{ts,tsx}", "../new_orders/external_orders/**/*.{ts,tsx}", "!./**/*.test.{ts,tsx}", "!../new_orders/external_orders/**/*.test.{ts,tsx}"],
+  ["./**/*.{ts,tsx}", "!./**/*.test.{ts,tsx}"],
   { eager: true, query: "?raw", import: "default" },
 ) as Record<string, string>;
 

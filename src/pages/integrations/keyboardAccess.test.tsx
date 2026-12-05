@@ -48,8 +48,9 @@ describe("Katalog kartalari — klaviatura", () => {
   it("kartalar TUGMA sifatida e'lon qilingan", () => {
     renderCatalog();
     const cards = screen.getAllByRole("button", { name: /ulanish yaratish/i });
-    // Registrda bir nechta tur bor — test bo'shliqda ishlamasin.
-    expect(cards.length).toBeGreaterThan(3);
+    // Registrda bir nechta tur bor — test bo'shliqda ishlamasin. Ega 2026-12-03: «Ko'zgu», «To'lov tizimi» va
+    // «Marketplace (biz ulanamiz)» katalogdan yashirildi — 3 ta tur qoldi (hamkor, CRM, yetkazuvchi).
+    expect(cards.length).toBeGreaterThanOrEqual(3);
   });
 
   it("⭐ har bir karta FOKUS olishi mumkin", () => {

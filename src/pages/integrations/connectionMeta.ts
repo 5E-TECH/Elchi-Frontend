@@ -7,14 +7,27 @@ import type { Connection } from "./useConnections";
  * holat va rol yorliqlari, panel tablari.
  */
 
-/** Konsol bo'limlari; `carrier` — alohida konsol (`carrier/CarrierConsole`), ulanish sahifasi yo'q. */
-export type Scope = "partner" | "external" | "marketplace" | "carrier";
+/**
+ * Konsol bo'limlari; `carrier` — alohida konsol (`carrier/CarrierConsole`), ulanish sahifasi yo'q. `site` — «Saytlar»
+ * (birinchi va sukut tab, `sites/SitesConsole`): sayt o'z sahifasida (`/integrations/sites/:id`), umumiy ulanish
+ * sahifasida emas.
+ */
+export type Scope = "site" | "partner" | "external" | "marketplace" | "carrier";
 
 export const matchScope = (c: Connection, scope: Scope): boolean => scope !== "carrier" && scopeOfConnection(c) === scope;
 
-/** Ulanish qaysi bo'lim ro'yxatida turadi — «← Integratsiyalar» shu bo'limga qaytaradi. */
+/**
+ * Ulanish qaysi bo'lim ro'yxatida turadi — «← Integratsiyalar» shu bo'limga qaytaradi. Sayt (`category = 'site'`)
+ * «Marketplace» va «Tashqi tizimlar» ga tushmaydi.
+ */
 export const scopeOfConnection = (c: Connection): Exclude<Scope, "carrier"> =>
-  c.kind === "partner" ? "partner" : c.category === "marketplace" ? "marketplace" : "external";
+  c.kind === "partner"
+    ? "partner"
+    : c.category === "site"
+      ? "site"
+      : c.category === "marketplace"
+        ? "marketplace"
+        : "external";
 
 export const CONNECTIONS_PATH = "/integrations/connections";
 

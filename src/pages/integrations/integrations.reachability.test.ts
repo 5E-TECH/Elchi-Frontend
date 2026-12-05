@@ -18,8 +18,8 @@ import { SIDEBAR_CONFIG, SIDEBAR_GROUP_BY_PATH } from "../../widgets/Sidebar/mod
  * nimani qo'riqlamay, "tekshirilgan" tuyg'usini berardi. Shuning uchun
  * o'sha tekshiruvlar va modulning o'zi olib tashlandi.
  *
- * Eski `/integrations/sources` marshruti routes.tsx da SAQLANADI — xatcho'plar
- * buzilmaydi. `/partners` va `/integrations/partners` olib tashlangan (Dj70iDbD):
+ * Eski `/integrations/sources*` marshrutlari 2026-12-03 dan «Saytlar» ga yo'naltiradi (xatcho'plar buzilmaydi,
+ * `app/lib/sitesRoutes.test.tsx`). `/partners` va `/integrations/partners` olib tashlangan (Dj70iDbD):
  * amallari konsolda, umumiy jurnal — «Hodisalar» panelida.
  */
 describe("Integratsiyalar uyi — navigatsiya butunligi", () => {

@@ -15,7 +15,17 @@ export type IntegrationRole = "carrier" | "source" | "payment" | "mirror";
 
 /** Tizim turi — guruhlash va onboarding shabloni uchun. */
 export type IntegrationCategory =
-  "marketplace" | "crm" | "cargo" | "payment" | "spreadsheet" | "other";
+  /**
+   * Tashqi sayt (Alion, Inhayat, Lidershop) — posilkadagi QR bo'yicha buyurtma saytdan olinadi, status saytga
+   * qaytadi. Integratsiyalar → «Saytlar» tabi (backend 2026-12-03, migratsiya 262 eski saytlarni shu toifaga o'tkazdi).
+   */
+  | "site"
+  | "marketplace"
+  | "crm"
+  | "cargo"
+  | "payment"
+  | "spreadsheet"
+  | "other";
 
 /** `spec` — biz kontrakt beramiz · `adapter` — biz moslashamiz. */
 export type IntegrationMode = "spec" | "adapter";
@@ -29,8 +39,8 @@ export type IntegrationMode = "spec" | "adapter";
  * o'zbekcha qolib ketardi. Endi qiymat — `integrations` nomlar fazosidagi
  * kalit, tarjima esa `locales/{uz,ru,en}/integrations.json` da.
  *
- * ⚠️ IKKI MANBA YARATILMADI. Bu xarita ikki sahifada ishlatiladi
- * (integratsiyalar konsoli va `new_orders/external_orders`). Matnni bu
+ * ⚠️ IKKI MANBA YARATILMADI. Bu xarita integratsiyalar sahifalarida ishlatiladi
+ * (konsol, katalog, usta). Matnni bu
  * yerda qoldirib, yoniga kalit qo'shsak, bir yorliq ikki joyda yashardi va
  * bir kuni ular ajralib ketardi. Shu bois ikkala iste'molchi ham `t()`
  * orqali o'qiydi.
@@ -49,6 +59,7 @@ export const ROLE_META: Record<IntegrationRole, { labelKey: string; hintKey: str
  * tilida ham, ruscha matnda ham xalqaro atama sifatida ishlatiladi.
  */
 export const CATEGORY_LABEL: Record<IntegrationCategory, string> = {
+  site: "categorySite",
   marketplace: "categoryMarketplace",
   crm: "categoryCrm",
   cargo: "categoryCargo",
@@ -161,8 +172,15 @@ export type CreateIntegrationPayload = {
   integration_mode?: IntegrationMode;
   status: string;
   base_url: string;
+  /** Eski nom — backend `api_url` ni ham o'qiydi; sayt formasi ikkalasiga bir xil qiymat yozadi. */
+  api_url?: string;
   auth_type: IntegrationAuthType;
   credentials: Record<string, string>;
+  /** Yassi kirish maydonlari (`CreateIntegrationRequestDto`) — sirlar shifrlanib saqlanadi, javobda qaytmaydi. */
+  api_key?: string;
+  auth_url?: string;
+  username?: string;
+  password?: string;
   market_id?: string | null;
   is_active?: boolean;
   field_mapping?: unknown;

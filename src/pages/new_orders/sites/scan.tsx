@@ -1,4 +1,4 @@
-// dizayn-v2: (maket yo'q) superadmin-integrations-legacy-source-detail
+// dizayn-v2: (maket yo'q) superadmin-neworders-incoming-scan
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
@@ -82,7 +82,7 @@ const SITE_SEARCH_CONCURRENCY = 2;
  * SKANLAR NAVBATDA: har skan saytga so'rov, USB skaner esa tez — so'rovlar ketma-ket yuboriladi, takror QR
  * navbatdaligida ham ushlanadi (aks holda bitta posilka ikki qator bo'lardi).
  *
- * Maket yo'q — eng yaqini `superadmin-integrations-legacy-source-detail` (sarlavha «← orqaga · nom · Ulangan»,
+ * Maket yo'q — eng yaqini eski `*-integrations-legacy-source-detail` (2026-12-03 da olib tashlandi; sarlavha «← orqaga · nom · Ulangan»,
  * «Skanerlash» kartasi, «Skanerlangan buyurtmalar» jadvali) va `superadmin-neworders-incoming-scan` (skaner maydoni,
  * raqamlar, oxirgi skan xabari, «Qabul qilish» — yagona asosiy tugma).
  */

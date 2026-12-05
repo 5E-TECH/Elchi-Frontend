@@ -1,4 +1,4 @@
-// dizayn-v2: superadmin-integrations-panel-settings, superadmin-integrations-legacy-source-create
+// dizayn-v2: superadmin-integrations-panel-settings, superadmin-integrations-site-new
 import type { ReactNode } from "react";
 import { cx } from "../../../shared/lib/cx";
 import { Pressable, useFieldControl } from "../../../shared/ui/primitives";
