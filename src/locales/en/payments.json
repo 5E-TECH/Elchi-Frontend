@@ -145,6 +145,8 @@
   "financialBalanceSourceCorrection": "Correction (rollback)",
   "financialBalanceSourceBills": "Invoices",
   "paymentReversal": "Payment reversal",
+  "aiFeeSource": "AI service",
+  "aiBalanceTransferSource": "AI balance transfer",
   "report": "Report",
   "commentPlaceholder": "Comment...",
   "paymentType": "Payment type",
@@ -725,7 +727,8 @@
       "manual_expense": "Manual expense",
       "salary": "Salary",
       "correction": "Correction",
-      "bills": "Invoices"
+      "bills": "Invoices",
+      "ai_fee": "AI service"
     }
   }
   ,"v2Common": {
@@ -766,7 +769,9 @@
       "cancel": "Cancellation",
       "extraCost": "Extra cost",
       "bills": "Invoices",
-      "paymentReversal": "Payment reversal"
+      "paymentReversal": "Payment reversal",
+      "aiFee": "AI service",
+      "aiBalanceTransfer": "AI balance transfer"
     },
     "roles": {
       "courier": "Courier",

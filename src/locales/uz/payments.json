@@ -145,6 +145,8 @@
   "financialBalanceSourceCorrection": "Tuzatish",
   "financialBalanceSourceBills": "Hisob-fakturalar",
   "paymentReversal": "To'lovni qaytarish",
+  "aiFeeSource": "AI xizmati",
+  "aiBalanceTransferSource": "AI balansidan o'tkazma",
   "report": "Hisobot",
   "commentPlaceholder": "Izoh...",
   "paymentType": "To'lov turi",
@@ -725,7 +727,8 @@
       "manual_expense": "Qo'lda chiqim",
       "salary": "Maosh",
       "correction": "Tuzatish",
-      "bills": "Hisob-fakturalar"
+      "bills": "Hisob-fakturalar",
+      "ai_fee": "AI xizmati"
     }
   }
   ,"v2Common": {
@@ -766,7 +769,9 @@
       "cancel": "Bekor qilish",
       "extraCost": "Qo'shimcha xarajat",
       "bills": "Hisob-fakturalar",
-      "paymentReversal": "To'lovni qaytarish"
+      "paymentReversal": "To'lovni qaytarish",
+      "aiFee": "AI xizmati",
+      "aiBalanceTransfer": "AI balansidan o'tkazma"
     },
     "roles": {
       "courier": "Kuryer",

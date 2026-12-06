@@ -21,6 +21,9 @@ const SOURCE_TYPE_KEYS: Record<string, string> = {
   extra_cost: "extraCost",
   bills: "financialBalanceSourceBills",
   payment_reversal: "paymentReversal",
+  // AI hamyon (backend #842): «kassadan yechish» kunlik haqi va AI balansi qoldig'i o'tkazmasi.
+  ai_fee: "aiFeeSource",
+  ai_balance_transfer: "aiBalanceTransferSource",
 };
 
 const humanizeSourceType = (value: string) =>
@@ -89,6 +92,9 @@ const V2_SOURCE_KEYS: Record<string, string> = {
   bills: "v2Common.sourceType.bills",
   // T6: teskari yozuv (backend `payment_reversal`, faqat ichki tur) — «To'lovni qaytarish».
   payment_reversal: "v2Common.sourceType.paymentReversal",
+  // AI hamyon (backend #842) — faqat ichki turlar, ai-service yozadi.
+  ai_fee: "v2Common.sourceType.aiFee",
+  ai_balance_transfer: "v2Common.sourceType.aiBalanceTransfer",
 };
 
 /**

@@ -23,6 +23,8 @@ export const LEDGER_SOURCE_TYPES = [
   "salary",
   "correction",
   "bills",
+  // AI hamyon (backend #842): «kassadan yechish» rejimidagi kunlik AI buyurtma haqi (kirim).
+  "ai_fee",
 ] as const;
 export type LedgerSourceType = (typeof LEDGER_SOURCE_TYPES)[number];
 
