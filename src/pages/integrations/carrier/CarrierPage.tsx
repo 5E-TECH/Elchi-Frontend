@@ -1,5 +1,5 @@
 // dizayn-v2: superadmin-integrations-carrier1-detail, superadmin-integrations-carrier1-status, superadmin-integrations-carrier1-log, admin-integrations-carrier1-detail, admin-integrations-carrier1-status, admin-integrations-carrier1-log
-import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Copy, PackageCheck, Pencil, Wallet } from "lucide-react";

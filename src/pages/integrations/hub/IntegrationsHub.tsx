@@ -60,11 +60,16 @@ const TYPE_CARDS: readonly TypeCard[] = [
 ];
 
 export const IntegrationsHub = ({
+  tabs,
   connections,
   connectionsLoading,
+  connectionsError,
 }: {
+  tabs: ReactNode;
   connections: readonly Connection[];
   connectionsLoading: boolean;
+  /** Ulanishlar ro'yxati to'liq olinmadi — sonlar va muammolar to'liq emas. */
+  connectionsError?: ReactNode;
 }) => {
   const { t, i18n } = useTranslation("integrations");
   const language = i18n.language;
@@ -96,8 +101,12 @@ export const IntegrationsHub = ({
   const loading = connectionsLoading || metricsQuery.isPending;
 
   return (
-    <div className="flex flex-col gap-5 px-5 py-5 max-md:px-4 max-md:py-4">
-      <section aria-labelledby="hub-attention" className="flex flex-col gap-2.5">
+    <>
+      {/* Tablar va «Diqqat talab qiladi» — bitta karta; tur kartalari kanvasda (karta ichida karta yo'q). */}
+      <Card padding="none" aria-label={t("scope.hub")}>
+        {tabs}
+      <section aria-labelledby="hub-attention" className="flex flex-col gap-2.5 px-5 py-4 max-md:px-4">
+        {connectionsError}
         <h2 id="hub-attention" className="text-sm font-semibold text-text">
           {attention.length
             ? t("hub.attentionTitle", { value: num(attention.length) })
@@ -117,6 +126,7 @@ export const IntegrationsHub = ({
           <InlineAlert tone="success">{t("hub.allGood")}</InlineAlert>
         )}
       </section>
+      </Card>
 
       <ul aria-label={t("hub.typesAria")} className="grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-4">
         {TYPE_CARDS.filter((card) => card.scope !== "carrier" || canManageCarriers).map((card) => (
@@ -127,7 +137,7 @@ export const IntegrationsHub = ({
       </ul>
 
       {others.length ? <OtherConnections connections={others} metrics={metrics} /> : null}
-    </div>
+    </>
   );
 };
 

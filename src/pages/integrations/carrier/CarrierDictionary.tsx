@@ -26,7 +26,7 @@ import {
   rowsFromMap,
   type DictError,
   type DictRow,
-} from "./carrierDictionary";
+} from "./carrierDictModel";
 
 /**
  * «STATUS LUG'ATI» TABI (maket `*-carrier1-status`): ularning qiymati → bizdagi status. Jadval saqlangan lug'at yoki

@@ -20,6 +20,7 @@ import {
   canViewReturnsPage,
   canCreateOrders,
   canReceiveExternalOrders,
+  canManageCarrierAccounts,
   canUseExternalSites,
   canViewBranchPackages,
   canViewPaymentsPage,
@@ -160,6 +161,7 @@ const ConnectWizardPage = lazy(
 const SiteCreatePage = lazy(() => import("../../pages/integrations/sites/SiteCreatePage"));
 const SitePage = lazy(() => import("../../pages/integrations/sites/SitePage"));
 const SitesMonitorPage = lazy(() => import("../../pages/integrations/sites/SitesMonitorPage"));
+const CarrierPage = lazy(() => import("../../pages/integrations/carrier/CarrierPage"));
 const ScanDetailPage = lazy(() => import("../../pages/scan/detail"));
 
 const CancelReasonsPage = lazy(() => import("../../pages/orders/cancel-reasons"));
@@ -505,10 +507,8 @@ const AppRouter = () => {
                    * bir ulanishni navbatma-navbat ochib tekshirardi.
                    */
                   index: true,
-                  // «Saytlar» — sukut tab (ega 2026-12-03).
-                  element: (
-                    <Navigate replace to="/integrations/connections?scope=site" />
-                  ),
+                  // «Umumiy» — sukut tab (ega tasdiqlagan qayta dizayn, 2026-12-03: bo'limning kirish sahifasi).
+                  element: <Navigate replace to="/integrations/connections" />,
                 },
                 {
                   /** KONSOL — ulanishlar ro'yxati; qator bosilsa ulanishning o'z sahifasi ochiladi. */
@@ -565,6 +565,20 @@ const AppRouter = () => {
                  * va barcha saytlar bo'yicha status monitori — alohida yo'llarda. `new` va `monitor` statik segment —
                  * `:siteId` dan ustun.
                  */
+                /**
+                 * 1-XIL TASHQI YETKAZUVCHI (Carrier API akkaunti) — o'z sahifasi: Umumiy · Status lug'ati · So'rovlar ·
+                 * Sozlamalar (`?t=`). Faqat superadmin va admin (`admin/carriers`). Ro'yxat — «Tashqi yetkazuvchilar» tabi;
+                 * eski `?scope=carrier&c=carrier:9` havolasi shu sahifaga yo'naltiriladi.
+                 */
+                { path: "carriers", element: <Navigate replace to="/integrations/connections?scope=carrier" /> },
+                {
+                  path: "carriers/:carrierId",
+                  element: (
+                    <ProtectedRoute canActivate={canManageCarrierAccounts}>
+                      <CarrierPage />
+                    </ProtectedRoute>
+                  ),
+                },
                 { path: "sites", element: <Navigate replace to="/integrations/connections?scope=site" /> },
                 {
                   path: "sites/new",
