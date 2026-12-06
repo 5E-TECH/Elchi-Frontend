@@ -61,6 +61,19 @@ const RU_NO_CYRILLIC_OK = new Set([
   "remittances.dialog.subtitle",
   // IS-3: «{{reason}}» — foydalanuvchi yozgan sabab qo'shtirnoqda (en da “…”), tarjima talab qilmaydi.
   "remittances.reasonQuoted",
+  // «CRM» — xalqaro atama (`categoryCrm` kabi): tab nomi va tur kartasi sarlavhasi uch tilda bir xil.
+  "scope.crm",
+  "hub.type.crm.title",
+  // CRM va yetkazuvchi nomlari (amoCRM, Bitrix24, LDG) — mahsulot nomlari, uch tilda bir xil; orqaga havola «CRM».
+  "crm.provider.amocrm",
+  "crm.provider.bitrix24",
+  "crm.pick.amocrm.title",
+  "crm.pick.bitrix24.title",
+  "crm.wizard.backToTab",
+  "carrier2.template.ldg.title",
+  // Sof interpolatsiya va belgilar: «Mebel savdo · amoCRM», «#20431 · Karimov J.».
+  "crm.detail.title",
+  "crm.events.deal",
 ]);
 
 /**

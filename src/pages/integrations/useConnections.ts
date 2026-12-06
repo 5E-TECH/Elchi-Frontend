@@ -115,6 +115,9 @@ export const useConnections = (options?: SilentErrorOption & { enabled?: boolean
     isError: partnersQuery.isError && integrationsQuery.isError,
     /** Qismiy xato — ro'yxat to'liq emas, buni aytish kerak. */
     partialError: partnersQuery.isError !== integrationsQuery.isError,
+    /** Qaysi ro'yxat olinmadi — tablar o'z manbasining xatosini ko'rsatadi (hamkorlar / integratsiyalar). */
+    partnersError: partnersQuery.isError && !partnersQuery.data,
+    integrationsError: integrationsQuery.isError && !integrationsQuery.data,
     // `refetch` react-query'da `enabled` ga qaramaydi — o'chiq so'rov (masalan menejer/registratorda, ikkalasi
     // ham faqat superadmin/admin uchun) qo'lda ham yuborilmaydi (403 bo'lmasin).
     refetch: () => {

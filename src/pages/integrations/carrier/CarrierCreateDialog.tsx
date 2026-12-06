@@ -23,11 +23,13 @@ import { getBackendErrorMessage } from "../../../shared/lib/backendError";
 import { cx } from "../../../shared/lib/cx";
 import { formatPhone } from "../../../shared/lib/formatPhone";
 import { notify } from "../../../shared/lib/notify";
+import { isCompleteUzbekistanPhone } from "../../../shared/lib/phone";
 import {
   Button,
   Dialog,
   ErrorState,
   Field,
+  SegmentedControl,
   Select,
   TextInput,
   buttonClasses,
@@ -73,7 +75,22 @@ type ServerError =
   | { kind: "busy"; courierId: string }
   | { kind: "notHq" }
   | { kind: "courier" }
+  | { kind: "courierInvalid" }
   | { kind: "unavailable" };
+
+/**
+ * Kuryer qanday bog'lanadi (maket `*-carrier1-new`, ega 2026-12-03): «Yangi kuryer yaratish» (sukut — kuryer va
+ * akkaunt BITTA amalda, HQ'da, kompaniya haqi shu oynada) yoki «Mavjud HQ kuryeri» (avvalgi tanlov).
+ */
+export type CourierMode = "new" | "existing";
+
+/** Kompaniya haqi chegarasi (backend `CARRIER_TARIFF_MAX`). */
+const TARIFF_MAX = 100_000_000;
+const tariffValue = (raw: string): number | null => {
+  if (!raw.trim()) return null;
+  const value = Number(raw);
+  return Number.isFinite(value) && value >= 0 && value <= TARIFF_MAX ? value : null;
+};
 
 export type CarrierCreated = { accountId: string; reveal: CarrierKeyReveal };
 
@@ -109,6 +126,12 @@ const CreateForm = ({
   const client = useQueryClient();
   const { create } = useCarrierAccountActions();
   const [name, setName] = useState("");
+  const [mode, setMode] = useState<CourierMode>("new");
+  const [newCourierName, setNewCourierName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [phoneTaken, setPhoneTaken] = useState<string | null>(null);
+  const [tariffHome, setTariffHome] = useState("");
+  const [tariffCenter, setTariffCenter] = useState("");
   const [courier, setCourier] = useState<CarrierCourier | null>(null);
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
@@ -212,19 +235,49 @@ const CreateForm = ({
   const nameError = touched && !name.trim() ? t("carrier.create.nameEmpty") : undefined;
   const courierError = touched && !courier ? t("carrier.create.courierRequired") : undefined;
   const courierOk = Boolean(courier && eligibility.get(courier.id)?.ok);
-  const canSubmit = Boolean(name.trim()) && courierOk && Boolean(hqBranchId) && check.valid;
+  const phoneOk = isCompleteUzbekistanPhone(phone);
+  const home = tariffValue(tariffHome);
+  const center = tariffValue(tariffCenter);
+  const phoneError = phoneTaken && phoneTaken === phone
+    ? t("carriers.create.phoneTaken")
+    : touched && !phoneOk
+      ? t("carriers.create.phoneRequired")
+      : undefined;
+  const tariffError = (raw: string, value: number | null) =>
+    !touched && !raw.trim()
+      ? undefined
+      : value === null
+        ? raw.trim()
+          ? t("carriers.create.tariffInvalid")
+          : t("carriers.create.tariffRequired")
+        : undefined;
+  const newCourierOk = phoneOk && phoneTaken !== phone && home !== null && center !== null;
+  const canSubmit =
+    Boolean(name.trim()) &&
+    check.valid &&
+    (mode === "new" ? newCourierOk : courierOk && Boolean(hqBranchId));
+  const autoCourierName = name.trim() ? t("carriers.create.autoCourierName", { name: name.trim() }) : "";
 
   const submit = async (event?: FormEvent) => {
     event?.preventDefault();
     setTouched(true);
-    if (!canSubmit || !courier || inFlightRef.current) return;
+    if (!canSubmit || (mode === "existing" && !courier) || inFlightRef.current) return;
     inFlightRef.current = true;
     setServerError(null);
-    const dto: CreateCarrierAccountDto = {
-      name: name.trim(),
-      courier_id: courier.id,
-      ...(check.rules.length ? { ip_allowlist: check.rules } : {}),
-    };
+    const ip = check.rules.length ? { ip_allowlist: check.rules } : {};
+    const dto: CreateCarrierAccountDto =
+      mode === "new"
+        ? {
+            name: name.trim(),
+            courier: {
+              ...(newCourierName.trim() ? { name: newCourierName.trim() } : {}),
+              phone,
+              tariff_home: home ?? 0,
+              tariff_center: center ?? 0,
+            },
+            ...ip,
+          }
+        : { name: name.trim(), courier_id: courier?.id ?? "", ...ip };
     try {
       const result = await create.mutateAsync(dto);
       const created: CarrierCreated = {
@@ -233,7 +286,7 @@ const CreateForm = ({
           variant: "created",
           accountId: result.id,
           accountName: result.name || dto.name,
-          courierName: result.courier_name ?? courier.name,
+          courierName: result.courier_name ?? (mode === "new" ? newCourierName.trim() || autoCourierName : courier?.name),
           apiKey: result.api_key,
         },
       };
@@ -242,13 +295,18 @@ const CreateForm = ({
       onCreated(created);
     } catch (error) {
       const kind = classifyCarrierError(error, { serverErrorUnknown: true });
-      if (kind === "busy") {
+      if (kind === "phoneTaken") {
+        // Telefon boshqa foydalanuvchida — maydon ostida; raqam o'zgarguncha «Yaratish» o'chiq.
+        setPhoneTaken(phone);
+      } else if (kind === "courierInvalid") {
+        setServerError({ kind });
+      } else if (kind === "busy" && courier) {
         setServerError({ kind, courierId: courier.id });
-      } else if (kind === "notHq") {
+      } else if (kind === "notHq" && courier) {
         // Kuryer shu orada HQ'dan o'tkazilgan (yoki ro'yxat eskirgan) — tanlov ro'yxati qayta so'raladi.
         invalidateCarrierCourier(client, courier.id);
         setServerError({ kind });
-      } else if (kind === "courier") {
+      } else if (kind === "courier" && courier) {
         invalidateCarrierCourier(client, courier.id);
         setServerError({ kind });
       } else if (kind === "unavailable") {
@@ -311,6 +369,10 @@ const CreateForm = ({
       <InlineAlert tone="danger" title={t("carrier.create.courierFailTitle")}>
         {t("carrier.create.courierFailText")}
       </InlineAlert>
+    ) : serverError.kind === "courierInvalid" ? (
+      <InlineAlert tone="danger" title={t("carriers.create.courierInvalidTitle")}>
+        {t("carriers.create.courierInvalidText")}
+      </InlineAlert>
     ) : (
       <InlineAlert tone="danger" title={t("carrier.create.unavailableTitle")}>
         {t("carrier.create.unavailableText")}
@@ -324,8 +386,8 @@ const CreateForm = ({
         open={open && unknownName === null}
         onClose={close}
         busy={create.isPending}
-        title={t("carrier.create.title")}
-        description={t("carrier.create.desc")}
+        title={t("carriers.create.title")}
+        description={t("carriers.create.desc")}
         icon={PackageCheck}
         size="lg"
         initialFocus={nameRef}
@@ -340,7 +402,7 @@ const CreateForm = ({
               leftIcon={KeyRound}
               // IP xatosi — darhol (maket «Tekshiruv: HQ tavsiyasi va IP xatolari»); nom / kuryer — birinchi
               // bosishdan keyin (bosish bo'sh majburiy maydonlarni ko'rsatadi).
-              disabled={!check.valid || !hqBranchId || (touched && !canSubmit)}
+              disabled={!check.valid || (mode === "existing" && !hqBranchId) || (touched && !canSubmit)}
               loading={create.isPending}
             >
               {t("carrier.create.submit")}
@@ -349,7 +411,7 @@ const CreateForm = ({
         }
       >
         <div className="flex flex-col gap-4">
-          {serverAlert ?? (
+          {serverAlert ?? (mode === "new" ? null : (
             <InlineAlert
               tone="info"
               title={t("carrier.create.introTitle")}
@@ -374,7 +436,7 @@ const CreateForm = ({
             >
               {t("carrier.create.introText", { hq: hqLabel })}
             </InlineAlert>
-          )}
+          ))}
           <Field
             label={t("carrier.create.name")}
             required
@@ -389,6 +451,53 @@ const CreateForm = ({
               autoComplete="off"
             />
           </Field>
+          <Field label={t("carrier.create.courier")} labelAs="span">
+            <SegmentedControl
+              ariaLabel={t("carriers.create.modeAria")}
+              value={mode}
+              onValueChange={(next) => {
+                setMode(next);
+                setServerError(null);
+              }}
+              options={[
+                { value: "new", label: t("carriers.create.modeNew") },
+                { value: "existing", label: t("carriers.create.modeExisting") },
+              ]}
+            />
+          </Field>
+          {mode === "new" ? (
+            <>
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(min(200px,100%),1fr))] gap-4">
+                <Field label={t("carriers.create.courierName")} hint={t("carriers.create.courierNameHint")}>
+                  <TextInput
+                    value={newCourierName}
+                    onValueChange={setNewCourierName}
+                    placeholder={autoCourierName || undefined}
+                    maxLength={100}
+                    autoComplete="off"
+                  />
+                </Field>
+                <Field label={t("carriers.create.phone")} required error={phoneError}>
+                  <TextInput mode="phone" value={phone} onValueChange={setPhone} />
+                </Field>
+                <Field label={t("carriers.create.branch")} hint={t("carriers.create.branchHint")} readOnly>
+                  <TextInput value={hqLabel} readOnly />
+                </Field>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(200px,100%),1fr))] gap-4">
+                  <Field label={t("carriers.create.tariffHome")} required error={tariffError(tariffHome, home)}>
+                    <TextInput mode="money" value={tariffHome} onValueChange={setTariffHome} />
+                  </Field>
+                  <Field label={t("carriers.create.tariffCenter")} required error={tariffError(tariffCenter, center)}>
+                    <TextInput mode="money" value={tariffCenter} onValueChange={setTariffCenter} />
+                  </Field>
+                </div>
+                <p className="text-xs text-text-muted">{t("carriers.create.tariffHint")}</p>
+              </div>
+            </>
+          ) : null}
+          {mode === "existing" ? (
           <Field
             label={t("carrier.create.courier")}
             labelAs="span"
@@ -455,7 +564,8 @@ const CreateForm = ({
               }}
             />
           </Field>
-          {hqMissing ? (
+          ) : null}
+          {mode !== "existing" ? null : hqMissing ? (
             <ErrorState
               size="chart"
               kind="section"

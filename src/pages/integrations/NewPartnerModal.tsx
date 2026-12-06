@@ -1,21 +1,26 @@
-// dizayn-v2: superadmin-integrations-new-partner-dialog, admin-integrations-new-partner-dialog
+// dizayn-v2: superadmin-integrations-partner-new, admin-integrations-partner-new, superadmin-integrations-new-partner-dialog, admin-integrations-new-partner-dialog
 import { useState, type FormEvent } from "react";
 import { Handshake, KeyRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { usePartnerActions, type CreatePartnerDto } from "../../entities/partners";
+import { usePartnerActions, type CreatePartnerDto, type PartnerKind } from "../../entities/partners";
 import { notify } from "../../shared/lib/notify";
-import { Button, Dialog, Field, TextInput } from "../../shared/ui/primitives";
-import { CopyValue, InlineAlert, SecretInput, TagsInput } from "./ui";
+import { Button, Dialog, Field, SegmentedControl, TextInput } from "../../shared/ui/primitives";
+import { CopyValue, InlineAlert, TagsInput } from "./ui";
 
 /**
- * YANGI HAMKOR — BeePost yaratish oqimi (maket `*-new-partner-dialog`, telefonda pastki varaqa).
+ * HAMKOR QO'SHISH (maket `*-integrations-partner-new`, telefonda pastki varaqa): Hamkor API hamkori — yetkazish xizmati
+ * («Biz yetkazamiz») yoki marketplace («Marketplace'lar»). Tur tabdan oldindan tanlanadi.
  *
- * Nega alohida oyna (katalog/usta emas): hamkor yaratishdagi YAGONA muhim natija — API kalit. U faqat BIR
- * MARTA ko'rsatiladi (bazada sha256 hash). Shu bois oqim ikki qadamli: (1) forma; (2) kalitni ko'rsatish
- * + nusxa olish. Operator «Kalitni ko'chirib oldim» belgilamaguncha oyna yopilmaydi.
+ * Maxfiy kalit (webhook imzosi) endi operator o'ylab yozmaydi: backend o'zi yaratadi (`whsec_…`) va javobda BIR MARTA
+ * qaytaradi (`webhook_secret_generated`). Oqim ikki qadamli: (1) forma; (2) API kalit + maxfiy kalit — nusxa olish.
+ * Operator «Kalitni ko'chirib oldim» belgilamaguncha oyna yopilmaydi; ikkalasi ham faqat shu oyna holatida yashaydi.
+ *
+ * Maketdagi «Hamkor API hujjati» va Postman havolalari chizilmadi — ochiq manzil yo'q (backend `docs/public` faylda).
  */
 interface Props {
   open: boolean;
+  /** Qaysi tabdan ochildi — tur oldindan tanlanadi. */
+  kind?: PartnerKind;
   onClose: () => void;
   /** Yaratilgandan keyin ro'yxatni yangilash. */
   onCreated: () => void;
@@ -32,15 +37,21 @@ const isUrl = (value: string) => {
   }
 };
 
-const NewPartnerModal = ({ open, onClose, onCreated }: Props) => {
+const NewPartnerModal = ({ open, kind: initialKind = "delivery_service", onClose, onCreated }: Props) => {
   const { t } = useTranslation("integrations");
   const { createPartner } = usePartnerActions();
 
   const [step, setStep] = useState<Step>("form");
+  const [kind, setKind] = useState<PartnerKind>(initialKind);
   const [name, setName] = useState("");
   const [webhookUrl, setWebhookUrl] = useState("");
-  const [webhookSecret, setWebhookSecret] = useState("");
   const [ips, setIps] = useState<string[]>([]);
+  /** Tab almashsa (oyna yopiq) — tur yangi tabga moslanadi. */
+  const [kindFrom, setKindFrom] = useState(initialKind);
+  if (initialKind !== kindFrom) {
+    setKindFrom(initialKind);
+    setKind(initialKind);
+  }
   const [touched, setTouched] = useState(false);
   const [createdName, setCreatedName] = useState("");
   const [apiKey, setApiKey] = useState("");
@@ -49,15 +60,20 @@ const NewPartnerModal = ({ open, onClose, onCreated }: Props) => {
 
   const urlSet = Boolean(webhookUrl.trim());
   const nameError = touched && !name.trim() ? t("npNameReq") : undefined;
-  const urlError = touched && urlSet && !isUrl(webhookUrl.trim()) ? t("npWebhookUrlInvalid") : undefined;
-  /* Backend: webhook_url bo'lsa secret SHART (aks holda 400). */
-  const secretError = touched && urlSet && !webhookSecret.trim() ? t("npWebhookSecretReq") : undefined;
+  /** Maket: manzil majburiy — usiz status hamkorga qaytmaydi. */
+  const urlError = !touched
+    ? undefined
+    : !urlSet
+      ? t("partners.new.urlRequired")
+      : !isUrl(webhookUrl.trim())
+        ? t("npWebhookUrlInvalid")
+        : undefined;
 
   const reset = () => {
     setStep("form");
+    setKind(initialKind);
     setName("");
     setWebhookUrl("");
-    setWebhookSecret("");
     setIps([]);
     setTouched(false);
     setCreatedName("");
@@ -74,23 +90,26 @@ const NewPartnerModal = ({ open, onClose, onCreated }: Props) => {
   const submit = async (event?: FormEvent) => {
     event?.preventDefault();
     setTouched(true);
-    if (!name.trim() || (urlSet && (!isUrl(webhookUrl.trim()) || !webhookSecret.trim()))) return;
+    if (!name.trim() || !urlSet || !isUrl(webhookUrl.trim())) return;
     if (createPartner.isPending) return;
+    // `webhook_secret` yuborilmaydi — backend o'zi yaratadi va javobda bir marta qaytaradi.
     const dto: CreatePartnerDto = {
       name: name.trim(),
-      ...(webhookUrl.trim() ? { webhook_url: webhookUrl.trim() } : {}),
-      ...(webhookSecret.trim() ? { webhook_secret: webhookSecret.trim() } : {}),
+      kind,
+      webhook_url: webhookUrl.trim(),
       ...(ips.length ? { ip_allowlist: ips } : {}),
     };
     try {
       const res = await createPartner.mutateAsync(dto);
+      // Kalit va sekret mutatsiya keshida qolmasin (`gcTime: 0`): endi ular faqat shu oyna holatida.
+      createPartner.reset();
       if (!res.api_key) {
         notify.error(t("npKeyMissing"));
         return;
       }
       setCreatedName(dto.name);
       setApiKey(res.api_key);
-      setSecretShown(dto.webhook_secret ?? "");
+      setSecretShown(res.webhook_secret ?? "");
       setStep("reveal");
       onCreated();
     } catch (err) {
@@ -125,7 +144,7 @@ const NewPartnerModal = ({ open, onClose, onCreated }: Props) => {
       >
         <div className="flex flex-col gap-4">
           <InlineAlert tone="warning" title={t("npKeyRevealWarn")}>
-            {t("npKeyRevealWarnDesc")}
+            {t(secretShown ? "partners.new.revealWarnBoth" : "npKeyRevealWarnDesc")}
           </InlineAlert>
           <div className="flex flex-col gap-1.5">
             <span className="text-[13px] font-semibold text-text">{t("npKeyLabel")}</span>
@@ -133,11 +152,12 @@ const NewPartnerModal = ({ open, onClose, onCreated }: Props) => {
           </div>
           {secretShown ? (
             <div className="flex flex-col gap-1.5">
-              <span className="text-[13px] font-semibold text-text">{t("npSecretLabel")}</span>
+              <span className="text-[13px] font-semibold text-text">{t("partners.new.secretLabel")}</span>
               <CopyValue value={secretShown} label={t("console.copyShort")} />
-              <span className="text-xs text-text-muted">{t("npSecretHint")}</span>
+              <span className="text-xs text-text-muted">{t("partners.new.secretRevealHint")}</span>
             </div>
           ) : null}
+          <p className="text-[13px] leading-[18px] text-text-muted">{t("partners.new.docsNote")}</p>
           <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-text">
             <input
               type="checkbox"
@@ -157,8 +177,8 @@ const NewPartnerModal = ({ open, onClose, onCreated }: Props) => {
       open={open}
       onClose={close}
       busy={createPartner.isPending}
-      title={t("npTitle")}
-      description={t("console.npSub")}
+      title={t(kind === "marketplace" ? "partners.new.titleMarketplace" : "partners.new.title")}
+      description={t("partners.new.desc")}
       icon={Handshake}
       size="lg"
       onSubmit={(event) => void submit(event)}
@@ -174,29 +194,38 @@ const NewPartnerModal = ({ open, onClose, onCreated }: Props) => {
       }
     >
       <div className="flex flex-col gap-4">
-        <InlineAlert tone="info" title={t("npIntroTitle")}>
-          {t("npIntroDesc")}
-        </InlineAlert>
-        <Field label={t("npName")} required error={nameError}>
-          <TextInput value={name} onValueChange={setName} placeholder="BeePost" maxLength={100} />
+        <Field label={t("partners.new.kind")} labelAs="span" hint={t("partners.new.kindHint")}>
+          <SegmentedControl
+            ariaLabel={t("partners.new.kind")}
+            value={kind}
+            onValueChange={setKind}
+            options={[
+              { value: "delivery_service", label: t("partners.kind.delivery_service") },
+              { value: "marketplace", label: t("partners.kind.marketplace") },
+            ]}
+          />
         </Field>
-        <Field label={t("npWebhookUrl")} hint={t("npWebhookUrlHint")} error={urlError}>
+        <Field label={t("npName")} required error={nameError}>
+          <TextInput value={name} onValueChange={setName} placeholder="Beepost" maxLength={100} />
+        </Field>
+        <Field label={t("npWebhookUrl")} required hint={t("partners.new.urlHint")} error={urlError}>
           <TextInput
             type="url"
             inputMode="url"
             value={webhookUrl}
             onValueChange={setWebhookUrl}
-            placeholder="https://beepost.uz/api/v1/elchi/webhook"
+            placeholder="https://api.beepost.uz/elchi/webhook"
+            className="font-mono"
           />
         </Field>
-        <Field
-          label={t("npWebhookSecret")}
-          required={urlSet}
-          hint={urlSet ? `${t("console.npSecretRequiredNow")} ${t("npWebhookSecretHint")}` : t("npWebhookSecretHint")}
-          error={secretError}
-        >
-          <SecretInput value={webhookSecret} onValueChange={setWebhookSecret} placeholder={t("npWebhookSecretPh")} />
-        </Field>
+        <div className="flex flex-col gap-1.5">
+          <span className="text-[13px] font-semibold text-text">{t("partners.new.secretLabel")}</span>
+          <p className="flex items-center gap-2.5 rounded-[10px] border border-border bg-sunken px-3 py-2.5 text-[13px] text-text">
+            <KeyRound size={16} aria-hidden="true" className="flex-none text-text-muted" />
+            {t("partners.new.secretAuto")}
+          </p>
+          <span className="text-xs text-text-muted">{t("partners.new.secretHint")}</span>
+        </div>
         <Field label={t("npIpAllowlist")} hint={t("npIpAllowlistHint")}>
           <TagsInput
             value={ips}
@@ -206,6 +235,7 @@ const NewPartnerModal = ({ open, onClose, onCreated }: Props) => {
             removeLabel={(ip) => t("console.npIpRemove", { ip })}
           />
         </Field>
+        <InlineAlert tone="info">{t("partners.new.revealNote")}</InlineAlert>
       </div>
     </Dialog>
   );

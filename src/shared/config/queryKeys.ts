@@ -55,6 +55,11 @@ export const queryKeys = {
   /** Carrier API akkauntlari (`GET admin/carriers`) — tashqi yetkazuvchilar konsoli. Kalit HECH QACHON keshlanmaydi. */
   carrierAccounts: {
     all: ["carrier-accounts"] as const,
+    /** Bitta akkaunt (`GET admin/carriers/:id` — status lug'ati bilan). */
+    detail: (id: string) => ["carrier-accounts", "detail", id] as const,
+    /** Faollik (`/activity`) — ro'yxat, umumiy sahifa va akkaunt sahifasi bitta kesh. */
+    activity: (id: string) => ["carrier-accounts", "activity", id] as const,
+    requests: (id: string, params: object) => ["carrier-accounts", "requests", id, params] as const,
   },
   users: {
     all: ["users"] as const,
@@ -154,6 +159,18 @@ export const queryKeys = {
     alertDetails: ["ai-advisor", "alert"] as const,
     alert: (id: string) => ["ai-advisor", "alert", id] as const,
     settings: ["ai-advisor", "settings"] as const,
+  },
+  /**
+   * CRM ulagichi (amoCRM / Bitrix24) — ulash ustasi va CRM sahifasi. Hammasi `["integration-crm", id]` prefiksi ostida:
+   * sozlama saqlangach (`PATCH /integrations/:id`) bitta invalidatsiya bilan ro'yxatlar va hisoblagichlar yangilanadi.
+   */
+  integrationCrm: {
+    byId: (id: string) => ["integration-crm", id] as const,
+    pipelines: (id: string) => ["integration-crm", id, "pipelines"] as const,
+    fields: (id: string) => ["integration-crm", id, "fields"] as const,
+    districts: (id: string, fieldRef: string) => ["integration-crm", id, "district-suggestions", fieldRef] as const,
+    summary: (id: string) => ["integration-crm", id, "summary"] as const,
+    dealEvents: (id: string, params: object) => ["integration-crm", id, "deal-events", params] as const,
   },
   /** Joriy foydalanuvchi profili (`GET auth/my-profile`) — yagona kesh: auth bootstrap, `useSettings`, `useGetMyProfile`. */
   myProfile: ["user", "profile"] as const,

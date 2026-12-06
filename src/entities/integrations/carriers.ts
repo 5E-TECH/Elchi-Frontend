@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../shared/api/api";
 import { API_ENDPOINTS } from "../../shared/api";
 import { queryKeys } from "../../shared/config/queryKeys";
@@ -37,10 +37,95 @@ export type CarrierAccount = {
   updatedAt: string;
 };
 
+/**
+ * «Yangi kuryer yaratish» (2026-12-03): kuryer va akkaunt BITTA amalda (HQ filialida). `name` berilmasa backend
+ * «<kompaniya> kuryeri» deb nomlaydi. Telefon band — 400 `courier_phone_taken`; boshqa kuryer xatosi — `courier_invalid`.
+ */
+export type CreateCarrierCourierDto = {
+  name?: string;
+  phone: string;
+  tariff_home: number;
+  tariff_center: number;
+};
+
+/** Kuryer — `courier_id` (mavjud HQ kuryeri) YOKI `courier` (yangi) — aniq bittasi. */
 export type CreateCarrierAccountDto = {
   name: string;
-  courier_id: string;
   ip_allowlist?: string[];
+} & ({ courier_id: string; courier?: never } | { courier: CreateCarrierCourierDto; courier_id?: never });
+
+/**
+ * STATUS LUG'ATI (Courier API `POST /orderstatus/update`): kompaniya qiymati (kichik harfda) → Elchi amali.
+ * `sold` — sotildi, `cancelled` — bekor (qaytardi), `rollback` — qayta kutishga (faqat rollback ruxsati yoqilgan
+ * akkauntda ishlaydi), `ack` — qabul qilinadi, holat o'zgarmaydi (yetkazilmoqda).
+ */
+export const CARRIER_STATUS_ACTIONS = ["sold", "cancelled", "rollback", "ack"] as const;
+export type CarrierStatusAction = (typeof CARRIER_STATUS_ACTIONS)[number];
+export type CarrierStatusMap = Record<string, CarrierStatusAction>;
+/** Backend chegaralari (`libs/common/src/integration/carrier-status-map.ts`). */
+export const CARRIER_STATUS_MAP_MAX_ENTRIES = 50;
+export const CARRIER_STATUS_MAP_KEY_MAX_LENGTH = 32;
+
+/** `GET admin/carriers/:id` — akkaunt + saqlangan lug'at (`null` — standart) + standart lug'at. */
+export type CarrierAccountDetail = CarrierAccount & {
+  status_map: CarrierStatusMap | null;
+  status_map_defaults: CarrierStatusMap;
+};
+
+/** So'rovlar jurnali / faollikdagi amal turlari (backend `CARRIER_REQUEST_KINDS`). */
+export const CARRIER_REQUEST_KINDS = [
+  "token",
+  "qr",
+  "status",
+  "returns",
+  "orders",
+  "cashbox",
+  "scan",
+  "payment",
+  "debt",
+  "ping",
+  "other",
+] as const;
+export type CarrierRequestKind = (typeof CARRIER_REQUEST_KINDS)[number];
+
+export type CarrierKindActivity = {
+  count_24h: number;
+  count_7d: number;
+  errors_24h: number;
+  errors_7d: number;
+  last_request_at: string | null;
+};
+
+export type CarrierActivity = {
+  kinds: Record<CarrierRequestKind, CarrierKindActivity>;
+  total: CarrierKindActivity;
+  /** 24 soatda QR/skan bor, natija (`status`) yo'q — «Natija kelmayapti». */
+  no_result_alert: boolean;
+  no_result_alert_sent_on: string | null;
+};
+
+export type CarrierRequestLogItem = {
+  id: string;
+  kind: string;
+  method: string;
+  path: string;
+  status_code: number;
+  error_code: string | null;
+  message: string | null;
+  duration_ms: number;
+  createdAt: string;
+};
+
+export type CarrierRequestsPage = {
+  items: CarrierRequestLogItem[];
+  meta: { page: number; limit: number; total: number; totalPages: number };
+};
+
+export type CarrierRequestsParams = {
+  page: number;
+  limit: number;
+  only_errors?: boolean;
+  kind?: CarrierRequestKind;
 };
 
 /**
@@ -144,6 +229,139 @@ export const readRotatedKey = (raw: unknown): RotatedCarrierKey => {
   return { id: text(row.id), api_key: apiKey };
 };
 
+const isActionValue = (value: unknown): value is CarrierStatusAction =>
+  typeof value === "string" && (CARRIER_STATUS_ACTIONS as readonly string[]).includes(value);
+
+/** Lug'at obyekti — faqat ma'lum amallar; obyekt bo'lmasa yoki bo'sh bo'lsa `null`. */
+export const readCarrierStatusMap = (value: unknown): CarrierStatusMap | null => {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const out: CarrierStatusMap = {};
+  for (const [key, action] of Object.entries(value as Record<string, unknown>)) {
+    if (isActionValue(action)) out[key] = action;
+  }
+  return Object.keys(out).length ? out : null;
+};
+
+/** `GET admin/carriers/:id`. Akkaunt id'si yo'q — xato (bo'sh sahifa «topilmadi» deb yolg'on ko'rsatardi). */
+export const readCarrierAccountDetail = (raw: unknown): CarrierAccountDetail => {
+  const payload = unwrap(raw);
+  if (!payload || typeof payload !== "object" || Array.isArray(payload))
+    throw new Error("Carrier akkaunt kutilmagan shaklda keldi");
+  const row = payload as Record<string, unknown>;
+  const account = toAccount(row);
+  if (!account.id) throw new Error("Carrier akkaunt kutilmagan shaklda keldi");
+  return {
+    ...account,
+    status_map: readCarrierStatusMap(row.status_map),
+    status_map_defaults: readCarrierStatusMap(row.status_map_defaults) ?? {},
+  };
+};
+
+const count = (value: unknown): number => {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+};
+
+const toKindActivity = (raw: unknown): CarrierKindActivity => {
+  const row = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  return {
+    count_24h: count(row.count_24h),
+    count_7d: count(row.count_7d),
+    errors_24h: count(row.errors_24h),
+    errors_7d: count(row.errors_7d),
+    last_request_at: typeof row.last_request_at === "string" && row.last_request_at ? row.last_request_at : null,
+  };
+};
+
+/** `GET admin/carriers/:id/activity` — har tur doim bor (yo'q bo'lsa 0 bilan). */
+export const readCarrierActivity = (raw: unknown): CarrierActivity => {
+  const payload = unwrap(raw);
+  if (!payload || typeof payload !== "object" || Array.isArray(payload))
+    throw new Error("Carrier faolligi kutilmagan shaklda keldi");
+  const row = payload as Record<string, unknown>;
+  const kindsRaw = row.kinds && typeof row.kinds === "object" ? (row.kinds as Record<string, unknown>) : {};
+  const kinds = Object.fromEntries(
+    CARRIER_REQUEST_KINDS.map((kind) => [kind, toKindActivity(kindsRaw[kind])]),
+  ) as Record<CarrierRequestKind, CarrierKindActivity>;
+  return {
+    kinds,
+    total: toKindActivity(row.total),
+    no_result_alert: row.no_result_alert === true,
+    no_result_alert_sent_on:
+      typeof row.no_result_alert_sent_on === "string" ? row.no_result_alert_sent_on : null,
+  };
+};
+
+/** `GET admin/carriers/:id/requests` — `{ items, meta }`. */
+export const readCarrierRequests = (raw: unknown): CarrierRequestsPage => {
+  const payload = unwrap(raw);
+  const page = payload && typeof payload === "object" ? (payload as Record<string, unknown>) : null;
+  if (!page || !Array.isArray(page.items)) throw new Error("So'rovlar jurnali kutilmagan shaklda keldi");
+  const meta = page.meta && typeof page.meta === "object" ? (page.meta as Record<string, unknown>) : {};
+  const items = page.items
+    .filter((row): row is Record<string, unknown> => Boolean(row) && typeof row === "object")
+    .map((row) => ({
+      id: text(row.id),
+      kind: text(row.kind),
+      method: text(row.method),
+      path: text(row.path),
+      status_code: count(row.status_code),
+      error_code: row.error_code ? text(row.error_code) : null,
+      message: row.message ? text(row.message) : null,
+      duration_ms: count(row.duration_ms),
+      createdAt: text(row.createdAt),
+    }));
+  return {
+    items,
+    meta: {
+      page: Math.max(1, count(meta.page) || 1),
+      limit: count(meta.limit) || items.length,
+      total: count(meta.total),
+      totalPages: Math.max(1, count(meta.totalPages) || 1),
+    },
+  };
+};
+
+/** Bitta akkaunt (status lug'ati bilan) — akkaunt sahifasi. */
+export const useCarrierAccount = (id: string | undefined, options?: SilentErrorOption) =>
+  useQuery({
+    queryKey: queryKeys.carrierAccounts.detail(id ?? ""),
+    queryFn: () =>
+      api.get(API_ENDPOINTS.CARRIERS.BY_ID(id ?? "")).then((res) => readCarrierAccountDetail(res.data)),
+    enabled: Boolean(id),
+    ...silentErrorMeta(options),
+  });
+
+/** Faollik: ro'yxat (har qator), umumiy sahifa («Diqqat talab qiladi») va akkaunt sahifasi. */
+export const carrierActivityQuery = (id: string) => ({
+  queryKey: queryKeys.carrierAccounts.activity(id),
+  queryFn: () => api.get(API_ENDPOINTS.CARRIERS.ACTIVITY(id)).then((res) => readCarrierActivity(res.data)),
+  // Hisoblagichlar daqiqalab o'zgaradi — tab almashganda qayta-qayta so'ralmasin.
+  staleTime: 60_000,
+  meta: { silentError: true },
+});
+
+export const useCarrierActivity = (id: string | undefined) =>
+  useQuery({ ...carrierActivityQuery(id ?? ""), enabled: Boolean(id) });
+
+export const useCarrierRequests = (id: string, params: CarrierRequestsParams) =>
+  useQuery({
+    queryKey: queryKeys.carrierAccounts.requests(id, params),
+    queryFn: () =>
+      api
+        .get(API_ENDPOINTS.CARRIERS.REQUESTS(id), {
+          params: {
+            page: params.page,
+            limit: params.limit,
+            ...(params.only_errors ? { only_errors: "true" } : {}),
+            ...(params.kind ? { kind: params.kind } : {}),
+          },
+        })
+        .then((res) => readCarrierRequests(res.data)),
+    placeholderData: keepPreviousData,
+    meta: { silentError: true },
+  });
+
 /** `options.enabled` — faqat SUPERADMIN / ADMIN (`canManageCarrierAccounts`); boshqa rolda 403 bo'lardi. */
 export const useCarrierAccounts = (options?: SilentErrorOption & { enabled?: boolean }) =>
   useQuery({
@@ -215,6 +433,18 @@ export const useCarrierAccountActions = () => {
     onError: invalidate,
   });
 
+  /**
+   * STATUS LUG'ATI — `PATCH admin/carriers/:id { status_map }`: butun jadval (standartni to'liq almashtiradi) yoki
+   * `null` (standart lug'atga qaytish). Yaroqsiz — 400 (hech narsa yozilmaydi). Saqlangach akkaunt qayta o'qiladi.
+   */
+  const updateStatusMap = useMutation({
+    mutationFn: ({ id, status_map }: { id: string; status_map: CarrierStatusMap | null }) =>
+      api.patch(API_ENDPOINTS.CARRIERS.BY_ID(id), { status_map }).then((res) => readUpdatedCarrier(res.data)),
+    onSettled: (_saved, _error, { id }) => {
+      void client.invalidateQueries({ queryKey: queryKeys.carrierAccounts.detail(id) });
+    },
+  });
+
   const rotateKey = useMutation({
     mutationFn: (id: string) =>
       api
@@ -238,5 +468,5 @@ export const useCarrierAccountActions = () => {
     onSettled: invalidate,
   });
 
-  return { create, update, setRollback, rotateKey, setActive };
+  return { create, update, setRollback, updateStatusMap, rotateKey, setActive };
 };

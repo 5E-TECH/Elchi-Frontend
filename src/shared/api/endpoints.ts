@@ -523,6 +523,27 @@ export const API_ENDPOINTS = {
     DISPATCH: (slug: string | number) => `integrations/${slug}/dispatch`, // POST
     REQUEST: (slug: string | number) => `integrations/${slug}/request`, // POST universal request
     SEARCH_BY_QR: (slug: string | number) => `integrations/${slug}/search-by-qr`, // POST
+    /**
+     * 2-XIL YETKAZUVCHI (biz ularga jo'natamiz, backend #839): yiqilgan avtomatik jo'natish va bekor so'rovlarini
+     * qayta navbatga qo'yish — `{ order_ids? }` → `{ dispatch, cancel }` (ulanish o'chiq — 409).
+     */
+    SHIPMENTS_RETRY: (id: string | number) => `integrations/${id}/shipments/retry`, // POST
+    /** Kiruvchi webhook sekretini yangilash — yangi sekret FAQAT shu javobda (`webhook_secret`, `inbound_webhook_url`). */
+    WEBHOOK_SECRET_ROTATE: (id: string | number) => `integrations/${id}/webhook-secret/rotate`, // POST
+    /**
+     * CRM ULAGICHI (amoCRM / Kommo, Bitrix24; backend `crm-gateway.controller.ts`, `docs/public/CRM_GUIDE.md`).
+     * `connect-test` — yozuvsiz (CRM rad etsa ham 200: `{ ok: false, error }`); qolganlari `:id` li yozuvni talab qiladi.
+     */
+    CRM_CONNECT_TEST: "integrations/crm/connect-test", // POST { provider, base_url?, webhook_url?, token?, integration_id? }
+    CRM_PIPELINES: (id: string | number) => `integrations/${id}/crm/pipelines`, // GET
+    CRM_FIELDS: (id: string | number) => `integrations/${id}/crm/fields`, // GET → { fields, suggested_field_map, field_map }
+    CRM_DISTRICT_SUGGESTIONS: (id: string | number) => `integrations/${id}/crm/district-suggestions`, // GET ?field_ref
+    CRM_PREVIEW: (id: string | number) => `integrations/${id}/crm/preview`, // POST { deal_id? } — buyurtma YARATILMAYDI
+    CRM_INSTALL_WEBHOOK: (id: string | number) => `integrations/${id}/crm/install-webhook`, // POST / DELETE
+    CRM_SUMMARY: (id: string | number) => `integrations/${id}/crm/summary`, // GET — 24 soatlik hisoblagichlar
+    CRM_DEAL_EVENTS: (id: string | number) => `integrations/${id}/crm/deal-events`, // GET ?status&page&limit
+    CRM_DEAL_EVENT_REPROCESS: (id: string | number, eventId: string | number) =>
+      `integrations/${id}/crm/deal-events/${eventId}/reprocess`, // POST — 409: buyurtma allaqachon bor
   },
 
   // ── Investors (admin-managed; investor reads own) ────────────────────────
@@ -760,8 +781,8 @@ export const API_ENDPOINTS = {
 
   // ── Partners (admin) — Partner API hamkorlarini boshqarish ───────────────
   PARTNERS: {
-    BASE: "admin/partners", // GET ro'yxat / POST yaratish (kalit BIR MARTA)
-    BY_ID: (id: string | number) => `admin/partners/${id}`, // PATCH sozlamalar
+    BASE: "admin/partners", // GET ro'yxat (?kind=delivery_service|marketplace) / POST yaratish (kalit va avto webhook sekreti BIR MARTA)
+    BY_ID: (id: string | number) => `admin/partners/${id}`, // GET (sirlarsiz, status_map + status_map_catalog) · PATCH sozlamalar (kind, status_map ham)
     ROTATE_KEY: (id: string | number) => `admin/partners/${id}/rotate-key`, // POST
     STATUS: (id: string | number) => `admin/partners/${id}/status`, // POST faol/o'chiq
     // ⚠️ `:id` marshrutlaridan OLDIN e'lon qilingan — aks holda "webhooks"
@@ -773,18 +794,34 @@ export const API_ENDPOINTS = {
     WEBHOOK_TEST: (id: string | number) => `admin/partners/${id}/webhook-test`, // POST
     // Hamkordan kelgan posilkalar bog'lanishi (yupqa: status buyurtmada).
     SHIPMENTS: (id: string | number) => `admin/partners/${id}/shipments`, // GET
+    // Hamkor sotuvchilari ↔ Elchi marketlari. GET → [{ ref_id, external_seller_id, seller_name, elchi_market_id,
+    // market_status: linked|missing|unknown, market_name, … }]; POST { mode: 'link', external_seller_id, elchi_market_id }
+    // yoki { mode: 'create', external_seller_id, name, phone, tariff_home?, tariff_center? }.
+    MARKETS: (id: string | number) => `admin/partners/${id}/markets`,
+    // GET → { finance_available, totals: { markets, we_owe, they_owe, net, last_payment_at }, markets: [...] } (fail-soft).
+    BALANCE: (id: string | number) => `admin/partners/${id}/balance`,
   },
   // Carrier API akkauntlari (tashqi yetkazuvchi = bitta kuryer; SUPERADMIN, ADMIN). Javoblar `successRes` o'ramida.
   // GET → [{ id, name, courier_user_id, ip_allowlist | null, is_active, rollback_enabled, createdAt, updatedAt }]
   // (kalitsiz, id DESC). `rollback_enabled` — ichki kalit (ega 2026-11-14, sukut false; kompaniyaga ko'rsatilmaydi).
-  // POST { name, courier_id, ip_allowlist? } → { …akkaunt, courier_name, api_key } — kalit FAQAT shu javobda;
-  // 400 (nom / IP / kuryer faol emas yoki kuryer emas), 404 «Kurier topilmadi», 409 kuryer band, 503 identity.
+  // POST { name, courier_id | courier: { name?, phone, tariff_home, tariff_center }, ip_allowlist? } → { …akkaunt,
+  // courier_name, api_key } — kalit FAQAT shu javobda; `courier` — yangi HQ kuryeri shu amalda yaratiladi
+  // (400 `courier_phone_taken` / `courier_invalid`); 400 (nom / IP / kuryer faol emas yoki kuryer emas),
+  // 404 «Kurier topilmadi», 409 kuryer band, 503 identity.
   // O'chirish (DELETE) backendda YO'Q — to'xtatish `STATUS` orqali.
   CARRIERS: {
     BASE: "admin/carriers",
-    BY_ID: (id: string | number) => `admin/carriers/${id}`, // PATCH { name?, ip_allowlist?, rollback_enabled? } → akkaunt (kuryer va kalit o'zgarmaydi)
+    // GET → akkaunt + `status_map` (saqlangan lug'at yoki null) + `status_map_defaults`;
+    // PATCH { name?, ip_allowlist?, rollback_enabled?, status_map? } → akkaunt (kuryer va kalit o'zgarmaydi).
+    // `status_map` — butun lug'at { "<ularning qiymati>": "sold|cancelled|rollback|ack" } (≤ 50) yoki null (standart).
+    BY_ID: (id: string | number) => `admin/carriers/${id}`,
     ROTATE_KEY: (id: string | number) => `admin/carriers/${id}/rotate-key`, // POST → { id, api_key } (eski kalit darhol o'ladi)
     STATUS: (id: string | number) => `admin/carriers/${id}/status`, // POST { is_active } → { id, is_active }
+    // GET ?page&limit&only_errors&kind → { items: [{ id, kind, method, path, status_code, error_code, message, duration_ms, createdAt }], meta }
+    // (oxirgi 7 kun, eng yangisi birinchi; shaxsiy ma'lumotsiz). `kind` — token|qr|status|returns|orders|cashbox|scan|payment|debt|ping|other.
+    REQUESTS: (id: string | number) => `admin/carriers/${id}/requests`,
+    // GET → { kinds: { <kind>: { count_24h, count_7d, errors_24h, errors_7d, last_request_at } }, total, no_result_alert, no_result_alert_sent_on }
+    ACTIVITY: (id: string | number) => `admin/carriers/${id}/activity`,
   },
 
   // ── Ombor (vaqtinchalik ombor tizimi; yXC91RRx, backend hY7uacJu / Elchi-Backend#566) ──────────

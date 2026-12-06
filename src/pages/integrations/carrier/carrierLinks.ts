@@ -10,3 +10,23 @@ import { PUBLIC_API_URL } from "../../../shared/const";
 export const carrierPublicBaseUrl = (): string => PUBLIC_API_URL;
 
 export const carrierDocsUrl = (): string => `${carrierPublicBaseUrl()}/carrier-docs`;
+
+/** «Tashqi yetkazuvchilar» tabi (Integratsiyalar konsoli). */
+export const CARRIERS_PATH = "/integrations/connections?scope=carrier";
+
+/** Akkaunt sahifasining tablari (`?t=`): Umumiy · Status lug'ati · So'rovlar · Sozlamalar. */
+export const CARRIER_TABS = ["overview", "dictionary", "requests", "settings"] as const;
+export type CarrierTab = (typeof CARRIER_TABS)[number];
+
+/** `/integrations/carriers/3`, tab bilan: `/integrations/carriers/3?t=requests`. */
+export const carrierAccountPath = (id: string | number, tab?: CarrierTab | null): string =>
+  `/integrations/carriers/${encodeURIComponent(String(id))}${tab && tab !== "overview" ? `?t=${tab}` : ""}`;
+
+/**
+ * ESKI HAVOLA (2026-12-03 gacha akkaunt konsol tabining pastida edi): `?scope=carrier&c=carrier:9` → akkaunt sahifasi.
+ * Boshqa shakl — `null`.
+ */
+export const legacyCarrierPath = (params: URLSearchParams): string | null => {
+  const match = /^carrier:(\d+)$/.exec(params.get("c") ?? "");
+  return match ? carrierAccountPath(match[1]) : null;
+};

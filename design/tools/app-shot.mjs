@@ -463,8 +463,42 @@ const HQ_BRANCH_USERS = [
   { id: 'bu1099', branch_id: '1', user_id: '1099', role: 'COURIER', user: { id: '1099', role: 'courier', name: 'Bobur Nazarov', phone_number: '+998901112233', status: 'inactive' } },
   { id: 'bu1100', branch_id: '1', user_id: '1100', role: 'MANAGER', user: { id: '1100', role: 'manager', name: 'HQ menejeri', phone_number: '+998901110000', status: 'active' } },
 ];
+/**
+ * Carrier sahifasi (2026-12-03, maketlar `*-carrier1-*`): standart status lug'ati, faollik (FastPost — «natija
+ * kelmayapti»: 163 skan, 0 natija) va so'rovlar jurnali.
+ */
+const CARRIER_DEFAULTS = { 12: 'sold', 7: 'cancelled', 1: 'ack', completed: 'sold', delivered: 'sold', sold: 'sold', cancelled: 'cancelled', canceled: 'cancelled', returned: 'rollback', pending: 'ack', waiting: 'ack' };
+const ago = (minutes) => new Date(Date.now() - minutes * 60_000).toISOString();
+const kindRow = (count, errors = 0, last = null) => ({ count_24h: count, count_7d: count * 6, errors_24h: errors, errors_7d: errors * 3, last_request_at: last });
+const CARRIER_ACTIVITY = {
+  3: { kinds: { token: kindRow(3, 1, ago(330)), qr: kindRow(160, 0, ago(8)), scan: kindRow(3, 0, ago(40)), status: kindRow(0), returns: kindRow(0) }, alert: true },
+  2: { kinds: { token: kindRow(2, 0, ago(200)), qr: kindRow(41, 0, ago(25)), scan: kindRow(0), status: kindRow(38, 1, ago(30)), returns: kindRow(2, 0, ago(300)) }, alert: false },
+  1: { kinds: {}, alert: false },
+};
+const CARRIER_REQUESTS = [
+  ['1041', 'qr', 'POST', '/qrorder/find', 200, null, '#58410 qabul qilindi', 8],
+  ['1040', 'qr', 'POST', '/qrorder/find', 400, 'ORDER_NOT_IN_DELIVERY', "Buyurtma yetkazilmoqda holatida emas", 26],
+  ['1039', 'status', 'POST', '/orderstatus/update', 400, 'UNKNOWN_STATUS', "status qiymati noma'lum: delivered_ok", 92],
+  ['1038', 'token', 'POST', '/auth/token', 200, null, 'Token berildi (1 soat)', 330],
+  ['1037', 'token', 'POST', '/auth/token', 401, 'INVALID_CREDENTIALS', "Parol noto'g'ri", 331],
+].map(([id, kind, method, path, status_code, error_code, message, minutes]) => ({ id, kind, method, path, status_code, error_code, message, duration_ms: 120 + Number(id) % 90, createdAt: ago(minutes) }));
 const carrierMock = (path) => {
   if (path === 'admin/carriers') return { statusCode: 200, message: 'carrier accounts', data: CARRIER_ACCOUNTS };
+  const detail = /^admin\/carriers\/(\d+)$/.exec(path);
+  if (detail) {
+    const row = CARRIER_ACCOUNTS.find((item) => item.id === detail[1]);
+    return row ? { statusCode: 200, data: { ...row, status_map: null, status_map_defaults: CARRIER_DEFAULTS } } : null;
+  }
+  const activity = /^admin\/carriers\/(\d+)\/activity$/.exec(path);
+  if (activity) {
+    const data = CARRIER_ACTIVITY[activity[1]] ?? { kinds: {}, alert: false };
+    const kinds = Object.fromEntries(['token', 'qr', 'status', 'returns', 'orders', 'cashbox', 'scan', 'payment', 'debt', 'ping', 'other'].map((k) => [k, data.kinds[k] ?? kindRow(0)]));
+    const total = Object.values(kinds).reduce((acc, k) => ({ ...acc, count_24h: acc.count_24h + k.count_24h, errors_24h: acc.errors_24h + k.errors_24h, errors_7d: acc.errors_7d + k.errors_7d }), kindRow(0));
+    return { statusCode: 200, data: { carrier_id: activity[1], kinds, total, no_result_alert: data.alert, no_result_alert_sent_on: data.alert ? '2026-12-03' : null } };
+  }
+  if (/^admin\/carriers\/\d+\/requests$/.test(path)) {
+    return { statusCode: 200, data: { items: CARRIER_REQUESTS, meta: { page: 1, limit: 50, total: CARRIER_REQUESTS.length, totalPages: 1 } } };
+  }
   if (path === 'branches/hq' && CARRIER_SHOT) return { statusCode: 200, data: { id: '1', name: 'Toshkent HQ', type: 'HQ', status: 'active' } };
   if (path === 'branches/1/users' && CARRIER_SHOT) return { statusCode: 200, message: 'Branch users', data: HQ_BRANCH_USERS };
   const user = /^users\/(\d+)$/.exec(path);
@@ -870,7 +904,9 @@ const rollbackShotMock = (path) => {
  * 24 soatlik metrika, `GET integrations/7` va «Status yuborish» tabi (`sync-events`). Faqat shu route'lar suratga
  * olinganda — boshqa ekranlar avvalgidek bo'sh javob oladi.
  */
-const SITES_SHOT = routes.some((route) => route.startsWith('/integrations/sites') || route.includes('scope=site'));
+// 2026-12-03 (2–3-bosqich): «Umumiy» tabi va hamkor / yetkazuvchi sahifalari ham saytlar ro'yxatini o'qiydi —
+// barcha `/integrations*` route'larida.
+const SITES_SHOT = routes.some((route) => route.startsWith('/integrations'));
 const SITE_SYNC = (endpoint, method = 'POST') => ({ enabled: true, external_search: { endpoint: '/qrorder/find' }, external_update: { endpoint, method, include_order_id_in_body: method === 'POST' } });
 const SHOT_SITES = [
   { id: '7', name: 'Lidershop', slug: 'lidershop', base_url: 'https://api.lidershop.uz', auth_type: 'login', auth_url: 'https://api.lidershop.uz/auth/token', username: 'elchi', market_id: '3949', market: { id: '3949', name: 'Lidershop' }, status_sync_config: SITE_SYNC('/orderstatus/update'), status_mapping: { sold: 'completed', canceled: 'cancelled', rollback: 'returned', waiting: 'pending' }, total_synced_orders: 1180, imported_orders: { total: 1208, today: 31, last_at: new Date(Date.now() - 40 * 60_000).toISOString() } },
@@ -879,7 +915,98 @@ const SHOT_SITES = [
   { id: '10', name: 'Donoxon', slug: 'donoxon', base_url: 'https://api.donoxon.uz', auth_type: 'api_key', market_id: '3952', status_sync_config: SITE_SYNC('/orders/{id}/status', 'PUT'), total_synced_orders: 90, imported_orders: { total: 96, today: 0, last_at: '2026-12-01T13:40:00.000Z' } },
   { id: '11', name: 'Adosh', slug: 'adosh', base_url: 'https://adosh.uz/api', auth_type: 'api_key', market_id: null, is_active: true, status_sync_config: SITE_SYNC('/orderstatus/update'), total_synced_orders: 0, imported_orders: null },
 ].map((site) => ({ type: 'api', role: 'source', category: 'site', status: 'active', is_active: true, api_url: site.base_url, credentials: { auth_type: site.auth_type }, field_mapping: {}, last_sync_at: null, createdAt: '2026-11-24T06:00:00.000Z', updatedAt: '2026-12-01T06:00:00.000Z', ...site }));
-const SHOT_SITE_METRICS = { 7: [90, 87, 3, 0], 8: [44, 41, 0, 3], 10: [5, 5, 0, 0] };
+const SHOT_SITE_METRICS = { 7: [90, 87, 3, 0], 8: [44, 41, 0, 3], 10: [5, 5, 0, 0], 20: [48, 46, 2, 0] };
+/** 2-xil yetkazuvchi («Biz ularga jo'natamiz») — yetkazuvchi roli integratsiyasi (maketdagi FCargo). */
+const SHOT_LDG_MAPPING = {
+  CREATED: { status: 'on the road' }, NEW: { status: 'on the road' }, RECEIVED: { status: 'waiting', action: 'receive' },
+  IN_TRANSIT: { status: 'waiting', action: 'receive' }, 8: { status: 'waiting', action: 'receive' },
+  OUT_FOR_DELIVERY: { status: 'waiting', action: 'receive' }, DELIVERED: { status: 'sold', action: 'sell' },
+  RETURNED: { status: 'cancelled (sent)', action: 'return_to_sender' }, CANCELLED: { status: 'cancelled', action: 'cancel' },
+};
+/**
+ * 2-xil yetkazuvchi (2026-12-06, maket `*-carrier2-detail`): LDG shabloni — tayyorlik (6 band), status manzili, bog'langan
+ * kuryer, KPI va 2 ta yuborilmagan posilka (`/integrations/connections/integration-20`, `?t=errors|dictionary`).
+ */
+const SHOT_PUSH_CARRIERS = [
+  {
+    id: '20', name: 'FCargo (LDG)', slug: 'fcargo', role: 'carrier', category: 'cargo', base_url: 'https://api.fcargo.uz/api/client/v1',
+    auth_type: 'api_key', is_active: true, market_id: null, dispatch_template: 'ldg', has_api_key: true, has_webhook_secret: true,
+    courier_user_id: '604', webhook_enabled: true, reconcile_enabled: true,
+    inbound_webhook_url: 'https://api.elchipochta.uz/webhooks/fcargo', inbound_webhook_path: '/webhooks/fcargo',
+    dispatch_config: { template: 'ldg', tenant_domain: 'elchi', sandbox: false, sender: { name: 'Elchi Pochta', phone: '+998712000000', region_soato: '1726', district_soato: '1726269' }, payer_type: 'sender', auto_dispatch: true, auto_retry: true },
+    inbound_status_mapping: SHOT_LDG_MAPPING,
+    readiness: ['api_key', 'tenant_domain', 'webhook_secret', 'courier_linked', 'sender', 'active'].map((key) => ({ key, ok: true })),
+    linked_courier: { id: '604', name: 'FCargo (LDG) kuryeri', tariff_home: 28000, tariff_center: 22000 },
+    dispatch_summary: { sent_24h: 48, open: 131, delivered_7d: 212, failed: 2, queued: 0 },
+  },
+];
+/**
+ * CRM ulagichi (2026-12-06, maketlar `*-crm-1..4`, `*-crm-detail`): amoCRM «Mebel savdo» — voronka, maydonlar, tuman
+ * tavsiyalari (aniq / taxminiy / topilmadi), 24 soat va «Buyurtma bo'lmagan bitimlar» (`/integrations/crm/42`,
+ * `/integrations/crm/42/setup?step=1..4`).
+ */
+const SHOT_CRM = {
+  id: '42', name: 'Mebel savdo · amoCRM', slug: 'mebel-savdo-amocrm', role: 'source', category: 'crm', type: 'api',
+  status: 'active', is_active: true, market_id: '3949', market: { id: '3949', name: 'Mebel savdo' },
+  base_url: 'https://mebelsavdo.amocrm.ru', api_url: 'https://mebelsavdo.amocrm.ru', total_synced_orders: 0, last_sync_at: null,
+  crm_config: {
+    provider: 'amocrm', base_url: 'https://mebelsavdo.amocrm.ru', pipeline_id: '7482913', category_id: null, create_stage_id: '61234502',
+    field_map: { customer_name: 'contact.name', phone: 'contact.PHONE', address: 'lead.cf.583920', district: 'lead.cf.583921', total_price: 'lead.price', items: 'products' },
+    district_value_map: {}, result_stage_map: { sold: '142', canceled: '143', rollback: '61234503', waiting: null }, add_note: true,
+    has_token: true, has_webhook_url: false, has_inbound_token: true, has_bitrix_application_token: false,
+    webhook_installed: true, webhook_installed_at: '2026-12-06T06:00:00.000Z', ready: true,
+  },
+};
+const SHOT_CRM_PIPELINES = [
+  { id: '7482913', name: 'Onlayn savdo', stages: [['61234501', 'Yangi', 10], ['61234502', 'Yetkazishga tayyor', 20], ['61234503', 'Yetkazishda', 30], ['142', 'Yetkazildi', 10000], ['143', 'Qaytdi', 10001]].map(([id, name, sort]) => ({ id, name, sort })) },
+  { id: '7482914', name: 'Ulgurji', stages: [{ id: '61234601', name: 'Yangi', sort: 10 }] },
+];
+const SHOT_CRM_FIELDS = [
+  ['contact.name', 'Ism', 'contact'], ['contact.PHONE', 'Telefon', 'contact'], ['lead.cf.583920', 'Yetkazish manzili', 'deal'],
+  ['lead.cf.583921', 'Tuman', 'deal'], ['lead.price', 'Byudjet', 'deal'], ['products', 'Mahsulotlar katalogi', 'products'],
+].map(([ref, name, entity]) => ({ ref, name, entity, type: ref === 'lead.cf.583921' ? 'select' : 'text', ...(ref === 'lead.cf.583921' ? { enums: [{ id: '1001', value: 'Chilonzor' }, { id: '1002', value: 'Qibrai' }] } : {}) }));
+const SHOT_CRM_EVENTS = [
+  ['91', '20431', 'Karimov J.', 'phone_missing', "Telefon bo'sh", null, 30],
+  ['90', '20418', 'Yusupova D.', 'district_unresolved', "Tuman Elchi'da moslanmagan", "Tuman «Qibray» Elchi'da moslanmagan", 75],
+  ['89', '20402', 'Aliyev S.', 'price_invalid', "Summa noto'g'ri yoki 0", null, 160],
+].map(([id, dealId, name, reason, text, detail, minutes]) => ({
+  id, deal_id: dealId, deal_name: name, deal_url: `https://mebelsavdo.amocrm.ru/leads/detail/${dealId}`, status: 'skipped', reason,
+  reason_text: text, detail, meta: reason === 'district_unresolved' ? { district_value: 'Qibray', field_ref: 'lead.cf.583921' } : null,
+  order_id: null, stage_id: '61234502', attempts: 1, retryable: false, created_at: ago(minutes), updated_at: ago(minutes),
+}));
+const ldgCrmMock = (path, query) => {
+  if (!SITES_SHOT) return null;
+  if (path === 'integrations/20') return { statusCode: 200, data: SHOT_PUSH_CARRIERS[0] };
+  if (path === 'integrations/20/shipments') {
+    const failed = query?.get('filter') === 'failed';
+    const items = failed
+      ? [['58501', "LDG: receiver.phone noto'g'ri"], ['58488', 'LDG javob bermadi (15 s)']].map(([order, error], index) => ({
+          id: String(index + 1), order_id: order, integration_id: '20', provider_slug: 'fcargo', external_ref: null, tracking_number: null,
+          provider_status: null, internal_status: 'on the road', status_changed_at: ago(20 + index * 40), send_attempts: 3, last_error: error,
+          order: { id: order, order_number: order },
+        }))
+      : [];
+    return { statusCode: 200, data: { items, pagination: { total: items.length, page: 1, limit: 20 } } };
+  }
+  if (path === 'integrations/42') return { statusCode: 200, data: SHOT_CRM };
+  if (path === 'integrations/42/crm/pipelines') return { statusCode: 200, data: { provider: 'amocrm', pipelines: SHOT_CRM_PIPELINES } };
+  if (path === 'integrations/42/crm/fields') return { statusCode: 200, data: { provider: 'amocrm', fields: SHOT_CRM_FIELDS, suggested_field_map: SHOT_CRM.crm_config.field_map, field_map: SHOT_CRM.crm_config.field_map } };
+  if (path === 'integrations/42/crm/district-suggestions') {
+    const items = [
+      { value: 'Chilonzor', enum_id: '1001', district_id: '12', district_name: 'Chilonzor tumani', region_name: 'Toshkent shahri', match: 'exact' },
+      { value: 'Qibrai', enum_id: '1002', district_id: '45', district_name: 'Qibray tumani', region_name: 'Toshkent viloyati', match: 'fuzzy' },
+    ];
+    return { statusCode: 200, data: { field_ref: 'lead.cf.583921', field_name: 'Tuman', is_list: true, items, unresolved_values: [{ value: 'Qibray', enum_id: null, district_id: null, district_name: null, region_name: null, match: null }], total: 2, matched: 2 } };
+  }
+  if (path === 'integrations/42/crm/summary') return { statusCode: 200, data: { period_hours: 24, deals_received: 27, orders_created: 24, skipped: 3, pending: 0, results_sent: 19, results_failed: 0, provider: 'amocrm', ready: true, webhook_installed: true } };
+  if (path === 'integrations/42/crm/deal-events') {
+    const status = query?.get('status') ?? 'skipped';
+    const items = status === 'skipped' || status === 'all' ? SHOT_CRM_EVENTS : [];
+    return { statusCode: 200, data: { items, meta: { page: 1, limit: 20, total: items.length, totalPages: 1 } } };
+  }
+  if (path === 'markets') return { statusCode: 200, data: [{ id: '3949', name: 'Mebel savdo' }, { id: '3950', name: 'Lidershop' }] };
+  return null;
+};
 const SHOT_SYNC_EVENTS = [
   ['12', '58213', 'LS-99701', 'sold', 'completed', 'permanently_failed', 'HTTP 401: kalit eskirgan', 'Rasulov Akmal', '+998904122210'],
   ['13', '58190', 'LS-99690', 'canceled', 'cancelled', 'permanently_failed', 'HTTP 404: Order not found', 'Tursunova Malika', '+998931014408'],
@@ -897,11 +1024,16 @@ const SHOT_SYNC_EVENTS = [
 const sitesMock = (path, query) => {
   if (!SITES_SHOT) return null;
   if (path === 'integrations') {
-    return { statusCode: 200, data: { items: SHOT_SITES, markets: [], market: null, meta: { page: 1, limit: 100, total: SHOT_SITES.length, totalPages: 1 } } };
+    const items = [...SHOT_SITES, ...SHOT_PUSH_CARRIERS, SHOT_CRM];
+    return { statusCode: 200, data: { items, markets: [], market: null, meta: { page: 1, limit: 100, total: items.length, totalPages: 1 } } };
   }
   if (path === 'integrations/metrics') {
-    const connections = Object.entries(SHOT_SITE_METRICS).map(([id, [events, delivered, failed, queued]]) => ({ uid: `integration:${id}`, kind: 'integration', id, events, delivered, failed, queued, success_rate: null, avg_ms: null, last_event_at: null }));
-    return { statusCode: 200, data: { window_hours: 24, totals: { events: 139, failed: 3, queued: 3 }, connections } };
+    const connections = [
+      ...Object.entries(SHOT_SITE_METRICS).map(([id, [events, delivered, failed, queued]]) => ({ uid: `integration:${id}`, kind: 'integration', id, events, delivered, failed, queued, success_rate: null, avg_ms: null, last_event_at: null })),
+      { uid: 'partner:1', kind: 'partner', id: '1', events: 498, delivered: 496, failed: 2, queued: 0, success_rate: 99.6, avg_ms: 210, last_event_at: new Date(Date.now() - 12 * 60_000).toISOString() },
+      { uid: 'partner:2', kind: 'partner', id: '2', events: 142, delivered: 142, failed: 0, queued: 0, success_rate: 100, avg_ms: 180, last_event_at: new Date(Date.now() - 5 * 60_000).toISOString() },
+    ];
+    return { statusCode: 200, data: { window_hours: 24, totals: { events: 827, failed: 7, queued: 3 }, connections } };
   }
   const byId = /^integrations\/(\d+)$/.exec(path);
   if (byId) {
@@ -915,6 +1047,56 @@ const sitesMock = (path, query) => {
     const limit = Number(query?.get('limit')) || 20;
     const counts = events[1] === '7' ? { all: 124, delivered: 118, failed: 3, queued: 3 } : { all: 0, delivered: 0, failed: 0, queued: 0 };
     return { statusCode: 200, data: { items: rows.slice(0, limit), counts, meta: { page: 1, limit, total: rows.length, totalPages: 1 } } };
+  }
+  return null;
+};
+
+/**
+ * Hamkorlar (2026-12-03, maketlar `*-deliver*`, `*-markets`, `*-market-*`, `*-partner-*`): Beepost — yetkazish xizmati
+ * (2 ta yetmagan xabar), Elchi Marketplace — 3 sotuvchi (biri bog'lanmagan), status lug'ati raqamli qiymatlar bilan,
+ * hisob-kitob (Beepost — moliya javob bermagan holat, fail-soft).
+ */
+const SHOT_PARTNERS = [
+  { id: '1', name: 'Beepost', kind: 'delivery_service', webhook_url: 'https://api.beepost.uz/elchi/webhook', is_active: true, createdAt: '2026-10-02T05:00:00.000Z', webhooks: { pending: 0, failed: 2, completed: 4120, last_delivered_at: ago(12) } },
+  { id: '2', name: 'Elchi Marketplace', kind: 'marketplace', webhook_url: 'https://market.elchi.uz/webhook', is_active: true, createdAt: '2026-11-01T05:00:00.000Z', webhooks: { pending: 0, failed: 0, completed: 980, last_delivered_at: ago(5) } },
+];
+const PARTNER_CATALOG = [
+  ['received', 'received', 'Posilka omborimizga keldi'],
+  ['on the road', 'on_the_road', "Yo'lda — filiallar orasida"],
+  ['waiting', 'waiting', 'Kuryerda — mijozga yetkazilmoqda'],
+  ['waiting_customer', 'waiting_customer', 'Mijoz javob bermadi, qayta urinamiz'],
+  ['sold', 'sold', 'Mijoz oldi, pul olindi'],
+  ['paid', 'paid', "Pul sizga o'tkazildi"],
+  ['partly_paid', 'partly_paid', "Qisman to'landi"],
+  ['cancelled', 'cancelled', 'Mijoz rad etdi yoki bekor qilindi'],
+  ['cancelled (sent)', 'cancelled_sent', "Bekor — pochtaga jo'natildi"],
+  ['returned_to_market', 'returned_to_market', 'Posilka egasiga topshirildi'],
+].map(([code, key, meaning_uz]) => ({ code, key, meaning_uz }));
+const SHOT_SELLERS = [
+  { ref_id: '31', external_seller_id: 'seller_1240', seller_name: 'Uy jihozlari', elchi_market_id: '4100', market_status: 'missing', market_name: null, phone_number: null, created_at: ago(200) },
+  { ref_id: '30', external_seller_id: 'seller_1182', seller_name: 'Moda House', elchi_market_id: '4101', market_status: 'linked', market_name: 'Moda House (EM)', phone_number: '+998901234567', created_at: ago(9000) },
+  { ref_id: '29', external_seller_id: 'seller_1203', seller_name: 'Texno Plus', elchi_market_id: '4102', market_status: 'linked', market_name: 'Texno Plus (EM)', phone_number: '+998935557711', created_at: ago(12000) },
+];
+const partnersMock = (path) => {
+  if (!SITES_SHOT) return null;
+  if (path === 'admin/partners') return { statusCode: 200, data: SHOT_PARTNERS };
+  const detail = /^admin\/partners\/(\d+)$/.exec(path);
+  if (detail) {
+    const row = SHOT_PARTNERS.find((item) => item.id === detail[1]);
+    if (!row) return null;
+    const status_map = row.kind === 'marketplace' ? { received: '1', 'on the road': '2', waiting: '3', waiting_customer: '4', sold: '5', paid: '6', cancelled: '7', returned_to_market: '8' } : {};
+    return { statusCode: 200, data: { ...row, has_webhook_secret: true, sandbox_webhook_url: null, sandbox_enabled: false, has_sandbox_secret: false, ip_allowlist: null, status_map, status_map_catalog: PARTNER_CATALOG, created_at: row.createdAt } };
+  }
+  const markets = /^admin\/partners\/(\d+)\/markets$/.exec(path);
+  if (markets) return { statusCode: 200, data: markets[1] === '2' ? SHOT_SELLERS : SHOT_SELLERS.slice(1) };
+  const balance = /^admin\/partners\/(\d+)\/balance$/.exec(path);
+  if (balance) {
+    const ok = balance[1] === '2';
+    const rows = (balance[1] === '2' ? SHOT_SELLERS : SHOT_SELLERS.slice(1)).map((m, index) => ({
+      ...m, balance: ok ? [0, 3400000, 1950000][index] : null, we_owe: ok ? [0, 3400000, 1950000][index] : null, they_owe: ok ? 0 : null,
+      last_payment_at: ok && index ? ago(1500 * index) : null, last_payment_amount: ok && index ? 1250000 : null,
+    }));
+    return { statusCode: 200, data: { partner_id: balance[1], finance_available: ok, totals: { markets: rows.length, we_owe: ok ? 5350000 : null, they_owe: ok ? 0 : null, net: ok ? 5350000 : null, last_payment_at: ok ? ago(1500) : null }, markets: rows } };
   }
   return null;
 };
@@ -934,8 +1116,12 @@ const mockBody = (path, themeName, query) => {
   if (path.startsWith('ai/assistant/')) return aiAssistantMock(path) ?? { statusCode: 200, data: {} };
   if (path === 'notifications') return notificationGroupsMock(query);
   if (path === 'notifications/me/telegram-groups') return myTelegramGroupsMock();
+  const ldgCrm = ldgCrmMock(path, query);
+  if (ldgCrm) return ldgCrm;
   const sites = sitesMock(path, query);
   if (sites) return sites;
+  const partners = partnersMock(path);
+  if (partners) return partners;
   const carrier = carrierMock(path);
   if (carrier) return carrier;
   const returnRequests = returnRequestsMock(path);
