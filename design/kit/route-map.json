@@ -969,14 +969,16 @@
       "views": {
         "manager": ["dispatch-scan", "dispatch-courier-dialog", "dispatch-camera-dialog"],
         "registrator": ["dispatch-list", "dispatch-empty", "dispatch-camera-scanner-dialog", "dispatch-courier-select-dialog"],
-        "tizim": ["scanner"]
+        "tizim": ["scanner"],
+        "superadmin": ["integrations-carrier2-assign"],
+        "admin": ["integrations-carrier2-assign"]
       },
       "roleNotes": {
         "superadmin": "Menyuda yo'q (faqat URL) — registrator-dispatch-list tartibi (barcha rollar uchun bitta tartib).",
         "admin": "Menyuda yo'q (faqat URL) — registrator-dispatch-list tartibi (barcha rollar uchun bitta tartib).",
         "manager": "Begona QR (anKpzwxk, backend #620): skanerlangan buyurtma 403 order_not_in_your_branch / branch_not_assigned — savatga qo'shilmaydi, danger ogohlantirish va kamera ro'yxatida «Rad etildi» sababi lokal matn bilan («Bu buyurtma sizning filialingizda emas»), xato signali; backend matni faqat noma'lum sabab uchun. Maket yo'q — eng yaqini: manager-dispatch-scan (danger ogohlantirish), manager-dispatch-camera-dialog («Rad etildi»)."
       },
-      "note": "Dizayn v2 (G3): barcha rollar uchun bitta tartib — registrator maketlari (dispatch-list, dispatch-empty) + menejer dispatch-scan matnlari, «Kuryerni tanlang» oynasi — CourierPickerDialog (Dialog, telefonda pastki varaqa). Ega savoli Q7 sukuti: telefonda pastki menyu ustida yopishqoq panel «Biriktirish — K ta» (har rolda; kamera — markaziy «Skaner»), sarlavhadagi tugma ≥ 768 da. Bitta faol kuryer — oynasiz darhol biriktiriladi. /scan/:token dan «Kuryerga biriktirish» (Q3) → buyurtma savatga tanlangan holda yoziladi va /dispatch ochiladi. Savat qurilmada (ega qarori D2): features/dispatch-basket — foydalanuvchi + filial kaliti, localStorage, 12 soatdan eskisi tashlanadi; sahifa yangilansa yoki chiqib qaytilsa ham saqlanadi, boshqa tablar bilan sinxron. Kamera — markaziy «Skaner» orqali (ScannerCamera): qo'shilgan buyurtma darhol tanlanadi, rad etilgan kod ro'yxatda «Rad etildi». Ega qarori 2026-10-19 (skaner, Trello v1eLN2tV): pastki menyuning markaziy «Skaner» tugmasi (planshet/desktop — yuqori paneldagi «Skanerlash») kontekstli — sahifa skan maqsadini ro'yxatdan o'tkazgan bo'lsa kamera shu sahifa ustida, USB bilan bir xil handler'da ochiladi (ScannerHost); oqim ichidagi «Kamera bilan skanerlash» tugmasi QILINMAYDI (v1 «Kamera» tugmalari va eski kamera oynasi 2-bosqichda olib tashlangan)."
+      "note": "Dizayn v2 (G3): barcha rollar uchun bitta tartib — registrator maketlari (dispatch-list, dispatch-empty) + menejer dispatch-scan matnlari, «Kuryerni tanlang» oynasi — CourierPickerDialog (Dialog, telefonda pastki varaqa). Ega savoli Q7 sukuti: telefonda pastki menyu ustida yopishqoq panel «Biriktirish — K ta» (har rolda; kamera — markaziy «Skaner»), sarlavhadagi tugma ≥ 768 da. Bitta faol kuryer — oynasiz darhol biriktiriladi. /scan/:token dan «Kuryerga biriktirish» (Q3) → buyurtma savatga tanlangan holda yoziladi va /dispatch ochiladi. Savat qurilmada (ega qarori D2): features/dispatch-basket — foydalanuvchi + filial kaliti, localStorage, 12 soatdan eskisi tashlanadi; sahifa yangilansa yoki chiqib qaytilsa ham saqlanadi, boshqa tablar bilan sinxron. Kamera — markaziy «Skaner» orqali (ScannerCamera): qo'shilgan buyurtma darhol tanlanadi, rad etilgan kod ro'yxatda «Rad etildi». Ega qarori 2026-10-19 (skaner, Trello v1eLN2tV): pastki menyuning markaziy «Skaner» tugmasi (planshet/desktop — yuqori paneldagi «Skanerlash») kontekstli — sahifa skan maqsadini ro'yxatdan o'tkazgan bo'lsa kamera shu sahifa ustida, USB bilan bir xil handler'da ochiladi (ScannerHost); oqim ichidagi «Kamera bilan skanerlash» tugmasi QILINMAYDI (v1 «Kamera» tugmalari va eski kamera oynasi 2-bosqichda olib tashlangan). 2-xil tashqi yetkazuvchi (maket *-integrations-carrier2-assign): «Kuryerni tanlang» oynasida bog'langan kuryerlar «Tashqi yetkazuvchilar» guruhida, «Avtomatik jo'natiladi» belgisi va tanlanganda izoh (auto_dispatch o'chiq bo'lsa — boshqa izoh); biriktirish mantig'i o'zgarmagan. Manba GET /integrations?role=carrier (courier_user_id) — faqat superadmin / admin; menejer / registratorda belgi yo'q (backendda shu rollar uchun manba yo'q)."
     },
     {
       "path": "/courier-bulk",
@@ -1620,17 +1622,21 @@
         "src/pages/integrations/carrier/CarrierDocsDialog.tsx",
         "src/pages/integrations/carrier/carrierTexts.ts",
         "src/pages/integrations/partners/PartnersTab.tsx",
-        "src/pages/integrations/crm/CrmTab.tsx"
+        "src/pages/integrations/crm/CrmTab.tsx",
+        "src/pages/integrations/crm/CrmPickDialog.tsx",
+        "src/pages/integrations/crm/crmLinks.ts",
+        "src/pages/integrations/crm/crmModel.ts",
+        "src/pages/integrations/carrier2/carrier2Links.ts"
       ],
       "views": {
-        "superadmin": ["integrations-hub", "integrations-sites", "integrations-site-doc", "integrations-carriers", "integrations-carrier-pick", "integrations-carrier1-new", "integrations-carrier1-key", "integrations-carrier-docs", "integrations-carrier-create-dialog", "integrations-deliver", "integrations-markets", "integrations-partner-new", "integrations-new-partner-dialog", "integrations-crm"],
-        "admin": ["integrations-hub", "integrations-sites", "integrations-site-doc", "integrations-carriers", "integrations-carrier-pick", "integrations-carrier1-new", "integrations-carrier1-key", "integrations-carrier-docs", "integrations-carrier-create-dialog", "integrations-deliver", "integrations-markets", "integrations-partner-new", "integrations-new-partner-dialog", "integrations-crm"]
+        "superadmin": ["integrations-hub", "integrations-sites", "integrations-site-doc", "integrations-carriers", "integrations-carrier-pick", "integrations-carrier1-new", "integrations-carrier1-key", "integrations-carrier-docs", "integrations-carrier-create-dialog", "integrations-deliver", "integrations-markets", "integrations-partner-new", "integrations-new-partner-dialog", "integrations-crm", "integrations-crm-pick"],
+        "admin": ["integrations-hub", "integrations-sites", "integrations-site-doc", "integrations-carriers", "integrations-carrier-pick", "integrations-carrier1-new", "integrations-carrier1-key", "integrations-carrier-docs", "integrations-carrier-create-dialog", "integrations-deliver", "integrations-markets", "integrations-partner-new", "integrations-new-partner-dialog", "integrations-crm", "integrations-crm-pick"]
       },
       "roleNotes": {
         "manager": "Menyuda yo'q (faqat URL) — admin-integrations-* maketlariga qarang.",
         "registrator": "Menyuda yo'q (faqat URL) — admin-integrations-* maketlariga qarang."
       },
-      "note": "Ega tasdiqlagan qayta dizayn (2026-12-03, 2–3-bosqich): tablar Umumiy (sukut, ?scope= yo'q; /integrations shu yerga) · Saytlar (?scope=site) · Tashqi yetkazuvchilar (?scope=carrier, faqat superadmin va admin) · Biz yetkazamiz (?scope=delivery, hamkor kind=delivery_service) · Marketplace'lar (?scope=marketplace, kind=marketplace) · CRM (?scope=crm). «Hamkorlar» va «Tashqi tizimlar» tablari olib tashlandi: eski ?scope=partner → delivery, external → Umumiy; ?c=partner:7&t=… → ulanish sahifasi, ?scope=carrier&c=carrier:9 → /integrations/carriers/9. Umumiy: «Diqqat talab qiladi» (saytga 24 soatda yetmagan statuslar — integrations/metrics; carrier no_result_alert — admin/carriers/:id/activity; hamkor webhooks.failed), 5 tur kartasi, «Boshqa ulanishlar» (to'lov, ko'zgu va boshqa eski yozuvlar — maketda yo'q, ma'lumot o'chmasin). Tashqi yetkazuvchilar: 1-xil akkauntlar + yetkazuvchi roli integratsiyalari bitta jadvalda, «Oxirgi 24 soat» — activity (skan · natija) yoki metrics; «Yetkazuvchi qo'shish» → turini tanlash → 1-xil: yaratish oynasi (sukut «Yangi kuryer yaratish» — POST admin/carriers { courier: { name?, phone, tariff_home, tariff_center } }; «Mavjud HQ kuryeri» — eski tanlov, *-carrier-create-dialog) → kalit oynasi (Courier API 3 qadami, natija majburiy, «Telegram uchun matn») → akkaunt sahifasi; 2-xil — hozircha /integrations/new/carrier ustasi (to'liq oqim backend tayyor bo'lgach). Biz yetkazamiz / Marketplace'lar: admin/partners kind bo'yicha; marketplace'da sotuvchilar soni (…/markets, missing — bog'lanmagan) va «Biz berishimiz kerak» (…/balance totals.we_owe); «Bugun kelgan»/«Yo'lda» ustunlari — API'da yo'q. «Hamkor qo'shish» — tur (tabdan), webhook manzili majburiy, sekret yuborilmaydi (backend whsec_ yaratadi va bir marta qaytaradi). CRM — category=crm ro'yxati yoki bo'sh holat, «CRM ulash» → /integrations/new/crm (CRM bosqichigacha)."
+      "note": "Ega tasdiqlagan qayta dizayn (2026-12-03, 2–3-bosqich): tablar Umumiy (sukut, ?scope= yo'q; /integrations shu yerga) · Saytlar (?scope=site) · Tashqi yetkazuvchilar (?scope=carrier, faqat superadmin va admin) · Biz yetkazamiz (?scope=delivery, hamkor kind=delivery_service) · Marketplace'lar (?scope=marketplace, kind=marketplace) · CRM (?scope=crm). «Hamkorlar» va «Tashqi tizimlar» tablari olib tashlandi: eski ?scope=partner → delivery, external → Umumiy; ?c=partner:7&t=… → ulanish sahifasi, ?scope=carrier&c=carrier:9 → /integrations/carriers/9. Umumiy: «Diqqat talab qiladi» (saytga 24 soatda yetmagan statuslar — integrations/metrics; carrier no_result_alert — admin/carriers/:id/activity; hamkor webhooks.failed), 5 tur kartasi, «Boshqa ulanishlar» (to'lov, ko'zgu va boshqa eski yozuvlar — maketda yo'q, ma'lumot o'chmasin). Tashqi yetkazuvchilar: 1-xil akkauntlar + yetkazuvchi roli integratsiyalari bitta jadvalda, «Oxirgi 24 soat» — activity (skan · natija) yoki metrics; «Yetkazuvchi qo'shish» → turini tanlash → 1-xil: yaratish oynasi (sukut «Yangi kuryer yaratish» — POST admin/carriers { courier: { name?, phone, tariff_home, tariff_center } }; «Mavjud HQ kuryeri» — eski tanlov, *-carrier-create-dialog) → kalit oynasi (Courier API 3 qadami, natija majburiy, «Telegram uchun matn») → akkaunt sahifasi; 2-xil — /integrations/carriers/new (shablonli forma, *-carrier2-new). Biz yetkazamiz / Marketplace'lar: admin/partners kind bo'yicha; marketplace'da sotuvchilar soni (…/markets, missing — bog'lanmagan) va «Biz berishimiz kerak» (…/balance totals.we_owe); «Bugun kelgan»/«Yo'lda» ustunlari — API'da yo'q. «Hamkor qo'shish» — tur (tabdan), webhook manzili majburiy, sekret yuborilmaydi (backend whsec_ yaratadi va bir marta qaytaradi). CRM — category=crm ro'yxati (amoCRM / Bitrix24 qatorida holat: tayyor · sozlash tugallanmagan · webhook o'rnatilmagan · o'chirilgan va 24 soat — GET :id/crm/summary) yoki bo'sh holat; «CRM ulash» (sarlavha, bo'sh holat, ?scope=crm&new=1) → *-crm-pick: amoCRM / Bitrix24 → /integrations/crm/new?provider=, «Boshqa CRM» → /integrations/new/crm (eski umumiy usta). Tugallanmagan qator ustaning o'sha qadamini ochadi."
     },
     {
       "path": "/integrations/connections/:connectionId",
@@ -1653,17 +1659,43 @@
         "src/pages/integrations/partners/MarketLinkDialog.tsx",
         "src/pages/integrations/partners/PartnerDictionary.tsx",
         "src/pages/integrations/partners/PartnerBalanceTab.tsx",
-        "src/pages/integrations/partners/partnerModel.ts"
+        "src/pages/integrations/partners/partnerModel.ts",
+        "src/pages/integrations/carrier2/DispatchCarrierView.tsx",
+        "src/pages/integrations/carrier2/DispatchFailedShipments.tsx",
+        "src/pages/integrations/carrier2/DispatchStatusTable.tsx",
+        "src/pages/integrations/carrier2/WebhookSecretDialog.tsx",
+        "src/pages/integrations/carrier2/carrier2Model.ts"
       ],
       "views": {
-        "superadmin": ["integrations-deliver-detail", "integrations-partner-status", "integrations-market-detail", "integrations-market-link", "integrations-market-status", "integrations-partners-console", "integrations-external-console", "integrations-marketplace-console", "integrations-panel-settings", "integrations-panel-shipments", "integrations-panel-events", "integrations-panel-settlement", "integrations-settlement-pay-dialog", "integrations-settlement-pay-overpay-dialog", "integrations-settlement-pay-result-dialog", "integrations-settlement-cancel-dialog", "integrations-panel-control", "integrations-panel-security", "integrations-rotate-key-dialog"],
-        "admin": ["integrations-deliver-detail", "integrations-partner-status", "integrations-market-detail", "integrations-market-link", "integrations-market-status", "integrations-partners", "integrations-external", "integrations-marketplace", "integrations-conn-settings", "integrations-conn-shipments", "integrations-conn-log", "integrations-conn-settlement", "integrations-settlement-pay-dialog", "integrations-settlement-pay-overpay-dialog", "integrations-settlement-pay-result-dialog", "integrations-settlement-cancel-dialog", "integrations-conn-control", "integrations-conn-security"]
+        "superadmin": ["integrations-carrier2-detail", "integrations-deliver-detail", "integrations-partner-status", "integrations-market-detail", "integrations-market-link", "integrations-market-status", "integrations-partners-console", "integrations-external-console", "integrations-marketplace-console", "integrations-panel-settings", "integrations-panel-shipments", "integrations-panel-events", "integrations-panel-settlement", "integrations-settlement-pay-dialog", "integrations-settlement-pay-overpay-dialog", "integrations-settlement-pay-result-dialog", "integrations-settlement-cancel-dialog", "integrations-panel-control", "integrations-panel-security", "integrations-rotate-key-dialog"],
+        "admin": ["integrations-carrier2-detail", "integrations-deliver-detail", "integrations-partner-status", "integrations-market-detail", "integrations-market-link", "integrations-market-status", "integrations-partners", "integrations-external", "integrations-marketplace", "integrations-conn-settings", "integrations-conn-shipments", "integrations-conn-log", "integrations-conn-settlement", "integrations-settlement-pay-dialog", "integrations-settlement-pay-overpay-dialog", "integrations-settlement-pay-result-dialog", "integrations-settlement-cancel-dialog", "integrations-conn-control", "integrations-conn-security"]
       },
       "roleNotes": {
         "manager": "Menyuda yo'q (faqat URL) — admin-integrations-* maketlariga qarang.",
         "registrator": "Menyuda yo'q (faqat URL) — admin-integrations-* maketlariga qarang."
       },
-      "note": "connectionId — integration-3 | partner-7. HAMKOR (2026-12-03): o'z tablari ?t=shipments (Posilkalar) · markets (Marketlari; marketplace'da «Sotuvchilar», sukut) · dictionary (Status lug'ati — GET admin/partners/:id status_map_catalog, PATCH { status_map } butun lug'at, takroriy qiymat saqlanmaydi) · log (Xabarlar) · balance (Hisob-kitob — GET …/balance, finance_available: false — ogohlantirish, summalar «—») · security (Kirish va xavfsizlik — avvalgi Sozlamalar + Xavfsizlik panellari); eski ?t=overview|settings|control|settlement — yangi tabga. Sotuvchini marketga bog'lash — POST …/markets mode create | link, 409 PARTNER_SELLER_TAKEN / PARTNER_MARKET_TAKEN / PARTNER_SELLER_DETACHED — o'z matni. Maketdagi «Bugun kelgan», «Yo'lda» KPI va «Mahsulotlar» tabi — API'da yo'q. TASHQI TIZIM (integratsiya): ?t=settings|shipments|log|settlement|control|security → panel maketlari; sukut overview — *-console maketidagi tanlangan ulanish kartasi. «←» — ulanish tabiga (to'lov / ko'zgu kabi eski yozuv — Umumiy)."
+      "note": "connectionId — integration-3 | partner-7. HAMKOR (2026-12-03): o'z tablari ?t=shipments (Posilkalar) · markets (Marketlari; marketplace'da «Sotuvchilar», sukut) · dictionary (Status lug'ati — GET admin/partners/:id status_map_catalog, PATCH { status_map } butun lug'at, takroriy qiymat saqlanmaydi) · log (Xabarlar) · balance (Hisob-kitob — GET …/balance, finance_available: false — ogohlantirish, summalar «—») · security (Kirish va xavfsizlik — avvalgi Sozlamalar + Xavfsizlik panellari); eski ?t=overview|settings|control|settlement — yangi tabga. Sotuvchini marketga bog'lash — POST …/markets mode create | link, 409 PARTNER_SELLER_TAKEN / PARTNER_MARKET_TAKEN / PARTNER_SELLER_DETACHED — o'z matni. Maketdagi «Bugun kelgan», «Yo'lda» KPI va «Mahsulotlar» tabi — API'da yo'q. TASHQI TIZIM (integratsiya): ?t=settings|shipments|log|settlement|control|security → panel maketlari; sukut overview — *-console maketidagi tanlangan ulanish kartasi. «←» — ulanish tabiga (to'lov / ko'zgu kabi eski yozuv — Umumiy). 2-XIL YETKAZUVCHI (shablonli — dispatch_template ldg | elchi_standard) → *-carrier2-detail: GET /integrations/:id (readiness, inbound_webhook_url, has_webhook_secret, linked_courier, dispatch_summary), KPI (24 soat yuborildi · ularda · 7 kunda yetkazildi · yuborilmadi), tablar ?t=overview (Tayyorlik — bajarilmagan band sababi, «Maxfiy kalitni yangilash» / «Yoqish»; Boshqaruv — is_active, dispatch_config.auto_dispatch | auto_retry, webhook_enabled, reconcile_enabled, «Hozir solishtirish»; status manzili + «Maxfiy kalitni yangilash» → tasdiq → POST :id/webhook-secret/rotate → bir martalik oyna; bog'langan kuryer) · shipments (mavjud panel) · errors (GET :id/shipments?filter=failed, «Qayta yuborish» / «Hammasini» — POST :id/shipments/retry, 409 o'chiq ulanish) · log · settlement (mavjud panellar) · dictionary (inbound_status_mapping jadvali, PATCH butun lug'at, «Standartga qaytarish»). Maketdagi «Oqim» chizig'i va «Tahrirlash» chizilmadi — oqim sanoqlari API'da yo'q, shablon sozlamasini tahrirlash formasi keyingi bosqich. CRM ulagichi (crm_config.provider) — /integrations/crm/:id ga yo'naltiriladi."
+    },
+    {
+      "path": "/integrations/carriers/new",
+      "section": "integrations",
+      "title": "2-xil tashqi yetkazuvchi (biz ularga jo'natamiz) — shablonli yaratish formasi",
+      "components": [
+        "src/pages/integrations/carrier2/Carrier2NewPage.tsx",
+        "src/pages/integrations/carrier2/carrier2Model.ts",
+        "src/pages/integrations/carrier2/DispatchStatusTable.tsx",
+        "src/pages/integrations/carrier2/WebhookSecretDialog.tsx",
+        "src/pages/integrations/carrier2/carrier2Links.ts"
+      ],
+      "views": {
+        "superadmin": ["integrations-carrier2-new"],
+        "admin": ["integrations-carrier2-new"]
+      },
+      "roleNotes": {
+        "manager": "Ruxsat yo'q (faqat superadmin va admin).",
+        "registrator": "Ruxsat yo'q (faqat superadmin va admin)."
+      },
+      "note": "«Yetkazuvchi qo'shish» → «Biz ularga jo'natamiz». Ulash usuli: LDG (FCargo — API manzili shablondan, tenant domeni, viloyat/tuman SOATO majburiy) · Elchi standarti (kompaniya API manzili) · «Boshqa API» → /integrations/new/carrier (eski kengaytirilgan usta, dispatch_config.template=custom). POST /integrations { role: carrier, category: cargo, api_key, base_url (Elchi standarti), dispatch_config { template, tenant_domain, sandbox, sandbox_api_url, sender {name, phone, region_soato, district_soato, address}, package_defaults, payer_type, auto_dispatch, auto_retry }, inbound_status_mapping (jadval — shablon sukutlari backend defaultInboundStatusMapping bilan bir xil, ega qarori «Jadvalda qo'lda + tayyor shablon»), courier { name?, phone, tariff_home, tariff_center } | courier_user_id (mavjud HQ kuryeri) }. Javobdagi webhook_secret + inbound_webhook_url — bir martalik oyna («nusxaladim» belgisisiz yopilmaydi; maket yo'q — eng yaqini *-carrier1-key), so'ng ulanish sahifasi. Maketdagi «Sinov posilkasi bilan tekshirish» chizilmadi — yaratilmagan ulanish uchun backendda sinov yo'li yo'q; status manzili va sekret yaratilgach ko'rsatiladi (kartada izoh)."
     },
     {
       "path": "/integrations/carriers/:carrierId",
@@ -1725,6 +1757,72 @@
         "registrator": "Maket yo'q — admin-integrations-wizard ga qarang."
       },
       "note": "Dizayn v2 (G2): 4 qadam (Nomi → Kalitlar → Sinash → Tayyor), ulanish 2-qadamda yaratiladi; telefonda qadamlar ustma-ust."
+    },
+    {
+      "path": "/integrations/crm/new",
+      "section": "integrations",
+      "title": "CRM ulash ustasi — 1-qadam (amoCRM / Bitrix24, yozuvsiz)",
+      "components": [
+        "src/pages/integrations/crm/CrmWizardPage.tsx",
+        "src/pages/integrations/crm/CrmSteps.tsx",
+        "src/pages/integrations/crm/CrmStepConnect.tsx",
+        "src/pages/integrations/crm/crmLinks.ts",
+        "src/pages/integrations/crm/crmModel.ts"
+      ],
+      "views": {
+        "superadmin": ["integrations-crm-1"],
+        "admin": ["integrations-crm-1"]
+      },
+      "roleNotes": {
+        "manager": "Ruxsat yo'q (faqat superadmin va admin).",
+        "registrator": "Ruxsat yo'q (faqat superadmin va admin)."
+      },
+      "note": "?provider=amocrm|bitrix24 (yo'q bo'lsa — CRM tabiga). «Davom etish»: POST integrations/crm/connect-test (ok:false — o'zbekcha `error` shu yerda) → POST /integrations { name, is_active: false, crm_config { provider, base_url + token | webhook_url } } → /integrations/crm/:id/setup?step=2."
+    },
+    {
+      "path": "/integrations/crm/:crmId/setup",
+      "section": "integrations",
+      "title": "CRM ulash ustasi — davom ettirish va sozlamalar (Kirish · Voronka · Maydonlar · Natija va market)",
+      "components": [
+        "src/pages/integrations/crm/CrmWizardPage.tsx",
+        "src/pages/integrations/crm/CrmSteps.tsx",
+        "src/pages/integrations/crm/CrmStepConnect.tsx",
+        "src/pages/integrations/crm/CrmStepPipeline.tsx",
+        "src/pages/integrations/crm/CrmStepFields.tsx",
+        "src/pages/integrations/crm/CrmDistrictDialog.tsx",
+        "src/pages/integrations/crm/CrmStepResult.tsx",
+        "src/pages/integrations/crm/BitrixWebhookDialog.tsx",
+        "src/pages/integrations/crm/crmModel.ts"
+      ],
+      "views": {
+        "superadmin": ["integrations-crm-1", "integrations-crm-2", "integrations-crm-3", "integrations-crm-4"],
+        "admin": ["integrations-crm-1", "integrations-crm-2", "integrations-crm-3", "integrations-crm-4"]
+      },
+      "roleNotes": {
+        "manager": "Ruxsat yo'q (faqat superadmin va admin).",
+        "registrator": "Ruxsat yo'q (faqat superadmin va admin)."
+      },
+      "note": "?step=1..4; ochilmagan qadam — davom ettiriladigan qadamga (resumeStep: voronka/bosqich yo'q → 2, majburiy maydon yo'q → 3, aks holda 4). 1 — kalit (tahrirda bo'sh qoldirilsa saqlangani, connect-test integration_id bilan) → PATCH. 2 — GET :id/crm/pipelines, PATCH crm_config { pipeline_id | category_id (Bitrix24), create_stage_id }. 3 — GET :id/crm/fields (suggested_field_map bilan to'ldiriladi), majburiy: telefon, manzil, tuman, summa; «Moslashtirish» — GET :id/crm/district-suggestions?field_ref= oynasi (maket yo'q — eng yaqini *-crm-3): saved/exact tanlangan, fuzzy FAQAT tavsiya («Tavsiyani qabul qilish» bosilmaguncha saqlanmaydi), PATCH district_value_map faqat o'zgarganlar; «Oxirgi bitimda sinab ko'rish» — field_map saqlanadi, POST :id/crm/preview (buyurtma yaratilmaydi). 4 — market, result_stage_map (sold, canceled, rollback, waiting; «O'zgartirmaslik» = null; «To'landi» yo'q), add_note; o'zgartirmaslik + izoh o'chiq — «CRM'ga hech narsa ketmaydi» ogohlantirishi. «Yakunlash»: PATCH { market_id, is_active: true, crm_config } → POST :id/crm/install-webhook (amoCRM — avtomatik; Bitrix24 — manual: manzil, hodisalar, yo'riqnoma va «Токен приложения» oynasi, maket yo'q — eng yaqini *-crm-4) → CRM sahifasi. Maketdagi «Qayerdan olaman?» rasmli yo'riqnomasi — maydon izohida matn."
+    },
+    {
+      "path": "/integrations/crm/:crmId",
+      "section": "integrations",
+      "title": "CRM sahifasi — 24 soat, buyurtma bo'lmagan bitimlar, webhook",
+      "components": [
+        "src/pages/integrations/crm/CrmDetailPage.tsx",
+        "src/pages/integrations/crm/CrmDistrictDialog.tsx",
+        "src/pages/integrations/crm/BitrixWebhookDialog.tsx",
+        "src/pages/integrations/crm/crmModel.ts"
+      ],
+      "views": {
+        "superadmin": ["integrations-crm-detail"],
+        "admin": ["integrations-crm-detail"]
+      },
+      "roleNotes": {
+        "manager": "Ruxsat yo'q (faqat superadmin va admin).",
+        "registrator": "Ruxsat yo'q (faqat superadmin va admin)."
+      },
+      "note": "Sarlavha: voronka · bosqich · market (GET :id/crm/pipelines — nomlar), «Sozlamalar» → usta 1-qadami. Holat ogohlantirishi: tugallanmagan («Sozlashni davom ettirish»), webhook o'rnatilmagan («Webhookni o'rnatish»), o'chirilgan. Kartalar — GET :id/crm/summary (bitim keldi, buyurtma yaratildi, o'tkazildi, natija qaytdi / yetmadi). Bitimlar — GET :id/crm/deal-events?status=skipped (sukut) | pending | created | ignored | all, sahifalash: bitim CRM'da ochiladi (deal_url), sabab reason_text + detail, «Moslashtirish» (district_unresolved — tuman oynasi, saqlangach bitim qayta ishlanadi), «Qayta ishlash» (qolgan skipped/pending; retryable — «Elchi o'zi qayta urinadi» izohi) — POST …/reprocess, 409 — «Buyurtma allaqachon bor». CRM xabarlari: o'rnatilgan/yo'q, «Qayta o'rnatish» (POST install-webhook), «O'chirish» (tasdiq → DELETE; Bitrix24 — qo'lda o'chirish izohi), Bitrix24 «Токен приложения» holati."
     },
     {
       "path": "/integrations/sites/new",

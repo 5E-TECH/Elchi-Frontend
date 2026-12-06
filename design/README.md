@@ -101,7 +101,7 @@ kontent) · `--sessions locked` (profil «Sessiyalar» yangi qurilma cheklovi bi
   `?scope=carrier` (1-xil akkauntlar + FCargo 2-xil), `/integrations/carriers/3` (`?t=dictionary|requests` — natija
   kelmayapti, standart lug'at, so'rovlar jurnali), `?scope=delivery|marketplace`, `/integrations/connections/partner-1`
   (Beepost, `?t=dictionary|balance` — hisob-kitob fail-soft) va `partner-2` (Elchi Marketplace — 3 sotuvchi, biri
-  bog'lanmagan, raqamli lug'at); `/mails/return` — 12 ta qaytarish so'rovi (3 kuryer + kuryersiz), tasdiq oynasi uchun
+  bog'lanmagan, raqamli lug'at); `/integrations/carriers/new` (2-xil yaratish formasi), `/integrations/connections/integration-20` (FCargo — LDG shabloni, `?t=errors|dictionary` — 2 ta yuborilmagan posilka, LDG lug'ati); `?scope=crm`, `/integrations/crm/42` (amoCRM — 24 soat, 3 ta buyurtma bo'lmagan bitim) va `/integrations/crm/42/setup?step=1..4` (voronka, maydonlar, tuman tavsiyalari — «Moslashtirish» oynasi `--click 'role=button[name=/Moslashtirish/]'`); `/mails/return` — 12 ta qaytarish so'rovi (3 kuryer + kuryersiz), tasdiq oynasi uchun
   `--click 'role=checkbox[name="Barcha so\'rovlarni tanlash"]' --click 'role=region[name="Tanlangan so\'rovlar"] >> role=button[name="Tasdiqlash"]'`.
 - `--width <px>` — tanlangan qurilma oynasining kengligi (320…3840). Balandlik va sensorli rejim `--device` dan qoladi
   (`phone` — 844, sensorli; `tablet` — 1024; `desktop` — 900). Qobiq chegaralarini (375 / 1024) tekshirish uchun.

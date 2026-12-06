@@ -42,7 +42,7 @@ export const HUB_ADD_PATH: Record<Exclude<Scope, "hub">, string> = {
   carrier: `${scopePath("carrier")}&new=1`,
   delivery: `${scopePath("delivery")}&new=1`,
   marketplace: `${scopePath("marketplace")}&new=1`,
-  crm: "/integrations/new/crm",
+  crm: `${scopePath("crm")}&new=1`,
 };
 
 type TypeCard = {

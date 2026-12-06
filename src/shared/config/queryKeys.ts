@@ -160,6 +160,18 @@ export const queryKeys = {
     alert: (id: string) => ["ai-advisor", "alert", id] as const,
     settings: ["ai-advisor", "settings"] as const,
   },
+  /**
+   * CRM ulagichi (amoCRM / Bitrix24) — ulash ustasi va CRM sahifasi. Hammasi `["integration-crm", id]` prefiksi ostida:
+   * sozlama saqlangach (`PATCH /integrations/:id`) bitta invalidatsiya bilan ro'yxatlar va hisoblagichlar yangilanadi.
+   */
+  integrationCrm: {
+    byId: (id: string) => ["integration-crm", id] as const,
+    pipelines: (id: string) => ["integration-crm", id, "pipelines"] as const,
+    fields: (id: string) => ["integration-crm", id, "fields"] as const,
+    districts: (id: string, fieldRef: string) => ["integration-crm", id, "district-suggestions", fieldRef] as const,
+    summary: (id: string) => ["integration-crm", id, "summary"] as const,
+    dealEvents: (id: string, params: object) => ["integration-crm", id, "deal-events", params] as const,
+  },
   /** Joriy foydalanuvchi profili (`GET auth/my-profile`) — yagona kesh: auth bootstrap, `useSettings`, `useGetMyProfile`. */
   myProfile: ["user", "profile"] as const,
 } as const;

@@ -523,6 +523,27 @@ export const API_ENDPOINTS = {
     DISPATCH: (slug: string | number) => `integrations/${slug}/dispatch`, // POST
     REQUEST: (slug: string | number) => `integrations/${slug}/request`, // POST universal request
     SEARCH_BY_QR: (slug: string | number) => `integrations/${slug}/search-by-qr`, // POST
+    /**
+     * 2-XIL YETKAZUVCHI (biz ularga jo'natamiz, backend #839): yiqilgan avtomatik jo'natish va bekor so'rovlarini
+     * qayta navbatga qo'yish — `{ order_ids? }` → `{ dispatch, cancel }` (ulanish o'chiq — 409).
+     */
+    SHIPMENTS_RETRY: (id: string | number) => `integrations/${id}/shipments/retry`, // POST
+    /** Kiruvchi webhook sekretini yangilash — yangi sekret FAQAT shu javobda (`webhook_secret`, `inbound_webhook_url`). */
+    WEBHOOK_SECRET_ROTATE: (id: string | number) => `integrations/${id}/webhook-secret/rotate`, // POST
+    /**
+     * CRM ULAGICHI (amoCRM / Kommo, Bitrix24; backend `crm-gateway.controller.ts`, `docs/public/CRM_GUIDE.md`).
+     * `connect-test` — yozuvsiz (CRM rad etsa ham 200: `{ ok: false, error }`); qolganlari `:id` li yozuvni talab qiladi.
+     */
+    CRM_CONNECT_TEST: "integrations/crm/connect-test", // POST { provider, base_url?, webhook_url?, token?, integration_id? }
+    CRM_PIPELINES: (id: string | number) => `integrations/${id}/crm/pipelines`, // GET
+    CRM_FIELDS: (id: string | number) => `integrations/${id}/crm/fields`, // GET → { fields, suggested_field_map, field_map }
+    CRM_DISTRICT_SUGGESTIONS: (id: string | number) => `integrations/${id}/crm/district-suggestions`, // GET ?field_ref
+    CRM_PREVIEW: (id: string | number) => `integrations/${id}/crm/preview`, // POST { deal_id? } — buyurtma YARATILMAYDI
+    CRM_INSTALL_WEBHOOK: (id: string | number) => `integrations/${id}/crm/install-webhook`, // POST / DELETE
+    CRM_SUMMARY: (id: string | number) => `integrations/${id}/crm/summary`, // GET — 24 soatlik hisoblagichlar
+    CRM_DEAL_EVENTS: (id: string | number) => `integrations/${id}/crm/deal-events`, // GET ?status&page&limit
+    CRM_DEAL_EVENT_REPROCESS: (id: string | number, eventId: string | number) =>
+      `integrations/${id}/crm/deal-events/${eventId}/reprocess`, // POST — 409: buyurtma allaqachon bor
   },
 
   // ── Investors (admin-managed; investor reads own) ────────────────────────

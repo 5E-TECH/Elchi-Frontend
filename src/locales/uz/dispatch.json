@@ -81,7 +81,15 @@
     "empty": "Kuryer topilmadi",
     "emptyHint": "Ism yoki telefon raqamini tekshiring.",
     "cancel": "Bekor qilish",
-    "assign": "Biriktirish — {{count}} ta"
+    "assign": "Biriktirish — {{count}} ta",
+    "groupOwn": "Kuryerlar",
+    "groupExternal": "Tashqi yetkazuvchilar",
+    "externalMeta": "Biz ularga jo'natamiz · {{name}}",
+    "autoBadge": "Avtomatik jo'natiladi",
+    "externalTitle": "{{count}} ta posilka «{{name}}» API'siga yuboriladi",
+    "externalText": "Biriktirilgach posilkalar fonda kompaniyaga ketadi. Yuborilmaganlari «{{name}}» sahifasida «Xatolar»da chiqadi. Buyurtma keyin bekor qilinsa, ularga ham bekor so'rovi ketadi.",
+    "externalManualTitle": "«{{name}}» uchun avtomatik jo'natish o'chiq",
+    "externalManualText": "Posilkalar kuryerga biriktiriladi, lekin «{{name}}» API'siga o'zi yuborilmaydi — avtomatik jo'natishni yetkazuvchi sahifasida yoqing."
   },
   "camera": {
     "title": "Biriktirish",

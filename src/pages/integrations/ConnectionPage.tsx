@@ -1,4 +1,4 @@
-// dizayn-v2: superadmin-integrations-deliver-detail, superadmin-integrations-partners-console, superadmin-integrations-external-console, superadmin-integrations-marketplace-console, admin-integrations-partners, admin-integrations-external, admin-integrations-marketplace
+// dizayn-v2: superadmin-integrations-deliver-detail, superadmin-integrations-carrier2-detail, superadmin-integrations-partners-console, superadmin-integrations-external-console, superadmin-integrations-marketplace-console, admin-integrations-partners, admin-integrations-external, admin-integrations-marketplace
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
@@ -47,6 +47,9 @@ import ConnectionControl from "./panels/ConnectionControl";
 import { InlineAlert } from "./ui";
 import { sitePath } from "./sites/siteLinks";
 import { PartnerView } from "./partners/PartnerView";
+import { isTemplateDispatch } from "../../entities/integrations/dispatch";
+import { DispatchCarrierView } from "./carrier2/DispatchCarrierView";
+import { crmPath, isCrmConnector } from "./crm/crmLinks";
 
 /**
  * BITTA ULANISH — `/integrations/connections/:connectionId` (`integration-3`, `partner-7`), panel tabi `?t=`.
@@ -88,6 +91,11 @@ const ConnectionPage = () => {
         to={sitePath(connection.id, legacyTab === "settings" ? "settings" : legacyTab === "log" ? "sync" : null)}
       />
     );
+  }
+
+  // CRM ulagichi (amoCRM / Bitrix24) — o'z sahifasida (`/integrations/crm/:id`, maket `*-integrations-crm-detail`).
+  if (connection && connection.kind === "integration" && isCrmConnector(connection.raw)) {
+    return <Navigate replace to={crmPath(connection.id)} />;
   }
 
   if (!connection) {
@@ -133,6 +141,11 @@ const ConnectionPage = () => {
   // Hamkor — o'z tablari bilan (maketlar `*-deliver-detail`, `*-market-detail`).
   if (connection.kind === "partner") {
     return <PartnerView key={connection.uid} connection={connection} refetch={refetch} />;
+  }
+
+  // 2-xil yetkazuvchi shablon bilan (LDG / Elchi standarti) — maket `*-integrations-carrier2-detail`.
+  if (connection.kind === "integration" && isTemplateDispatch(connection.raw)) {
+    return <DispatchCarrierView key={connection.uid} connection={connection} />;
   }
 
   return (

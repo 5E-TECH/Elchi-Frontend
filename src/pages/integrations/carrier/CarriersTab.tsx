@@ -43,6 +43,7 @@ import { carrierAccountPath } from "./carrierLinks";
 import { CarrierStateBadge } from "./carrierParts";
 import { carrierRows, filterCarrierRows, pullCounts, type CarrierFilter, type CarrierRow } from "./carrierRows";
 import { useLinkedCouriers } from "./useCarrierCouriers";
+import { CARRIER2_NEW_PATH } from "../carrier2/carrier2Links";
 
 /**
  * «TASHQI YETKAZUVCHILAR» TABI (maket `*-integrations-carriers`; faqat superadmin va admin —
@@ -52,8 +53,8 @@ import { useLinkedCouriers } from "./useCarrierCouriers";
  * `/integrations/carriers/:id`, 2-xil — ulanish sahifasi).
  *
  * «Yetkazuvchi qo'shish» (sarlavhada; `?new=1` — katalog, umumiy tab): avval turini tanlash oynasi
- * (`CarrierPickDialog`) → 1-xil yaratish oynasi → bir martalik kalit oynasi → akkaunt sahifasi; 2-xil — hozircha
- * mavjud yetkazuvchi ustasi. `?new=1` ro'yxat yuklangach BIR MARTA o'qiladi va URL'dan olinadi (yaratish band
+ * (`CarrierPickDialog`) → 1-xil yaratish oynasi → bir martalik kalit oynasi → akkaunt sahifasi; 2-xil — shablonli
+ * yaratish formasi (`/integrations/carriers/new`, maket `*-integrations-carrier2-new`). `?new=1` ro'yxat yuklangach BIR MARTA o'qiladi va URL'dan olinadi (yaratish band
  * kuryerlarni bilishi kerak).
  */
 type DialogState = { kind: "none" } | { kind: "pick" } | { kind: "create" };
@@ -405,7 +406,7 @@ export const CarriersTab = ({
           if (type === "pull") setDialog({ kind: "create" });
           else {
             setDialog({ kind: "none" });
-            navigate("/integrations/new/carrier");
+            navigate(CARRIER2_NEW_PATH);
           }
         }}
       />

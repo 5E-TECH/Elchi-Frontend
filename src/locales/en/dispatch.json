@@ -86,7 +86,15 @@
     "empty": "No courier found",
     "emptyHint": "Check the name or phone number.",
     "cancel": "Cancel",
-    "assign": "Assign — {{count}}"
+    "assign": "Assign — {{count}}",
+    "groupOwn": "Couriers",
+    "groupExternal": "External carriers",
+    "externalMeta": "We send to them · {{name}}",
+    "autoBadge": "Sent automatically",
+    "externalTitle": "{{count}} parcels will be sent to the «{{name}}» API",
+    "externalText": "After assignment the parcels go to the company in the background. Unsent ones appear on the «{{name}}» page under «Errors». If an order is cancelled later, a cancel request is sent to them too.",
+    "externalManualTitle": "Automatic dispatch is off for «{{name}}»",
+    "externalManualText": "Parcels are assigned to the courier but are not sent to the «{{name}}» API by themselves — turn on automatic dispatch on the carrier page."
   },
   "camera": {
     "title": "Assignment",

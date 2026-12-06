@@ -162,6 +162,9 @@ const SiteCreatePage = lazy(() => import("../../pages/integrations/sites/SiteCre
 const SitePage = lazy(() => import("../../pages/integrations/sites/SitePage"));
 const SitesMonitorPage = lazy(() => import("../../pages/integrations/sites/SitesMonitorPage"));
 const CarrierPage = lazy(() => import("../../pages/integrations/carrier/CarrierPage"));
+const Carrier2NewPage = lazy(() => import("../../pages/integrations/carrier2/Carrier2NewPage"));
+const CrmWizardPage = lazy(() => import("../../pages/integrations/crm/CrmWizardPage"));
+const CrmDetailPage = lazy(() => import("../../pages/integrations/crm/CrmDetailPage"));
 const ScanDetailPage = lazy(() => import("../../pages/scan/detail"));
 
 const CancelReasonsPage = lazy(() => import("../../pages/orders/cancel-reasons"));
@@ -572,10 +575,53 @@ const AppRouter = () => {
                  */
                 { path: "carriers", element: <Navigate replace to="/integrations/connections?scope=carrier" /> },
                 {
+                  /**
+                   * 2-XIL TASHQI YETKAZUVCHI (biz ularga jo'natamiz) — shablonli yaratish formasi (LDG / Elchi standarti;
+                   * «Boshqa API» — eski usta). Statik `new` — `:carrierId` dan ustun. Sahifasi — ulanish sahifasi
+                   * (`/integrations/connections/integration-N`, shablonli ulanishda o'z ko'rinishi).
+                   */
+                  path: "carriers/new",
+                  element: (
+                    <ProtectedRoute canActivate={canManageCarrierAccounts}>
+                      <Carrier2NewPage />
+                    </ProtectedRoute>
+                  ),
+                },
+                {
                   path: "carriers/:carrierId",
                   element: (
                     <ProtectedRoute canActivate={canManageCarrierAccounts}>
                       <CarrierPage />
+                    </ProtectedRoute>
+                  ),
+                },
+                /**
+                 * CRM ULAGICHI (amoCRM / Kommo, Bitrix24; faqat superadmin va admin — backend `crm-gateway`): 4 qadamli
+                 * usta — yangi (`new?provider=`) va davom ettirish / sozlamalar (`:crmId/setup?step=`), CRM sahifasi
+                 * (`:crmId`). Ro'yxat — «CRM» tabi.
+                 */
+                { path: "crm", element: <Navigate replace to="/integrations/connections?scope=crm" /> },
+                {
+                  path: "crm/new",
+                  element: (
+                    <ProtectedRoute canActivate={canManageCarrierAccounts}>
+                      <CrmWizardPage />
+                    </ProtectedRoute>
+                  ),
+                },
+                {
+                  path: "crm/:crmId/setup",
+                  element: (
+                    <ProtectedRoute canActivate={canManageCarrierAccounts}>
+                      <CrmWizardPage />
+                    </ProtectedRoute>
+                  ),
+                },
+                {
+                  path: "crm/:crmId",
+                  element: (
+                    <ProtectedRoute canActivate={canManageCarrierAccounts}>
+                      <CrmDetailPage />
                     </ProtectedRoute>
                   ),
                 },

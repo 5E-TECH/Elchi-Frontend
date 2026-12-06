@@ -32,7 +32,7 @@ import NewPartnerModal from "./NewPartnerModal";
 import { CarriersTab } from "./carrier/CarriersTab";
 import { CarrierDocsDialog } from "./carrier/CarrierDocsDialog";
 import { legacyCarrierPath } from "./carrier/carrierLinks";
-import { CRM_NEW_PATH, CrmTab } from "./crm/CrmTab";
+import { CrmTab } from "./crm/CrmTab";
 import { IntegrationsHub } from "./hub/IntegrationsHub";
 import { PartnersTab } from "./partners/PartnersTab";
 import { SitesConsole } from "./sites/SitesConsole";
@@ -101,9 +101,13 @@ const ConnectionsPage = () => {
    */
   const partnerKind = PARTNER_KIND[scope];
   const wantsPartner = Boolean(partnerKind) && searchParams.get("new") === "1";
+  /** CRM tabida `?new=1` (umumiy tabdagi «CRM ulash») — CRM tanlash oynasi bir marta ochiladi. */
+  const [crmPickOpen, setCrmPickOpen] = useState(false);
+  const wantsCrm = scope === "crm" && searchParams.get("new") === "1";
   useEffect(() => {
-    if (!wantsPartner) return;
-    setPartnerOpen(true);
+    if (!wantsPartner && !wantsCrm) return;
+    if (wantsCrm) setCrmPickOpen(true);
+    else setPartnerOpen(true);
     setSearchParams(
       (prev) => {
         const params = new URLSearchParams(prev);
@@ -112,7 +116,7 @@ const ConnectionsPage = () => {
       },
       { replace: true },
     );
-  }, [wantsPartner, setSearchParams]);
+  }, [wantsPartner, wantsCrm, setSearchParams]);
 
   /**
    * Tab qatori har tabning o'z kartasida chiziladi — almashganda qayta o'rnatiladi va fokus `<body>` ga tushardi.
@@ -214,10 +218,9 @@ const ConnectionsPage = () => {
         {t(scope === "marketplace" ? "partners.markets.add" : "partners.deliver.add")}
       </Button>
     ) : scope === "crm" ? (
-      <Link to={CRM_NEW_PATH} className={buttonClasses({ variant: "primary" })}>
-        <ButtonIcon icon={Plus} px={18} />
+      <Button variant="primary" leftIcon={Plus} onClick={() => setCrmPickOpen(true)} aria-haspopup="dialog">
         {t("crm.add")}
-      </Link>
+      </Button>
     ) : undefined;
 
   const connectionsAlert =
@@ -247,7 +250,13 @@ const ConnectionsPage = () => {
           onNew={() => setPartnerOpen(true)}
         />
       ) : scope === "crm" ? (
-        <CrmTab tabs={scopeTabs} connections={listOf("crm")} loading={isLoading} />
+        <CrmTab
+          tabs={scopeTabs}
+          connections={listOf("crm")}
+          loading={isLoading}
+          pickOpen={crmPickOpen}
+          onPickOpenChange={setCrmPickOpen}
+        />
       ) : (
         <IntegrationsHub
           tabs={scopeTabs}
