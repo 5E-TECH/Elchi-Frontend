@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Integration } from "../../../entities/integrations";
 import { isExternalSite, isSiteIntegration } from "../../../entities/integrations/siteSource";
-import { normalizeSyncEvents, readStatusTest, syncGroupOf } from "../../../entities/integrations/siteSync";
+import { normalizeSyncEvents, readStatusTest, syncEventKey, syncGroupOf } from "../../../entities/integrations/siteSync";
 import { readSiteMapping } from "../../new_orders/sites/model/siteOrder";
 import { itemsLine, qrStepState, readQrCheck, testOutcome } from "./siteTest";
 import { eventOf, siteReadiness, siteSyncSummary } from "./siteStatus";
@@ -179,7 +179,9 @@ describe("backend javoblari", () => {
       },
     });
     expect(page.items[0]).toMatchObject({ id: "12", action: "sold", attempts: 4, order: { customer_name: "Rasulov A." } });
-    expect(page.counts).toEqual({ all: 124, delivered: 118, failed: 3, queued: 3 });
+    // Eski backend `never_sent` bermaydi — noma'lum (`null`), «0» emas.
+    expect(page.counts).toEqual({ all: 124, delivered: 118, failed: 3, queued: 3, never_sent: null });
+    expect(page.blocked_reason).toBeNull();
     expect(syncGroupOf(page.items[0].status)).toBe("failed");
     expect(syncGroupOf("completed")).toBe("delivered");
     expect(syncGroupOf("processing")).toBe("queued");
@@ -189,9 +191,36 @@ describe("backend javoblari", () => {
   it("bo'sh / eski javob — xavfsiz sukut", () => {
     expect(normalizeSyncEvents({})).toEqual({
       items: [],
-      counts: { all: 0, delivered: 0, failed: 0, queued: 0 },
+      counts: { all: 0, delivered: 0, failed: 0, queued: 0, never_sent: null },
+      blocked_reason: null,
       meta: { page: 1, limit: 20, total: 0, totalPages: 1 },
     });
+  });
+
+  it("«Yuborilmagan eski» — `id: null` qatori, `would_send` / `skip_reason`, `counts.never_sent`, `blocked_reason`", () => {
+    const page = normalizeSyncEvents({
+      statusCode: 200,
+      data: {
+        items: [
+          { id: null, order_id: "58011", external_order_id: "LS-98840", action: "sold", external_status: "completed", status: "never_sent", attempts: 0, max_attempts: 0, would_send: true, skip_reason: null },
+          { id: null, order_id: "57990", action: "canceled", status: "never_sent", would_send: false, skip_reason: "action_off" },
+          { id: null, order_id: "57980", action: "canceled", status: "never_sent", would_send: false, skip_reason: "boshqa" },
+        ],
+        counts: { all: 124, delivered: 118, failed: 3, queued: 3, never_sent: 37 },
+        blocked_reason: "disabled",
+        meta: { page: 1, limit: 20, total: 37, totalPages: 2 },
+      },
+    });
+    expect(page.items.map((row) => [row.id, row.would_send, row.skip_reason])).toEqual([
+      ["", true, null],
+      ["", false, "action_off"],
+      ["", false, null],
+    ]);
+    // Jadval kaliti — navbat id'si yo'q qatorda buyurtma bo'yicha.
+    expect(page.items.map(syncEventKey)).toEqual(["order:58011", "order:57990", "order:57980"]);
+    expect(page.counts.never_sent).toBe(37);
+    expect(page.blocked_reason).toBe("disabled");
+    expect(syncGroupOf("never_sent")).toBeNull();
   });
 
   it("status-test — nima yuborildi va natija", () => {
