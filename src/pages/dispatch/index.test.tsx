@@ -12,6 +12,7 @@ import { getActiveScanTarget, resetScanTargets } from "../../shared/lib/scanner/
 import DispatchPage from "./index";
 
 const mocks = vi.hoisted(() => ({
+  carrierLinks: vi.fn(),
   useGetCouriers: vi.fn(),
   assign: vi.fn(),
   fetchScanDetail: vi.fn(),
@@ -20,6 +21,11 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("../../entities/user/api/userApi", () => ({
   useUser: () => ({ useGetCouriers: mocks.useGetCouriers }),
+}));
+
+// 2-xil tashqi yetkazuvchilar (`GET /integrations?role=carrier`, faqat superadmin / admin) — `enabled` bilan.
+vi.mock("../../entities/integrations/dispatch", () => ({
+  useDispatchCarrierLinks: (enabled: boolean) => ({ data: enabled ? mocks.carrierLinks() : undefined }),
 }));
 
 vi.mock("../../entities/order/api/orderApi", () => ({
@@ -43,6 +49,7 @@ beforeEach(() => {
   window.localStorage.clear();
   resetDispatchBaskets();
   resetScanTargets();
+  mocks.carrierLinks.mockReset();
 });
 
 const stateFor = (role: string, user: Record<string, unknown> | null) =>
@@ -177,6 +184,40 @@ describe("DispatchPage — kuryerlar ro'yxati", () => {
     expect(within(dialog).getByRole("radio", { name: /Faol kuryer A/ })).toBeInTheDocument();
     expect(within(dialog).getByRole("radio", { name: /Faol kuryer B/ })).toBeInTheDocument();
     expect(within(dialog).queryByRole("radio", { name: /Nofaol kuryer/ })).not.toBeInTheDocument();
+  });
+
+  it("superadmin: 2-xil yetkazuvchi kuryeri alohida guruhda «Avtomatik jo'natiladi» belgisi bilan, tanlanganda izoh", async () => {
+    mocks.useGetCouriers.mockReturnValue(
+      couriersResponse([
+        { id: "263", name: "Akmal Rasulov" },
+        { id: "604", name: "FCargo (LDG) kuryeri" },
+      ]),
+    );
+    mocks.carrierLinks.mockReturnValue(
+      new Map([["604", { integrationId: "21", name: "FCargo (LDG)", auto: true, template: "ldg" }]]),
+    );
+    addToDispatchBasket(SA_SCOPE, BASKET_ORDER);
+    const user = userEvent.setup();
+    renderWithProviders(<DispatchPage />, { preloadedState: superadmin });
+
+    await user.click(await screen.findByRole("button", { name: "Kuryerga biriktirish — 1 ta" }));
+    const dialog = await screen.findByRole("dialog", { name: "Kuryerni tanlang" });
+    expect(within(dialog).getByText("Kuryerlar")).toBeInTheDocument();
+    expect(within(dialog).getByText("Tashqi yetkazuvchilar")).toBeInTheDocument();
+    const external = within(dialog).getByRole("radio", { name: /FCargo \(LDG\) kuryeri/ });
+    expect(within(dialog).getByText("Avtomatik jo'natiladi")).toBeInTheDocument();
+    expect(within(dialog).queryByText(/API'siga yuboriladi/)).not.toBeInTheDocument();
+
+    await user.click(external);
+    expect(within(dialog).getByText("1 ta posilka «FCargo (LDG)» API'siga yuboriladi")).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("radio", { name: /Akmal Rasulov/ }));
+    expect(within(dialog).queryByText(/API'siga yuboriladi/)).not.toBeInTheDocument();
+  });
+
+  it("registrator: 2-xil yetkazuvchilar so'ralmaydi — oyna avvalgidek bitta ro'yxat", async () => {
+    mocks.carrierLinks.mockReturnValue(new Map([["263", { integrationId: "21", name: "FCargo", auto: true, template: "ldg" }]]));
+    renderWithProviders(<DispatchPage />, { preloadedState: hqRegistrator });
+    expect(screen.queryByText("Avtomatik jo'natiladi")).not.toBeInTheDocument();
   });
 
   it("superadmin: holat o'zgarib qayta chizilganda ham so'rov faqat faol kuryerlar uchun", async () => {

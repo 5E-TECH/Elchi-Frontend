@@ -165,7 +165,6 @@ export const queryKeys = {
    * sozlama saqlangach (`PATCH /integrations/:id`) bitta invalidatsiya bilan ro'yxatlar va hisoblagichlar yangilanadi.
    */
   integrationCrm: {
-    all: ["integration-crm"] as const,
     byId: (id: string) => ["integration-crm", id] as const,
     pipelines: (id: string) => ["integration-crm", id, "pipelines"] as const,
     fields: (id: string) => ["integration-crm", id, "fields"] as const,
