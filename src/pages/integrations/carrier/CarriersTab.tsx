@@ -297,6 +297,8 @@ export const CarriersTab = ({
 
   const loading = accountsQuery.isPending || connectionsLoading;
   const loadError = accountsQuery.isError && !listReady;
+  /** Ro'yxat ko'rinib turibdi, lekin yangilab bo'lmadi: `silentError` — umumiy xabar yo'q, izoh shu yerda. */
+  const refreshError = accountsQuery.isError && listReady && !accountsQuery.isFetching;
 
   return (
     <>
@@ -325,9 +327,9 @@ export const CarriersTab = ({
               />
             </div>
           ) : null}
-          {loadError ? (
+          {loadError || refreshError ? (
             <InlineAlert
-              tone="danger"
+              tone={loadError ? "danger" : "warning"}
               action={
                 <Button
                   variant="secondary"
@@ -340,7 +342,7 @@ export const CarriersTab = ({
                 </Button>
               }
             >
-              {t("carrier.loadError")}
+              {t(loadError ? "carrier.loadError" : "carrier.refreshError")}
             </InlineAlert>
           ) : null}
           {!loading && rows.length > 0 && visible.length === 0 ? (
@@ -410,7 +412,8 @@ export const CarriersTab = ({
         reveal={reveal}
         onClose={() => {
           setReveal(null);
-          if (createdId) navigate(carrierAccountPath(createdId));
+          // `replace` — `?new=1` li ro'yxat yozuvi o'rniga: «Orqaga» yaratish oynasiga emas, kelgan joyga qaytaradi.
+          if (createdId) navigate(carrierAccountPath(createdId), { replace: true });
         }}
       />
     </>

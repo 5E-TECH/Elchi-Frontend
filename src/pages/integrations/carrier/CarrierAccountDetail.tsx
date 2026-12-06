@@ -551,8 +551,7 @@ export const CarrierAccountDetail = ({
       </div>
       ) : null}
 
-      {/* ── Pastki qator ── */}
-      {showOverview ? (
+      {/* ── Pastki qator (ikkala tabda: «Oxirgi o'zgarish» sozlamalardan keyin ham ko'rinsin) ── */}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border px-5 py-3 max-md:px-4">
         <span className="text-xs text-text-muted">
           {t("carrier.detail.footer", {
@@ -573,7 +572,6 @@ export const CarrierAccountDetail = ({
           {t("carrier.detail.logs")}
         </Link>
       </div>
-      ) : null}
     </Card>
   );
 };

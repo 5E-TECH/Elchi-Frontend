@@ -46,7 +46,7 @@ const SITE = {
   updatedAt: "2026-12-01T10:00:00.000Z",
 } as unknown as Integration;
 
-describe("⭐ konsol — «Saytlar» birinchi va sukut tab", () => {
+describe("⭐ konsol — «Saytlar» tabi", () => {
   beforeEach(() => {
     api.get.mockReset();
     api.get.mockImplementation((url: string) => {
@@ -72,8 +72,8 @@ describe("⭐ konsol — «Saytlar» birinchi va sukut tab", () => {
     });
   });
 
-  it("sukut: Saytlar tabi; faqat `category: site` — marketplace va yetkazuvchi boshqa tablarda", async () => {
-    renderWithProviders(<ConnectionsPage />, { route: "/integrations/connections" });
+  it("Saytlar tabi; faqat `category: site` — marketplace va yetkazuvchi boshqa tablarda", async () => {
+    renderWithProviders(<ConnectionsPage />, { route: "/integrations/connections?scope=site" });
 
     expect(await screen.findByRole("tab", { name: /Saytlar/ })).toHaveAttribute("aria-selected", "true");
     const table = await screen.findByRole("table", { name: "Saytlar ro'yxati" });
@@ -91,15 +91,16 @@ describe("⭐ konsol — «Saytlar» birinchi va sukut tab", () => {
     expect(screen.getByRole("button", { name: "Sayt ulash" })).toBeInTheDocument();
   });
 
-  it("Marketplace tabida sayt yo'q", async () => {
-    renderWithProviders(<ConnectionsPage />, { route: "/integrations/connections?scope=marketplace" });
-    expect(await screen.findByRole("link", { name: "Uzum" })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Lidershop" })).not.toBeInTheDocument();
+  it("eski marketplace integratsiyasi (sayt emas) — «Umumiy» dagi «Boshqa ulanishlar» da, saytlar u yerda yo'q", async () => {
+    renderWithProviders(<ConnectionsPage />, { route: "/integrations/connections" });
+    const others = await screen.findByRole("list", { name: "Boshqa ulanishlar" });
+    expect(within(others).getByRole("link", { name: "Uzum" })).toBeInTheDocument();
+    expect(within(others).queryByRole("link", { name: "Lidershop" })).not.toBeInTheDocument();
   });
 
   it("«Saytlar uchun hujjat» — ochiq havola va tarkib", async () => {
     const user = userEvent.setup();
-    renderWithProviders(<ConnectionsPage />, { route: "/integrations/connections" });
+    renderWithProviders(<ConnectionsPage />, { route: "/integrations/connections?scope=site" });
     await user.click(await screen.findByRole("button", { name: "Saytlar uchun hujjat" }));
     const dialog = await screen.findByRole("dialog", { name: "Saytlar uchun hujjat" });
     expect(within(dialog).getByText(/\/docs\/sayt-integratsiyasi\.html$/)).toBeInTheDocument();

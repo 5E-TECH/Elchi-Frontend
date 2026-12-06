@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AxiosError, AxiosHeaders } from "axios";
+import { Route, Routes } from "react-router-dom";
 import { renderWithProviders } from "../../../test/test-utils";
 import uz from "../../../locales/uz/integrations.json";
 import ru from "../../../locales/ru/integrations.json";
@@ -24,7 +25,7 @@ vi.mock("../../../shared/api/api", async (importOriginal) => {
   };
 });
 
-import { CarrierConsole } from "./CarrierConsole";
+import CarrierPage from "./CarrierPage";
 
 const httpError = (status: number, message: string) => {
   const error = new AxiosError("Request failed");
@@ -120,12 +121,21 @@ const listCalls = () =>
 
 const SUPERADMIN = { role: { id: "1", role: "superadmin", region: null, name: "SA" } } as never;
 
-const open = (search = "?scope=carrier") =>
+/**
+ * Akkaunt sahifasi (`/integrations/carriers/:id`): rollback kaliti «Sozlamalar» tabida, dasturchi bloki «Umumiy» da.
+ * `search` — eski konsol havolasi shakli (`?scope=carrier&c=carrier:2`), sukut — birinchi akkaunt (id 3).
+ */
+const open = (search = "?scope=carrier", tab: "settings" | "overview" = "settings") =>
   renderWithProviders(
     <StrictMode>
-      <CarrierConsole tabs={null} />
+      <Routes>
+        <Route path="/integrations/carriers/:carrierId" element={<CarrierPage />} />
+      </Routes>
     </StrictMode>,
-    { route: `/integrations/connections${search}`, preloadedState: SUPERADMIN },
+    {
+      route: `/integrations/carriers/${/c=carrier:(\d+)/.exec(search)?.[1] ?? "3"}?t=${tab}`,
+      preloadedState: SUPERADMIN,
+    },
   );
 
 /** Tafsilot kartasidagi kalit (modal ochiq bo'lsa sahifa `aria-hidden` — `hidden: true` bilan ham topiladi). */
@@ -335,7 +345,7 @@ describe("Kompaniyaga beriladigan matnda rollback yo'q (ega qarori 2026-11-14)",
   });
 
   it("⭐ «Kompaniya dasturchisi uchun» — holat endpointi faqat sold · partly_sold · cancelled", async () => {
-    open();
+    open("?scope=carrier", "overview");
     const list = await screen.findByRole("list", { name: "Carrier API endpointlari" });
     expect(list).toHaveTextContent("sold · partly_sold · cancelled; Idempotency-Key majburiy");
     expect(list).not.toHaveTextContent(/rollback/i);
@@ -355,9 +365,15 @@ describe("Kompaniyaga beriladigan matnda rollback yo'q (ega qarori 2026-11-14)",
       detail: Record<string, string>;
       key: Record<string, string>;
     };
+    // 2026-12-03: kalit oynasidagi Courier API qadamlari, «Telegram uchun matn», hujjatlar oynasi va natija bo'limi.
+    const carriers = locale.carriers as unknown as Record<string, Record<string, string>>;
     const companyFacing = [
       ...Object.entries(carrier.detail).filter(([key]) => /^(dev|api)/.test(key)),
       ...Object.entries(carrier.key),
+      ...Object.entries(carriers.detail),
+      ...Object.entries(carriers.key),
+      ...Object.entries(carriers.copy),
+      ...Object.entries(carriers.docs),
     ];
     expect(companyFacing.length).toBeGreaterThan(20);
     const leaks = companyFacing.filter(([, value]) => /rollback/i.test(value));

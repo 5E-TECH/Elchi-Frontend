@@ -8,11 +8,14 @@ import { queryKeys } from "../../../shared/config/queryKeys";
 import { renderWithProviders } from "../../../test/test-utils";
 
 /**
- * TASHQI YETKAZUVCHILAR KONSOLI — asosiy oqimlar (maket `*-carrier-console` va `*-carrier-*-dialog`):
- * ro'yxat holatlari, yaratish → kalit BIR MARTA, kuryer tanlovi qoidalari, server rad javoblari, kalitni yangilash,
- * to'xtatish (tasdiq bilan), tahrirlash (IP qatorma-qator). `notify` / `confirm` mock qilinmaydi — haqiqiy UI.
+ * TASHQI YETKAZUVCHILAR — asosiy oqimlar (maketlar `*-integrations-carriers`, `*-carrier-pick`, `*-carrier1-new`,
+ * `*-carrier1-key`, `*-carrier1-detail`, `*-carrier-*-dialog`): ro'yxat holatlari, turini tanlash → yaratish → kalit BIR
+ * MARTA, kuryer tanlovi qoidalari, server rad javoblari, akkaunt sahifasida kalitni yangilash, to'xtatish (tasdiq
+ * bilan), tahrirlash (IP qatorma-qator). `notify` / `confirm` mock qilinmaydi — haqiqiy UI.
  *
- * Konsol `<StrictMode>` ichida chiziladi — ilovadagidek (`main.tsx`): effektlar ikki marta ishga tushadi.
+ * Ro'yxat (`CarriersTab`) va akkaunt sahifasi (`CarrierPage`) `<StrictMode>` ichida chiziladi — ilovadagidek
+ * (`main.tsx`): effektlar ikki marta ishga tushadi. Akkaunt sahifasi: «Umumiy» — kuryer, API kalit, dasturchi bloki;
+ * «Sozlamalar» (`?t=settings`) — IP, to'xtatish / yoqish.
  */
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn() }));
@@ -25,7 +28,8 @@ vi.mock("../../../shared/api/api", async (importOriginal) => {
   };
 });
 
-import { CarrierConsole } from "./CarrierConsole";
+import { CarriersTab } from "./CarriersTab";
+import CarrierPage from "./CarrierPage";
 
 const httpError = (status: number, message: string) => {
   const error = new AxiosError("Request failed");
@@ -223,6 +227,15 @@ const getCalls = (url: string) => mocks.get.mock.calls.filter(([called]) => call
 const receivableOf = (scope: HTMLElement) =>
   within(scope).getByText("Qabul qilinishi kerak").nextElementSibling as HTMLElement;
 
+/** «Yetkazuvchi qo'shish» → «Ular bizga ulanadi» → «Mavjud HQ kuryeri» (eski tanlov oqimi). */
+const openCreate = async (user: ReturnType<typeof userEvent.setup>) => {
+  const pick = await screen.findByRole("dialog", { name: "Yetkazuvchi qo'shish" });
+  await user.click(within(pick).getByRole("button", { name: "Ular bizga ulanadi" }));
+  const dialog = await screen.findByRole("dialog", { name: "Yetkazuvchi: ular bizga ulanadi" });
+  await user.click(within(dialog).getByRole("radio", { name: "Mavjud HQ kuryeri" }));
+  return dialog;
+};
+
 const fillCreate = async (user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement) => {
   await user.type(within(dialog).getByRole("textbox", { name: /Kompaniya nomi/ }), "Shahar Kargo");
   await user.click(within(dialog).getByRole("combobox", { name: /Kuryer/ }));
@@ -231,16 +244,32 @@ const fillCreate = async (user: ReturnType<typeof userEvent.setup>, dialog: HTML
 
 const SUPERADMIN = { role: { id: "1", role: "superadmin", region: null, name: "SA" } } as never;
 
-const open = (search = "?scope=carrier") =>
-  renderWithProviders(
+/**
+ * `search` — eski konsol manzili shaklida: `?scope=carrier` (ro'yxat), `&new=1` (qo'shish), `&c=carrier:<id>` —
+ * akkaunt sahifasi (`&t=settings` — «Sozlamalar» tabi).
+ */
+const open = (search = "?scope=carrier") => {
+  const id = /c=carrier:(\d+)/.exec(search)?.[1];
+  const tab = /[?&]t=(\w+)/.exec(search)?.[1];
+  return renderWithProviders(
     <StrictMode>
-      <CarrierConsole tabs={null} />
+      <Routes>
+        <Route
+          path="/integrations/connections"
+          element={<CarriersTab tabs={null} connections={[]} connectionsLoading={false} />}
+        />
+        <Route path="/integrations/carriers/:carrierId" element={<CarrierPage />} />
+      </Routes>
     </StrictMode>,
     {
-      route: `/integrations/connections${search}`,
+      route: id ? `/integrations/carriers/${id}${tab ? `?t=${tab}` : ""}` : `/integrations/connections${search}`,
       preloadedState: SUPERADMIN,
     },
   );
+};
+
+/** Akkaunt sahifasi: sukut — birinchi akkaunt (FastPost, id 3). */
+const openAccount = (id = "3", tab?: "settings") => open(`?scope=carrier&c=carrier:${id}${tab ? `&t=${tab}` : ""}`);
 
 const card = () => screen.getByRole("region", { name: /FastPost Logistics/ });
 
@@ -293,18 +322,21 @@ describe("Tashqi yetkazuvchilar konsoli", () => {
     expect(await within(table).findByText("FastPost kuryeri")).toBeInTheDocument();
     const rows = within(table).getAllByRole("row");
     expect(rows[1]).toHaveTextContent("Faol");
-    expect(rows[1]).toHaveTextContent("2 ta qoida");
+    expect(rows[1]).toHaveTextContent("Ular bizga ulanadi");
+    expect(rows[1]).toHaveTextContent("Toshkent HQ · uyga 30 000 so'm");
+    expect(within(rows[1]).getByRole("link", { name: "FastPost Logistics" })).toHaveAttribute(
+      "href",
+      "/integrations/carriers/3",
+    );
     await waitFor(() => expect(rows[2]).toHaveTextContent("Kuryer nofaol"));
-    expect(rows[2]).toHaveTextContent("Kalit ishlamayapti");
-    expect(rows[2]).toHaveTextContent("Cheklov yo'q");
     // 77 — users/:id 404: kuryer o'chirilgan.
     await waitFor(() => expect(rows[3]).toHaveTextContent("Kuryer topilmadi"));
-    expect(rows[3]).toHaveTextContent("Kuryer ID 77 — ismi va telefoni yo'q");
+    expect(rows[3]).toHaveTextContent("Kuryer ID 77");
     expect(mocks.get).toHaveBeenCalledWith("admin/carriers");
   });
 
   it("⭐ tafsilot: kuryer filiali, tarif, «Qabul qilinishi kerak», HQ izohi, kalit qayta ko'rsatilmaydi", async () => {
-    open();
+    openAccount();
     const detail = await screen.findByRole("region", { name: /FastPost Logistics/ });
     expect(await within(detail).findByText("Toshkent HQ")).toBeInTheDocument();
     expect(within(detail).getByText(/uyga 30 000 · markazga 25 000 so'm/)).toBeInTheDocument();
@@ -312,7 +344,6 @@ describe("Tashqi yetkazuvchilar konsoli", () => {
     expect(
       within(detail).getByText(/HQ kuryeri — kompaniya topshirgan naqdni/),
     ).toBeInTheDocument();
-    expect(within(detail).getByText("203.0.113.10")).toBeInTheDocument();
     expect(
       within(detail).getByText("Faqat bir marta ko'rsatiladi — yangilash mumkin"),
     ).toBeInTheDocument();
@@ -328,7 +359,7 @@ describe("Tashqi yetkazuvchilar konsoli", () => {
 
   it("⭐ Olcha uslubidagi login — akkaunt ID «Kompaniya dasturchisi uchun» blokida, «Nusxalash» uni buferga yozadi", async () => {
     const user = userEvent.setup();
-    open();
+    openAccount();
     const detail = await screen.findByRole("region", { name: /FastPost Logistics/ });
     expect(within(detail).getByTestId("carrier-login-id")).toHaveTextContent(/^3$/);
     expect(detail).toHaveTextContent("Login (username)");
@@ -364,7 +395,7 @@ describe("Tashqi yetkazuvchilar konsoli", () => {
         queryClient.getMutationCache().getAll().map((mutation) => mutation.state.data ?? null),
         queryClient.getQueryCache().getAll().map((query) => query.state.data ?? null),
       ]);
-    const dialog = await screen.findByRole("dialog", { name: "Yangi tashqi yetkazuvchi" });
+    const dialog = await openCreate(user);
     await user.type(
       within(dialog).getByRole("textbox", { name: /Kompaniya nomi/ }),
       "Shahar Kargo",
@@ -453,7 +484,7 @@ describe("Tashqi yetkazuvchilar konsoli", () => {
       expect(screen.queryByDisplayValue("elc_secret_key_value")).not.toBeInTheDocument(),
     );
     // `?new=1` URL'dan olingan — yaratish oynasi qayta ochilmaydi, kalit boshqa joyda ko'rinmaydi.
-    expect(screen.queryByRole("dialog", { name: "Yangi tashqi yetkazuvchi" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Yetkazuvchi: ular bizga ulanadi" })).not.toBeInTheDocument();
     expect(document.body).not.toHaveTextContent("elc_secret_key_value");
     expect(cached()).not.toContain("elc_secret_key_value");
   });
@@ -464,7 +495,7 @@ describe("Tashqi yetkazuvchilar konsoli", () => {
       httpError(409, 'Bu kurier allaqachon "Shahar Kargo Old" carrier akkauntiga bog\'langan (id 5)'),
     );
     open("?scope=carrier&new=1");
-    const dialog = await screen.findByRole("dialog", { name: "Yangi tashqi yetkazuvchi" });
+    const dialog = await openCreate(user);
     await fillCreate(user, dialog);
     // Poyga: kuryer boshqa oynada hozirgina bog'landi — yuklangan ro'yxatda hali yo'q, server 409 beradi.
     accounts = [
@@ -492,7 +523,7 @@ describe("Tashqi yetkazuvchilar konsoli", () => {
     expect(alert).toHaveTextContent("allaqachon «Shahar Kargo Old» akkauntiga bog'langan (ID 5)");
     await user.click(openButton);
     await waitFor(() =>
-      expect(screen.queryByRole("dialog", { name: "Yangi tashqi yetkazuvchi" })).not.toBeInTheDocument(),
+      expect(screen.queryByRole("dialog", { name: "Yetkazuvchi: ular bizga ulanadi" })).not.toBeInTheDocument(),
     );
     expect(await screen.findByRole("region", { name: /Shahar Kargo Old/ })).toBeInTheDocument();
   });
@@ -501,7 +532,7 @@ describe("Tashqi yetkazuvchilar konsoli", () => {
     const user = userEvent.setup();
     mocks.post.mockRejectedValue(new AxiosError("timeout of 30000ms exceeded", "ECONNABORTED"));
     open("?scope=carrier&new=1");
-    const dialog = await screen.findByRole("dialog", { name: "Yangi tashqi yetkazuvchi" });
+    const dialog = await openCreate(user);
     await fillCreate(user, dialog);
     await user.click(within(dialog).getByRole("button", { name: "Yaratish va kalit olish" }));
 
@@ -518,7 +549,7 @@ describe("Tashqi yetkazuvchilar konsoli", () => {
     await waitFor(() =>
       expect(screen.queryByRole("alertdialog", { name: "Javob kelmadi" })).not.toBeInTheDocument(),
     );
-    expect(screen.queryByRole("dialog", { name: "Yangi tashqi yetkazuvchi" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Yetkazuvchi: ular bizga ulanadi" })).not.toBeInTheDocument();
     expect(mocks.post).toHaveBeenCalledTimes(1);
   });
 
@@ -531,7 +562,7 @@ describe("Tashqi yetkazuvchilar konsoli", () => {
     };
     mocks.post.mockRejectedValue(notHq);
     open("?scope=carrier&new=1");
-    const dialog = await screen.findByRole("dialog", { name: "Yangi tashqi yetkazuvchi" });
+    const dialog = await openCreate(user);
     await fillCreate(user, dialog);
     const before = getCalls("branches/1/users");
     await user.click(within(dialog).getByRole("button", { name: "Yaratish va kalit olish" }));
@@ -549,7 +580,7 @@ describe("Tashqi yetkazuvchilar konsoli", () => {
     const user = userEvent.setup();
     hqFails = true;
     open("?scope=carrier&new=1");
-    const dialog = await screen.findByRole("dialog", { name: "Yangi tashqi yetkazuvchi" });
+    const dialog = await openCreate(user);
     expect(
       await within(dialog).findByText("HQ filialini aniqlab bo'lmadi — kuryerlar ro'yxati yuklanmadi."),
     ).toBeInTheDocument();
@@ -569,7 +600,7 @@ describe("Tashqi yetkazuvchilar konsoli", () => {
   it("kuryer qidiruvi mijoz tomonida — ism yoki telefon raqamlari bo'yicha", async () => {
     const user = userEvent.setup();
     open("?scope=carrier&new=1");
-    const dialog = await screen.findByRole("dialog", { name: "Yangi tashqi yetkazuvchi" });
+    const dialog = await openCreate(user);
     await user.click(within(dialog).getByRole("combobox", { name: /Kuryer/ }));
     expect(await screen.findByRole("option", { name: /Shahar Kargo kuryeri/ })).toBeInTheDocument();
     await user.keyboard("93 555");
@@ -586,7 +617,7 @@ describe("Tashqi yetkazuvchilar konsoli", () => {
       httpError(503, "Kurierni tekshirib bo'lmadi — identity xizmati javob bermadi"),
     );
     open("?scope=carrier&new=1");
-    const dialog = await screen.findByRole("dialog", { name: "Yangi tashqi yetkazuvchi" });
+    const dialog = await openCreate(user);
     await fillCreate(user, dialog);
     await user.click(within(dialog).getByRole("button", { name: "Yaratish va kalit olish" }));
     const title = await within(dialog).findByText("Kuryerni tekshirib bo'lmadi");
@@ -594,12 +625,12 @@ describe("Tashqi yetkazuvchilar konsoli", () => {
     expect(screen.queryByRole("alertdialog", { name: "Javob kelmadi" })).not.toBeInTheDocument();
   });
 
-  it("⭐ kalitni yangilash — tasdiqdan keyin yangi kalit oynasi; rad javobi (kuryer faol emas) — alohida oyna", async () => {
+  it("⭐ kalitni yangilash (akkaunt sahifasi) — tasdiqdan keyin yangi kalit oynasi; rad javobi (kuryer faol emas) — alohida oyna", async () => {
     const user = userEvent.setup();
     mocks.post.mockResolvedValueOnce({
       data: { statusCode: 200, data: { id: "3", api_key: "elc_rotated" } },
     });
-    open();
+    openAccount();
     await screen.findByRole("region", { name: /FastPost Logistics/ });
     await user.click(within(card()).getByRole("button", { name: "Kalitni yangilash" }));
     const confirm = await screen.findByRole("alertdialog", { name: "Kalitni yangilash" });
@@ -644,7 +675,7 @@ describe("Tashqi yetkazuvchilar konsoli", () => {
     mocks.post.mockResolvedValue({
       data: { statusCode: 200, data: { id: "3", is_active: false } },
     });
-    open();
+    openAccount("3", "settings");
     await screen.findByRole("region", { name: /FastPost Logistics/ });
     await user.click(within(card()).getByRole("button", { name: "To'xtatish" }));
     const confirm = await screen.findByRole("alertdialog", { name: "Ulanishni to'xtatish" });
@@ -675,7 +706,7 @@ describe("Tashqi yetkazuvchilar konsoli", () => {
     mocks.post
       .mockRejectedValueOnce(httpError(504, "Gateway Timeout"))
       .mockResolvedValueOnce({ data: { statusCode: 200, data: { id: "3", api_key: "elc_retry" } } });
-    open();
+    openAccount();
     await screen.findByRole("region", { name: /FastPost Logistics/ });
     await user.click(within(card()).getByRole("button", { name: "Kalitni yangilash" }));
     await user.click(
@@ -702,8 +733,8 @@ describe("Tashqi yetkazuvchilar konsoli", () => {
     await user.click(within(keyDialog).getByRole("button", { name: "Yakunlash" }));
     // Kalit oynasi «Javob kelmadi» yopilayotganda ochilgan — fokus DOM'dan ketgan tugmaga emas, sarlavhaga qaytadi.
     await waitFor(() =>
-      expect(document.activeElement).toBe(
-        screen.getByRole("heading", { name: "FastPost Logistics" }),
+      expect(screen.getByRole("heading", { level: 1, name: "FastPost Logistics" })).toContainElement(
+        document.activeElement as HTMLElement,
       ),
     );
   });
@@ -711,7 +742,7 @@ describe("Tashqi yetkazuvchilar konsoli", () => {
   it("⭐ yoqishni server rad etsa (kuryer faol emas) — «Yoqilmadi» + «Kuryerni ochish», kuryer qayta so'raladi", async () => {
     const user = userEvent.setup();
     mocks.post.mockRejectedValue(httpError(400, "Kurier faol emas"));
-    open("?scope=carrier&c=carrier:1");
+    openAccount("1", "settings");
     const detail = await screen.findByRole("region", { name: /Vodiy Kargo/ });
     await user.click(within(detail).getByRole("button", { name: "Yoqish" }));
     const confirm = await screen.findByRole("alertdialog", { name: "Ulanishni yoqish" });
@@ -739,7 +770,7 @@ describe("Tashqi yetkazuvchilar konsoli", () => {
 
   it("«Qabul qilinishi kerak» — kassaning olinishi_kerak (HQ emas: balans bo'lsa ham 0), so'rov yiqilsa «—»", async () => {
     accounts = [{ ...ACCOUNTS[0], id: "9", name: "Rustam Kargo", courier_user_id: "99" }, ...ACCOUNTS];
-    const { unmount } = open();
+    const { unmount } = openAccount("9");
     const detail = await screen.findByRole("region", { name: /Rustam Kargo/ });
     // Butun qiymat (substring emas): «500 000 so'm» ham «0 so'm» ni o'z ichiga oladi.
     await waitFor(() => expect(receivableOf(detail)).toHaveTextContent(/^0 so'm$/));
@@ -753,7 +784,7 @@ describe("Tashqi yetkazuvchilar konsoli", () => {
         ? Promise.reject(httpError(403, "Forbidden"))
         : routeGet(String(url), config),
     );
-    open();
+    openAccount();
     const fastPost = await screen.findByRole("region", { name: /FastPost Logistics/ });
     await waitFor(() => expect(receivableOf(fastPost)).toHaveTextContent("—"));
   });
@@ -761,9 +792,9 @@ describe("Tashqi yetkazuvchilar konsoli", () => {
   it("⭐ tahrirlash — kuryer o'zgarmaydi, xato IP «Saqlash» ni o'chiradi, faqat o'zgargan maydon yuboriladi", async () => {
     const user = userEvent.setup();
     mocks.patch.mockResolvedValue({ data: { statusCode: 200, data: ACCOUNTS[0] } });
-    open();
+    openAccount();
     await screen.findByRole("region", { name: /FastPost Logistics/ });
-    await user.click(within(card()).getByRole("button", { name: "Tahrirlash" }));
+    await user.click(screen.getByRole("button", { name: "Tahrirlash" }));
     const dialog = await screen.findByRole("dialog", { name: "Tahrirlash" });
     expect(within(dialog).getByRole("group", { name: "Bog'langan kuryer" })).toHaveTextContent(
       "O'zgartirib bo'lmaydi",
@@ -787,11 +818,11 @@ describe("Tashqi yetkazuvchilar konsoli", () => {
     );
   });
 
-  it("ro'yxat bo'sh — bo'sh holat va «Yangi tashqi yetkazuvchi»", async () => {
+  it("ro'yxat bo'sh — bo'sh holat va «Yetkazuvchi qo'shish»", async () => {
     accounts = [];
     open();
     expect(await screen.findByText("Hali tashqi yetkazuvchi yo'q")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Yangi tashqi yetkazuvchi" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Yetkazuvchi qo'shish" })).toBeInTheDocument();
   });
 
   it("ro'yxat olinmasa — xato va «Qayta urinish»", async () => {
@@ -815,7 +846,7 @@ describe("Tashqi yetkazuvchilar konsoli", () => {
       .mockResolvedValueOnce({
         data: { statusCode: 200, data: { ...renamed, ip_allowlist: ["203.0.113.10"] } },
       });
-    open();
+    openAccount();
     await screen.findByRole("region", { name: /FastPost Logistics/ });
     // Sekin tarmoq: saqlashdan keyingi ro'yxat yangilanishi (`onSettled`) javob bermay turadi.
     const list = deferred();
@@ -824,7 +855,7 @@ describe("Tashqi yetkazuvchilar konsoli", () => {
     );
     const detail = () => screen.getByRole("region", { name: /FastPost/ });
 
-    await user.click(within(detail()).getByRole("button", { name: "Tahrirlash" }));
+    await user.click(screen.getByRole("button", { name: "Tahrirlash" }));
     let dialog = await screen.findByRole("dialog", { name: "Tahrirlash" });
     const nameInput = within(dialog).getByRole("textbox", { name: /Kompaniya nomi/ });
     await user.clear(nameInput);
@@ -838,7 +869,7 @@ describe("Tashqi yetkazuvchilar konsoli", () => {
     );
 
     // Ro'yxat hali kelmagan — forma baribir saqlangan nomdan boshlanadi (PATCH javobi keshga yozilgan).
-    await user.click(within(detail()).getByRole("button", { name: "Tahrirlash" }));
+    await user.click(screen.getByRole("button", { name: "Tahrirlash" }));
     dialog = await screen.findByRole("dialog", { name: "Tahrirlash" });
     expect(within(dialog).getByRole("textbox", { name: /Kompaniya nomi/ })).toHaveValue(
       "FastPost NEW",
@@ -860,9 +891,9 @@ describe("Tashqi yetkazuvchilar konsoli", () => {
   it("⭐ tahrirlash: oyna ochiq turganda ro'yxat yangilansa (boshqa admin nomni o'zgartirdi) — tegilmagan nom qayta yuborilmaydi", async () => {
     const user = userEvent.setup();
     mocks.patch.mockResolvedValue({ data: { statusCode: 200, data: ACCOUNTS[0] } });
-    const { queryClient } = open();
+    const { queryClient } = openAccount();
     await screen.findByRole("region", { name: /FastPost Logistics/ });
-    await user.click(within(card()).getByRole("button", { name: "Tahrirlash" }));
+    await user.click(screen.getByRole("button", { name: "Tahrirlash" }));
     const dialog = await screen.findByRole("dialog", { name: "Tahrirlash" });
 
     // Shu paytda boshqa admin nomni o'zgartirdi; ro'yxat fonda yangilandi (boshqa amalning invalidatsiyasi).
@@ -892,13 +923,16 @@ describe("Tashqi yetkazuvchilar konsoli", () => {
     renderWithProviders(
       <StrictMode>
         <Routes>
-          <Route path="/integrations/connections" element={<CarrierConsole tabs={null} />} />
+          <Route
+            path="/integrations/connections"
+            element={<CarriersTab tabs={null} connections={[]} connectionsLoading={false} />}
+          />
           <Route path="/all-users/create-user" element={<p>FOYDALANUVCHI YARATISH</p>} />
         </Routes>
       </StrictMode>,
       { route: "/integrations/connections?scope=carrier&new=1", preloadedState: SUPERADMIN },
     );
-    const dialog = await screen.findByRole("dialog", { name: "Yangi tashqi yetkazuvchi" });
+    const dialog = await openCreate(user);
     expect(within(dialog).getByRole("link", { name: /Kuryer qo'shish/ })).toHaveAttribute(
       "href",
       "/all-users/create-user",
@@ -919,10 +953,10 @@ describe("Tashqi yetkazuvchilar konsoli", () => {
     expect(screen.queryByText("FOYDALANUVCHI YARATISH")).not.toBeInTheDocument();
   });
 
-  it("⭐ ro'yxatni qayta so'rash yiqilsa (504) — jadval va tanlangan akkaunt qoladi, «yangilab bo'lmadi» + «Qayta urinish»", async () => {
+  it("⭐ ro'yxatni qayta so'rash yiqilsa (504) — jadval qoladi, «yangilab bo'lmadi» + «Qayta urinish»", async () => {
     const user = userEvent.setup();
     const { queryClient } = open();
-    await screen.findByRole("region", { name: /FastPost Logistics/ });
+    await screen.findByRole("table", { name: "Tashqi yetkazuvchilar ro'yxati" });
     mocks.get.mockImplementation((url: string, config?: { params?: Record<string, unknown> }) =>
       url === "admin/carriers"
         ? Promise.reject(httpError(504, "Gateway Timeout"))
@@ -936,9 +970,8 @@ describe("Tashqi yetkazuvchilar konsoli", () => {
     await waitFor(() =>
       expect(queryClient.getQueryState(queryKeys.carrierAccounts.all)?.status).toBe("error"),
     );
-    // Keshdagi ro'yxat (3 qator) joyida: jadval va tanlangan akkaunt xato bilan almashtirilmaydi.
+    // Keshdagi ro'yxat (3 qator) joyida: jadval xato bilan almashtirilmaydi.
     expect(screen.getByRole("table", { name: "Tashqi yetkazuvchilar ro'yxati" })).toBeInTheDocument();
-    expect(within(card()).getByRole("button", { name: "Kalitni yangilash" })).toBeInTheDocument();
     expect(
       screen.queryByText("Tashqi yetkazuvchilar ro'yxatini olib bo'lmadi."),
     ).not.toBeInTheDocument();
@@ -949,7 +982,7 @@ describe("Tashqi yetkazuvchilar konsoli", () => {
     );
     await user.click(screen.getByRole("button", { name: "Qayta urinish" }));
     await waitFor(() => expect(screen.queryByText(REFRESH_ERROR)).not.toBeInTheDocument());
-    expect(card()).toBeInTheDocument();
+    expect(screen.getByRole("table", { name: "Tashqi yetkazuvchilar ro'yxati" })).toBeInTheDocument();
   });
 
   it("⭐ yoqish oynasi: kuryer holati noma'lum (users/:id yiqildi) — «faol» deb yozilmaydi", async () => {
@@ -959,7 +992,7 @@ describe("Tashqi yetkazuvchilar konsoli", () => {
         ? Promise.reject(httpError(500, "Internal"))
         : routeGet(String(url), config),
     );
-    open("?scope=carrier&c=carrier:1");
+    openAccount("1", "settings");
     const detail = await screen.findByRole("region", { name: /Vodiy Kargo/ });
     // 5xx — bir marta qayta urinadi (`useLinkedCouriers`), keyin `error`.
     await waitFor(() => expect(getCalls("users/77")).toBeGreaterThanOrEqual(2), { timeout: 4000 });
@@ -985,14 +1018,19 @@ describe("Tashqi yetkazuvchilar konsoli — «Orqaga» bir martalik kalitni yo'q
     );
   });
 
-  const openFromCatalog = (search: string) => {
+  /** `target` — ro'yxat (`?scope=carrier…`) yoki akkaunt sahifasi (`/integrations/carriers/3`). */
+  const openFromCatalog = (target: string) => {
     window.history.replaceState(null, "", "/integrations/new");
-    window.history.pushState(null, "", `/integrations/connections${search}`);
+    window.history.pushState(null, "", target.startsWith("/") ? target : `/integrations/connections${target}`);
     return renderWithProviders(
       <StrictMode>
         <Routes>
           <Route path="/integrations/new" element={<p>KATALOG</p>} />
-          <Route path="/integrations/connections" element={<CarrierConsole tabs={null} />} />
+          <Route
+            path="/integrations/connections"
+            element={<CarriersTab tabs={null} connections={[]} connectionsLoading={false} />}
+          />
+          <Route path="/integrations/carriers/:carrierId" element={<CarrierPage />} />
         </Routes>
       </StrictMode>,
       { history: "browser", preloadedState: SUPERADMIN },
@@ -1014,7 +1052,7 @@ describe("Tashqi yetkazuvchilar konsoli — «Orqaga» bir martalik kalitni yo'q
     const user = userEvent.setup();
     mocks.post.mockResolvedValue(createdResponse("elc_back_key"));
     openFromCatalog("?scope=carrier&new=1");
-    const dialog = await screen.findByRole("dialog", { name: "Yangi tashqi yetkazuvchi" });
+    const dialog = await openCreate(user);
     await fillCreate(user, dialog);
     await user.click(within(dialog).getByRole("button", { name: "Yaratish va kalit olish" }));
     const keyDialog = await screen.findByRole("dialog", {
@@ -1045,7 +1083,7 @@ describe("Tashqi yetkazuvchilar konsoli — «Orqaga» bir martalik kalitni yo'q
     const user = userEvent.setup();
     const rotated = deferred();
     mocks.post.mockReturnValue(rotated.promise);
-    openFromCatalog("?scope=carrier");
+    openFromCatalog("/integrations/carriers/3");
     await screen.findByRole("region", { name: /FastPost Logistics/ });
     await user.click(within(card()).getByRole("button", { name: "Kalitni yangilash" }));
     await user.click(

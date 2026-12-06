@@ -6,7 +6,7 @@ import { queryKeys } from "../../../shared/config/queryKeys";
 import { renderWithProviders } from "../../../test/test-utils";
 
 /**
- * «Tashqi yetkazuvchilar» — Integratsiyalar konsolining 4-tabi (maket `*-carrier-console`) va katalog kartasi.
+ * «Tashqi yetkazuvchilar» — Integratsiyalar konsolining 3-tabi (maket `*-integrations-carriers`) va katalog kartasi.
  * Backend `admin/carriers` faqat SUPERADMIN, ADMIN: konsolga kiradigan registrator / menejerda tab ham, so'rov ham yo'q.
  */
 
@@ -29,7 +29,7 @@ describe("Carrier API — tab va katalog rol bo'yicha", () => {
     mocks.get.mockResolvedValue({ data: { statusCode: 200, data: [] } });
   });
 
-  it("⭐ superadmin: 4-tab bor va ?scope=carrier — carrier konsoli (KPI yo'q)", async () => {
+  it("⭐ superadmin: tab bor va ?scope=carrier — yetkazuvchilar ro'yxati (bo'sh holat)", async () => {
     renderWithProviders(<ConnectionsPage />, {
       route: "/integrations/connections?scope=carrier",
       preloadedState: as("superadmin"),
@@ -39,14 +39,11 @@ describe("Carrier API — tab va katalog rol bo'yicha", () => {
       "true",
     );
     expect(await screen.findByText("Hali tashqi yetkazuvchi yo'q")).toBeInTheDocument();
-    expect(screen.queryByText(/oxirgi 24 soat/i)).not.toBeInTheDocument();
-    expect(
-      screen.getAllByRole("button", { name: "Yangi tashqi yetkazuvchi" }).length,
-    ).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: "Yetkazuvchi qo'shish" }).length).toBeGreaterThan(0);
     expect(mocks.get).toHaveBeenCalledWith("admin/carriers");
   });
 
-  it("⭐ sarlavhadagi «Yangi tashqi yetkazuvchi» yaratish oynasini ochadi; yopilgach qayta ochilmaydi", async () => {
+  it("⭐ «Yetkazuvchi qo'shish» → turini tanlash → «Ular bizga ulanadi» yaratish oynasi; yopilgach qayta ochilmaydi", async () => {
     const user = userEvent.setup();
     renderWithProviders(<ConnectionsPage />, {
       route: "/integrations/connections?scope=carrier",
@@ -54,20 +51,23 @@ describe("Carrier API — tab va katalog rol bo'yicha", () => {
     });
     await screen.findByText("Hali tashqi yetkazuvchi yo'q");
     // Birinchisi — sahifa sarlavhasidagi tugma (bo'sh holatdagi ikkinchisi).
-    const [header] = screen.getAllByRole("button", { name: "Yangi tashqi yetkazuvchi" });
+    const [header] = screen.getAllByRole("button", { name: "Yetkazuvchi qo'shish" });
     await waitFor(() => expect(header).toBeEnabled());
     await user.click(header);
-    const dialog = await screen.findByRole("dialog", { name: "Yangi tashqi yetkazuvchi" });
+    const pick = await screen.findByRole("dialog", { name: "Yetkazuvchi qo'shish" });
+    expect(within(pick).getByRole("button", { name: "Biz ularga jo'natamiz" })).toBeInTheDocument();
+    await user.click(within(pick).getByRole("button", { name: "Ular bizga ulanadi" }));
+    const dialog = await screen.findByRole("dialog", { name: "Yetkazuvchi: ular bizga ulanadi" });
     await user.click(within(dialog).getByRole("button", { name: "Bekor qilish" }));
     await waitFor(() =>
-      expect(screen.queryByRole("dialog", { name: "Yangi tashqi yetkazuvchi" })).not.toBeInTheDocument(),
+      expect(screen.queryByRole("dialog", { name: "Yetkazuvchi: ular bizga ulanadi" })).not.toBeInTheDocument(),
     );
     // `?new=1` bir marta o'qilgan — URL yangilanishi oynani qayta ochmaydi.
     await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(screen.queryByRole("dialog", { name: "Yangi tashqi yetkazuvchi" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Yetkazuvchi qo'shish" })).not.toBeInTheDocument();
   });
 
-  it("⭐ sarlavhadagi «Yangi tashqi yetkazuvchi»: ro'yxatni qayta so'rash yiqilsa ham (ma'lumot keshda) ishlaydi", async () => {
+  it("⭐ sarlavhadagi «Yetkazuvchi qo'shish»: ro'yxatni qayta so'rash yiqilsa ham (ma'lumot keshda) ishlaydi", async () => {
     const { queryClient } = renderWithProviders(
       <StrictMode>
         <ConnectionsPage />
@@ -76,7 +76,7 @@ describe("Carrier API — tab va katalog rol bo'yicha", () => {
     );
     await screen.findByText("Hali tashqi yetkazuvchi yo'q");
     await waitFor(() =>
-      expect(screen.getAllByRole("button", { name: "Yangi tashqi yetkazuvchi" })[0]).toBeEnabled(),
+      expect(screen.getAllByRole("button", { name: "Yetkazuvchi qo'shish" })[0]).toBeEnabled(),
     );
     // Fondagi qayta so'rash (mutatsiya `onSettled`, `refetchOnReconnect`) 504 bilan yiqiladi.
     mocks.get.mockImplementation((url: string) =>
@@ -90,7 +90,7 @@ describe("Carrier API — tab va katalog rol bo'yicha", () => {
     await waitFor(() =>
       expect(queryClient.getQueryState(queryKeys.carrierAccounts.all)?.status).toBe("error"),
     );
-    expect(screen.getAllByRole("button", { name: "Yangi tashqi yetkazuvchi" })[0]).toBeEnabled();
+    expect(screen.getAllByRole("button", { name: "Yetkazuvchi qo'shish" })[0]).toBeEnabled();
     expect(screen.getByText("Hali tashqi yetkazuvchi yo'q")).toBeInTheDocument();
   });
 
@@ -100,19 +100,19 @@ describe("Carrier API — tab va katalog rol bo'yicha", () => {
       <StrictMode>
         <ConnectionsPage />
       </StrictMode>,
-      { route: "/integrations/connections?scope=marketplace", preloadedState: as("superadmin") },
+      { route: "/integrations/connections?scope=delivery", preloadedState: as("superadmin") },
     );
-    const marketplace = await screen.findByRole("tab", { name: /Marketplace/, selected: true });
-    await user.click(marketplace);
-    expect(marketplace).toHaveFocus();
+    const delivery = await screen.findByRole("tab", { name: /Biz yetkazamiz/, selected: true });
+    await user.click(delivery);
+    expect(delivery).toHaveFocus();
 
-    // Carrier tab qatori `CarrierConsole` kartasida — qator qayta o'rnatiladi, fokus `<body>` ga tushmasin.
-    await user.keyboard("{ArrowRight}");
+    // Har tabning tab qatori o'z kartasida — qator qayta o'rnatiladi, fokus `<body>` ga tushmasin.
+    await user.keyboard("{ArrowLeft}");
     const carrier = await screen.findByRole("tab", { name: /Tashqi yetkazuvchilar/, selected: true });
     expect(carrier).toHaveFocus();
 
-    await user.keyboard("{ArrowLeft}");
-    const back = await screen.findByRole("tab", { name: /Marketplace/, selected: true });
+    await user.keyboard("{ArrowRight}");
+    const back = await screen.findByRole("tab", { name: /Biz yetkazamiz/, selected: true });
     expect(back).toHaveFocus();
   });
 
@@ -127,12 +127,12 @@ describe("Carrier API — tab va katalog rol bo'yicha", () => {
     );
   });
 
-  it("⭐ registrator: tab yo'q, ?scope=carrier sukut tabga («Saytlar») tushadi, admin/carriers so'ralmaydi", async () => {
+  it("⭐ registrator: tab yo'q, ?scope=carrier sukut tabga («Umumiy») tushadi, admin/carriers so'ralmaydi", async () => {
     renderWithProviders(<ConnectionsPage />, {
       route: "/integrations/connections?scope=carrier",
       preloadedState: as("registrator"),
     });
-    expect(await screen.findByRole("tab", { name: /Saytlar/ })).toHaveAttribute(
+    expect(await screen.findByRole("tab", { name: /Umumiy/ })).toHaveAttribute(
       "aria-selected",
       "true",
     );
