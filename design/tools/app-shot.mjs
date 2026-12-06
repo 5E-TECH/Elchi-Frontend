@@ -482,12 +482,36 @@ const CARRIER_REQUESTS = [
   ['1038', 'token', 'POST', '/auth/token', 200, null, 'Token berildi (1 soat)', 330],
   ['1037', 'token', 'POST', '/auth/token', 401, 'INVALID_CREDENTIALS', "Parol noto'g'ri", 331],
 ].map(([id, kind, method, path, status_code, error_code, message, minutes]) => ({ id, kind, method, path, status_code, error_code, message, duration_ms: 120 + Number(id) % 90, createdAt: ago(minutes) }));
-const carrierMock = (path) => {
+/**
+ * «Posilkalar» (2026-12-06, BE #843): FastPost kuryeri qo'lida 163 ta faol (41,2 mln) + 4 ta bekor (qaytarilmagan);
+ * jadvalda 5 ta namuna. Boshqa akkauntlarda bo'sh.
+ */
+const CARRIER_PARCELS_SUMMARY = { 3: { active: 163, cancelled_held: 4, total: 167, active_amount: 41200000 }, 2: { active: 0, cancelled_held: 0, total: 0, active_amount: 0 } };
+const CARRIER_PARCELS = [
+  ['58420', 'on the road', 250000, 250000, 'Karimov Jasur', '+998901234567', 'Toshkent sh.', 'Chilonzor', 'Moda House', 40],
+  ['58417', 'waiting', 180000, 130000, 'Yusupova Dilnoza', '+998935554433', 'Toshkent sh.', 'Yunusobod', 'Texno Plus', 95],
+  ['58409', 'waiting_customer', 320000, 320000, 'Rasulov Akmal', '+998904122210', 'Toshkent vil.', 'Qibray', 'Baraka Shop', 300],
+  ['58398', 'waiting', 145000, 145000, 'Ergashev Bobur', '+998975551820', 'Toshkent sh.', 'Mirobod', 'Moda House', 520],
+  ['58371', 'cancelled', 96000, 96000, 'Tursunova Malika', '+998931014408', 'Toshkent sh.', 'Sergeli', 'Nur Elektronika', 1500],
+].map(([id, status, total, cod, name, phone, region, district, market, minutes]) => ({
+  id, order_number: `EL-1${id}`, status, total_price: total, cod_amount: cod, where_deliver: 'address',
+  customer: { name, phone_number: phone }, region: { id: '1', name: region }, district: { id: `d${id}`, name: district },
+  market: { id: `m${id}`, name: market }, last_handover_at: ago(minutes), created_at: ago(minutes + 600),
+}));
+const carrierMock = (path, query) => {
   if (path === 'admin/carriers') return { statusCode: 200, message: 'carrier accounts', data: CARRIER_ACCOUNTS };
   const detail = /^admin\/carriers\/(\d+)$/.exec(path);
   if (detail) {
     const row = CARRIER_ACCOUNTS.find((item) => item.id === detail[1]);
-    return row ? { statusCode: 200, data: { ...row, status_map: null, status_map_defaults: CARRIER_DEFAULTS } } : null;
+    return row ? { statusCode: 200, data: { ...row, status_map: null, status_map_defaults: CARRIER_DEFAULTS, parcels: CARRIER_PARCELS_SUMMARY[detail[1]] ?? null } } : null;
+  }
+  const parcels = /^admin\/carriers\/(\d+)\/parcels$/.exec(path);
+  if (parcels) {
+    const wanted = (query?.get('status') ?? '').split(',').filter(Boolean).map((v) => v.replace(/_/g, ' ').replace('waiting customer', 'waiting_customer'));
+    const all = parcels[1] === '3' ? CARRIER_PARCELS : [];
+    const items = wanted.length ? all.filter((row) => wanted.includes(row.status)) : all;
+    const total = parcels[1] === '3' && !wanted.length ? 167 : items.length;
+    return { statusCode: 200, message: 'carrier parcels', data: { items, total, page: 1, limit: Number(query?.get('limit')) || 20, summary: CARRIER_PARCELS_SUMMARY[parcels[1]] ?? null } };
   }
   const activity = /^admin\/carriers\/(\d+)\/activity$/.exec(path);
   if (activity) {
@@ -933,11 +957,11 @@ const SHOT_PUSH_CARRIERS = [
     auth_type: 'api_key', is_active: true, market_id: null, dispatch_template: 'ldg', has_api_key: true, has_webhook_secret: true,
     courier_user_id: '604', webhook_enabled: true, reconcile_enabled: true,
     inbound_webhook_url: 'https://api.elchipochta.uz/webhooks/fcargo', inbound_webhook_path: '/webhooks/fcargo',
-    dispatch_config: { template: 'ldg', tenant_domain: 'elchi', sandbox: false, sender: { name: 'Elchi Pochta', phone: '+998712000000', region_soato: '1726', district_soato: '1726269' }, payer_type: 'sender', auto_dispatch: true, auto_retry: true },
+    dispatch_config: { template: 'ldg', tenant_domain: 'elchi', sandbox: true, sandbox_api_url: 'https://sandbox.fcargo.uz/api/client/v1', sender: { name: 'Elchi Pochta', phone: '+998712000000', region_soato: '1726', district_soato: '1726269', address: 'Chilonzor 9-kvartal, 12' }, package_defaults: { weight_kg: 1, length_cm: 30, width_cm: 20, height_cm: 10, seats: 1 }, payer_type: 'sender', auto_dispatch: true, auto_retry: true },
     inbound_status_mapping: SHOT_LDG_MAPPING,
     readiness: ['api_key', 'tenant_domain', 'webhook_secret', 'courier_linked', 'sender', 'active'].map((key) => ({ key, ok: true })),
     linked_courier: { id: '604', name: 'FCargo (LDG) kuryeri', tariff_home: 28000, tariff_center: 22000 },
-    dispatch_summary: { sent_24h: 48, open: 131, delivered_7d: 212, failed: 2, queued: 0 },
+    dispatch_summary: { sent_24h: 48, open: 131, delivered_7d: 212, failed: 2, queued: 0, flow: { days: 30, since: ago(30 * 1440), assigned: 1240, sent: 1238, accepted: 1236, delivered: 1090, cancelled: 98 } },
   },
 ];
 /**
@@ -977,6 +1001,22 @@ const SHOT_CRM_EVENTS = [
 const ldgCrmMock = (path, query) => {
   if (!SITES_SHOT) return null;
   if (path === 'integrations/20') return { statusCode: 200, data: SHOT_PUSH_CARRIERS[0] };
+  // Sinov posilkasi (2026-12-06): LDG sinov serveri qabul qildi — `--click 'role=button[name="Ulanishni tekshirish"]'`.
+  if (path === 'integrations/20/dispatch/test' || path === 'integrations/dispatch/test') {
+    return {
+      statusCode: 200, message: 'sinov posilkasi qabul qilindi',
+      data: {
+        ok: true, http_status: 201, tracking_number: 'FC-778812', external_ref: '9912', provider_status: 'CREATED',
+        response_excerpt: '{"success":true,"data":{"order_id":9912,"tracking_number":"FC-778812","status":"CREATED"}}', error: null,
+        template: 'ldg', sandbox: true,
+        request: { method: 'POST', url: 'https://sandbox.fcargo.uz/api/client/v1/orders', body: { external_id: 'elchi-test-m4x1', receiver: { name: 'Elchi sinov posilkasi', phone: '+998712000000' }, cod_amount: 0 } },
+      },
+    };
+  }
+  // /dispatch kuryer tanlovi — 2-xil yetkazuvchiga bog'langan kuryer (hamma rol).
+  if (path === 'integrations/dispatch-carriers') {
+    return { statusCode: 200, message: 'dispatch carrier links', data: { items: [{ courier_user_id: '604', integration_id: '20', name: 'FCargo (LDG)', template: 'ldg', auto_dispatch: true }] } };
+  }
   if (path === 'integrations/20/shipments') {
     const failed = query?.get('filter') === 'failed';
     const items = failed
@@ -1021,6 +1061,29 @@ const SHOT_SYNC_EVENTS = [
   created_at: new Date(Date.now() - (index + 1) * 35 * 60_000).toISOString(),
   order: { id: order, order_number: order, status: 'sold', total_price: 250000, customer_name: name, customer_phone: phone, region_name: null, district_name: null },
 }));
+/** «Yuborilmagan eski» (2026-12-06, BE #843): Lidershop — 37 ta, ikkitasi «bekor» (sozlamada o'chiq bo'lsa ham ko'rinsin). */
+const SHOT_NEVER_SENT = [
+  ['58011', 'LS-98840', 'sold', 'completed', 'paid', true, null, 'Nazarova Gulnora', '+998907771122'],
+  ['57990', 'LS-98822', 'canceled', 'cancelled', 'cancelled', true, null, 'Qodirov Sardor', '+998935550011'],
+  ['57964', 'LS-98801', 'sold', 'completed', 'sold', true, null, 'Ismoilova Zarina', '+998974441100'],
+].map(([order, ext, action, value, status, would, skip, name, phone], index) => ({
+  id: null, order_id: order, external_order_id: ext, action, new_status: status, external_status: value, status: 'never_sent',
+  attempts: 0, max_attempts: 0, last_error: null, synced_at: null, next_retry_at: null,
+  created_at: new Date(Date.now() - (index + 3) * 86400_000).toISOString(), would_send: would, skip_reason: skip,
+  order: { id: order, order_number: order, status, total_price: 210000, customer_name: name, customer_phone: phone, region_name: null, district_name: null },
+}));
+/** «Oxirgi olingan buyurtmalar» (2026-12-06, BE #843): `GET integrations/7/orders`. */
+const SHOT_SITE_ORDERS = [
+  ['58420', 'LS-99812', 'sold', 250000, 'Karimov Jasur', '+998901234567', { action: 'sold', external_status: 'completed', status: 'completed', attempts: 1, last_error: null, synced_at: ago(50) }],
+  ['58390', 'LS-99790', 'waiting', 180000, 'Yusupova Dilnoza', '+998935554433', { action: 'waiting', external_status: 'pending', status: 'pending', attempts: 1, last_error: null, synced_at: null }],
+  ['58213', 'LS-99701', 'sold', 320000, 'Rasulov Akmal', '+998904122210', { action: 'sold', external_status: 'completed', status: 'permanently_failed', attempts: 4, last_error: 'HTTP 401: kalit eskirgan', synced_at: null }],
+  ['58180', 'LS-99688', 'received', 145000, 'Ergashev Bobur', '+998975551820', null],
+  ['58102', 'LS-99611', 'waiting', 96000, 'Tursunova Malika', '+998931014408', { action: 'waiting', external_status: 'pending', status: 'completed', attempts: 1, last_error: null, synced_at: ago(400) }],
+].map(([order, ext, status, total, name, phone, sync], index) => ({
+  order_id: order, order_number: order, external_order_id: ext, status, total_price: total, created_at: ago((index + 1) * 45),
+  sync: sync ? { id: `q${order}`, max_attempts: 4, created_at: ago((index + 1) * 40), ...sync } : null,
+  order: { id: order, order_number: order, status, total_price: total, customer_name: name, customer_phone: phone, region_name: null, district_name: null },
+}));
 const sitesMock = (path, query) => {
   if (!SITES_SHOT) return null;
   if (path === 'integrations') {
@@ -1042,11 +1105,25 @@ const sitesMock = (path, query) => {
   }
   const events = /^integrations\/(\d+)\/sync-events$/.exec(path);
   if (events) {
-    const group = { delivered: ['completed'], failed: ['permanently_failed'], queued: ['pending'] }[query?.get('status') ?? ''];
-    const rows = events[1] === '7' ? SHOT_SYNC_EVENTS.filter((row) => !group || group.includes(row.status)) : [];
+    const status = query?.get('status') ?? '';
     const limit = Number(query?.get('limit')) || 20;
-    const counts = events[1] === '7' ? { all: 124, delivered: 118, failed: 3, queued: 3 } : { all: 0, delivered: 0, failed: 0, queued: 0 };
+    const counts = events[1] === '7' ? { all: 124, delivered: 118, failed: 3, queued: 3, never_sent: 37 } : { all: 0, delivered: 0, failed: 0, queued: 0, never_sent: 0 };
+    if (status === 'never_sent') {
+      const rows = events[1] === '7' ? SHOT_NEVER_SENT : [];
+      return { statusCode: 200, data: { items: rows.slice(0, limit), counts, blocked_reason: null, meta: { page: 1, limit, total: events[1] === '7' ? 37 : 0, totalPages: 2 } } };
+    }
+    const group = { delivered: ['completed'], failed: ['permanently_failed'], queued: ['pending'] }[status];
+    const rows = events[1] === '7' ? SHOT_SYNC_EVENTS.filter((row) => !group || group.includes(row.status)) : [];
     return { statusCode: 200, data: { items: rows.slice(0, limit), counts, meta: { page: 1, limit, total: rows.length, totalPages: 1 } } };
+  }
+  const siteOrders = /^integrations\/(\d+)\/orders$/.exec(path);
+  if (siteOrders) {
+    const limit = Number(query?.get('limit')) || 20;
+    const rows = siteOrders[1] === '7' ? SHOT_SITE_ORDERS : [];
+    return { statusCode: 200, data: { items: rows.slice(0, limit), meta: { page: 1, limit, total: siteOrders[1] === '7' ? 1208 : 0, totalPages: siteOrders[1] === '7' ? Math.ceil(1208 / limit) : 1 } } };
+  }
+  if (/^integrations\/\d+\/sync\/never-sent\/enqueue$/.test(path)) {
+    return { statusCode: 200, message: "35 ta buyurtma navbatga qo'yildi", data: { queued: 35, skipped: { action_off: 2, no_stage: 0, already_queued: 0 }, remaining: 0, limit: 1000 } };
   }
   return null;
 };
@@ -1057,8 +1134,8 @@ const sitesMock = (path, query) => {
  * hisob-kitob (Beepost — moliya javob bermagan holat, fail-soft).
  */
 const SHOT_PARTNERS = [
-  { id: '1', name: 'Beepost', kind: 'delivery_service', webhook_url: 'https://api.beepost.uz/elchi/webhook', is_active: true, createdAt: '2026-10-02T05:00:00.000Z', webhooks: { pending: 0, failed: 2, completed: 4120, last_delivered_at: ago(12) } },
-  { id: '2', name: 'Elchi Marketplace', kind: 'marketplace', webhook_url: 'https://market.elchi.uz/webhook', is_active: true, createdAt: '2026-11-01T05:00:00.000Z', webhooks: { pending: 0, failed: 0, completed: 980, last_delivered_at: ago(5) } },
+  { id: '1', name: 'Beepost', kind: 'delivery_service', webhook_url: 'https://api.beepost.uz/elchi/webhook', is_active: true, createdAt: '2026-10-02T05:00:00.000Z', webhooks: { pending: 0, failed: 2, completed: 4120, last_delivered_at: ago(12) }, parcels: { today: 86, in_transit: 412, awaiting_intake: 3 } },
+  { id: '2', name: 'Elchi Marketplace', kind: 'marketplace', webhook_url: 'https://market.elchi.uz/webhook', is_active: true, createdAt: '2026-11-01T05:00:00.000Z', webhooks: { pending: 0, failed: 0, completed: 980, last_delivered_at: ago(5) }, parcels: { today: 142, in_transit: 388, awaiting_intake: 4 } },
 ];
 const PARTNER_CATALOG = [
   ['received', 'received', 'Posilka omborimizga keldi'],
@@ -1073,9 +1150,9 @@ const PARTNER_CATALOG = [
   ['returned_to_market', 'returned_to_market', 'Posilka egasiga topshirildi'],
 ].map(([code, key, meaning_uz]) => ({ code, key, meaning_uz }));
 const SHOT_SELLERS = [
-  { ref_id: '31', external_seller_id: 'seller_1240', seller_name: 'Uy jihozlari', elchi_market_id: '4100', market_status: 'missing', market_name: null, phone_number: null, created_at: ago(200) },
-  { ref_id: '30', external_seller_id: 'seller_1182', seller_name: 'Moda House', elchi_market_id: '4101', market_status: 'linked', market_name: 'Moda House (EM)', phone_number: '+998901234567', created_at: ago(9000) },
-  { ref_id: '29', external_seller_id: 'seller_1203', seller_name: 'Texno Plus', elchi_market_id: '4102', market_status: 'linked', market_name: 'Texno Plus (EM)', phone_number: '+998935557711', created_at: ago(12000) },
+  { ref_id: '31', external_seller_id: 'seller_1240', seller_name: 'Uy jihozlari', elchi_market_id: '4100', market_status: 'missing', market_name: null, phone_number: null, created_at: ago(200), today: 4, in_transit: 0, awaiting_intake: 4 },
+  { ref_id: '30', external_seller_id: 'seller_1182', seller_name: 'Moda House', elchi_market_id: '4101', market_status: 'linked', market_name: 'Moda House (EM)', phone_number: '+998901234567', created_at: ago(9000), today: 21, in_transit: 64, awaiting_intake: 0 },
+  { ref_id: '29', external_seller_id: 'seller_1203', seller_name: 'Texno Plus', elchi_market_id: '4102', market_status: 'linked', market_name: 'Texno Plus (EM)', phone_number: '+998935557711', created_at: ago(12000), today: 9, in_transit: 31, awaiting_intake: 0 },
 ];
 const partnersMock = (path) => {
   if (!SITES_SHOT) return null;
@@ -1122,7 +1199,7 @@ const mockBody = (path, themeName, query) => {
   if (sites) return sites;
   const partners = partnersMock(path);
   if (partners) return partners;
-  const carrier = carrierMock(path);
+  const carrier = carrierMock(path, query);
   if (carrier) return carrier;
   const returnRequests = returnRequestsMock(path);
   if (returnRequests) return returnRequests;
