@@ -149,7 +149,7 @@ test.describe("Pochta → Qaytarish — 1440px", () => {
     await page.getByRole("checkbox", { name: "Barcha so'rovlarni tanlash" }).check();
     let dialog = await openActionDialog(page, "reject");
     await expect(dialog).toContainText(
-      "2 ta so'rov rad etiladi: buyurtmalar omborga qaytmaydi, kuryerda (yoki filial pochtasida) qoladi.",
+      "2 ta so'rov rad etiladi: buyurtmalar omborga qaytmaydi — kuryerda «Kutilmoqda» qoladi, kuryer ularni sotishi yoki bekor qilishi mumkin (filial o'tkazmasi — filial pochtasida qoladi).",
     );
     await dialog.getByRole("button", { name: "Bekor qilish" }).click();
     await expect(dialog).toHaveCount(0);
