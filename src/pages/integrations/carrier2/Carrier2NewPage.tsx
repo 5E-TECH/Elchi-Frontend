@@ -2,16 +2,16 @@
 import { useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Box, Languages, LayoutGrid, Link2, Plus, Send, User, Wallet } from "lucide-react";
+import { Languages, LayoutGrid, Plus, RefreshCw, Send, Wallet } from "lucide-react";
 import { useHqBranch } from "../../../entities/branch";
 import { useCarrierAccounts } from "../../../entities/integrations/carriers";
 import {
   useCreateDispatchCarrier,
   useDispatchCarrierLinks,
+  useDispatchTest,
   type CreatedDispatchCarrier,
 } from "../../../entities/integrations/dispatch";
 import { getIntegrationErrorMessage } from "../../../entities/integrations";
-import { useRegionOptions } from "../../../entities/region/api/regionOptions";
 import { cx } from "../../../shared/lib/cx";
 import { formatPhone } from "../../../shared/lib/formatPhone";
 import {
@@ -26,7 +26,7 @@ import {
   TextInput,
   type SelectOption,
 } from "../../../shared/ui/primitives";
-import { InlineAlert, SecretInput, Switch } from "../ui";
+import { InlineAlert } from "../ui";
 import { CardHeading } from "../sites/siteUi";
 import { connectionPath } from "../connectionMeta";
 import { useLeaveGuard } from "../carrier/carrierHooks";
@@ -35,16 +35,20 @@ import { courierSubline } from "../carrier/carrierFormat";
 import { CARRIERS_PATH } from "../carrier/carrierLinks";
 import { useHqCourierCandidates } from "../carrier/useCarrierCouriers";
 import {
-  LDG_API_URL,
   buildCreatePayload,
+  buildTestDraftPayload,
+  dispatchTestBlock,
   emptyCarrier2Form,
   emptyStatusRow,
   switchTemplate,
+  testErrors,
   validateCarrier2,
   type Carrier2FormState,
   type FormTemplate,
 } from "./carrier2Model";
+import { ConnectionSection, Grid, SenderPackageSection } from "./Carrier2FormSections";
 import { DispatchStatusTable } from "./DispatchStatusTable";
+import { DispatchTestDialog, type DispatchTestState } from "./DispatchTestDialog";
 import { WebhookSecretDialog, type WebhookSecretReveal } from "./WebhookSecretDialog";
 import { CARRIER_PICK_PATH, LEGACY_CARRIER_WIZARD_PATH } from "./carrier2Links";
 
@@ -58,28 +62,12 @@ import { CARRIER_PICK_PATH, LEGACY_CARRIER_WIZARD_PATH } from "./carrier2Links";
  * (kuryer shu so'rovda yaratiladi yoki mavjud HQ kuryeri bog'lanadi) → webhook maxfiy kaliti BIR MARTA ko'rsatiladi →
  * ulanish sahifasi.
  *
- * Maketdagi «Sinov posilkasi bilan tekshirish» chizilmadi: yaratilmagan ulanish uchun backendda sinov yo'li yo'q.
+ * «Sinov posilkasi bilan tekshirish» (mk 6) — `POST integrations/dispatch/test` formaning o'zi bilan (hech narsa
+ * saqlanmaydi, kuryer va lug'atsiz): faqat sinov rejimi yoqilib, sinov serveri manzili kiritilganda (aks holda tugma
+ * o'chiq va izoh); natija — `DispatchTestDialog` (kuzatuv raqami, rad etish sababi yoki backend'ning 400 matni).
  * Maketdagi status manzili va maxfiy kalit yaratishdan OLDIN ko'rsatilgan — ular backendda yaratishda paydo bo'ladi,
  * shuning uchun kartada izoh, qiymatlar esa yaratilgandan keyin oynada.
  */
-
-type RegionWithSoato = { id: string; name: string; sato_code?: string | null; districts?: Array<{ id: string; name: string; sato_code?: string | null }> };
-
-const Grid = ({ children, min = 200 }: { children: ReactNode; min?: 140 | 180 | 200 | 260 }) => (
-  <div
-    className={cx(
-      "grid gap-4",
-      min === 140 && "grid-cols-[repeat(auto-fit,minmax(min(140px,100%),1fr))]",
-      min === 180 && "grid-cols-[repeat(auto-fit,minmax(min(180px,100%),1fr))]",
-      min === 200 && "grid-cols-[repeat(auto-fit,minmax(min(200px,100%),1fr))]",
-      min === 260 && "grid-cols-[repeat(auto-fit,minmax(min(260px,100%),1fr))]",
-    )}
-  >
-    {children}
-  </div>
-);
-
-const MONO = "font-mono md:text-[13px]";
 
 const Carrier2NewPage = () => {
   const { t } = useTranslation("integrations");
@@ -96,28 +84,34 @@ const Carrier2NewPage = () => {
   const set = <K extends keyof Carrier2FormState>(key: K, value: Carrier2FormState[K]) =>
     setState((s) => ({ ...s, [key]: value }));
 
-  const errors = useMemo(() => (submitted ? validateCarrier2(state) : {}), [submitted, state]);
+  /** «Sinov posilkasi» bosildi — faqat sinovga kerakli maydonlar xatosi ko'rsatiladi (to'liq tekshiruv — «Yaratish»). */
+  const [testTried, setTestTried] = useState(false);
+  const [testState, setTestState] = useState<DispatchTestState | null>(null);
+  const dispatchTest = useDispatchTest();
+
+  const errors = useMemo(
+    () => (submitted ? validateCarrier2(state) : testTried ? testErrors(state) : {}),
+    [submitted, testTried, state],
+  );
   const err = (key: keyof typeof errors) => (errors[key] ? t(`carrier2.err.${errors[key]}`) : undefined);
   const ldg = state.template === "ldg";
+  const testBlock = dispatchTestBlock(state);
 
-  /* ─── Jo'natuvchi: viloyat va tuman (SOATO) ─── */
-  const regionsQuery = useRegionOptions({ silentError: true });
-  const regions = (regionsQuery.data ?? []) as RegionWithSoato[];
-  const regionOptions = useMemo<SelectOption[]>(
-    () =>
-      regions
-        .filter((r) => r.sato_code)
-        .map((r) => ({ value: String(r.sato_code), label: r.name }))
-        .sort((a, b) => a.label.localeCompare(b.label)),
-    [regions],
-  );
-  const districtOptions = useMemo<SelectOption[]>(() => {
-    const region = regions.find((r) => String(r.sato_code ?? "") === state.senderRegionSoato);
-    return (region?.districts ?? [])
-      .filter((d) => d.sato_code)
-      .map((d) => ({ value: String(d.sato_code), label: d.name }))
-      .sort((a, b) => a.label.localeCompare(b.label));
-  }, [regions, state.senderRegionSoato]);
+  const runTest = () => {
+    if (testBlock || dispatchTest.isPending) return;
+    setTestTried(true);
+    if (Object.keys(testErrors(state)).length) return;
+    setTestState({ kind: "pending" });
+    dispatchTest.mutate(
+      { draft: buildTestDraftPayload(state) },
+      {
+        onSuccess: (result) => setTestState({ kind: "done", result }),
+        onError: (error) => setTestState({ kind: "error", message: getIntegrationErrorMessage(error) }),
+        // API kalit mutatsiya holatida qolmasin.
+        onSettled: () => dispatchTest.reset(),
+      },
+    );
+  };
 
   /* ─── Kuryer: yangi yoki mavjud HQ kuryeri ─── */
   const hq = useHqBranch(true);
@@ -225,150 +219,10 @@ const Carrier2NewPage = () => {
       </Card>
 
       {/* ═══ Ulanish ═══ */}
-      <Card title={<CardHeading icon={Link2}>{t("carrier2.conn.title")}</CardHeading>} divided bodyClassName="flex flex-col gap-4">
-        <Grid min={260}>
-          <Field label={t("carrier2.conn.name")} required error={err("name")}>
-            <TextInput value={state.name} onValueChange={(v) => set("name", v)} placeholder={ldg ? "FCargo (LDG)" : undefined} maxLength={120} autoComplete="off" />
-          </Field>
-          {ldg ? (
-            <Field label={t("carrier2.conn.apiUrl")} hint={t("carrier2.conn.apiUrlTemplate")} readOnly>
-              <TextInput value={LDG_API_URL} readOnly inputClassName={MONO} />
-            </Field>
-          ) : (
-            <Field label={t("carrier2.conn.apiUrl")} required hint={t("carrier2.conn.apiUrlHint")} error={err("apiUrl")}>
-              <TextInput
-                type="url"
-                inputMode="url"
-                value={state.apiUrl}
-                onValueChange={(v) => set("apiUrl", v)}
-                placeholder="https://api.kompaniya.uz"
-                inputClassName={MONO}
-                autoComplete="off"
-                spellCheck={false}
-              />
-            </Field>
-          )}
-          {ldg ? (
-            <Field label={t("carrier2.conn.tenant")} required hint={t("carrier2.conn.tenantHint")} error={err("tenantDomain")}>
-              <TextInput
-                value={state.tenantDomain}
-                onValueChange={(v) => set("tenantDomain", v)}
-                placeholder="elchi"
-                inputClassName={MONO}
-                autoComplete="off"
-                spellCheck={false}
-              />
-            </Field>
-          ) : null}
-          <Field label={t("carrier2.conn.apiKey")} required hint={t("carrier2.conn.apiKeyHint")} error={err("apiKey")}>
-            <SecretInput value={state.apiKey} onValueChange={(v) => set("apiKey", v)} />
-          </Field>
-        </Grid>
-        <div className="flex flex-col gap-3">
-          <Switch
-            checked={state.sandbox}
-            onChange={(next) => set("sandbox", next)}
-            label={t("carrier2.conn.sandbox")}
-            description={t(ldg ? "carrier2.conn.sandboxHintLdg" : "carrier2.conn.sandboxHintStd")}
-          />
-          {state.sandbox ? (
-            <Field
-              label={t("carrier2.conn.sandboxUrl")}
-              required={ldg}
-              hint={t(ldg ? "carrier2.conn.sandboxUrlHintLdg" : "carrier2.conn.sandboxUrlHintStd")}
-              error={err("sandboxUrl")}
-            >
-              <TextInput
-                type="url"
-                inputMode="url"
-                value={state.sandboxUrl}
-                onValueChange={(v) => set("sandboxUrl", v)}
-                placeholder="https://test-api.kompaniya.uz"
-                inputClassName={MONO}
-                autoComplete="off"
-                spellCheck={false}
-              />
-            </Field>
-          ) : null}
-        </div>
-      </Card>
+      <ConnectionSection state={state} setState={setState} errors={errors} />
 
       {/* ═══ Jo'natuvchi · Posilka ═══ */}
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(420px,100%),1fr))] gap-6 max-md:gap-4">
-        <Card
-          title={<CardHeading icon={User}>{t("carrier2.sender.title")}</CardHeading>}
-          description={t("carrier2.sender.sub")}
-          divided
-          bodyClassName="flex flex-col gap-4"
-        >
-          <Grid>
-            <Field label={t("carrier2.sender.name")} required error={err("senderName")}>
-              <TextInput value={state.senderName} onValueChange={(v) => set("senderName", v)} placeholder="Elchi Pochta" maxLength={120} />
-            </Field>
-            <Field label={t("carrier2.sender.phone")} required error={err("senderPhone")}>
-              <TextInput mode="phone" value={state.senderPhone} onValueChange={(v) => set("senderPhone", v)} />
-            </Field>
-            <Field label={t("carrier2.sender.region")} labelAs="span" required={ldg} error={err("senderRegion")}>
-              <Select
-                searchable
-                value={state.senderRegionSoato || null}
-                onChange={(value) => setState((s) => ({ ...s, senderRegionSoato: value ?? "", senderDistrictSoato: "" }))}
-                options={regionOptions}
-                loading={regionsQuery.isPending}
-                placeholder={t("carrier2.sender.regionPlaceholder")}
-                aria-label={t("carrier2.sender.region")}
-              />
-            </Field>
-            <Field label={t("carrier2.sender.district")} labelAs="span" required={ldg} error={err("senderDistrict")}>
-              <Select
-                searchable
-                value={state.senderDistrictSoato || null}
-                onChange={(value) => set("senderDistrictSoato", value ?? "")}
-                options={districtOptions}
-                disabled={!state.senderRegionSoato}
-                placeholder={t("carrier2.sender.districtPlaceholder")}
-                aria-label={t("carrier2.sender.district")}
-              />
-            </Field>
-          </Grid>
-          <Field label={t("carrier2.sender.address")}>
-            <TextInput value={state.senderAddress} onValueChange={(v) => set("senderAddress", v)} placeholder={t("carrier2.sender.addressPlaceholder")} maxLength={300} />
-          </Field>
-        </Card>
-        <Card
-          title={<CardHeading icon={Box}>{t("carrier2.pkg.title")}</CardHeading>}
-          description={t("carrier2.pkg.sub")}
-          divided
-          bodyClassName="flex flex-col gap-4"
-        >
-          <Grid min={140}>
-            <Field label={t("carrier2.pkg.weight")} error={err("weightKg")}>
-              <TextInput inputMode="decimal" value={state.weightKg} onValueChange={(v) => set("weightKg", v)} suffix={t("carrier2.pkg.kg")} />
-            </Field>
-            <Field label={t("carrier2.pkg.length")} error={err("lengthCm")}>
-              <TextInput mode="number" value={state.lengthCm} onValueChange={(v) => set("lengthCm", v)} suffix={t("carrier2.pkg.cm")} />
-            </Field>
-            <Field label={t("carrier2.pkg.width")} error={err("widthCm")}>
-              <TextInput mode="number" value={state.widthCm} onValueChange={(v) => set("widthCm", v)} suffix={t("carrier2.pkg.cm")} />
-            </Field>
-            <Field label={t("carrier2.pkg.height")} error={err("heightCm")}>
-              <TextInput mode="number" value={state.heightCm} onValueChange={(v) => set("heightCm", v)} suffix={t("carrier2.pkg.cm")} />
-            </Field>
-          </Grid>
-          <Field label={t("carrier2.pkg.payer")} labelAs="span">
-            <SegmentedControl
-              ariaLabel={t("carrier2.pkg.payer")}
-              value={state.payer}
-              onValueChange={(value) => set("payer", value)}
-              options={[
-                { value: "receiver", label: t("carrier2.pkg.payerReceiver") },
-                { value: "sender", label: t("carrier2.pkg.payerSender") },
-              ]}
-              className="self-start max-md:self-stretch"
-            />
-          </Field>
-        </Card>
-      </div>
+      <SenderPackageSection state={state} setState={setState} errors={errors} />
 
       {/* ═══ Ularning haqi va kuryer · Status manzili ═══ */}
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(420px,100%),1fr))] gap-6 max-md:gap-4">
@@ -457,15 +311,32 @@ const Carrier2NewPage = () => {
       {/* ═══ Pastki panel ═══ */}
       <Card as="div" padding="none" className="sticky bottom-4 z-10 shadow-xl max-md:bottom-[calc(var(--shell-bottomnav-h)+8px)]">
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 max-md:px-4">
-          <span
-            role={hasErrors ? "alert" : undefined}
-            className={cx("min-w-0 flex-[1_1_240px] text-[13px]", hasErrors ? "font-semibold text-danger-fg" : "text-text-muted")}
-          >
-            {hasErrors ? t("carrier2.form.invalid") : t("carrier2.form.footHint")}
+          <span className="flex min-w-0 flex-[1_1_240px] flex-col gap-0.5">
+            <span
+              role={hasErrors ? "alert" : undefined}
+              className={cx("text-[13px]", hasErrors ? "font-semibold text-danger-fg" : "text-text-muted")}
+            >
+              {hasErrors ? t("carrier2.form.invalid") : t("carrier2.form.footHint")}
+            </span>
+            {testBlock ? (
+              <span id="carrier2-test-hint" className="text-xs text-text-muted">
+                {t(`carrier2.test.off.${testBlock}`)}
+              </span>
+            ) : null}
           </span>
           <div className="flex flex-wrap gap-2 max-md:w-full max-md:[&>*]:flex-1">
             <Button variant="secondary" onClick={() => navigate(CARRIERS_PATH)} disabled={create.isPending}>
               {t("carrier2.form.cancel")}
+            </Button>
+            <Button
+              variant="secondary"
+              leftIcon={RefreshCw}
+              onClick={runTest}
+              disabled={Boolean(testBlock) || create.isPending}
+              loading={dispatchTest.isPending}
+              aria-describedby={testBlock ? "carrier2-test-hint" : undefined}
+            >
+              {t("carrier2.test.run")}
             </Button>
             <Button type="submit" loading={create.isPending} loadingText={t("carrier2.form.creating")}>
               {t("carrier2.form.submit")}
@@ -473,6 +344,13 @@ const Carrier2NewPage = () => {
           </div>
         </div>
       </Card>
+
+      <DispatchTestDialog
+        state={testState}
+        name={state.name.trim() || t(`carrier2.templateLabel.${state.template}`)}
+        onClose={() => setTestState(null)}
+        onRetry={runTest}
+      />
 
       <WebhookSecretDialog
         reveal={reveal}
