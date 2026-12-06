@@ -1,6 +1,6 @@
 // dizayn-v2: superadmin-integrations-carrier-pick, admin-integrations-carrier-pick
 import { useTranslation } from "react-i18next";
-import { Info, Truck } from "lucide-react";
+import { Truck } from "lucide-react";
 import { Button, Dialog, Pressable } from "../../../shared/ui/primitives";
 import { EntityFlow } from "../ui";
 import type { CarrierType } from "./carrierRows";
@@ -8,8 +8,8 @@ import type { CarrierType } from "./carrierRows";
 /**
  * «YETKAZUVCHI QO'SHISH» — turini tanlash (maket `*-integrations-carrier-pick`): bitta savol, kim kimga ulanadi.
  * Ikki katta karta, har birida sxema, misol va kim nima qilishi. «Ular bizga ulanadi» — Carrier API akkaunti
- * yaratish oynasi; «Biz ularga jo'natamiz» — hozircha mavjud yetkazuvchi ustasi (`/integrations/new/carrier`):
- * to'liq oqim (shablon, jo'natuvchi, status lug'ati) backend tayyor bo'lgach keladi — kartada shu haqda izoh.
+ * yaratish oynasi; «Biz ularga jo'natamiz» — shablonli yaratish formasi (`/integrations/carriers/new`, maket
+ * `*-integrations-carrier2-new`: LDG / Elchi standarti; «Boshqa API» — eski kengaytirilgan usta).
  */
 export const CarrierPickDialog = ({
   open,
@@ -75,12 +75,6 @@ export const CarrierPickDialog = ({
                   </span>
                 ))}
               </span>
-              {choice.type === "push" ? (
-                <span className="flex items-start gap-1.5 text-xs text-text-muted">
-                  <Info size={14} aria-hidden="true" className="mt-px flex-none" />
-                  <span>{t("carriers.pick.pushSoon")}</span>
-                </span>
-              ) : null}
             </Pressable>
           </li>
         ))}

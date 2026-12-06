@@ -1,4 +1,4 @@
-// dizayn-v2: registrator-dispatch-list, registrator-dispatch-empty, manager-dispatch-scan, registrator-dispatch-courier-select-dialog, manager-dispatch-courier-dialog
+// dizayn-v2: registrator-dispatch-list, registrator-dispatch-empty, manager-dispatch-scan, registrator-dispatch-courier-select-dialog, manager-dispatch-courier-dialog, superadmin-integrations-carrier2-assign
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
@@ -17,7 +17,8 @@ import { formatMoneyLocalized, formatNumberLocalized } from "../../shared/lib/fo
 import { useOrders } from "../../entities/order/api/orderApi";
 import { useUser } from "../../entities/user/api/userApi";
 import type { RootState } from "../../app/config/store";
-import { canViewUsers } from "../../app/lib/access";
+import { canManageCarrierAccounts, canViewUsers } from "../../app/lib/access";
+import { useDispatchCarrierLinks } from "../../entities/integrations/dispatch";
 import { readBranchName } from "../../widgets/header/model/userIdentity";
 import { notify } from "../../shared/lib/notify";
 import { SelectionRegion } from "../../shared/ui/SelectionRegion";
@@ -109,6 +110,13 @@ const DispatchPage = () => {
   } = useGetCouriers(COURIER_PARAMS, true);
 
   const couriers = useMemo(() => extractCouriers(couriersResponse), [couriersResponse]);
+  /**
+   * 2-xil tashqi yetkazuvchilar (maket `*-integrations-carrier2-assign`): bog'langan kuryer tanlansa posilka API orqali
+   * avtomatik jo'natiladi — oynada belgi va izoh. `GET /integrations` faqat superadmin / admin ga ochiq: boshqa rolda
+   * so'ralmaydi, belgi chiqmaydi (biriktirish mantig'i o'zgarmaydi).
+   */
+  const canSeeCarrierLinks = useSelector(canManageCarrierAccounts);
+  const carrierLinks = useDispatchCarrierLinks(canSeeCarrierLinks).data;
 
   const basket = useDispatchBasket(useDispatchBasketScope());
   const { items: basketItems, orders: pendingOrders, selectedIds: selectedOrderIds } = basket;
@@ -503,6 +511,7 @@ const DispatchPage = () => {
         key={courierDialogKey}
         open={isCourierDialogOpen}
         couriers={couriers}
+        externalCarriers={carrierLinks}
         count={selectedOrders.length}
         branchName={branchName}
         pending={assignCourier.isPending}
