@@ -1,5 +1,6 @@
 import type { ConnectionHealth } from "../../entities/integrations/metrics";
 import type { Tone } from "../../shared/ui/primitives";
+import { partnerKindOf, type Partner } from "../../entities/partners";
 import type { Connection } from "./useConnections";
 
 /**
@@ -8,30 +9,48 @@ import type { Connection } from "./useConnections";
  */
 
 /**
- * Konsol bo'limlari; `carrier` — alohida konsol (`carrier/CarrierConsole`), ulanish sahifasi yo'q. `site` — «Saytlar»
- * (birinchi va sukut tab, `sites/SitesConsole`): sayt o'z sahifasida (`/integrations/sites/:id`), umumiy ulanish
- * sahifasida emas.
+ * Konsol tablari (Integratsiyalar qayta dizayni, ega tasdiqlagan maket 2026-12-03): «Umumiy» (`hub`, sukut) ·
+ * «Saytlar» (`site`) · «Tashqi yetkazuvchilar» (`carrier` — Carrier API akkauntlari va yetkazuvchi roli integratsiyalari)
+ * · «Biz yetkazamiz» (`delivery` — `kind = delivery_service` hamkorlar) · «Marketplace'lar» (`marketplace` —
+ * `kind = marketplace` hamkorlar) · «CRM» (`crm`). «Hamkorlar» va «Tashqi tizimlar» tablari olib tashlandi.
  */
-export type Scope = "site" | "partner" | "external" | "marketplace" | "carrier";
+export type Scope = "hub" | "site" | "carrier" | "delivery" | "marketplace" | "crm";
 
-export const matchScope = (c: Connection, scope: Scope): boolean => scope !== "carrier" && scopeOfConnection(c) === scope;
+export const SCOPES: readonly Scope[] = ["hub", "site", "carrier", "delivery", "marketplace", "crm"];
 
 /**
- * Ulanish qaysi bo'lim ro'yxatida turadi — «← Integratsiyalar» shu bo'limga qaytaradi. Sayt (`category = 'site'`)
- * «Marketplace» va «Tashqi tizimlar» ga tushmaydi.
+ * ESKI `?scope=` QIYMATLARI (2026-12-03 gacha): `partner` («Hamkorlar») → «Biz yetkazamiz»; `external` («Tashqi
+ * tizimlar» — CRM, yetkazuvchi, to'lov, ko'zgu aralash) → «Umumiy» (u yerda har tur kartasi va «Boshqa ulanishlar»).
+ * `marketplace`, `carrier`, `site` — o'sha nom bilan qoldi.
  */
-export const scopeOfConnection = (c: Connection): Exclude<Scope, "carrier"> =>
-  c.kind === "partner"
-    ? "partner"
-    : c.category === "site"
-      ? "site"
-      : c.category === "marketplace"
-        ? "marketplace"
-        : "external";
+const LEGACY_SCOPES: Record<string, Scope> = { partner: "delivery", external: "hub" };
+
+/** `?scope=` qiymati → tab; noma'lum yoki yo'q — «Umumiy». `legacy` — eski qiymat (URL almashtiriladi). */
+export const parseScope = (raw: string | null): { scope: Scope; legacy: boolean } => {
+  if (raw && raw in LEGACY_SCOPES) return { scope: LEGACY_SCOPES[raw], legacy: true };
+  if (raw && (SCOPES as readonly string[]).includes(raw)) return { scope: raw as Scope, legacy: raw === "hub" };
+  return { scope: "hub", legacy: Boolean(raw) };
+};
+
+export const matchScope = (c: Connection, scope: Scope): boolean => scopeOfConnection(c) === scope;
+
+/**
+ * Ulanish qaysi tabda turadi — «← …» shu tabga qaytaradi. Hamkor — turiga qarab («Biz yetkazamiz» /
+ * «Marketplace'lar»); integratsiya — sayt, CRM, yetkazuvchi roli (`carrier` — «Tashqi yetkazuvchilar», 2-xil); qolgani
+ * (to'lov, ko'zgu, eski marketplace / jadval manbalari) — «Umumiy» dagi «Boshqa ulanishlar» (`hub`).
+ */
+export const scopeOfConnection = (c: Connection): Scope => {
+  if (c.kind === "partner") return partnerKindOf(c.raw as Partner) === "marketplace" ? "marketplace" : "delivery";
+  if (c.category === "site") return "site";
+  if (c.category === "crm") return "crm";
+  if (c.role === "carrier") return "carrier";
+  return "hub";
+};
 
 export const CONNECTIONS_PATH = "/integrations/connections";
 
-export const scopePath = (scope: Scope): string => `${CONNECTIONS_PATH}?scope=${scope}`;
+export const scopePath = (scope: Scope): string =>
+  scope === "hub" ? CONNECTIONS_PATH : `${CONNECTIONS_PATH}?scope=${scope}`;
 
 /** `integration:3` → `/integrations/connections/integration-3`; `tab` — panel tabi (`?t=`). */
 export const connectionPath = (uid: string, tab?: string | null): string =>
@@ -65,6 +84,27 @@ export const ROLE_ONE_KEY: Record<Connection["role"], string> = {
   source: "console.roleOneSource",
   payment: "console.roleOnePayment",
   mirror: "console.roleOneMirror",
+};
+
+/**
+ * HAMKOR SAHIFASI TABLARI (maket `*-integrations-deliver-detail`, `*-market-detail`): Posilkalar · Marketlari
+ * (marketplace'da «Sotuvchilar», birinchi) · Status lug'ati · Xabarlar · Hisob-kitob · Kirish va xavfsizlik.
+ */
+export const PARTNER_TABS = ["shipments", "markets", "dictionary", "log", "balance", "security"] as const;
+export type PartnerTab = (typeof PARTNER_TABS)[number];
+
+/** Eski panel tablari (`?t=`) — hamkor sahifasidagi yangi tabga. */
+const PARTNER_LEGACY_TAB: Record<string, PartnerTab> = {
+  overview: "shipments",
+  settings: "security",
+  control: "security",
+  settlement: "balance",
+};
+
+export const partnerTabOf = (raw: string | null, marketplace: boolean): PartnerTab => {
+  if (raw && (PARTNER_TABS as readonly string[]).includes(raw)) return raw as PartnerTab;
+  if (raw && raw in PARTNER_LEGACY_TAB) return PARTNER_LEGACY_TAB[raw];
+  return marketplace ? "markets" : "shipments";
 };
 
 /** Panel tablari — tartib maketdagidek. */
