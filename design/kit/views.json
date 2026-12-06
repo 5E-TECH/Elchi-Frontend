@@ -1283,7 +1283,7 @@
    "role": "superadmin",
    "viewId": "integrations-site-detail",
    "menuKey": "integrations",
-   "title": "Sayt sahifasi — Umumiy: KPI, yetmagan statuslar, status moslash, ulanish",
+   "title": "Sayt sahifasi — Umumiy: KPI, yetmagan statuslar, status moslash, ulanish, oxirgi olingan buyurtmalar",
    "fragment": "superadmin--integrations-site-detail",
    "order": 94.4,
    "kind": "page"
@@ -1292,7 +1292,7 @@
    "role": "superadmin",
    "viewId": "integrations-site-sync",
    "menuKey": "integrations",
-   "title": "Sayt sahifasi — Status yuborish: filtrlar, tanlab qayta yuborish",
+   "title": "Sayt sahifasi — Status yuborish: filtrlar (yuborilmagan eski ham), tanlab qayta yuborish, eski buyurtmalarni navbatga qo'shish",
    "fragment": "superadmin--integrations-site-sync",
    "order": 94.5,
    "kind": "page"
@@ -2957,7 +2957,7 @@
    "role": "admin",
    "viewId": "integrations-site-detail",
    "menuKey": "integrations",
-   "title": "Sayt sahifasi — Umumiy: KPI, yetmagan statuslar, status moslash, ulanish",
+   "title": "Sayt sahifasi — Umumiy: KPI, yetmagan statuslar, status moslash, ulanish, oxirgi olingan buyurtmalar",
    "fragment": "admin--integrations-site-detail",
    "order": 206.4,
    "kind": "page"
@@ -2966,7 +2966,7 @@
    "role": "admin",
    "viewId": "integrations-site-sync",
    "menuKey": "integrations",
-   "title": "Sayt sahifasi — Status yuborish: filtrlar, tanlab qayta yuborish",
+   "title": "Sayt sahifasi — Status yuborish: filtrlar (yuborilmagan eski ham), tanlab qayta yuborish, eski buyurtmalarni navbatga qo'shish",
    "fragment": "admin--integrations-site-sync",
    "order": 206.5,
    "kind": "page"
