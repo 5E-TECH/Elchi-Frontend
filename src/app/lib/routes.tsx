@@ -114,13 +114,6 @@ const NewOrdersCancelledHandover = lazy(() => import("../../pages/new_orders/can
 const NewOrdersBranches = lazy(() => import("../../pages/new_orders/branches"));
 const NewOrdersBranchBatches = lazy(() => import("../../pages/new_orders/branches/batches"));
 const NewOrdersBranchBatchDetail = lazy(() => import("../../pages/new_orders/branches/batchDetail"));
-const NewOrdersExternalList = lazy(() => import("../../pages/new_orders/external_orders"));
-const ExternalIntegrationCreate = lazy(
-  () => import("../../pages/new_orders/external_orders/create"),
-);
-const ExternalIntegrationDetail = lazy(
-  () => import("../../pages/new_orders/external_orders/detail"),
-);
 const NewOrderDetail = lazy(
   () => import("../../pages/new_orders/components/new_orderDetail"),
 );
@@ -163,6 +156,10 @@ const IntegrationsCatalogPage = lazy(
 const ConnectWizardPage = lazy(
   () => import("../../pages/integrations/wizard/ConnectWizard"),
 );
+// «Saytlar» (ega 2026-12-03): sayt ulash formasi, sayt sahifasi va status monitori.
+const SiteCreatePage = lazy(() => import("../../pages/integrations/sites/SiteCreatePage"));
+const SitePage = lazy(() => import("../../pages/integrations/sites/SitePage"));
+const SitesMonitorPage = lazy(() => import("../../pages/integrations/sites/SitesMonitorPage"));
 const ScanDetailPage = lazy(() => import("../../pages/scan/detail"));
 
 const CancelReasonsPage = lazy(() => import("../../pages/orders/cancel-reasons"));
@@ -355,13 +352,20 @@ const LegacyBranchBatchRedirect = () => {
 };
 
 /**
- * Eski integratsiya detal havolasi — `id` saqlanib Integratsiyalar uyiga
- * o'tadi. Oddiy `Navigate` yaramaydi, chunki `:id` ni URL'dan olish kerak.
+ * Eski integratsiya detal havolasi — `id` saqlanib sayt sahifasiga o'tadi (eski «Tashqi manbalar» sahifasi
+ * 2026-12-03 da «Saytlar» bilan almashtirildi). Oddiy `Navigate` yaramaydi, chunki `:id` ni URL'dan olish kerak.
  */
 const LegacyIntegrationDetailRedirect = () => {
   const { id } = useParams();
 
-  return <Navigate replace to={`/integrations/sources/${id ?? ""}`} />;
+  return <Navigate replace to={`/integrations/sites/${id ?? ""}`} />;
+};
+
+/** Eski `/integrations/sources/:id` («Tashqi manbalar» tafsiloti) → sayt sahifasi. */
+const LegacySourceRedirect = () => {
+  const { id } = useParams();
+
+  return <Navigate replace to={`/integrations/sites/${id ?? ""}`} />;
 };
 
 /**
@@ -501,8 +505,9 @@ const AppRouter = () => {
                    * bir ulanishni navbatma-navbat ochib tekshirardi.
                    */
                   index: true,
+                  // «Saytlar» — sukut tab (ega 2026-12-03).
                   element: (
-                    <Navigate replace to="/integrations/connections?scope=partner" />
+                    <Navigate replace to="/integrations/connections?scope=site" />
                   ),
                 },
                 {
@@ -554,36 +559,45 @@ const AppRouter = () => {
                     </ProtectedRoute>
                   ),
                 },
+                /**
+                 * «SAYTLAR» — QR bo'yicha buyurtma olinadigan tashqi saytlar (ega 2026-12-03). Ro'yxat — konsolning
+                 * birinchi tabi (`?scope=site`); ulash formasi, sayt sahifasi (Umumiy · Status yuborish · Sozlamalar)
+                 * va barcha saytlar bo'yicha status monitori — alohida yo'llarda. `new` va `monitor` statik segment —
+                 * `:siteId` dan ustun.
+                 */
+                { path: "sites", element: <Navigate replace to="/integrations/connections?scope=site" /> },
                 {
-                  /**
-                   * ESKI sahifalar SAQLANADI — yangisi to'liq ishlagani
-                   * tasdiqlanmaguncha ular zaxira bo'lib turadi. Operator
-                   * biror narsani yangi yuzadan qilolmasa, eski manzil
-                   * orqali ishlay oladi.
-                   */
-                  path: "sources",
+                  path: "sites/new",
                   element: (
                     <ProtectedRoute canActivate={canManageExternalIntegrations}>
-                      <NewOrdersExternalList />
+                      <SiteCreatePage />
                     </ProtectedRoute>
                   ),
                 },
                 {
-                  path: "sources/create",
+                  path: "sites/monitor",
                   element: (
                     <ProtectedRoute canActivate={canManageExternalIntegrations}>
-                      <ExternalIntegrationCreate />
+                      <SitesMonitorPage />
                     </ProtectedRoute>
                   ),
                 },
                 {
-                  path: "sources/:id",
+                  path: "sites/:siteId",
                   element: (
                     <ProtectedRoute canActivate={canManageExternalIntegrations}>
-                      <ExternalIntegrationDetail />
+                      <SitePage />
                     </ProtectedRoute>
                   ),
                 },
+                /**
+                 * ESKI «Tashqi manbalar» sahifalari (2026-12-03 gacha zaxira) «Saytlar» bilan almashtirildi —
+                 * xatcho'p va Telegram havolalari buzilmasin: ro'yxat → «Saytlar» tabi, yaratish → sayt ulash
+                 * formasi, tafsilot → sayt sahifasi (id saqlanadi).
+                 */
+                { path: "sources", element: <Navigate replace to="/integrations/connections?scope=site" /> },
+                { path: "sources/create", element: <Navigate replace to="/integrations/sites/new" /> },
+                { path: "sources/:id", element: <LegacySourceRedirect /> },
                 {
                   /**
                    * KO'CHIRILDI -> `/new-orders/incoming`.
@@ -899,9 +913,9 @@ const AppRouter = () => {
                  * uyga ko'chdi, shuning uchun bu yerda redirect qoladi
                  * (xatcho'p, tashqi hujjat, Telegram havolasi buzilmasin).
                  */
-                { path: "external", element: <Navigate replace to="/integrations/sources" /> },
-                { path: "external/:id", element: <Navigate replace to="/integrations/sources" /> },
-                { path: "integrations", element: <Navigate replace to="/integrations/sources" /> },
+                { path: "external", element: <Navigate replace to="/integrations/connections?scope=site" /> },
+                { path: "external/:id", element: <Navigate replace to="/integrations/connections?scope=site" /> },
+                { path: "integrations", element: <Navigate replace to="/integrations/connections?scope=site" /> },
                 {
                   // Eski yo'l — endi ayni sahifaning yangi joyiga.
                   path: "integrations/incoming",
@@ -964,7 +978,7 @@ const AppRouter = () => {
                 },
                 {
                   path: "integrations/create",
-                  element: <Navigate replace to="/integrations/sources/create" />,
+                  element: <Navigate replace to="/integrations/sites/new" />,
                 },
                 {
                   path: "branches",

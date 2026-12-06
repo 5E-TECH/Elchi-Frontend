@@ -1,15 +1,20 @@
 import type { Integration } from "./index";
 
 /**
- * QAYSI ULANISH «SAYT» — QR skanerlab buyurtma olinadigan tashqi sayt («Tashqi saytlar» tabi).
+ * «SAYT» TOIFASI — QR skanerlab buyurtma olinadigan tashqi sayt (Integratsiyalar → «Saytlar» tabi).
  *
- * Buyurtma yaratish uchun ulanishda market bo'lishi SHART — backend `market_id` siz 400 beradi. Rol bo'yicha
- * qat'iy (`source`) tanlanmadi: migratsiya eski yozuvlarga sukut `carrier` qo'ygan va Donoxon kabi saytlar
- * hali shunday turibdi (`pages/integrations/connections.ts` dagi izoh) — ular ro'yxatdan tushib qolardi.
- * To'lov tizimi buyurtma bermaydi — chiqariladi.
+ * Backend 2026-12-03 (`category = 'site'`, migratsiya 262): eski saytlar (yangi ustadan `source/marketplace`, eskilari
+ * migratsiya 033 sukuti bilan `carrier/cargo`) bitta toifaga o'tkazildi. Shuning uchun endi taxmin qilinmaydi —
+ * ilgari «marketi bor har qanday ulanish» (CRM ham) skan ro'yxatiga tushib qolardi.
+ */
+export const isSiteIntegration = (integration: Pick<Integration, "category">): boolean => integration.category === "site";
+
+/**
+ * SKANLASH MUMKIN BO'LGAN SAYT («Qabul va yaratish → Tashqi saytlar»): sayt toifasi, faol va marketga bog'langan —
+ * backend buyurtmani `market_id` siz yaratmaydi (400).
  */
 export const isExternalSite = (integration: Integration): boolean =>
-  Boolean(integration.is_active) && Boolean(integration.market_id) && integration.role !== "payment";
+  isSiteIntegration(integration) && Boolean(integration.is_active) && Boolean(integration.market_id);
 
 /** Sayt skani sahifasi (`pages/new_orders/sites/scan.tsx`). */
 export const siteScanPath = (integrationId: string | number): string => `/new-orders/sites/${integrationId}`;

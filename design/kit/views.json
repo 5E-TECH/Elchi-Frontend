@@ -1254,6 +1254,69 @@
   },
   {
    "role": "superadmin",
+   "viewId": "integrations-sites",
+   "menuKey": "integrations",
+   "title": "Saytlar — konsol (birinchi tab): oqim, qidiruv, saytlar jadvali",
+   "fragment": "superadmin--integrations-sites",
+   "order": 94.1,
+   "kind": "page"
+  },
+  {
+   "role": "superadmin",
+   "viewId": "integrations-site-new",
+   "menuKey": "integrations",
+   "title": "Sayt ulash / sozlamalari — Asosiy, Saytga ulanish, QR, Status yuborish (shakllar, moslash, namuna)",
+   "fragment": "superadmin--integrations-site-new",
+   "order": 94.2,
+   "kind": "page"
+  },
+  {
+   "role": "superadmin",
+   "viewId": "integrations-site-test",
+   "menuKey": "integrations",
+   "title": "Ulanishni tekshirish — kirish, QR bo'yicha buyurtma, status sinovi (popup)",
+   "fragment": "superadmin--integrations-site-test",
+   "order": 94.3,
+   "kind": "dialog"
+  },
+  {
+   "role": "superadmin",
+   "viewId": "integrations-site-detail",
+   "menuKey": "integrations",
+   "title": "Sayt sahifasi — Umumiy: KPI, yetmagan statuslar, status moslash, ulanish",
+   "fragment": "superadmin--integrations-site-detail",
+   "order": 94.4,
+   "kind": "page"
+  },
+  {
+   "role": "superadmin",
+   "viewId": "integrations-site-sync",
+   "menuKey": "integrations",
+   "title": "Sayt sahifasi — Status yuborish: filtrlar, tanlab qayta yuborish",
+   "fragment": "superadmin--integrations-site-sync",
+   "order": 94.5,
+   "kind": "page"
+  },
+  {
+   "role": "superadmin",
+   "viewId": "integrations-sites-monitor",
+   "menuKey": "integrations",
+   "title": "Status monitori — barcha saytlar bo'yicha",
+   "fragment": "superadmin--integrations-sites-monitor",
+   "order": 94.6,
+   "kind": "page"
+  },
+  {
+   "role": "superadmin",
+   "viewId": "integrations-site-doc",
+   "menuKey": "integrations",
+   "title": "Saytlar uchun hujjat — ochiq havola, Telegram matni, tarkib (popup)",
+   "fragment": "superadmin--integrations-site-doc",
+   "order": 94.7,
+   "kind": "dialog"
+  },
+  {
+   "role": "superadmin",
    "viewId": "integrations-partners-console",
    "menuKey": "integrations",
    "title": "Integratsiyalar — Hamkorlar (konsol)",
@@ -1403,33 +1466,6 @@
    "title": "Ulash ustasi (Nomi → Kalitlar → Sinash → Tayyor)",
    "fragment": "superadmin--integrations-wizard",
    "order": 108,
-   "kind": "page"
-  },
-  {
-   "role": "superadmin",
-   "viewId": "integrations-legacy-sources",
-   "menuKey": "integrations",
-   "title": "Tashqi manbalar (eski: Integratsiyalar ro'yxati)",
-   "fragment": "superadmin--integrations-legacy-sources",
-   "order": 110,
-   "kind": "page"
-  },
-  {
-   "role": "superadmin",
-   "viewId": "integrations-legacy-source-create",
-   "menuKey": "integrations",
-   "title": "Integratsiya yaratish (eski forma)",
-   "fragment": "superadmin--integrations-legacy-source-create",
-   "order": 111,
-   "kind": "page"
-  },
-  {
-   "role": "superadmin",
-   "viewId": "integrations-legacy-source-detail",
-   "menuKey": "integrations",
-   "title": "Integratsiya — QR skaner (eski)",
-   "fragment": "superadmin--integrations-legacy-source-detail",
-   "order": 112,
    "kind": "page"
   },
   {
@@ -2892,6 +2928,69 @@
   },
   {
    "role": "admin",
+   "viewId": "integrations-sites",
+   "menuKey": "integrations",
+   "title": "Saytlar — konsol (birinchi tab): oqim, qidiruv, saytlar jadvali",
+   "fragment": "admin--integrations-sites",
+   "order": 206.1,
+   "kind": "page"
+  },
+  {
+   "role": "admin",
+   "viewId": "integrations-site-new",
+   "menuKey": "integrations",
+   "title": "Sayt ulash / sozlamalari — Asosiy, Saytga ulanish, QR, Status yuborish (shakllar, moslash, namuna)",
+   "fragment": "admin--integrations-site-new",
+   "order": 206.2,
+   "kind": "page"
+  },
+  {
+   "role": "admin",
+   "viewId": "integrations-site-test",
+   "menuKey": "integrations",
+   "title": "Ulanishni tekshirish — kirish, QR bo'yicha buyurtma, status sinovi (popup)",
+   "fragment": "admin--integrations-site-test",
+   "order": 206.3,
+   "kind": "dialog"
+  },
+  {
+   "role": "admin",
+   "viewId": "integrations-site-detail",
+   "menuKey": "integrations",
+   "title": "Sayt sahifasi — Umumiy: KPI, yetmagan statuslar, status moslash, ulanish",
+   "fragment": "admin--integrations-site-detail",
+   "order": 206.4,
+   "kind": "page"
+  },
+  {
+   "role": "admin",
+   "viewId": "integrations-site-sync",
+   "menuKey": "integrations",
+   "title": "Sayt sahifasi — Status yuborish: filtrlar, tanlab qayta yuborish",
+   "fragment": "admin--integrations-site-sync",
+   "order": 206.5,
+   "kind": "page"
+  },
+  {
+   "role": "admin",
+   "viewId": "integrations-sites-monitor",
+   "menuKey": "integrations",
+   "title": "Status monitori — barcha saytlar bo'yicha",
+   "fragment": "admin--integrations-sites-monitor",
+   "order": 206.6,
+   "kind": "page"
+  },
+  {
+   "role": "admin",
+   "viewId": "integrations-site-doc",
+   "menuKey": "integrations",
+   "title": "Saytlar uchun hujjat — ochiq havola, Telegram matni, tarkib (popup)",
+   "fragment": "admin--integrations-site-doc",
+   "order": 206.7,
+   "kind": "dialog"
+  },
+  {
+   "role": "admin",
    "viewId": "integrations-partners",
    "menuKey": "integrations",
    "title": "Integratsiyalar — Hamkorlar",
@@ -3032,15 +3131,6 @@
    "title": "Ulash ustasi",
    "fragment": "admin--integrations-wizard",
    "order": 219,
-   "kind": "page"
-  },
-  {
-   "role": "admin",
-   "viewId": "integrations-legacy-sources",
-   "menuKey": "integrations",
-   "title": "Integratsiyalar manbalari (eski)",
-   "fragment": "admin--integrations-legacy-sources",
-   "order": 221,
    "kind": "page"
   },
   {

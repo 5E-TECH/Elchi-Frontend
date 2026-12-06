@@ -1,4 +1,4 @@
-// dizayn-v2: (maket yo'q) superadmin-integrations-legacy-source-detail
+// dizayn-v2: (maket yo'q) superadmin-neworders-incoming-scan
 import { memo, useMemo } from "react";
 import { CircleAlert, Pencil, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -35,7 +35,7 @@ const RowError = ({ text }: { text: string }) => (
 /**
  * SKANERLANGAN BUYURTMALAR — saytdan olingan, hali Elchi'da yaratilmagan buyurtmalar.
  *
- * Maket yo'q — eng yaqini `superadmin-integrations-legacy-source-detail` («Skanerlangan buyurtmalar» kartasi) va
+ * Maket yo'q — eng yaqini `superadmin-neworders-incoming-scan` (eski «Skanerlangan buyurtmalar» kartasi olib tashlangan) va
  * jadval ritmi `superadmin-neworders-incoming-scan` dan. Ustunlar BeePost kartasidagi ma'lumot: QR · mijoz (ism,
  * telefon) · manzil · mahsulotlar · summa · «olib tashlash». Qabulda o'tmagan qatorda sababi qizil matn bilan.
  * Telefonda — kartalar.

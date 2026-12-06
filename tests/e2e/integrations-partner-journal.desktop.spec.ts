@@ -83,18 +83,21 @@ test.describe("Umumiy webhook jurnali — 1440px", () => {
       await mockPartnerJournal(page);
       await page.goto(path);
 
-      await expect(page).toHaveURL(/\/integrations\/connections\?scope=partner/, { timeout: 60_000 });
+      // Ega 2026-12-03: `/integrations` — «Saytlar» tabi (sukut).
+      await expect(page).toHaveURL(/\/integrations\/connections\?scope=site/, { timeout: 60_000 });
       await expect(page.getByRole("heading", { level: 1, name: "Integratsiyalar" })).toBeVisible({ timeout: 60_000 });
     });
   }
 
-  test("⭐ /integrations/sources: «Eski sahifa» belgisi matn bilan, xom kalit emas", async ({ page }) => {
+  test("⭐ /integrations/sources: eski «Tashqi manbalar» o'rniga «Saytlar» tabi (2026-12-03)", async ({ page }) => {
     await mockPartnerJournal(page);
     await page.goto("/integrations/sources");
 
+    await expect(page).toHaveURL(/\/integrations\/connections\?scope=site/, { timeout: 60_000 });
+    await expect(page.getByRole("tab", { name: /Saytlar/ })).toHaveAttribute("aria-selected", "true");
     const content = page.locator("[data-shell-slot=content]");
-    await expect(content.getByText("Eski sahifa", { exact: true })).toBeVisible({ timeout: 60_000 });
-    await expect(content.getByText(/legacyPartners|legacySources/)).toHaveCount(0);
+    await expect(content.getByText("Eski sahifa", { exact: true })).toHaveCount(0);
+    await expect(content.getByText(/legacyPartners|legacySources|sites\./)).toHaveCount(0);
   });
 
   for (const role of ["superadmin", "admin"] as const) {

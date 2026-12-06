@@ -348,6 +348,8 @@ describe("Rol va tur — ALOHIDA amalda tahrirlanadi (bug qulfi)", () => {
       "marketplace",
       "other",
       "payment",
+      // Backend 2026-12-03 (#834): «Sayt» toifasi.
+      "site",
       "spreadsheet",
     ]);
   });

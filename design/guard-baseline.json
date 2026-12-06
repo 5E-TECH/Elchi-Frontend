@@ -50,12 +50,6 @@
             1
           ]
         },
-        "src/pages/new_orders/external_orders/create.tsx": {
-          "v1-helper": [
-            1,
-            2
-          ]
-        },
         "src/pages/new_orders/index.tsx": {
           "v1-helper": [
             1,
