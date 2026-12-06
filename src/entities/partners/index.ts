@@ -31,10 +31,39 @@ export type PartnerKind = (typeof PARTNER_KINDS)[number];
 export const partnerKindOf = (partner: { kind?: unknown } | null | undefined): PartnerKind =>
   partner?.kind === "marketplace" ? "marketplace" : "delivery_service";
 
+/**
+ * POSILKA SANOQLARI (2026-12-06, dizayn «Bugun kelgan» / «Yo'lda»): hamkorning faol marketlari bo'yicha. `today` —
+ * bugungi ish kunida kelgan (Toshkent vaqti), `in_transit` — Elchi qo'lida, yakunlanmagan, `awaiting_intake` — hamkor
+ * yubordi, Elchi hali qabul qilmagan. Order-service javob bermasa (3 s) — butun obyekt `null` (son noma'lum, «—»).
+ */
+export interface PartnerParcelCounts {
+  today: number;
+  in_transit: number;
+  awaiting_intake: number;
+}
+
+const finiteCount = (value: unknown): number | null => {
+  if (value === null || value === undefined || value === "") return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+};
+
+/** `parcels` obyekti — `today` va `in_transit` son bo'lmasa `null`. */
+export const readPartnerParcels = (raw: unknown): PartnerParcelCounts | null => {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const row = raw as Record<string, unknown>;
+  const today = finiteCount(row.today);
+  const inTransit = finiteCount(row.in_transit);
+  if (today === null || inTransit === null) return null;
+  return { today, in_transit: inTransit, awaiting_intake: finiteCount(row.awaiting_intake) ?? 0 };
+};
+
 export interface Partner {
   id: string;
   name: string;
   kind?: PartnerKind;
+  /** Ro'yxat qatorida (2026-12-06); yo'q yoki `null` — noma'lum. O'qish — `readPartnerParcels`. */
+  parcels?: PartnerParcelCounts | null;
   webhook_url: string | null;
   /** Sinov manzili — hodisa nusxasi shu yerga ham ketadi. */
   sandbox_webhook_url?: string | null;
@@ -174,6 +203,8 @@ export interface PartnerDetail {
   status_map: Record<string, string>;
   status_map_catalog: PartnerStatusCatalogEntry[];
   created_at: string | null;
+  /** «Bugun kelgan» / «Yo'lda» — noma'lum bo'lsa `null`. */
+  parcels: PartnerParcelCounts | null;
 }
 
 /** Ularning qiymati uzunligi chegarasi (backend `PARTNER_STATUS_VALUE_MAX`). */
@@ -190,6 +221,10 @@ export interface PartnerMarketRow {
   market_name: string | null;
   phone_number: string | null;
   created_at: string | null;
+  /** Sotuvchi «Bugun» (2026-12-06): bugun kelgan, yo'lda, qabul kutilmoqda; order-service javob bermasa `null` («—»). */
+  today: number | null;
+  in_transit: number | null;
+  awaiting_intake: number | null;
 }
 
 /** `POST admin/partners/:id/markets` — mavjud marketga bog'lash yoki yangi market yaratish. */
@@ -301,6 +336,7 @@ export const readPartnerDetail = (raw: unknown): PartnerDetail => {
       .map((entry) => ({ code: str(entry.code), key: str(entry.key), meaning_uz: str(entry.meaning_uz) }))
       .filter((entry) => entry.code),
     created_at: strOrNull(row.created_at ?? row.createdAt),
+    parcels: readPartnerParcels(row.parcels),
   };
 };
 
@@ -320,6 +356,9 @@ export const readPartnerMarkets = (raw: unknown): PartnerMarketRow[] => {
       market_name: strOrNull(row.market_name),
       phone_number: strOrNull(row.phone_number),
       created_at: strOrNull(row.created_at),
+      today: finiteCount(row.today),
+      in_transit: finiteCount(row.in_transit),
+      awaiting_intake: finiteCount(row.awaiting_intake),
     }));
 };
 
