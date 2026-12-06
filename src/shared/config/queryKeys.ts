@@ -55,6 +55,11 @@ export const queryKeys = {
   /** Carrier API akkauntlari (`GET admin/carriers`) — tashqi yetkazuvchilar konsoli. Kalit HECH QACHON keshlanmaydi. */
   carrierAccounts: {
     all: ["carrier-accounts"] as const,
+    /** Bitta akkaunt (`GET admin/carriers/:id` — status lug'ati bilan). */
+    detail: (id: string) => ["carrier-accounts", "detail", id] as const,
+    /** Faollik (`/activity`) — ro'yxat, umumiy sahifa va akkaunt sahifasi bitta kesh. */
+    activity: (id: string) => ["carrier-accounts", "activity", id] as const,
+    requests: (id: string, params: object) => ["carrier-accounts", "requests", id, params] as const,
   },
   users: {
     all: ["users"] as const,

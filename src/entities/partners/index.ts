@@ -21,9 +21,20 @@ export interface PartnerWebhookSummary {
   last_delivered_at: string | null;
 }
 
+/**
+ * HAMKOR TURI (2026-12-03): `delivery_service` — «Biz yetkazamiz» (Beepost kabi yetkazish xizmati), `marketplace` —
+ * «Marketplace'lar» (ko'p sotuvchili maydon). API ikkalasi uchun bir xil — tur faqat qaysi tabda turishini belgilaydi.
+ * Eski backend maydonni bermasa — `delivery_service` (migratsiya ham shunday belgilaydi).
+ */
+export const PARTNER_KINDS = ["delivery_service", "marketplace"] as const;
+export type PartnerKind = (typeof PARTNER_KINDS)[number];
+export const partnerKindOf = (partner: { kind?: unknown } | null | undefined): PartnerKind =>
+  partner?.kind === "marketplace" ? "marketplace" : "delivery_service";
+
 export interface Partner {
   id: string;
   name: string;
+  kind?: PartnerKind;
   webhook_url: string | null;
   /** Sinov manzili — hodisa nusxasi shu yerga ham ketadi. */
   sandbox_webhook_url?: string | null;
@@ -102,6 +113,12 @@ export interface UpdatePartnerDto {
    */
   sandbox_enabled?: boolean;
   ip_allowlist?: string[];
+  kind?: PartnerKind;
+  /**
+   * STATUS LUG'ATI — BUTUN lug'at almashadi: `{ "<bizning status kodi>": "<ularning qiymati>" }`. Qiymatlar 1–64
+   * belgi va takrorlanmaydi (aks holda 400); `null` / `{}` — lug'at o'chadi (bizning nom ketadi).
+   */
+  status_map?: Record<string, string> | null;
 }
 
 /** `POST /admin/partners/:id/webhook-test` javobi. */
@@ -125,13 +142,101 @@ export interface WebhookTestResult {
 
 export interface CreatePartnerDto {
   name: string;
+  kind?: PartnerKind;
   webhook_url?: string;
+  /** Berilmasa backend o'zi yaratadi (`whsec_…`) va javobda BIR MARTA qaytaradi. */
   webhook_secret?: string;
   ip_allowlist?: string[];
 }
 
+/** Yaratish javobi: API kalit va (avto yaratilgan bo'lsa) webhook sekreti — ikkalasi ham faqat shu javobda. */
+export interface CreatedPartner {
+  id: string;
+  api_key: string;
+  webhook_secret: string | null;
+  webhook_secret_generated: boolean;
+}
+
+/** `GET admin/partners/:id` — `status_map_catalog` qatori (bizning status kodi, slug, o'zbekcha ma'no). */
+export interface PartnerStatusCatalogEntry {
+  code: string;
+  key: string;
+  meaning_uz: string;
+}
+
+/** `GET admin/partners/:id` — sirlarsiz hamkor + status lug'ati. */
+export interface PartnerDetail {
+  id: string;
+  name: string;
+  kind: PartnerKind;
+  is_active: boolean;
+  webhook_url: string | null;
+  status_map: Record<string, string>;
+  status_map_catalog: PartnerStatusCatalogEntry[];
+  created_at: string | null;
+}
+
+/** Ularning qiymati uzunligi chegarasi (backend `PARTNER_STATUS_VALUE_MAX`). */
+export const PARTNER_STATUS_VALUE_MAX = 64;
+
+/** `GET admin/partners/:id/markets` qatori. */
+export interface PartnerMarketRow {
+  ref_id: string;
+  external_seller_id: string;
+  seller_name: string | null;
+  elchi_market_id: string;
+  /** `linked` — market bor; `missing` — market topilmadi (amalda bog'lanmagan); `unknown` — identity javob bermadi. */
+  market_status: "linked" | "missing" | "unknown";
+  market_name: string | null;
+  phone_number: string | null;
+  created_at: string | null;
+}
+
+/** `POST admin/partners/:id/markets` — mavjud marketga bog'lash yoki yangi market yaratish. */
+export type LinkPartnerMarketDto =
+  | { mode: "link"; external_seller_id: string; elchi_market_id: string }
+  | {
+      mode: "create";
+      external_seller_id: string;
+      name: string;
+      phone: string;
+      tariff_home?: number;
+      tariff_center?: number;
+    };
+
+export interface PartnerBalanceMarket {
+  ref_id: string;
+  external_seller_id: string;
+  seller_name: string | null;
+  elchi_market_id: string;
+  market_name: string | null;
+  /** FOR_MARKET qoldig'i: musbat — biz marketga qarzdormiz; finance javob bermasa `null`. */
+  balance: number | null;
+  we_owe: number | null;
+  they_owe: number | null;
+  last_payment_at: string | null;
+  last_payment_amount: number | null;
+}
+
+/** `GET admin/partners/:id/balance` — fail-soft: finance javob bermasa `finance_available: false`, summalar `null`. */
+export interface PartnerBalance {
+  finance_available: boolean;
+  totals: {
+    markets: number;
+    we_owe: number | null;
+    they_owe: number | null;
+    net: number | null;
+    last_payment_at: string | null;
+  };
+  markets: PartnerBalanceMarket[];
+}
+
 export const partnersKey = "admin-partners";
 export const partnerWebhooksKey = "admin-partner-webhooks";
+/** Bitta hamkor, uning marketlari va balansi — `[partnersKey, …]` ostida: hamkor amallari ularni ham yangilaydi. */
+export const partnerDetailKey = (id: string) => [partnersKey, "detail", id] as const;
+export const partnerMarketsKey = (id: string) => [partnersKey, "markets", id] as const;
+export const partnerBalanceKey = (id: string) => [partnersKey, "balance", id] as const;
 
 /**
  * Gateway `successRes` qobig'ini (`{ statusCode, message, data }`) BIR qatlam
@@ -163,6 +268,99 @@ export const readPartnerList = (raw: unknown): Partner[] => {
   if (Array.isArray(nested)) return nested as Partner[];
   // Bo'sh ro'yxat qaytarsak "hamkor yo'q" deb yolg'on ko'rsatilardi.
   throw new Error("Hamkorlar ro'yxati kutilmagan shaklda keldi");
+};
+
+const str = (value: unknown): string => (value === null || value === undefined ? "" : String(value));
+const strOrNull = (value: unknown): string | null => {
+  const out = str(value).trim();
+  return out ? out : null;
+};
+const numOrNull = (value: unknown): number | null => {
+  if (value === null || value === undefined || value === "") return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+};
+
+export const readPartnerDetail = (raw: unknown): PartnerDetail => {
+  const row = readObject<Record<string, unknown>>(raw, {});
+  if (!str(row.id)) throw new Error("Hamkor kutilmagan shaklda keldi");
+  const map = row.status_map && typeof row.status_map === "object" && !Array.isArray(row.status_map) ? row.status_map : {};
+  return {
+    id: str(row.id),
+    name: str(row.name),
+    kind: partnerKindOf(row),
+    is_active: row.is_active === true,
+    webhook_url: strOrNull(row.webhook_url),
+    status_map: Object.fromEntries(
+      Object.entries(map as Record<string, unknown>)
+        .map(([code, value]) => [code, str(value).trim()] as const)
+        .filter(([, value]) => value),
+    ),
+    status_map_catalog: (Array.isArray(row.status_map_catalog) ? row.status_map_catalog : [])
+      .filter((entry): entry is Record<string, unknown> => Boolean(entry) && typeof entry === "object")
+      .map((entry) => ({ code: str(entry.code), key: str(entry.key), meaning_uz: str(entry.meaning_uz) }))
+      .filter((entry) => entry.code),
+    created_at: strOrNull(row.created_at ?? row.createdAt),
+  };
+};
+
+export const readPartnerMarkets = (raw: unknown): PartnerMarketRow[] => {
+  const payload = readEnvelope(raw);
+  const rows = Array.isArray(payload) ? payload : (payload as { data?: unknown } | null)?.data;
+  if (!Array.isArray(rows)) throw new Error("Hamkor marketlari kutilmagan shaklda keldi");
+  return rows
+    .filter((row): row is Record<string, unknown> => Boolean(row) && typeof row === "object")
+    .map((row) => ({
+      ref_id: str(row.ref_id),
+      external_seller_id: str(row.external_seller_id),
+      seller_name: strOrNull(row.seller_name),
+      elchi_market_id: str(row.elchi_market_id),
+      market_status:
+        row.market_status === "missing" ? "missing" : row.market_status === "unknown" ? "unknown" : "linked",
+      market_name: strOrNull(row.market_name),
+      phone_number: strOrNull(row.phone_number),
+      created_at: strOrNull(row.created_at),
+    }));
+};
+
+export const readPartnerBalance = (raw: unknown): PartnerBalance => {
+  const row = readObject<Record<string, unknown>>(raw, {});
+  const totals = row.totals && typeof row.totals === "object" ? (row.totals as Record<string, unknown>) : null;
+  if (!totals || !Array.isArray(row.markets)) throw new Error("Hamkor balansi kutilmagan shaklda keldi");
+  return {
+    finance_available: row.finance_available !== false,
+    totals: {
+      markets: numOrNull(totals.markets) ?? row.markets.length,
+      we_owe: numOrNull(totals.we_owe),
+      they_owe: numOrNull(totals.they_owe),
+      net: numOrNull(totals.net),
+      last_payment_at: strOrNull(totals.last_payment_at),
+    },
+    markets: row.markets
+      .filter((market): market is Record<string, unknown> => Boolean(market) && typeof market === "object")
+      .map((market) => ({
+        ref_id: str(market.ref_id),
+        external_seller_id: str(market.external_seller_id),
+        seller_name: strOrNull(market.seller_name),
+        elchi_market_id: str(market.elchi_market_id),
+        market_name: strOrNull(market.market_name),
+        balance: numOrNull(market.balance),
+        we_owe: numOrNull(market.we_owe),
+        they_owe: numOrNull(market.they_owe),
+        last_payment_at: strOrNull(market.last_payment_at),
+        last_payment_amount: numOrNull(market.last_payment_amount),
+      })),
+  };
+};
+
+export const readCreatedPartner = (raw: unknown): CreatedPartner => {
+  const row = readObject<Record<string, unknown>>(raw, {});
+  return {
+    id: str(row.id),
+    api_key: str(row.api_key),
+    webhook_secret: strOrNull(row.webhook_secret),
+    webhook_secret_generated: row.webhook_secret_generated === true,
+  };
 };
 
 export interface PartnerWebhooksPage {
@@ -216,6 +414,34 @@ export const usePartners = (options?: SilentErrorOption & { enabled?: boolean })
     ...silentErrorMeta(options),
   });
 
+/** Bitta hamkor — sahifa sarlavhasi va «Status lug'ati» tabi. */
+export const usePartner = (id: string | undefined, options?: SilentErrorOption) =>
+  useQuery({
+    queryKey: partnerDetailKey(id ?? ""),
+    queryFn: () => api.get(API_ENDPOINTS.PARTNERS.BY_ID(id ?? "")).then((res) => readPartnerDetail(res.data)),
+    enabled: Boolean(id),
+    ...silentErrorMeta(options),
+  });
+
+export const partnerMarketsQuery = (id: string) => ({
+  queryKey: partnerMarketsKey(id),
+  queryFn: () => api.get(API_ENDPOINTS.PARTNERS.MARKETS(id)).then((res) => readPartnerMarkets(res.data)),
+  meta: { silentError: true },
+});
+
+export const partnerBalanceQuery = (id: string) => ({
+  queryKey: partnerBalanceKey(id),
+  queryFn: () => api.get(API_ENDPOINTS.PARTNERS.BALANCE(id)).then((res) => readPartnerBalance(res.data)),
+  staleTime: 60_000,
+  meta: { silentError: true },
+});
+
+export const usePartnerMarkets = (id: string | undefined) =>
+  useQuery({ ...partnerMarketsQuery(id ?? ""), enabled: Boolean(id) });
+
+export const usePartnerBalance = (id: string | undefined) =>
+  useQuery({ ...partnerBalanceQuery(id ?? ""), enabled: Boolean(id) });
+
 export const usePartnerWebhooks = (params: {
   partner_id?: string;
   status?: string;
@@ -240,13 +466,20 @@ export const usePartnerActions = () => {
 
   const createPartner = useMutation({
     mutationFn: (dto: CreatePartnerDto) =>
-      api
-        .post(API_ENDPOINTS.PARTNERS.BASE, dto)
-        .then((res) => readObject<{ id: string; api_key: string }>(res.data, {
-          id: "",
-          api_key: "",
-        })),
+      api.post(API_ENDPOINTS.PARTNERS.BASE, dto).then((res) => readCreatedPartner(res.data)),
+    // Kalit va sekret mutatsiya keshida qolmasin: chaqiruvchi ularni oynaga olib, `reset()` qiladi.
+    gcTime: 0,
     onSuccess: invalidate,
+  });
+
+  /** Sotuvchini Elchi marketiga bog'lash (mavjud) yoki uning uchun yangi market yaratish. */
+  const linkMarket = useMutation({
+    mutationFn: ({ partnerId, dto }: { partnerId: string; dto: LinkPartnerMarketDto }) =>
+      api.post(API_ENDPOINTS.PARTNERS.MARKETS(partnerId), dto).then((res) => res.data),
+    onSettled: (_data, _error, { partnerId }) => {
+      void client.invalidateQueries({ queryKey: partnerMarketsKey(partnerId) });
+      void client.invalidateQueries({ queryKey: partnerBalanceKey(partnerId) });
+    },
   });
 
   const updatePartner = useMutation({
@@ -320,6 +553,7 @@ export const usePartnerActions = () => {
 
   return {
     createPartner,
+    linkMarket,
     updatePartner,
     rotateKey,
     setActive,
