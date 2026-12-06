@@ -127,12 +127,12 @@ describe("Carrier API — tab va katalog rol bo'yicha", () => {
     );
   });
 
-  it("⭐ registrator: tab yo'q, ?scope=carrier hamkorlarga tushadi, admin/carriers so'ralmaydi", async () => {
+  it("⭐ registrator: tab yo'q, ?scope=carrier sukut tabga («Saytlar») tushadi, admin/carriers so'ralmaydi", async () => {
     renderWithProviders(<ConnectionsPage />, {
       route: "/integrations/connections?scope=carrier",
       preloadedState: as("registrator"),
     });
-    expect(await screen.findByRole("tab", { name: /Hamkorlar/ })).toHaveAttribute(
+    expect(await screen.findByRole("tab", { name: /Saytlar/ })).toHaveAttribute(
       "aria-selected",
       "true",
     );

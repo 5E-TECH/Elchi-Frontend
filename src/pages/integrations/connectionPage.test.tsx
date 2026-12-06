@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
-import { Route, Routes } from "react-router-dom";
+import { Route, Routes, useLocation } from "react-router-dom";
 import ConnectionPage from "./ConnectionPage";
 import ConnectionsPage from "./ConnectionsPage";
 import { connectionPath, legacyConnectionPath, uidFromParam } from "./connectionMeta";
@@ -45,9 +45,16 @@ const open = (route: string, site: Record<string, unknown> = SITE) => {
     <Routes>
       <Route path="/integrations/connections" element={<ConnectionsPage />} />
       <Route path="/integrations/connections/:connectionId" element={<ConnectionPage />} />
+      <Route path="/integrations/sites/:siteId" element={<SitePageProbe />} />
     </Routes>,
     { route },
   );
+};
+
+/** Sayt sahifasi o'rnida — faqat manzilni ko'rsatadi (yo'naltirish tekshiruvi). */
+const SitePageProbe = () => {
+  const { pathname, search } = useLocation();
+  return <span data-testid="site-page">{`${pathname}${search}`}</span>;
 };
 
 const tabLabels = () => Array.from(document.querySelectorAll('[role="tab"]')).map((el) => el.textContent);
@@ -55,11 +62,20 @@ const tabLabels = () => Array.from(document.querySelectorAll('[role="tab"]')).ma
 describe("Sayt ulanishi sahifasi", () => {
   beforeEach(() => apiGetMock.mockReset());
 
-  it("⭐ «Skanerlash» sayt skaniga olib boradi; keraksiz tablar yo'q; market nomi ko'rinadi", async () => {
+  it("⭐ sayt (`category: site`) — eski ulanish havolasi sayt sahifasiga yo'naltiriladi, tab moslanadi", async () => {
+    const { unmount } = open("/integrations/connections/integration-3?t=log", { ...SITE, category: "site" });
+    expect(await screen.findByTestId("site-page")).toHaveTextContent("/integrations/sites/3?t=sync");
+    unmount();
+
+    open("/integrations/connections/integration-3", { ...SITE, category: "site" });
+    expect(await screen.findByTestId("site-page")).toHaveTextContent(/^\/integrations\/sites\/3$/);
+  });
+
+  it("marketplace manbasi (sayt emas) — umumiy sahifada: «Skanerlash» yo'q, keraksiz tablar yo'q, market nomi ko'rinadi", async () => {
     open("/integrations/connections/integration-3");
 
     await waitFor(() => expect(document.querySelector("h1")).toHaveTextContent("Lidershop"));
-    expect(screen.getByText("Skanerlash").closest("a")).toHaveAttribute("href", "/new-orders/sites/3");
+    expect(screen.queryByText("Skanerlash")).toBeNull();
     expect(document.querySelector('a[href="/integrations/connections?scope=marketplace"]')).not.toBeNull();
     expect(tabLabels()).toEqual(["Umumiy holat", "Sozlamalar", "Hodisalar", "Ish rejimi", "Xavfsizlik"]);
     const block = await screen.findByTestId("ovw-imports");

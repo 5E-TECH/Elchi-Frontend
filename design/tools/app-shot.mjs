@@ -864,6 +864,61 @@ const rollbackShotMock = (path) => {
   return order ? { statusCode: 200, data: order } : null;
 };
 
+/**
+ * «Saytlar» (`/integrations/connections?scope=site`, `/integrations/sites/*`, maketlar `*-integrations-site*`): maketdagi
+ * besh sayt (Lidershop — 3 ta yetmagan status, Alion, Inhayat — status yuborish o'chiq, Donoxon, Adosh — tekshirilmagan),
+ * 24 soatlik metrika, `GET integrations/7` va «Status yuborish» tabi (`sync-events`). Faqat shu route'lar suratga
+ * olinganda — boshqa ekranlar avvalgidek bo'sh javob oladi.
+ */
+const SITES_SHOT = routes.some((route) => route.startsWith('/integrations/sites') || route.includes('scope=site'));
+const SITE_SYNC = (endpoint, method = 'POST') => ({ enabled: true, external_search: { endpoint: '/qrorder/find' }, external_update: { endpoint, method, include_order_id_in_body: method === 'POST' } });
+const SHOT_SITES = [
+  { id: '7', name: 'Lidershop', slug: 'lidershop', base_url: 'https://api.lidershop.uz', auth_type: 'login', auth_url: 'https://api.lidershop.uz/auth/token', username: 'elchi', market_id: '3949', market: { id: '3949', name: 'Lidershop' }, status_sync_config: SITE_SYNC('/orderstatus/update'), status_mapping: { sold: 'completed', canceled: 'cancelled', rollback: 'returned', waiting: 'pending' }, total_synced_orders: 1180, imported_orders: { total: 1208, today: 31, last_at: new Date(Date.now() - 40 * 60_000).toISOString() } },
+  { id: '8', name: 'Alion', slug: 'alion', base_url: 'https://alion.uz/api', auth_type: 'api_key', market_id: '3950', status_sync_config: SITE_SYNC('/orderstatus/update'), total_synced_orders: 205, imported_orders: { total: 214, today: 12, last_at: new Date(Date.now() - 70 * 60_000).toISOString() } },
+  { id: '9', name: 'Inhayat', slug: 'inhayat', base_url: 'https://inhayat.uz/api', auth_type: 'api_key', market_id: '3951', status_sync_config: { enabled: false, external_update: { endpoint: '/orders/{id}/status', method: 'PUT' } }, total_synced_orders: 0, imported_orders: { total: 64, today: 2, last_at: new Date(Date.now() - 4 * 3600_000).toISOString() } },
+  { id: '10', name: 'Donoxon', slug: 'donoxon', base_url: 'https://api.donoxon.uz', auth_type: 'api_key', market_id: '3952', status_sync_config: SITE_SYNC('/orders/{id}/status', 'PUT'), total_synced_orders: 90, imported_orders: { total: 96, today: 0, last_at: '2026-12-01T13:40:00.000Z' } },
+  { id: '11', name: 'Adosh', slug: 'adosh', base_url: 'https://adosh.uz/api', auth_type: 'api_key', market_id: null, is_active: true, status_sync_config: SITE_SYNC('/orderstatus/update'), total_synced_orders: 0, imported_orders: null },
+].map((site) => ({ type: 'api', role: 'source', category: 'site', status: 'active', is_active: true, api_url: site.base_url, credentials: { auth_type: site.auth_type }, field_mapping: {}, last_sync_at: null, createdAt: '2026-11-24T06:00:00.000Z', updatedAt: '2026-12-01T06:00:00.000Z', ...site }));
+const SHOT_SITE_METRICS = { 7: [90, 87, 3, 0], 8: [44, 41, 0, 3], 10: [5, 5, 0, 0] };
+const SHOT_SYNC_EVENTS = [
+  ['12', '58213', 'LS-99701', 'sold', 'completed', 'permanently_failed', 'HTTP 401: kalit eskirgan', 'Rasulov Akmal', '+998904122210'],
+  ['13', '58190', 'LS-99690', 'canceled', 'cancelled', 'permanently_failed', 'HTTP 404: Order not found', 'Tursunova Malika', '+998931014408'],
+  ['14', '58102', 'LS-99611', 'waiting', 'pending', 'permanently_failed', 'Javob bermadi (15 s)', 'Ergashev Bobur', '+998975551820'],
+  ['15', '58420', 'LS-99812', 'sold', 'completed', 'completed', null, 'Karimov Jasur', '+998901234567'],
+  ['16', '58390', 'LS-99790', 'waiting', 'pending', 'pending', null, 'Yusupova Dilnoza', '+998935554433'],
+].map(([id, order, ext, action, value, status, error, name, phone], index) => ({
+  id, order_id: order, external_order_id: ext, action, new_status: null, external_status: value, status,
+  attempts: status === 'pending' ? 1 : status === 'completed' ? 1 : 4, max_attempts: 4, last_error: error,
+  synced_at: status === 'completed' ? new Date(Date.now() - 50 * 60_000).toISOString() : null,
+  next_retry_at: status === 'pending' ? new Date(Date.now() + 4 * 60_000).toISOString() : null,
+  created_at: new Date(Date.now() - (index + 1) * 35 * 60_000).toISOString(),
+  order: { id: order, order_number: order, status: 'sold', total_price: 250000, customer_name: name, customer_phone: phone, region_name: null, district_name: null },
+}));
+const sitesMock = (path, query) => {
+  if (!SITES_SHOT) return null;
+  if (path === 'integrations') {
+    return { statusCode: 200, data: { items: SHOT_SITES, markets: [], market: null, meta: { page: 1, limit: 100, total: SHOT_SITES.length, totalPages: 1 } } };
+  }
+  if (path === 'integrations/metrics') {
+    const connections = Object.entries(SHOT_SITE_METRICS).map(([id, [events, delivered, failed, queued]]) => ({ uid: `integration:${id}`, kind: 'integration', id, events, delivered, failed, queued, success_rate: null, avg_ms: null, last_event_at: null }));
+    return { statusCode: 200, data: { window_hours: 24, totals: { events: 139, failed: 3, queued: 3 }, connections } };
+  }
+  const byId = /^integrations\/(\d+)$/.exec(path);
+  if (byId) {
+    const site = SHOT_SITES.find((item) => item.id === byId[1]);
+    return site ? { statusCode: 200, data: site } : null;
+  }
+  const events = /^integrations\/(\d+)\/sync-events$/.exec(path);
+  if (events) {
+    const group = { delivered: ['completed'], failed: ['permanently_failed'], queued: ['pending'] }[query?.get('status') ?? ''];
+    const rows = events[1] === '7' ? SHOT_SYNC_EVENTS.filter((row) => !group || group.includes(row.status)) : [];
+    const limit = Number(query?.get('limit')) || 20;
+    const counts = events[1] === '7' ? { all: 124, delivered: 118, failed: 3, queued: 3 } : { all: 0, delivered: 0, failed: 0, queued: 0 };
+    return { statusCode: 200, data: { items: rows.slice(0, limit), counts, meta: { page: 1, limit, total: rows.length, totalPages: 1 } } };
+  }
+  return null;
+};
+
 const mockBody = (path, themeName, query) => {
   if (path.endsWith('auth/my-profile')) return profile(themeName);
   const managerMarkets = managerMarketsMock(path, query);
@@ -879,6 +934,8 @@ const mockBody = (path, themeName, query) => {
   if (path.startsWith('ai/assistant/')) return aiAssistantMock(path) ?? { statusCode: 200, data: {} };
   if (path === 'notifications') return notificationGroupsMock(query);
   if (path === 'notifications/me/telegram-groups') return myTelegramGroupsMock();
+  const sites = sitesMock(path, query);
+  if (sites) return sites;
   const carrier = carrierMock(path);
   if (carrier) return carrier;
   const returnRequests = returnRequestsMock(path);

@@ -26,6 +26,8 @@ const adosh = {
   api_url: "https://adosh.uz/api",
   is_active: true,
   role: "source",
+  // Backend 2026-12-03: saytlar `category = 'site'` (migratsiya 262).
+  category: "site",
   market_id: "12",
   total_synced_orders: 4,
   last_sync_at: null,
@@ -72,7 +74,7 @@ describe("«Tashqi saytlar» — sayt tanlash", () => {
     expect(screen.queryByText(/^4 ta/)).toBeNull();
   });
 
-  it("⭐ faol, marketga bog'langan ulanishlar — market nomi bilan; to'lov tizimi va marketsizi chiqmaydi", async () => {
+  it("⭐ faol, marketga bog'langan saytlar — market nomi bilan; to'lov tizimi, CRM va marketsizi chiqmaydi", async () => {
     apiGetMock.mockImplementation((url: string) => {
       if (url === "integrations") {
         return Promise.resolve({
@@ -82,8 +84,10 @@ describe("«Tashqi saytlar» — sayt tanlash", () => {
               items: [
                 adosh,
                 { ...adosh, id: "8", name: "Donoxon", slug: "donoxon", market_id: "13", market: { id: "13", name: "Donoxon market" } },
-                { ...adosh, id: "9", name: "Click", slug: "click", role: "payment" },
+                { ...adosh, id: "9", name: "Click", slug: "click", role: "payment", category: "payment" },
                 { ...adosh, id: "10", name: "Marketsiz", slug: "nomarket", market_id: null },
+                // Marketi bor CRM ilgari skan ro'yxatiga tushib qolardi — endi faqat «sayt» toifasi.
+                { ...adosh, id: "11", name: "amoCRM", slug: "amocrm", category: "crm" },
               ],
               markets: [{ id: "12", name: "Adosh market" }],
               market: null,
@@ -104,6 +108,7 @@ describe("«Tashqi saytlar» — sayt tanlash", () => {
     expect(within(table).getByText("Donoxon market")).toBeInTheDocument();
     expect(within(table).queryByText("Click")).not.toBeInTheDocument();
     expect(within(table).queryByText("Marketsiz")).not.toBeInTheDocument();
+    expect(within(table).queryByText("amoCRM")).not.toBeInTheDocument();
     expect(apiGetMock).toHaveBeenCalledWith("integrations", { params: { is_active: "true", page: 1, limit: 100 } });
     // Qobiq tablari ichida — «Tashqi saytlar» tabi bor.
     expect(screen.getAllByText("Tashqi saytlar").length).toBeGreaterThan(0);

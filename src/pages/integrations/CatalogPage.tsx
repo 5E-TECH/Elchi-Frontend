@@ -23,6 +23,9 @@ import { CONNECTION_TYPES, type ConnectionTypeMeta } from "./connections";
  *
  * «Tashqi yetkazuvchi (Carrier API)» kartasi (maket katalogi, «Yetkazuvchi» dan keyin) — usta emas: konsolning
  * «Tashqi yetkazuvchilar» tabida yaratish oynasini ochadi (`?scope=carrier&new=1`). Faqat superadmin va admin.
+ *
+ * Ega 2026-12-03: «Ko'zgu (eksport)», «To'lov tizimi» va «Marketplace (biz ulanamiz)» kartalari yashirildi
+ * (`catalogHidden`) — sayt endi «Saytlar» tabidagi formadan ulanadi. Mavjud yozuvlar o'z tabida qoladi.
  */
 
 type Scope = "partner" | "external" | "marketplace";
@@ -60,7 +63,11 @@ const CatalogPage = () => {
   const scope: Scope | null =
     scopeParam === "partner" || scopeParam === "external" || scopeParam === "marketplace" ? scopeParam : null;
 
-  const items = useMemo(() => (scope ? CONNECTION_TYPES.filter((m) => matchScope(m, scope)) : CONNECTION_TYPES), [scope]);
+  /** Yashirilgan turlar (`catalogHidden`: «Marketplace (biz ulanamiz)», «To'lov tizimi», «Ko'zgu») chizilmaydi. */
+  const items = useMemo(
+    () => CONNECTION_TYPES.filter((m) => !m.catalogHidden && (scope ? matchScope(m, scope) : true)),
+    [scope],
+  );
   const canManageCarriers = useSelector(canManageCarrierAccounts);
   /** Carrier API kartasi — tashqi tizimlar ro'yxatida (yoki katalog to'liq ochilganda). */
   const showCarrierCard = canManageCarriers && (scope === null || scope === "external");

@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<title>Elchi Pochta — tashqi sayt integratsiyasi</title>
+<meta name="description" content="Internet-do'kon dasturchilari uchun: Elchi Pochta bilan ulanish — kirish, QR bo'yicha buyurtma va status yuborish.">
+<!--
+  Ochiq hujjat (login talab qilmaydi). Manba: Elchi-Backend docs/public/SITE_INTEGRATION.md (versiya 1, 2026-12-03).
+  Matn o'zgarsa — shu fayl ham yangilanadi. Tashqi skript, shrift va rasm yo'q; kunduzgi/tungi mavzu brauzerdan;
+  «Chop etish → PDF sifatida saqlash» uchun bosma uslubi pastda.
+-->
+<style>
+  :root {
+    --bg: #f5f7fb; --surface: #ffffff; --sunken: #eef1f7; --border: #dde2ec; --text: #111834; --muted: #4f5877;
+    --brand: #1f2853; --action: #2b50d8; --ok-bg: #e6f6ec; --ok-fg: #17663a; --warn-bg: #fff4e0; --warn-fg: #8a5300;
+    --code: #1d2445;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b0f1c; --surface: #131a2e; --sunken: #1b2340; --border: #29325a; --text: #e8ebf7; --muted: #a7afcb;
+      --brand: #c9d1f5; --action: #8ea6ff; --ok-bg: #12301f; --ok-fg: #7fdca5; --warn-bg: #33260f; --warn-fg: #f3c27a;
+      --code: #dfe5ff;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.6 Manrope, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  main { max-width: 880px; margin: 0 auto; padding: 32px 20px 64px; }
+  header.doc { border-bottom: 1px solid var(--border); padding-bottom: 20px; margin-bottom: 24px; }
+  .brand { font-weight: 800; letter-spacing: .02em; color: var(--brand); font-size: 14px; text-transform: uppercase; }
+  h1 { font-size: 30px; line-height: 1.25; margin: 6px 0 8px; }
+  h2 { font-size: 22px; line-height: 1.3; margin: 40px 0 12px; padding-top: 8px; }
+  h3 { font-size: 17px; margin: 24px 0 8px; }
+  p, li { color: var(--text); }
+  .meta { color: var(--muted); font-size: 14px; margin: 0; }
+  a { color: var(--action); }
+  .note {
+    background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--action);
+    border-radius: 12px; padding: 14px 18px; margin: 16px 0;
+  }
+  .note.ok { border-left-color: var(--ok-fg); background: var(--ok-bg); }
+  .note.warn { border-left-color: var(--warn-fg); background: var(--warn-bg); }
+  .note p { margin: 6px 0; }
+  nav.toc { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px 20px; }
+  nav.toc h2 { margin: 0 0 8px; font-size: 16px; padding: 0; }
+  nav.toc ol { margin: 0; padding-left: 22px; }
+  nav.toc li { margin: 2px 0; }
+  code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  code { background: var(--sunken); color: var(--code); padding: 1px 6px; border-radius: 6px; font-size: 14px; }
+  pre {
+    background: var(--sunken); color: var(--code); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px 16px; overflow-x: auto; font-size: 14px; line-height: 1.55; margin: 12px 0;
+  }
+  pre code { background: none; padding: 0; font-size: inherit; }
+  .table { overflow-x: auto; margin: 12px 0; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+  th { background: var(--sunken); font-size: 13px; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); }
+  tr:last-child td { border-bottom: 0; }
+  .req { color: var(--ok-fg); font-weight: 700; }
+  ol.steps li, ul li { margin: 4px 0; }
+  .pdf-hint { color: var(--muted); font-size: 14px; }
+  footer { border-top: 1px solid var(--border); margin-top: 48px; padding-top: 16px; color: var(--muted); font-size: 14px; }
+  @media (max-width: 600px) {
+    main { padding: 20px 16px 48px; }
+    h1 { font-size: 24px; }
+    h2 { font-size: 20px; }
+    th, td { padding: 8px 10px; }
+    pre { font-size: 13px; }
+  }
+  @media print {
+    :root { --bg: #fff; --surface: #fff; --sunken: #f3f4f8; --border: #c9cfdc; --text: #000; --muted: #333; --code: #000; }
+    body { font-size: 12pt; }
+    main { max-width: none; padding: 0; }
+    .pdf-hint { display: none; }
+    h2 { break-after: avoid; }
+    pre, .table, .note { break-inside: avoid; }
+    pre { white-space: pre-wrap; overflow: visible; }
+    a { color: #000; text-decoration: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header class="doc">
+    <div class="brand">Elchi Pochta</div>
+    <h1>Tashqi sayt integratsiyasi</h1>
+    <p class="meta">Internet-do'kon dasturchilari uchun · Versiya 1 · 03.12.2026</p>
+    <p class="pdf-hint">PDF kerak bo'lsa: brauzerda «Chop etish» (Ctrl+P / ⌘P) → «PDF sifatida saqlash».</p>
+  </header>
+
+  <div class="note">
+    <p>Bu hujjat Elchi Pochta orqali posilka yuboradigan internet-do'kon (sayt) dasturchisi uchun.
+      Elchi bilan ishlash uchun saytingiz <b>3 ta yo'l (endpoint)</b> tayyorlashi kerak.</p>
+  </div>
+  <div class="note ok">
+    <p><b>Beepost (Post Control System) ga ulangan bo'lsangiz, hech narsani o'zgartirish shart emas:</b> yo'llar,
+      maydonlar va status qiymatlari bir xil. Bizga faqat kalit yoki login berasiz.</p>
+  </div>
+
+  <nav class="toc" aria-label="Mundarija">
+    <h2>Mundarija</h2>
+    <ol>
+      <li><a href="#sxema">Umumiy sxema</a></li>
+      <li><a href="#kirish">Kirish (autentifikatsiya)</a></li>
+      <li><a href="#qr">QR bo'yicha buyurtma</a></li>
+      <li><a href="#status">Statusni yangilash</a></li>
+      <li><a href="#talablar">Texnik talablar</a></li>
+      <li><a href="#tekshirish">Ulashdan oldin tekshirish ro'yxati</a></li>
+      <li><a href="#berasiz">Bizga nima berasiz</a></li>
+      <li><a href="#misol">To'liq misol</a></li>
+    </ol>
+  </nav>
+
+  <section id="sxema">
+    <h2>1. Umumiy sxema</h2>
+<pre><code>┌──────────────────────┐                      ┌──────────────────────┐
+│     ELCHI POCHTA     │                      │     SIZNING SAYT     │
+│                      │                      │                      │
+│  1. Kirish ──────────────────────────────▶  │  /auth/token         │
+│                      │  ◀────────────────── │  (token qaytaradi)   │
+│                      │                      │                      │
+│  2. QR bo'yicha ─────────────────────────▶  │  /qrorder/find       │
+│     buyurtma         │  ◀────────────────── │  (buyurtma)          │
+│                      │                      │                      │
+│  3. Status ──────────────────────────────▶  │  /orderstatus/update │
+│                      │  ◀────────────────── │  (natija)            │
+└──────────────────────┘                      └──────────────────────┘</code></pre>
+    <p>Ish tartibi:</p>
+    <ol class="steps">
+      <li>Siz posilkaga QR kod yopishtirasiz va uni Elchi'ga topshirasiz.</li>
+      <li>Elchi operatori QR'ni skanerlaydi. Elchi <code>qrorder/find</code> orqali buyurtmani sizdan oladi va qabul qiladi.</li>
+      <li>Posilka holati o'zgarganda (sotildi, bekor, qaytarildi, kutilmoqda) Elchi sizga avtomatik xabar beradi.</li>
+    </ol>
+  </section>
+
+  <section id="kirish">
+    <h2>2. Kirish (autentifikatsiya)</h2>
+    <p>Ikki usuldan birini tanlang.</p>
+    <h3>A. Login orqali (tavsiya etiladi)</h3>
+<pre><code>POST {api_url}/auth/token
+Content-Type: application/json
+
+{ "username": "elchi", "password": "kelishilgan_parol" }</code></pre>
+    <p>Javob:</p>
+<pre><code>{ "access_token": "eyJhbGciOiJIUzI1NiIs...", "token_type": "Bearer", "expires_in": 3600 }</code></pre>
+    <ul>
+      <li>Token maydoni <code>access_token</code> yoki <code>token</code> bo'lishi mumkin (<code>data.</code> ichida ham).</li>
+      <li>Elchi tokenni keyingi so'rovlarda <code>Authorization: Bearer {token}</code> sarlavhasida yuboradi.</li>
+      <li>Token muddati tugasa yoki 401 qaytarsangiz, Elchi yangi token oladi va so'rovni qaytaradi.</li>
+      <li>Login yo'li boshqacha bo'lsa (masalan <code>/auth/login</code>), bizga ayting.</li>
+    </ul>
+    <h3>B. Doimiy kalit</h3>
+    <p>Login tizimi bo'lmasa, bizga doimiy kalit bering. Elchi uni har so'rovda <code>Authorization: Bearer {kalit}</code>
+      sifatida yuboradi.</p>
+  </section>
+
+  <section id="qr">
+    <h2>3. QR bo'yicha buyurtma</h2>
+<pre><code>POST {api_url}/qrorder/find
+Authorization: Bearer {token}
+Content-Type: application/json
+
+{ "qr_code": "1737123456789123" }</code></pre>
+    <p>Javob — bitta buyurtma, buyurtmalar massivi yoki <code>{ success, msg, data }</code> qobig'i. Uchalasi ham qabul qilinadi:</p>
+<pre><code>{
+  "success": true,
+  "msg": "Buyurtma topildi",
+  "data": {
+    "id": 12345,
+    "qrCode": "1737123456789123",
+    "full_name": "Alisher Navoiy",
+    "phone": "998901234567",
+    "additional_phone": "998909876543",
+    "region": 1726,
+    "district": 1726266,
+    "address": "Chilonzor 10-kvartal, 5-uy",
+    "comment": "Qo'ng'iroq qiling",
+    "total_price": 250000,
+    "delivery_price": 0,
+    "total_count": 2,
+    "items": "Futbolka x 2 = 200 000 so'm, Shapka x 1 = 50 000 so'm",
+    "created_at": "2026-12-03 14:30:00"
+  }
+}</code></pre>
+    <h3>Maydonlar</h3>
+    <div class="table">
+      <table>
+        <thead><tr><th>#</th><th>Maydon</th><th>Turi</th><th>Majburiy</th><th>Tavsif</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td><code>id</code></td><td>son yoki satr</td><td class="req">Ha</td><td>Buyurtmaning sizdagi ID si. Status shu raqam bilan qaytadi</td></tr>
+          <tr><td>2</td><td><code>qrCode</code></td><td>satr</td><td>Yo'q</td><td>Posilkadagi QR. Bo'lmasa skanerlangan QR olinadi</td></tr>
+          <tr><td>3</td><td><code>full_name</code></td><td>satr</td><td>Yo'q</td><td>Mijoz ismi</td></tr>
+          <tr><td>4</td><td><code>phone</code></td><td>satr</td><td class="req">Ha</td><td>Mijoz telefoni (<code>998901234567</code> yoki <code>+998 90 123 45 67</code>)</td></tr>
+          <tr><td>5</td><td><code>additional_phone</code></td><td>satr</td><td>Yo'q</td><td>Qo'shimcha telefon</td></tr>
+          <tr><td>6</td><td><code>region</code></td><td>son</td><td>Yo'q</td><td>Viloyat SOATO kodi</td></tr>
+          <tr><td>7</td><td><code>district</code></td><td>son</td><td class="req">Ha</td><td>Tuman SOATO kodi</td></tr>
+          <tr><td>8</td><td><code>address</code></td><td>satr</td><td>Yo'q</td><td>To'liq manzil</td></tr>
+          <tr><td>9</td><td><code>comment</code></td><td>satr</td><td>Yo'q</td><td>Izoh</td></tr>
+          <tr><td>10</td><td><code>total_price</code></td><td>son</td><td class="req">Ha</td><td>Mijozdan olinadigan summa, so'mda</td></tr>
+          <tr><td>11</td><td><code>delivery_price</code></td><td>son</td><td>Yo'q</td><td>Yetkazish narxi, so'mda (bo'lsa <code>total_price</code> ga qo'shiladi)</td></tr>
+          <tr><td>12</td><td><code>total_count</code></td><td>son</td><td>Yo'q</td><td>Mahsulotlar soni</td></tr>
+          <tr><td>13</td><td><code>items</code></td><td>satr yoki massiv</td><td>Yo'q</td><td>Mahsulotlar: <code>"Nomi x 2 = 250 000 so'm"</code> yoki <code>[{ "name", "quantity", "price" }]</code></td></tr>
+          <tr><td>14</td><td><code>created_at</code></td><td>satr</td><td>Yo'q</td><td>Buyurtma sanasi</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Topilmasa: HTTP 404 yoki <code>{ "success": false, "msg": "Buyurtma topilmadi" }</code>.</p>
+    <div class="note">
+      <p><b>Maydon nomlari boshqacha bo'lsa</b> (masalan <code>phone</code> o'rniga <code>client.mobile</code>), yozish shart emas:
+        bizga ro'yxatini bering, Elchi'da moslab qo'yamiz. Ichma-ich maydonlar nuqta bilan yoziladi: <code>client.mobile</code>.</p>
+    </div>
+    <div class="note warn">
+      <p><b>Tuman kodi topilmasa</b>, buyurtma darhol yaratilmaydi: operator qabul qilishdan oldin tumanni o'zi tanlaydi.
+        To'g'ri yetkazish uchun SOATO kodlarini yuboring.</p>
+    </div>
+  </section>
+
+  <section id="status">
+    <h2>4. Statusni yangilash</h2>
+    <p>Posilka holati o'zgarganda Elchi sizga avtomatik so'rov yuboradi.</p>
+    <div class="table">
+      <table>
+        <thead><tr><th>Bizdagi hodisa</th><th>Qachon</th><th>Standart qiymat</th></tr></thead>
+        <tbody>
+          <tr><td><b>Sotildi</b></td><td>Kuryer posilkani topshirdi (to'liq yoki qisman)</td><td><code>completed</code></td></tr>
+          <tr><td><b>Bekor qilindi</b></td><td>Kuryer bekor qildi. Bir buyurtma uchun bir marta</td><td><code>cancelled</code></td></tr>
+          <tr><td><b>Qaytarildi</b></td><td>Sotilgan yoki bekor qilingan posilka xato tuzatilib, qayta kutishga qaytdi</td><td><code>returned</code></td></tr>
+          <tr><td><b>Kutilmoqda</b></td><td>Posilka kuryerga berildi yoki mijoz javob bermadi</td><td><code>pending</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note">
+      <p>Sizda boshqa qiymatlar bo'lsa — so'z (<code>delivered</code>) yoki raqam (<code>12</code>) — bizga ro'yxatini bering, Elchi'da
+        har bir hodisaga sizning qiymatingizni qo'yamiz. Biror hodisa kerak bo'lmasa, uni o'chirib qo'yamiz.</p>
+    </div>
+    <p>Ikki variantdan biri.</p>
+    <h3>A. Courier API varianti (ko'p saytlar shu bilan ishlaydi)</h3>
+<pre><code>POST {api_url}/orderstatus/update
+Authorization: Bearer {token}
+Content-Type: application/json
+
+{ "order_id": 12345, "status": "completed" }</code></pre>
+    <h3>B. Yo'lda ID varianti</h3>
+<pre><code>PUT {api_url}/orders/12345/status
+Authorization: Bearer {token}
+Content-Type: application/json
+
+{ "status": "completed" }</code></pre>
+    <p><code>PUT</code> o'rniga <code>PATCH</code> yoki <code>POST</code> ham bo'lishi mumkin. Maydon nomlari (<code>order_id</code>,
+      <code>status</code>) boshqacha bo'lsa, moslab qo'yamiz. Raqamli ID va raqamli status son bo'lib ketadi (<code>12345</code>, <code>12</code>).</p>
+    <h3>Javob</h3>
+    <ul>
+      <li><b>Qabul qilindi:</b> HTTP 2xx. Masalan: <code>{ "success": true, "msg": "Holat o'zgartirildi" }</code>.</li>
+      <li><b>Rad etildi:</b> HTTP 4xx yoki 5xx, <b>yoki</b> HTTP 200 bilan <code>{ "success": false, "msg": "sabab" }</code>.
+        Sabab (<code>msg</code> yoki <code>message</code>) bizning operatorga ko'rsatiladi.</li>
+    </ul>
+    <h3>Qayta urinish</h3>
+    <div class="table">
+      <table>
+        <thead><tr><th>Urinish</th><th>Qachon</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>Darhol</td></tr>
+          <tr><td>2</td><td>1 daqiqadan keyin</td></tr>
+          <tr><td>3</td><td>5 daqiqadan keyin</td></tr>
+          <tr><td>4</td><td>15 daqiqadan keyin</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>4 urinishdan keyin ham yetmasa, status «yetmadi» bo'lib qoladi va operatorimizga xabar boradi. Operator uni keyin bir
+      tugma bilan qayta yuboradi. Agar bir buyurtmaning yangi holati yetib borgan bo'lsa, eski holat qayta yuborilmaydi.</p>
+  </section>
+
+  <section id="talablar">
+    <h2>5. Texnik talablar</h2>
+    <div class="table">
+      <table>
+        <thead><tr><th>#</th><th>Talab</th><th>Tushuntirish</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>HTTPS</td><td>Barcha yo'llar HTTPS orqali</td></tr>
+          <tr><td>2</td><td>JSON</td><td>So'rov va javob JSON, UTF-8</td></tr>
+          <tr><td>3</td><td>Bearer token</td><td><code>Authorization: Bearer {token}</code> sarlavhasini qabul qilish</td></tr>
+          <tr><td>4</td><td>Javob vaqti</td><td>QR so'roviga 15 soniya, status so'roviga 30 soniya ichida javob</td></tr>
+          <tr><td>5</td><td>SOATO</td><td>Viloyat va tuman kodlari SOATO bo'yicha</td></tr>
+          <tr><td>6</td><td>Takror xavfsiz</td><td>Bir xil statusni ikki marta olsangiz ham xato bo'lmasin</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="tekshirish">
+    <h2>6. Ulashdan oldin tekshirish ro'yxati</h2>
+    <ol class="steps">
+      <li><code>POST /auth/token</code> to'g'ri login bilan token, noto'g'risi bilan 401 qaytaradi.</li>
+      <li><code>POST /qrorder/find</code> haqiqiy QR bilan buyurtmani qaytaradi: <code>id</code>, <code>phone</code>, <code>district</code>, <code>total_price</code> bor.</li>
+      <li>Noma'lum QR uchun 404 yoki <code>success: false</code> qaytadi.</li>
+      <li><code>district</code> — SOATO tuman kodi (7 xonali), viloyat kodi emas.</li>
+      <li><code>total_price</code> — mijozdan olinadigan haqiqiy summa (onlayn to'langan bo'lsa, ayirilgan).</li>
+      <li>Status yo'li <code>completed</code> (yoki sizning qiymatingiz) bilan buyurtmani yangilaydi va 2xx qaytaradi.</li>
+      <li>Noto'g'ri status qiymati uchun 400 yoki <code>success: false</code> va tushunarli <code>msg</code> qaytadi.</li>
+      <li>Elchi qaysi IP'dan murojaat qilishini so'rang, kerak bo'lsa ruxsat bering.</li>
+    </ol>
+    <p>Elchi operatori ulashda uchala yo'lni ham haqiqiy so'rov bilan sinaydi va natijani sizga aytadi.</p>
+  </section>
+
+  <section id="berasiz">
+    <h2>7. Bizga nima berasiz</h2>
+    <div class="table">
+      <table>
+        <thead><tr><th>#</th><th>Nima</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>API manzili (masalan <code>https://api.sizningsayt.uz</code>)</td></tr>
+          <tr><td>2</td><td>Login va parol (yoki doimiy kalit)</td></tr>
+          <tr><td>3</td><td>Status qiymatlaringiz ro'yxati (standartdan farq qilsa)</td></tr>
+          <tr><td>4</td><td>Maydon nomlari ro'yxati (standartdan farq qilsa)</td></tr>
+          <tr><td>5</td><td>Sinov uchun bitta haqiqiy QR kod</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="misol">
+    <h2>8. To'liq misol</h2>
+<pre><code>1. KIRISH
+   POST https://api.sizningsayt.uz/auth/token
+   { "username": "elchi", "password": "••••" }
+   → { "access_token": "eyJhbG...", "expires_in": 3600 }
+
+2. QR BO'YICHA BUYURTMA
+   POST https://api.sizningsayt.uz/qrorder/find
+   Authorization: Bearer eyJhbG...
+   { "qr_code": "1737123456789123" }
+   → { "success": true, "data": { "id": 12345, "phone": "998901234567", "district": 1726266, "total_price": 250000, ... } }
+
+3. STATUS (posilka sotilganda)
+   POST https://api.sizningsayt.uz/orderstatus/update
+   Authorization: Bearer eyJhbG...
+   { "order_id": 12345, "status": "completed" }
+   → { "success": true }</code></pre>
+  </section>
+
+  <footer>
+    <p><b>Aloqa.</b> Savol, maydon yoki status nomlarini moslash va sinov uchun Elchi Pochta integratsiya bo'limiga murojaat
+      qiling. Biz sizning formatingizga moslasha olamiz: yuqoridagi 3 ta yo'lni tayyorlashingiz kifoya.</p>
+  </footer>
+</main>
+</body>
+</html>
