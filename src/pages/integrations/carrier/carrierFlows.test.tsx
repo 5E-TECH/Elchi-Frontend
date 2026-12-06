@@ -853,8 +853,7 @@ describe("Tashqi yetkazuvchilar konsoli", () => {
     mocks.get.mockImplementation((url: string, config?: { params?: Record<string, unknown> }) =>
       url === "admin/carriers" ? list.promise : routeGet(String(url), config),
     );
-    const detail = () => screen.getByRole("region", { name: /FastPost/ });
-
+    // «Tahrirlash» — sahifa sarlavhasida (tafsilot kartasidan tashqarida).
     await user.click(screen.getByRole("button", { name: "Tahrirlash" }));
     let dialog = await screen.findByRole("dialog", { name: "Tahrirlash" });
     const nameInput = within(dialog).getByRole("textbox", { name: /Kompaniya nomi/ });
