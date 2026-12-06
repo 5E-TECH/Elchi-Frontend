@@ -29,7 +29,7 @@ export const CrmPickDialog = ({
       title={t("crm.pick.title")}
       description={t("crm.pick.desc")}
       icon={SquareKanban}
-      size="lg"
+      size="xl"
       footer={
         <Button variant="secondary" onClick={onClose}>
           {t("crm.pick.cancel")}

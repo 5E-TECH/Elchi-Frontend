@@ -497,7 +497,7 @@ const DispatchDictionary = ({ row }: { row: DispatchIntegration }) => {
       }
       divided
       footer={
-        <div className="flex flex-wrap items-center justify-end gap-2 max-md:[&>*]:flex-1">
+        <div className="flex w-full flex-wrap items-center justify-end gap-2 max-md:[&>*]:flex-1">
           <Button variant="secondary" disabled={!dirty || update.isPending} onClick={() => setRows(initial)}>
             {t("carrier2.form.cancel")}
           </Button>

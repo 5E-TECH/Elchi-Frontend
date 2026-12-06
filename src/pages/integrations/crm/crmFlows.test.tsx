@@ -315,7 +315,7 @@ describe("CRM sahifasi", () => {
     mocks.post.mockRejectedValue(httpError(409, "Bu bitimdan buyurtma allaqachon yaratilgan (#58420)"));
     renderDetail();
 
-    expect(await screen.findByRole("heading", { name: "Mebel savdo · amoCRM · amoCRM" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Mebel savdo · amoCRM" })).toBeInTheDocument();
     expect(await screen.findByText("27")).toBeInTheDocument();
     expect(screen.getByText("Summa noto'g'ri yoki 0")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /#20402 · Aliyev S\./ })).toHaveAttribute(

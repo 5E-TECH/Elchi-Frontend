@@ -2,7 +2,7 @@
 import { useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Box, LayoutGrid, Link2, Plus, Send, User, Wallet } from "lucide-react";
+import { Box, Languages, LayoutGrid, Link2, Plus, Send, User, Wallet } from "lucide-react";
 import { useHqBranch } from "../../../entities/branch";
 import { useCarrierAccounts } from "../../../entities/integrations/carriers";
 import {
@@ -437,7 +437,7 @@ const Carrier2NewPage = () => {
       {/* ═══ Status lug'ati ═══ */}
       <Card
         padding="none"
-        title={<CardHeading icon={Send}>{t("carrier2.status.title")}</CardHeading>}
+        title={<CardHeading icon={Languages}>{t("carrier2.status.title")}</CardHeading>}
         description={t(ldg ? "carrier2.status.subLdg" : "carrier2.status.subStd")}
         actions={
           <Button variant="secondary" size="sm" leftIcon={Plus} onClick={() => set("statusRows", [...state.statusRows, emptyStatusRow()])} className="max-md:min-h-11">

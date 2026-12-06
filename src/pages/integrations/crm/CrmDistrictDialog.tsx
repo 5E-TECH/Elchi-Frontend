@@ -167,13 +167,19 @@ const DistrictForm = ({
       </span>
     ) : null;
 
+  /** Backend tavsiya qilgan tuman ro'yxatda (hali) yo'q bo'lsa ham maydonda nomi ko'rinsin. */
+  const optionsFor = (item: CrmDistrictItem): SelectOption[] =>
+    item.district_id && !districtOptions.some((option) => option.value === item.district_id)
+      ? [{ value: item.district_id, label: item.district_name ?? `#${item.district_id}`, group: item.region_name ?? undefined }, ...districtOptions]
+      : districtOptions;
+
   const picker = (item: CrmDistrictItem) => (
     <Select
       searchable
       clearable
       value={choices[item.value] ?? null}
       onChange={(value) => setChoices((c) => ({ ...c, [item.value]: value }))}
-      options={districtOptions}
+      options={optionsFor(item)}
       loading={regionsQuery.isPending}
       placeholder={t("crm.district.placeholder")}
       aria-label={t("crm.district.pickAria", { value: item.value })}

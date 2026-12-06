@@ -149,7 +149,8 @@ const CrmDetail = ({ integration }: { integration: CrmIntegration }) => {
       <PageHeader
         back={CRM_TAB_PATH}
         backLabel={t("crm.wizard.backToTab")}
-        title={t("crm.detail.title", { name: integration.name, crm })}
+        // Nomda CRM bo'lsa («Mebel savdo · amoCRM») — takrorlanmaydi.
+        title={integration.name.toLowerCase().includes(crm.toLowerCase()) ? integration.name : t("crm.detail.title", { name: integration.name, crm })}
         meta={<StatusBadge tone={CRM_ROW_TONE[state]} label={t(`crm.state.${state}`)} />}
         description={description}
         actions={

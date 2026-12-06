@@ -104,7 +104,7 @@ export const CrmStepConnect = ({
       <Card
         bodyClassName="flex flex-col gap-4"
         footer={
-          <div className="flex flex-wrap justify-end gap-2 max-md:[&>*]:flex-1">
+          <div className="flex w-full flex-wrap justify-end gap-2 max-md:[&>*]:flex-1">
             <Button variant="secondary" onClick={onBack} disabled={busy}>
               {t("crm.wizard.back")}
             </Button>

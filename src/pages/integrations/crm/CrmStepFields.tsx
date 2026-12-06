@@ -209,8 +209,9 @@ const FieldsForm = ({
             >
               {districts.data.is_list
                 ? t("crm.fields.districtListText", {
-                    total: districts.data.total,
-                    matched: districts.data.matched,
+                    // Backend `matched` taxminiy tavsiyani ham sanaydi — bu yerda faqat haqiqiy moslik (saqlangan / aniq).
+                    total: districtItems.length,
+                    matched: districtItems.length - toMap,
                     left: toMap,
                     crm: t(`crm.provider.${provider}`),
                   })
