@@ -24,6 +24,7 @@ import {
   DataTable,
   EmptyState,
   SegmentedControl,
+  Select,
   Skeleton,
   SkeletonTable,
   StatusBadge,
@@ -158,6 +159,11 @@ export const CarriersTab = ({
     pull: rows.filter((row) => row.type === "pull").length,
     push: rows.filter((row) => row.type === "push").length,
   };
+
+  const filterOptions = (["all", "pull", "push"] as const).map((value) => ({
+    value,
+    label: t(`carriers.filter.${value}`, { value: num(counts[value]) }),
+  }));
 
   const nameLink = (row: CarrierRow, stretched = false) => (
     <Link
@@ -308,15 +314,23 @@ export const CarriersTab = ({
           <p className="text-[13px] leading-[18px] text-text-muted">{t("carriers.list.intro")}</p>
           {!loading && rows.length > 0 ? (
             <div className="flex flex-wrap items-center gap-3">
+              {/* Telefonda uch uzun yorliq sig'maydi — o'sha tanlov ro'yxat ko'rinishida (1-bosqich filtrlari kabi). */}
               <SegmentedControl
                 ariaLabel={t("carriers.list.filterAria")}
                 value={filter}
                 onValueChange={setFilter}
-                options={(["all", "pull", "push"] as const).map((value) => ({
-                  value,
-                  label: t(`carriers.filter.${value}`, { value: num(counts[value]) }),
-                }))}
+                options={filterOptions}
+                fullWidth={false}
+                className="max-md:hidden"
               />
+              <div className="w-full md:hidden">
+                <Select
+                  value={filter}
+                  onChange={(value) => setFilter((value ?? "all") as CarrierFilter)}
+                  options={filterOptions}
+                  aria-label={t("carriers.list.filterAria")}
+                />
+              </div>
               <TextInput
                 mode="search"
                 value={query}

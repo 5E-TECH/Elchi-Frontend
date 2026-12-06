@@ -163,7 +163,7 @@ export const CarrierDictionary = ({
                     size="sm"
                     label={t("carriers.dict.remove", { key: row.key.trim() || position })}
                     onClick={() => setRows((list) => list.filter((item) => item.id !== row.id))}
-                    className="max-md:col-start-2 max-md:row-start-1"
+                    className="max-md:col-start-2 max-md:row-start-1 max-md:size-11"
                   />
                 </li>
               );

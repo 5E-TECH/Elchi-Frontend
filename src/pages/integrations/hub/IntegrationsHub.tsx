@@ -205,7 +205,11 @@ const TypeCardView = ({ card, stats, loading }: { card: TypeCard; stats: HubStat
     ].join(" · ")
   );
   return (
-    <Card padding="none" className="relative flex w-full flex-col gap-3 p-[18px] hover:border-border-strong">
+    <Card
+      padding="none"
+      className="relative flex w-full flex-col p-[18px] hover:border-border-strong"
+      bodyClassName="flex flex-1 flex-col gap-3"
+    >
       <div className="flex items-center gap-2.5">
         <span aria-hidden="true" className="inline-flex size-9 flex-none items-center justify-center rounded-[10px] bg-sunken text-text-muted">
           <Icon size={20} />
