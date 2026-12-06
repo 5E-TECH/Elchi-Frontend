@@ -503,6 +503,17 @@ export const API_ENDPOINTS = {
     /** Tanlangan yetmagan statuslarni qayta navbatga qo'yish — `{ queue_ids }` (200 tagacha) → `{ requeued, skipped }`. */
     RETRY_MANY: (id: string | number) => `integrations/${id}/retry-many`, // POST
     /**
+     * «YUBORILMAGAN ESKI BUYURTMALAR» (backend 2026-12-06): navbatda yozuvi yo'q yakuniy (sotilgan / bekor) buyurtmalarni
+     * navbatga qo'yish — `{ limit? ≤ 1000 }` → `{ queued, skipped { action_off, no_stage, already_queued }, remaining,
+     * limit }`; 409 `data.reason`: `inactive | disabled | no_endpoint | busy`. Ro'yxat — `SYNC_EVENTS?status=never_sent`.
+     */
+    NEVER_SENT_ENQUEUE: (id: string | number) => `integrations/${id}/sync/never-sent/enqueue`, // POST
+    /**
+     * Saytdan olingan buyurtmalar (eng yangisi birinchi) — `?page&limit&today=true` → `{ items: [{ order_id,
+     * order_number, external_order_id, status, total_price, created_at, sync | null, order }], meta }`.
+     */
+    SITE_ORDERS: (id: string | number) => `integrations/${id}/orders`, // GET
+    /**
      * «Ulanishni tekshirish» 3-qadami — saytga bitta haqiqiy status so'rovi, navbatsiz: `{ external_order_id, action? }`
      * (sukut `waiting`) → `{ ok, request: { method, endpoint, body }, error, response }`.
      */
@@ -530,6 +541,21 @@ export const API_ENDPOINTS = {
     SHIPMENTS_RETRY: (id: string | number) => `integrations/${id}/shipments/retry`, // POST
     /** Kiruvchi webhook sekretini yangilash — yangi sekret FAQAT shu javobda (`webhook_secret`, `inbound_webhook_url`). */
     WEBHOOK_SECRET_ROTATE: (id: string | number) => `integrations/${id}/webhook-secret/rotate`, // POST
+    /**
+     * SINOV POSILKASI (2-xil, faqat `ldg` / `elchi_standard`, `dispatch_config.sandbox` + `sandbox_api_url`; aks holda
+     * 400 o'zbekcha matn): `DISPATCH_TEST` — saqlangan ulanish, `DISPATCH_TEST_DRAFT` — yaratish formasi tanasi (hech
+     * narsa saqlanmaydi). Javob `{ ok, http_status, tracking_number, external_ref, provider_status, response_excerpt,
+     * error, template, sandbox, request { method, url, body } }`; kompaniya rad etsa ham 200 (`ok: false`).
+     */
+    DISPATCH_TEST: (id: string | number) => `integrations/${id}/dispatch/test`, // POST
+    DISPATCH_TEST_DRAFT: "integrations/dispatch/test", // POST
+    /** Posilkalar oqimi — `?days=1..365` (sukut 30) → `{ days, since, assigned, sent, accepted, delivered, cancelled }`. */
+    DISPATCH_FLOW: (id: string | number) => `integrations/${id}/dispatch-flow`, // GET
+    /**
+     * Kuryer tanlovi (`/dispatch`) uchun 2-xil yetkazuvchiga bog'langan kuryerlar — SUPERADMIN, ADMIN, MANAGER,
+     * REGISTRATOR: `{ items: [{ courier_user_id, integration_id, name, template, auto_dispatch }] }` (faol, sirsiz).
+     */
+    DISPATCH_CARRIERS: "integrations/dispatch-carriers", // GET
     /**
      * CRM ULAGICHI (amoCRM / Kommo, Bitrix24; backend `crm-gateway.controller.ts`, `docs/public/CRM_GUIDE.md`).
      * `connect-test` — yozuvsiz (CRM rad etsa ham 200: `{ ok: false, error }`); qolganlari `:id` li yozuvni talab qiladi.
@@ -822,6 +848,10 @@ export const API_ENDPOINTS = {
     REQUESTS: (id: string | number) => `admin/carriers/${id}/requests`,
     // GET → { kinds: { <kind>: { count_24h, count_7d, errors_24h, errors_7d, last_request_at } }, total, no_result_alert, no_result_alert_sent_on }
     ACTIVITY: (id: string | number) => `admin/carriers/${id}/activity`,
+    // «Posilkalar» (2026-12-06) — kompaniya kuryerida hozir turgan posilkalar: GET ?page&limit&status (vergul bilan:
+    // on_the_road, waiting, waiting_customer, cancelled) → { items, total, page, limit, summary { active, cancelled_held,
+    // total, active_amount } | null }; order-service javob bermasa 503.
+    PARCELS: (id: string | number) => `admin/carriers/${id}/parcels`,
   },
 
   // ── Ombor (vaqtinchalik ombor tizimi; yXC91RRx, backend hY7uacJu / Elchi-Backend#566) ──────────

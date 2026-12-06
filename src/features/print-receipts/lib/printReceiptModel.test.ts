@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { normalizeReceiptText, splitFaceRuns } from "./printReceiptFonts";
 import {
   formatReceiptDate,
+  movedDistrictRegionName,
   receiptAmountOf,
   toReceiptOrderModel,
   type ReceiptOrderSource,
@@ -114,20 +115,26 @@ describe("receipt fields (TZ F3)", () => {
 
   it("operator: trimmed name next to the market; placeholders, technical markers and the market name itself are dropped", () => {
     const market = { name: "Baraka Shop", phone_number: null };
-    expect(toReceiptOrderModel(order({ market, operator: "  Dilnoza   Karimova " }))).toMatchObject({
-      sender: "Baraka Shop",
-      operator: "Dilnoza Karimova",
-    });
+    expect(toReceiptOrderModel(order({ market, operator: "  Dilnoza   Karimova " }))).toMatchObject(
+      {
+        sender: "Baraka Shop",
+        operator: "Dilnoza Karimova",
+      },
+    );
     for (const operator of [null, undefined, "", "  ", "-", "—", "null"]) {
       expect(toReceiptOrderModel(order({ market, operator })).operator, String(operator)).toBe("");
     }
     // Tashqi buyurtma / sayt importi texnik belgisi (backend `external_manual`, `external_<slug>`) — ism emas.
     expect(toReceiptOrderModel(order({ market, operator: "external_manual" })).operator).toBe("");
-    expect(toReceiptOrderModel(order({ market, operator: "external_uzum-market" })).operator).toBe("");
+    expect(toReceiptOrderModel(order({ market, operator: "external_uzum-market" })).operator).toBe(
+      "",
+    );
     // Operator ustuniga market nomi yozilgan — takror «Baraka Shop / Baraka Shop» chiqmaydi.
     expect(toReceiptOrderModel(order({ market, operator: "baraka shop" })).operator).toBe("");
     // «external» so'zi bilan boshlanmaydigan oddiy ism qoladi.
-    expect(toReceiptOrderModel(order({ market, operator: "Externov Ali" })).operator).toBe("Externov Ali");
+    expect(toReceiptOrderModel(order({ market, operator: "Externov Ali" })).operator).toBe(
+      "Externov Ali",
+    );
   });
 
   it("number: full «№EL-…» (rwAy8Qyk), id only as a fallback (ega qarori 2)", () => {
@@ -186,6 +193,56 @@ describe("receipt fields (TZ F3)", () => {
         order({ region: { name: "Toshkent sh." }, district: { name: "Toshkent sh." } }),
       ).region,
     ).toBe("Toshkent sh.");
+  });
+
+  /**
+   * Ega (2026-12-06): Qoraqalpog'istondan (14) Xorazmga (9) o'tkazilgan To'rtko'l buyurtmasi chekida «Xorazm» —
+   * xodim posilkani to'g'ri viloyatga jo'natsin. Buyurtma/mijoz viloyati geografik (14) qoladi.
+   */
+  it("o'tkazilgan tuman: chekda xizmat viloyati (assignedToRegion), mijoz va buyurtma viloyati o'rniga", () => {
+    const tortkol = {
+      name: "To'rtko'l",
+      region_id: "14",
+      region: { id: "14", name: "Qoraqalpog'iston Respublikasi" },
+      assigned_region: "9",
+      assignedToRegion: { id: "9", name: "Xorazm" },
+    };
+    expect(
+      toReceiptOrderModel(
+        order({
+          district: tortkol,
+          region: { name: "Qoraqalpog'iston Respublikasi" },
+          customer: {
+            region: { name: "Qoraqalpog'iston Respublikasi" },
+            district: { name: "To'rtko'l" },
+          },
+        }),
+      ).region,
+    ).toBe("Xorazm · To'rtko'l");
+    // Raqamli id ham (BE bigint ba'zan son bo'lib keladi).
+    expect(movedDistrictRegionName({ ...tortkol, region_id: 14, assigned_region: 9 })).toBe(
+      "Xorazm",
+    );
+  });
+
+  it.each([
+    [
+      "o'z viloyatiga biriktirilgan",
+      { assigned_region: "3", assignedToRegion: { id: "3", name: "Andijon" } },
+    ],
+    ["biriktirilmagan (null)", { assigned_region: null, assignedToRegion: null }],
+    ["xizmat viloyati nomi kelmagan", { assigned_region: "9", assignedToRegion: { id: "9" } }],
+  ])("o'tkazilmagan / ma'lumot yetmaydi (%s) — avvalgidek", (_label, patch) => {
+    const district = {
+      name: "Asaka",
+      region_id: "3",
+      region: { id: "3", name: "Andijon" },
+      ...patch,
+    };
+    expect(movedDistrictRegionName(district)).toBe("");
+    expect(
+      toReceiptOrderModel(order({ district, customer: { region: { name: "Andijon" } } })).region,
+    ).toBe("Andijon · Asaka");
   });
 
   it("products: catalogue name → partner product_name → «Mahsulot», with «×quantity»", () => {

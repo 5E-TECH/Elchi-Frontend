@@ -21,7 +21,7 @@ import {
   User,
   Wallet,
 } from "lucide-react";
-import type { CarrierAccount } from "../../../entities/integrations/carriers";
+import type { CarrierAccount, CarrierParcelsSummary } from "../../../entities/integrations/carriers";
 import { cx } from "../../../shared/lib/cx";
 import { formatDateTimeLocalized } from "../../../shared/lib/formatDateTime";
 import { formatMoneyLocalized, formatNumberLocalized } from "../../../shared/lib/formatMoney";
@@ -115,8 +115,14 @@ export const CarrierAccountDetail = ({
   rotateRef,
   statusRef,
   part,
+  parcels,
 }: {
   part?: CarrierDetailPart;
+  /**
+   * «Ulardagi posilkalar» (akkaunt sahifasi, `GET admin/carriers/:id` → `parcels`): `undefined` — so'ralmagan /
+   * yuklanmoqda (qator yo'q yoki skelet), `null` — order-service javob bermadi («—»).
+   */
+  parcels?: { loading: boolean; summary: CarrierParcelsSummary | null };
   account: CarrierAccount;
   info: CourierInfo | undefined;
   hqBranchId: string | null;
@@ -306,6 +312,23 @@ export const CarrierAccountDetail = ({
                       money(receivable.state === "ready" ? receivable.value : null)
                     ),
                 },
+                ...(parcels
+                  ? [
+                      {
+                        label: t("carriers.parcels.heldLabel"),
+                        value: parcels.loading ? (
+                          <Skeleton className="h-4 w-32" />
+                        ) : parcels.summary ? (
+                          t("carriers.parcels.heldValue", {
+                            count: num(parcels.summary.active),
+                            amount: money(parcels.summary.active_amount),
+                          })
+                        ) : (
+                          "—"
+                        ),
+                      },
+                    ]
+                  : []),
               ]}
             />
           ) : null}

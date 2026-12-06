@@ -14,8 +14,8 @@ export type SiteTab = "overview" | "sync" | "settings";
 
 export const SITE_TABS: readonly SiteTab[] = ["overview", "sync", "settings"];
 
-/** «Status yuborish» tabi filtri (`?f=`). */
-export type SiteSyncTabFilter = "all" | "delivered" | "failed" | "queued";
+/** «Status yuborish» tabi filtri (`?f=`); `never_sent` — «Yuborilmagan eski» (navbatda yozuvi yo'q yakuniy buyurtmalar). */
+export type SiteSyncTabFilter = "all" | "delivered" | "failed" | "queued" | "never_sent";
 
 /** `/integrations/sites/7`, tab va filtr bilan: `/integrations/sites/7?t=sync&f=failed`. */
 export const sitePath = (id: string | number, tab?: SiteTab | null, filter?: SiteSyncTabFilter | null): string => {

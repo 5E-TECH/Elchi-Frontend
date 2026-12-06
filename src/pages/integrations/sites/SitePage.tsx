@@ -51,7 +51,7 @@ import { SiteTestDialog } from "./SiteTestDialog";
  * Tab almashinuvi tarixga yozilmaydi (`replace`): «Orqaga» ro'yxatga qaytaradi.
  */
 
-const SYNC_FILTERS: readonly SiteSyncTabFilter[] = ["all", "delivered", "failed", "queued"];
+const SYNC_FILTERS: readonly SiteSyncTabFilter[] = ["all", "delivered", "failed", "queued", "never_sent"];
 
 const SitePage = () => {
   const { t } = useTranslation("integrations");
@@ -189,7 +189,6 @@ const SiteView = ({ site }: { site: Integration }) => {
     return (
       <SiteOverview
         site={site}
-        marketName={marketName}
         metrics={metrics}
         metricsLoading={metricsQuery.isPending}
         failed={failedQuery.data}

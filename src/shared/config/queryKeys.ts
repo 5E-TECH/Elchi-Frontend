@@ -60,6 +60,8 @@ export const queryKeys = {
     /** Faollik (`/activity`) — ro'yxat, umumiy sahifa va akkaunt sahifasi bitta kesh. */
     activity: (id: string) => ["carrier-accounts", "activity", id] as const,
     requests: (id: string, params: object) => ["carrier-accounts", "requests", id, params] as const,
+    /** «Posilkalar» tabi (`/parcels`) — holat filtri va sahifa bilan. */
+    parcels: (id: string, params: object) => ["carrier-accounts", "parcels", id, params] as const,
   },
   users: {
     all: ["users"] as const,

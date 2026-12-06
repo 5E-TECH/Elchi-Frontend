@@ -66,11 +66,57 @@ export type CarrierStatusMap = Record<string, CarrierStatusAction>;
 export const CARRIER_STATUS_MAP_MAX_ENTRIES = 50;
 export const CARRIER_STATUS_MAP_KEY_MAX_LENGTH = 32;
 
+/**
+ * «Ulardagi posilkalar» (2026-12-06): kompaniya kuryeri qo'lidagi posilkalar sanog'i — `GET admin/carriers/:id` dagi
+ * `parcels` va `…/parcels` dagi `summary` (bir xil). `active` — yo'lda / kuryerda / mijozni kutmoqda, `cancelled_held` —
+ * bekor qilingan, hali qaytarilmagan; `active_amount` — faollar summasi (so'm).
+ */
+export type CarrierParcelsSummary = {
+  active: number;
+  cancelled_held: number;
+  total: number;
+  active_amount: number;
+};
+
 /** `GET admin/carriers/:id` — akkaunt + saqlangan lug'at (`null` — standart) + standart lug'at. */
 export type CarrierAccountDetail = CarrierAccount & {
   status_map: CarrierStatusMap | null;
   status_map_defaults: CarrierStatusMap;
+  /** Order-service javob bermasa (3 s) yoki eski backend — `null`: son noma'lum, «0» deb ko'rsatilmaydi. */
+  parcels: CarrierParcelsSummary | null;
 };
+
+/** «Posilkalar» tabi holat filtri (backend `status`, vergul bilan). `on_the_road` — `on the road`. */
+export const CARRIER_PARCEL_STATUSES = ["on_the_road", "waiting", "waiting_customer", "cancelled"] as const;
+export type CarrierParcelStatus = (typeof CARRIER_PARCEL_STATUSES)[number];
+
+export type CarrierParcel = {
+  id: string;
+  order_number: string | null;
+  status: string;
+  total_price: number;
+  /** Mijozdan olinadigan naqd: `total_price − paid_online_amount`. */
+  cod_amount: number;
+  where_deliver: string | null;
+  customer: { name: string | null; phone_number: string | null } | null;
+  region: { id: string; name: string } | null;
+  district: { id: string; name: string } | null;
+  market: { id: string; name: string } | null;
+  /** Kuryer qo'liga o'tgan payt. */
+  last_handover_at: string | null;
+  created_at: string | null;
+};
+
+export type CarrierParcelsPage = {
+  items: CarrierParcel[];
+  total: number;
+  page: number;
+  limit: number;
+  /** Filtrsiz sanoq (tab nishoni, «Ulardagi N posilka»); olinmasa `null`. */
+  summary: CarrierParcelsSummary | null;
+};
+
+export type CarrierParcelsParams = { page: number; limit: number; status?: CarrierParcelStatus };
 
 /** So'rovlar jurnali / faollikdagi amal turlari (backend `CARRIER_REQUEST_KINDS`). */
 export const CARRIER_REQUEST_KINDS = [
@@ -254,12 +300,70 @@ export const readCarrierAccountDetail = (raw: unknown): CarrierAccountDetail => 
     ...account,
     status_map: readCarrierStatusMap(row.status_map),
     status_map_defaults: readCarrierStatusMap(row.status_map_defaults) ?? {},
+    parcels: readCarrierParcelsSummary(row.parcels),
   };
 };
 
 const count = (value: unknown): number => {
   const parsed = Number(value);
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+};
+
+/** Sanoq obyekti — `active` son bo'lmasa (yo'q, `null`, eski backend) butunlay `null`. */
+export function readCarrierParcelsSummary(raw: unknown): CarrierParcelsSummary | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const row = raw as Record<string, unknown>;
+  if (row.active === null || row.active === undefined || !Number.isFinite(Number(row.active))) return null;
+  const active = count(row.active);
+  const cancelledHeld = count(row.cancelled_held);
+  return {
+    active,
+    cancelled_held: cancelledHeld,
+    total: row.total === null || row.total === undefined ? active + cancelledHeld : count(row.total),
+    active_amount: count(row.active_amount),
+  };
+}
+
+const named = (raw: unknown): { id: string; name: string } | null => {
+  if (!raw || typeof raw !== "object") return null;
+  const row = raw as Record<string, unknown>;
+  const name = text(row.name).trim();
+  return name ? { id: text(row.id), name } : null;
+};
+
+/** `GET admin/carriers/:id/parcels` — `{ items, total, page, limit, summary }`. Kutilmagan shakl — xato. */
+export const readCarrierParcels = (raw: unknown): CarrierParcelsPage => {
+  const payload = unwrap(raw);
+  const page = payload && typeof payload === "object" ? (payload as Record<string, unknown>) : null;
+  if (!page || !Array.isArray(page.items)) throw new Error("Kompaniya posilkalari kutilmagan shaklda keldi");
+  const items = page.items
+    .filter((row): row is Record<string, unknown> => Boolean(row) && typeof row === "object")
+    .map((row): CarrierParcel => {
+      const customer = row.customer && typeof row.customer === "object" ? (row.customer as Record<string, unknown>) : null;
+      return {
+        id: text(row.id),
+        order_number: row.order_number ? text(row.order_number) : null,
+        status: text(row.status),
+        total_price: count(row.total_price),
+        cod_amount: count(row.cod_amount ?? row.total_price),
+        where_deliver: row.where_deliver ? text(row.where_deliver) : null,
+        customer: customer
+          ? { name: customer.name ? text(customer.name) : null, phone_number: customer.phone_number ? text(customer.phone_number) : null }
+          : null,
+        region: named(row.region),
+        district: named(row.district),
+        market: named(row.market),
+        last_handover_at: typeof row.last_handover_at === "string" && row.last_handover_at ? row.last_handover_at : null,
+        created_at: typeof row.created_at === "string" && row.created_at ? row.created_at : null,
+      };
+    });
+  return {
+    items,
+    total: count(page.total),
+    page: Math.max(1, count(page.page) || 1),
+    limit: count(page.limit) || items.length,
+    summary: readCarrierParcelsSummary(page.summary),
+  };
 };
 
 const toKindActivity = (raw: unknown): CarrierKindActivity => {
@@ -359,6 +463,22 @@ export const useCarrierRequests = (id: string, params: CarrierRequestsParams) =>
         })
         .then((res) => readCarrierRequests(res.data)),
     placeholderData: keepPreviousData,
+    meta: { silentError: true },
+  });
+
+/** «Posilkalar» tabi — kompaniya kuryeri qo'lidagi posilkalar (holat filtri, sahifa). */
+export const useCarrierParcels = (id: string, params: CarrierParcelsParams) =>
+  useQuery({
+    queryKey: queryKeys.carrierAccounts.parcels(id, params),
+    queryFn: () =>
+      api
+        .get(API_ENDPOINTS.CARRIERS.PARCELS(id), {
+          params: { page: params.page, limit: params.limit, ...(params.status ? { status: params.status } : {}) },
+        })
+        .then((res) => readCarrierParcels(res.data)),
+    enabled: Boolean(id),
+    placeholderData: keepPreviousData,
+    staleTime: 30_000,
     meta: { silentError: true },
   });
 

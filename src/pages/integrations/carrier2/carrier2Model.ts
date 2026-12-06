@@ -1,9 +1,11 @@
 import type {
   CreateDispatchCarrierPayload,
   DispatchConfig,
+  DispatchIntegration,
   DispatchPayer,
   DispatchTemplate,
   InboundStatusMapping,
+  UpdateDispatchCarrierPayload,
 } from "../../../entities/integrations/dispatch";
 import { isCompleteUzbekistanPhone } from "../../../shared/lib/phone";
 
@@ -287,16 +289,21 @@ export type Carrier2Field =
 /** Xato — i18n kaliti (`carrier2.err.*`). */
 export type Carrier2Errors = Partial<Record<Carrier2Field, string>>;
 
-export const validateCarrier2 = (state: Carrier2FormState): Carrier2Errors => {
+/**
+ * `mode = "edit"` («Sozlamalar» tabi): API kalit majburiy emas (bo'sh — o'zgarmaydi), kuryer va status lug'ati bu
+ * formada yo'q (kuryer o'zgarmaydi, lug'at — o'z tabida).
+ */
+export const validateCarrier2 = (state: Carrier2FormState, mode: "create" | "edit" = "create"): Carrier2Errors => {
   const errors: Carrier2Errors = {};
   const ldg = state.template === "ldg";
+  const edit = mode === "edit";
   if (!state.name.trim()) errors.name = "required";
   if (!ldg) {
     if (!state.apiUrl.trim()) errors.apiUrl = "required";
     else if (!isHttpUrl(state.apiUrl)) errors.apiUrl = "url";
   }
   if (ldg && !state.tenantDomain.trim()) errors.tenantDomain = "required";
-  if (!state.apiKey.trim()) errors.apiKey = "required";
+  if (!edit && !state.apiKey.trim()) errors.apiKey = "required";
   if (state.sandbox) {
     // LDG: sinov serveri manzilisiz sinov rejimi hech narsani o'zgartirmaydi (backend `baseUrlFor`).
     if (ldg && !state.sandboxUrl.trim()) errors.sandboxUrl = "required";
@@ -310,6 +317,7 @@ export const validateCarrier2 = (state: Carrier2FormState): Carrier2Errors => {
   if (positive(state.lengthCm, 1000) === null) errors.lengthCm = "positive";
   if (positive(state.widthCm, 1000) === null) errors.widthCm = "positive";
   if (positive(state.heightCm, 1000) === null) errors.heightCm = "positive";
+  if (edit) return errors;
   if (state.courierMode === "new") {
     if (!isCompleteUzbekistanPhone(state.courierPhone)) errors.courierPhone = "phone";
     if (tariffValue(state.tariffHome) === null) errors.tariffHome = state.tariffHome.trim() ? "tariff" : "required";
@@ -372,5 +380,122 @@ export const buildCreatePayload = (state: Carrier2FormState): CreateDispatchCarr
           },
         }
       : { courier_user_id: state.courierId ?? undefined }),
+  };
+};
+
+/* ─────────────────────────── Sinov posilkasi ─────────────────────────── */
+
+/**
+ * Sinov posilkasiga tayyorlik (backend `testDispatchParcel`): faqat sinov rejimida va sinov serveri manzili bilan —
+ * asosiy API'ga sinov posilkasi ketmaydi. Tayyor bo'lmasa tugma o'chiq va izoh (`carrier2.test.off.*`).
+ */
+export type DispatchTestBlock = "sandboxOff" | "sandboxUrl";
+
+export const dispatchTestBlock = (state: Pick<Carrier2FormState, "sandbox" | "sandboxUrl">): DispatchTestBlock | null =>
+  !state.sandbox ? "sandboxOff" : !state.sandboxUrl.trim() ? "sandboxUrl" : null;
+
+/** Sinov uchun kerakli maydonlar — «Sinov posilkasi» bosilganda faqat shularning xatosi ko'rsatiladi. */
+export const TEST_FIELDS: readonly Carrier2Field[] = ["name", "apiUrl", "tenantDomain", "apiKey", "sandboxUrl", "senderName", "senderPhone", "senderRegion", "senderDistrict"];
+
+export const testErrors = (state: Carrier2FormState): Carrier2Errors => {
+  const all = validateCarrier2(state);
+  return Object.fromEntries(Object.entries(all).filter(([key]) => (TEST_FIELDS as readonly string[]).includes(key)));
+};
+
+/**
+ * Yaratish formasidan sinov (`POST integrations/dispatch/test`) — yaratish tanasi, lekin kuryer va status lug'atisiz
+ * (sinov ularni o'qimaydi, chala kuryer maydoni DTO tekshiruvida 400 berardi). Hech narsa saqlanmaydi.
+ */
+export const buildTestDraftPayload = (state: Carrier2FormState): CreateDispatchCarrierPayload => {
+  const full = buildCreatePayload(state);
+  return {
+    name: full.name,
+    role: full.role,
+    category: full.category,
+    type: full.type,
+    ...(full.base_url !== undefined ? { base_url: full.base_url } : {}),
+    api_key: full.api_key,
+    dispatch_config: full.dispatch_config,
+  };
+};
+
+/* ─────────────────────────── Tahrirlash («Sozlamalar») ─────────────────────────── */
+
+const textOf = (value: unknown): string => (value === null || value === undefined ? "" : String(value));
+const numText = (value: unknown, fallback: number): string => {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? String(n) : String(fallback);
+};
+
+/** Saqlangan ulanish → forma (API kalit hech qachon qaytmaydi — maydon bo'sh, bo'sh qolsa o'zgarmaydi). */
+export const formFromDispatchIntegration = (row: DispatchIntegration): Carrier2FormState => {
+  const template: FormTemplate = (row.dispatch_template ?? row.dispatch_config?.template) === "elchi_standard" ? "elchi_standard" : "ldg";
+  const cfg = row.dispatch_config ?? {};
+  const sender = cfg.sender ?? {};
+  const pkg = cfg.package_defaults ?? {};
+  return {
+    ...emptyCarrier2Form(template),
+    name: textOf(row.name),
+    apiUrl: template === "ldg" ? "" : textOf(row.base_url ?? row.api_url),
+    tenantDomain: textOf(cfg.tenant_domain),
+    apiKey: "",
+    sandbox: cfg.sandbox === true,
+    sandboxUrl: textOf(cfg.sandbox_api_url),
+    senderName: textOf(sender.name),
+    senderPhone: textOf(sender.phone),
+    senderRegionSoato: textOf(sender.region_soato),
+    senderDistrictSoato: textOf(sender.district_soato),
+    senderAddress: textOf(sender.address),
+    weightKg: numText(pkg.weight_kg, 1),
+    lengthCm: numText(pkg.length_cm, 30),
+    widthCm: numText(pkg.width_cm, 20),
+    heightCm: numText(pkg.height_cm, 10),
+    payer: cfg.payer_type === "receiver" ? "receiver" : "sender",
+    statusRows: [],
+  };
+};
+
+/** Tahrirda solishtiriladigan maydonlar (kuryer va lug'at bu formada yo'q). */
+const EDIT_KEYS = [
+  "name", "apiUrl", "tenantDomain", "apiKey", "sandbox", "sandboxUrl", "senderName", "senderPhone", "senderRegionSoato",
+  "senderDistrictSoato", "senderAddress", "weightKg", "lengthCm", "widthCm", "heightCm", "payer",
+] as const satisfies ReadonlyArray<keyof Carrier2FormState>;
+
+export const isSettingsDirty = (state: Carrier2FormState, initial: Carrier2FormState): boolean =>
+  EDIT_KEYS.some((key) => (key === "apiKey" ? state.apiKey.trim() !== "" : state[key] !== initial[key]));
+
+/**
+ * «Sozlamalar» → `PATCH /integrations/:id`. Backend `dispatch_config` ni QISMLAB birlashtiradi: shablon, avtomatik
+ * jo'natish / qayta urinish (Boshqaruv kartasi) bu yerdan yuborilmaydi. Sinov rejimi yoqiq va manzil bo'sh — `null`
+ * (tozalanadi); o'chiq bo'lsa manzilga tegilmaydi (qayta yoqilganda qoladi). Manzil bo'sh — `''` (tozalanadi).
+ * ⚠️ API kalit faqat yangisi kiritilganda yuboriladi: `api_key: ''` kalitni O'CHIRARDI.
+ */
+export const buildUpdatePayload = (state: Carrier2FormState): UpdateDispatchCarrierPayload => {
+  const ldg = state.template === "ldg";
+  const sandboxUrl = state.sandboxUrl.trim();
+  const apiKey = state.apiKey.trim();
+  return {
+    name: state.name.trim(),
+    ...(ldg ? {} : { base_url: state.apiUrl.trim() }),
+    ...(apiKey ? { api_key: apiKey } : {}),
+    dispatch_config: {
+      ...(ldg ? { tenant_domain: state.tenantDomain.trim() } : {}),
+      sandbox: state.sandbox,
+      ...(state.sandbox ? { sandbox_api_url: sandboxUrl || null } : {}),
+      sender: {
+        name: state.senderName.trim(),
+        phone: state.senderPhone,
+        ...(state.senderRegionSoato ? { region_soato: state.senderRegionSoato } : {}),
+        ...(state.senderDistrictSoato ? { district_soato: state.senderDistrictSoato } : {}),
+        address: state.senderAddress.trim(),
+      },
+      package_defaults: {
+        weight_kg: positive(state.weightKg, 1000) ?? 1,
+        length_cm: positive(state.lengthCm, 1000) ?? 30,
+        width_cm: positive(state.widthCm, 1000) ?? 20,
+        height_cm: positive(state.heightCm, 1000) ?? 10,
+      },
+      payer_type: state.payer,
+    },
   };
 };

@@ -2,7 +2,7 @@
 import { useCallback, useRef, useState, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Copy, PackageCheck, Pencil, Wallet } from "lucide-react";
+import { ChevronRight, Copy, PackageCheck, Pencil, Wallet } from "lucide-react";
 import { useHqBranch } from "../../../entities/branch";
 import {
   useCarrierAccount,
@@ -36,6 +36,7 @@ import { CarrierAccountDetail } from "./CarrierAccountDetail";
 import { CarrierDictionary } from "./CarrierDictionary";
 import { CarrierEditDialog } from "./CarrierEditDialog";
 import { CarrierKeyDialog, type CarrierKeyReveal } from "./CarrierKeyDialog";
+import { CarrierParcels } from "./CarrierParcels";
 import { CarrierRequests } from "./CarrierRequests";
 import { CarrierRotateDialog } from "./CarrierRotateDialog";
 import { CarrierStatusDialog } from "./CarrierStatusDialog";
@@ -49,18 +50,19 @@ import { scansOf } from "../hub/hubModel";
 
 /**
  * 1-XIL YETKAZUVCHI SAHIFASI — `/integrations/carriers/:carrierId` (maketlar `*-carrier1-detail`, `*-carrier1-status`,
- * `*-carrier1-log`). Tablar (`?t=`): «Umumiy» · «Status lug'ati» · «So'rovlar» · «Sozlamalar».
+ * `*-carrier1-log`). Tablar (`?t=`): «Umumiy» · «Status lug'ati» · «So'rovlar» · «Posilkalar» · «Sozlamalar».
  *
  *   Sarlavha: «← Tashqi yetkazuvchilar», nom + holat, «Ular bizga ulanadi · kuryer … · uyga … · markazga …»,
  *             «Kuryer kassasi», «Tahrirlash»
  *   «Kompaniya natija yubormayapti» — `no_result_alert` (24 soatda QR/skan bor, natija yo'q): kompaniya dasturchisiga
  *             yuboriladigan bo'lim bir tugma bilan nusxalanadi
- *   Umumiy — «Faollik · 24 soat» (har amal turi bo'yicha son, 0 natija — qizil) + kuryer, API kalit, dasturchi bloki
+ *   Umumiy — «Faollik · 24 soat» (har amal turi bo'yicha son, 0 natija — qizil) + kuryer («Ulardagi posilkalar»),
+ *             API kalit, dasturchi bloki
+ *   Posilkalar — kompaniya kuryeri qo'lidagi posilkalar (`GET admin/carriers/:id/parcels`), tab soni — `parcels.total`
  *   Sozlamalar — IP cheklovi, ulanish holati (to'xtatish / yoqish) va rollback ruxsati
  *
- * Akkaunt maydonlari — ro'yxat keshidan (`admin/carriers`, oynalar shu keshni yangilaydi); status lug'ati —
- * `GET admin/carriers/:id`. Maketdagi «Posilkalar» tabi va «Ulardagi N posilka» tugmasi chizilmadi — kompaniya
- * posilkalari ro'yxati uchun alohida endpoint yo'q (kuryer kassasi havolasi bor).
+ * Akkaunt maydonlari — ro'yxat keshidan (`admin/carriers`, oynalar shu keshni yangilaydi); status lug'ati va posilka
+ * sanog'i (`parcels`, javob bermasa `null`) — `GET admin/carriers/:id`. «Ulardagi N posilka» — «Posilkalar» tabi.
  */
 type DialogState = { kind: "none" } | { kind: "edit" } | { kind: "rotate" } | { kind: "status" };
 
@@ -178,6 +180,7 @@ const CarrierView = ({ account }: { account: CarrierAccount }) => {
 
   const idPrefix = `carrier-${account.id}`;
   const errors24 = activity?.total.errors_24h ?? 0;
+  const parcels = detailQuery.data?.parcels ?? null;
 
   const panel = (): ReactNode => {
     if (tab === "dictionary") {
@@ -197,6 +200,7 @@ const CarrierView = ({ account }: { account: CarrierAccount }) => {
       return <CarrierDictionary key={detailQuery.dataUpdatedAt} account={account} detail={detailQuery.data} />;
     }
     if (tab === "requests") return <CarrierRequests accountId={account.id} activity={activity} />;
+    if (tab === "parcels") return <CarrierParcels accountId={account.id} summary={parcels} />;
     const detail = (
       <CarrierAccountDetail
         part={tab === "settings" ? "settings" : "overview"}
@@ -210,6 +214,7 @@ const CarrierView = ({ account }: { account: CarrierAccount }) => {
         headingRef={headingRef}
         rotateRef={rotateRef}
         statusRef={statusRef}
+        parcels={tab === "settings" ? undefined : { loading: detailQuery.isPending, summary: parcels }}
       />
     );
     if (tab === "settings") return detail;
@@ -257,9 +262,16 @@ const CarrierView = ({ account }: { account: CarrierAccount }) => {
           title={t("carriers.page.noResultTitle")}
           actionPlacement="below"
           action={
-            <Button variant="secondary" size="sm" leftIcon={Copy} onClick={copyResultSection} className="max-md:min-h-11">
-              {t("carriers.page.copyResult")}
-            </Button>
+            <>
+              <Button variant="secondary" size="sm" leftIcon={Copy} onClick={copyResultSection} className="max-md:min-h-11">
+                {t("carriers.page.copyResult")}
+              </Button>
+              {parcels && parcels.total > 0 ? (
+                <Button variant="ghost" size="sm" rightIcon={ChevronRight} onClick={() => setTab("parcels")} className="max-md:min-h-11">
+                  {t("carriers.parcels.openHeld", { count: num(parcels.total) })}
+                </Button>
+              ) : null}
+            </>
           }
         >
           {t("carriers.page.noResultText", { value: num(scansOf(activity)) })}
@@ -269,6 +281,7 @@ const CarrierView = ({ account }: { account: CarrierAccount }) => {
       <Tabs
         items={CARRIER_TABS.map((value) => ({
           value,
+          count: value === "parcels" && parcels ? parcels.total : undefined,
           label:
             value === "requests" && errors24 > 0 ? (
               <span className="inline-flex items-center gap-1.5">

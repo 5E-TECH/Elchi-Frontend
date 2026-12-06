@@ -29,6 +29,17 @@ export interface ReceiptOrderItemSource {
   product_name?: string | null;
 }
 
+/**
+ * Buyurtma tumani (`logistics.district.find_by_ids` — `region` va `assignedToRegion` relation'lari bilan). Tuman
+ * boshqa viloyatga o'tkazilgan bo'lsa `assigned_region` ≠ `region_id`.
+ */
+export interface ReceiptDistrictSource extends ReceiptNamed {
+  region_id?: string | number | null;
+  region?: (ReceiptNamed & { id?: string | number | null }) | null;
+  assigned_region?: string | number | null;
+  assignedToRegion?: (ReceiptNamed & { id?: string | number | null }) | null;
+}
+
 export interface ReceiptOrderSource extends ReceiptContactSource {
   id: string | number;
   /** «EL-100081» (rwAy8Qyk). Pochta qatorlarida BE-1 dan keyin keladi; yo'q — `№{id}`. */
@@ -54,7 +65,7 @@ export interface ReceiptOrderSource extends ReceiptContactSource {
     region?: ReceiptNamed | null;
     district?: ReceiptNamed | null;
   } | null;
-  district?: (ReceiptNamed & { region?: ReceiptNamed | null }) | null;
+  district?: ReceiptDistrictSource | null;
   region?: ReceiptNamed | null;
   market?: { name?: string | null; phone_number?: string | null } | null;
   /**
@@ -232,12 +243,36 @@ export const receiptOperatorOf = (operator: unknown, sender: string): string => 
   return text.toLowerCase() === sender.toLowerCase() ? "" : text;
 };
 
+/** Raqamli id matni («09» → «9»); id emas — `""`. */
+const idText = (value: unknown): string => {
+  const text =
+    typeof value === "number" ? String(value) : typeof value === "string" ? value.trim() : "";
+  return /^\d+$/.test(text) ? text.replace(/^0+(?=\d)/, "") : "";
+};
+
+/**
+ * Tuman boshqa viloyatga O'TKAZILGAN bo'lsa — o'tkazilgan (xizmat) viloyat nomi, aks holda `""` (ega, 2026-12-06).
+ * Masalan, Qoraqalpog'istondan Xorazmga o'tkazilgan To'rtko'l: chekda «Qoraqalpog'iston» chiqsa, xodim posilkani eski
+ * viloyatga jo'natardi. Buyurtma `region_id` si o'zgarmaydi — faqat chekdagi yozuv. Nomi kelmasa — `""` (avvalgidek).
+ */
+export const movedDistrictRegionName = (
+  district: ReceiptDistrictSource | null | undefined,
+): string => {
+  if (!district) return "";
+  const serviceRegionId = idText(district.assigned_region) || idText(district.assignedToRegion?.id);
+  const ownRegionId = idText(district.region_id) || idText(district.region?.id);
+  if (!serviceRegionId || !ownRegionId || serviceRegionId === ownRegionId) return "";
+  return firstText(district.assignedToRegion?.name);
+};
+
 /** Manba → chek maydonlari (TZ F3 jadvali). */
 export const toReceiptOrderModel = (source: ReceiptOrderSource): ReceiptOrderModel => {
   const customer = source.customer ?? null;
   const phone = firstPhone(customer?.phone_number);
   const extra = firstPhone(source.extra_number, customer?.extra_number);
   const regionName = firstText(
+    // Tuman o'tkazilgan bo'lsa — xizmat viloyati birinchi (mijoz viloyati ham geografik bo'ladi).
+    movedDistrictRegionName(source.district),
     customer?.region?.name,
     source.region?.name,
     source.district?.region?.name,

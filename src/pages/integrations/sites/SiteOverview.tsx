@@ -1,25 +1,26 @@
 // dizayn-v2: superadmin-integrations-site-detail, admin-integrations-site-detail
 import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowRight, Box, CalendarCheck, CircleCheck, CircleX, Inbox, KeyRound, Languages, Link2, Pencil, TriangleAlert } from "lucide-react";
+import { Box, CircleCheck, CircleX, Inbox, KeyRound, Languages, Link2, Pencil, TriangleAlert } from "lucide-react";
 import type { Integration } from "../../../entities/integrations";
 import type { ConnectionMetrics } from "../../../entities/integrations/metrics";
 import { importedOrdersOf } from "../../../entities/integrations/siteSource";
 import type { SyncEventsPage } from "../../../entities/integrations/siteSync";
 import { formatDateTimeLocalized } from "../../../shared/lib/formatDateTime";
 import { formatNumberLocalized } from "../../../shared/lib/formatMoney";
-import { Button, Card, StatCard, buttonClasses } from "../../../shared/ui/primitives";
+import { Button, Card, StatCard } from "../../../shared/ui/primitives";
 import { InlineAlert } from "../ui";
 import { SITE_EVENTS, formFromIntegration, isSyncEnabled, joinUrl, readSyncConfig } from "./siteConfig";
-import { marketOrdersPath, type SiteSyncTabFilter, type SiteTab } from "./siteLinks";
+import type { SiteSyncTabFilter, SiteTab } from "./siteLinks";
+import { SiteOrdersCard } from "./SiteOrdersCard";
 import { CardHeading, EventBadge, FlowArrow, Mono } from "./siteUi";
 import { DEFAULT_QR_SEARCH_ENDPOINT } from "../../new_orders/sites/model/siteOrder";
 
 /**
  * SAYT SAHIFASI → «Umumiy» (maket `*-integrations-site-detail`): 4 KPI (bugun / jami olingan, 24 soatda yuborilgan
  * status, yetmagan), yetmagan bo'lsa qizil ogohlantirish va «Ko'rish va qayta yuborish», «Status moslash» qisqacha
- * (→ Sozlamalar), «Ulanish» kartasi va market buyurtmalariga havola.
+ * (→ Sozlamalar), «Ulanish» kartasi va «Oxirgi olingan buyurtmalar» (`GET integrations/:id/orders`, har qatorda saytga
+ * ketgan oxirgi status).
  *
  * «Yetmadi» — navbatdagi hozirgi yetmagan statuslar (`sync-events` sanog'i, «Status yuborish» tabi filtri bilan bir
  * xil); «Status yuborildi · 24 soat» — metrika oynasi.
@@ -27,7 +28,6 @@ import { DEFAULT_QR_SEARCH_ENDPOINT } from "../../new_orders/sites/model/siteOrd
 
 export type SiteOverviewProps = {
   site: Integration;
-  marketName: string | null;
   metrics?: ConnectionMetrics;
   metricsLoading: boolean;
   /** `sync-events?status=failed&limit=1` — sanoqlar va oxirgi yetmagan hodisa. */
@@ -43,7 +43,7 @@ const KV = ({ label, children }: { label: ReactNode; children: ReactNode }) => (
   </>
 );
 
-export const SiteOverview = ({ site, marketName, metrics, metricsLoading, failed, failedLoading, onTab }: SiteOverviewProps) => {
+export const SiteOverview = ({ site, metrics, metricsLoading, failed, failedLoading, onTab }: SiteOverviewProps) => {
   const { t, i18n } = useTranslation("integrations");
   const language = i18n.language;
   const num = (value: number | null | undefined) => (value == null ? "—" : formatNumberLocalized(value, { language }));
@@ -168,27 +168,7 @@ export const SiteOverview = ({ site, marketName, metrics, metricsLoading, failed
         </Card>
       </div>
 
-      {site.market_id ? (
-        <Card padding="none">
-          <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 max-md:px-4">
-            <span className="flex min-w-0 items-center gap-3">
-              <span aria-hidden="true" className="inline-flex size-9 flex-none items-center justify-center rounded-[10px] bg-sunken text-text-muted">
-                <CalendarCheck size={18} />
-              </span>
-              <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="text-sm font-semibold text-text">{t("sites.overview.ordersTitle")}</span>
-                <span className="text-[13px] leading-[18px] text-text-muted">
-                  {t("sites.overview.ordersText", { market: marketName ?? `#${site.market_id}` })}
-                </span>
-              </span>
-            </span>
-            <Link to={marketOrdersPath(site.market_id)} className={buttonClasses({ variant: "secondary", size: "sm", className: "max-md:min-h-11" })}>
-              {t("sites.overview.ordersLink")}
-              <ArrowRight size={16} aria-hidden="true" />
-            </Link>
-          </div>
-        </Card>
-      ) : null}
+      <SiteOrdersCard siteId={site.id} />
     </div>
   );
 };
