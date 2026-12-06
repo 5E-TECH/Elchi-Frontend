@@ -14,11 +14,14 @@ test.describe("Eski sahifa amallari konsolda — 1440px", () => {
 
   test("⭐ hamkor yaratish: IP ro'yxati ketadi, API kalit bir marta ko'rsatiladi", async ({ page }) => {
     const { leaked, writes } = await mockPartnerJournal(page);
+    // Eski `?scope=partner` («Hamkorlar») — endi «Biz yetkazamiz» tabi (2026-12-03).
     await page.goto(SCOPE);
 
-    await page.getByRole("button", { name: "Yangi hamkor" }).click({ timeout: 60_000 });
-    const dialog = page.getByRole("dialog", { name: "Yangi hamkor" });
+    await page.getByRole("button", { name: "Hamkor qo'shish" }).first().click({ timeout: 60_000 });
+    const dialog = page.getByRole("dialog", { name: "Hamkor qo'shish" });
     await dialog.getByRole("textbox", { name: /^Nom/ }).fill("Yangi Market");
+    // Xabar manzili majburiy; maxfiy kalitni backend o'zi yaratadi (tanada yo'q).
+    await dialog.getByRole("textbox", { name: /Webhook manzili/ }).fill("https://yangi.uz/hook");
     const ip = dialog.getByPlaceholder("IP yozing va Enter bosing");
     await ip.fill("1.2.3.4");
     await ip.press("Enter");
@@ -27,7 +30,10 @@ test.describe("Eski sahifa amallari konsolda — 1440px", () => {
     const reveal = page.getByRole("dialog", { name: "API kalit — bir marta ko'rsatiladi" });
     await expect(reveal).toContainText("elc_once_key");
     expect(writes).toEqual([
-      { call: "POST admin/partners", body: expect.objectContaining({ name: "Yangi Market", ip_allowlist: ["1.2.3.4"] }) },
+      {
+        call: "POST admin/partners",
+        body: expect.objectContaining({ name: "Yangi Market", kind: "delivery_service", webhook_url: "https://yangi.uz/hook", ip_allowlist: ["1.2.3.4"] }),
+      },
     ]);
     expect(leaked).toEqual([]);
   });
