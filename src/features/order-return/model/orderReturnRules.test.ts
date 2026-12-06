@@ -3,6 +3,7 @@ import {
   canInitiateReturn,
   canMarkReturnedToMarket,
   extractMarketQrToken,
+  isCourierHeldNotFoundRequest,
   readHandoverAuthorization,
 } from "./orderReturnRules";
 
@@ -59,6 +60,20 @@ describe("canMarkReturnedToMarket — POST orders/:id/mark-returned-to-market", 
     for (const status of ["sold", "paid", "partly_paid", "returned_to_market"]) {
       expect(canMarkReturnedToMarket("manager", { status, return_requested: true }), status).toBe(false);
     }
+  });
+
+  it("⭐ 12-04: kuryerdagi «pochtada topilmagan» so'rovi (sababsiz) — yo'q; marketga qaytarish sababi bo'lsa — bor", () => {
+    const notFound = { status: "waiting", return_requested: true, holder_type: "COURIER" };
+    expect(isCourierHeldNotFoundRequest(notFound)).toBe(true);
+    expect(canMarkReturnedToMarket("manager", notFound)).toBe(false);
+    expect(canMarkReturnedToMarket("registrator", notFound)).toBe(false);
+
+    const marketReturn = { ...notFound, return_reason: "Mijoz rad etdi" };
+    expect(isCourierHeldNotFoundRequest(marketReturn)).toBe(false);
+    expect(canMarkReturnedToMarket("manager", marketReturn)).toBe(true);
+
+    // Filial/HQ qo'lidagi (tasdiqlangan) — avvalgidek.
+    expect(canMarkReturnedToMarket("manager", { ...notFound, holder_type: "BRANCH" })).toBe(true);
   });
 });
 

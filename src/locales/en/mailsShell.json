@@ -72,13 +72,13 @@
     "views": {
       "label": "Refused section",
       "mails": "Mails",
-      "quick": "Quick receive"
+      "quick": "Universal receive"
     }
   },
   "quick": {
     "noteTitle": "Scan — HQ receives it right away",
     "noteText": "A cancelled order sitting at a branch moves to HQ, whatever its region and whether or not it was put in a return mail. Orders in any other state are not changed.",
-    "cameraTitle": "Quick receive",
+    "cameraTitle": "Universal receive",
     "cameraContext": "Cancelled orders → HQ",
     "manualLabel": "Order number or QR code",
     "manualPlaceholder": "EL-100081 or QR code",
@@ -120,7 +120,7 @@
       "cancelled_post_missing": "Order's mail not found — scan again",
       "hq_cancelled_receive_conflict": "Order just changed — scan again",
       "canceled_post_conflict": "Mail just changed — scan again",
-      "hq_scan_receive_hq_only": "Quick receive is for HQ staff only"
+      "hq_scan_receive_hq_only": "Universal receive is for HQ staff only"
     }
   }
 }

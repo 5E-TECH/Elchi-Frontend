@@ -3,7 +3,7 @@ import { isQuickReceiveReason, parseManualCode, parseScannedCode } from "./quick
 
 const ORIGIN = "https://admin.elchipochta.uz";
 
-describe("CY4FfGex «Tezkor qabul» — kodni o'qish", () => {
+describe("CY4FfGex «Universal qabul» — kodni o'qish", () => {
   it("skaner: token, /scan/ havolasi va rus tartibidagi USB skaner — bir xil token", () => {
     expect(parseScannedCode("a1b2c3d4e5f6", ORIGIN)?.payload).toEqual({ qr_token: "a1b2c3d4e5f6" });
     expect(parseScannedCode(`${ORIGIN}/scan/a1b2c3d4e5f6`, ORIGIN)?.payload).toEqual({ qr_token: "a1b2c3d4e5f6" });

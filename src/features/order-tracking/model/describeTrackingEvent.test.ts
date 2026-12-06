@@ -441,6 +441,83 @@ describe("describeTrackingEvent — kuryer «kelmagan» qaytarish so'rovi", () =
 });
 
 /**
+ * 2026-12-04 (ega talabi): «topilmagan» buyurtma kuryerda «Kutilmoqda» qoladi — so'rov `on the road → waiting`
+ * (`metadata.source`: `not_arrived` | `post_receive`), natijasi alohida qator (holat o'zgarmaydi).
+ */
+describe("describeTrackingEvent — kuryerdagi qaytarish so'rovi (2026-12-04)", () => {
+  const courier = { name: "Jasur Tursunov", role: "courier" };
+  const admin = { name: "Ali Valiyev", role: "admin" };
+
+  it("«kelmagan» → kutilmoqda: kuryerda qoldi", () => {
+    const v = view({
+      action: "courier_return_requested",
+      changed_by_role: "courier",
+      actor: courier,
+      from_status: "on the road",
+      to_status: "waiting",
+      metadata: { post_id: "96", source: "not_arrived" },
+    });
+    expect(sentence(v)).toBe(
+      "Kuryer Jasur Tursunov buyurtma kelmaganini bildirdi — qaytarish so'rovi yuborildi, buyurtma kuryerda «Kutilmoqda» qoldi",
+    );
+    expect(v.actionName).toBe("Kelmagan — qaytarish so'raldi");
+    expect(v.note).toBe("");
+  });
+
+  it("pochta qabulida topilmagan (`source: post_receive`)", () => {
+    const v = view({
+      action: "courier_return_requested",
+      changed_by_role: "courier",
+      actor: courier,
+      from_status: "on the road",
+      to_status: "waiting",
+      description: "Pochta qabul qilindi, bu buyurtma pochtada topilmadi — …",
+      metadata: { post_id: "96", source: "post_receive" },
+    });
+    expect(sentence(v)).toBe(
+      "Kuryer Jasur Tursunov pochtani qabul qildi — bu buyurtma pochtada topilmadi, qaytarish so'rovi yuborildi; buyurtma kuryerda «Kutilmoqda» qoldi",
+    );
+    expect(v.note).toBe("");
+  });
+
+  it.each([
+    ["courier_return_withdrawn", courier, "Topildi — qaytarish so'rovi bekor", "buyurtmani topdi — qaytarish so'rovi bekor qilindi"],
+    [
+      "return_request_approved",
+      admin,
+      "Qaytarish so'rovi tasdiqlandi",
+      "qaytarish so'rovini tasdiqladi — buyurtma kuryerdan omborga olindi",
+    ],
+    ["return_request_rejected", admin, "Qaytarish so'rovi rad etildi", "qaytarish so'rovini rad etdi — buyurtma kuryerda qoldi"],
+  ])("%s — yorliq va jumla, backend izohi takrorlanmaydi", (action, actor, label, tail) => {
+    const v = view({
+      action,
+      changed_by_role: actor.role,
+      actor,
+      from_status: "waiting",
+      to_status: "waiting",
+      description: "backend izohi",
+      old_value: { return_requested: true },
+      new_value: { return_requested: false },
+      metadata: { post_id: "96" },
+    });
+    expect(v.actionName).toBe(label);
+    expect(sentence(v)).toContain(`${actor.name} ${tail}`);
+    expect(v.note).toBe("");
+  });
+
+  it("ru va en: xom action nomi emas", () => {
+    for (const action of ["courier_return_withdrawn", "return_request_approved", "return_request_rejected"]) {
+      const event = { ...base, action, actor: admin, from_status: "waiting", to_status: "waiting" } as TrackingEvent;
+      const ru = describeTrackingEvent(event, i18n.getFixedT("ru", "orders") as never, null);
+      const en = describeTrackingEvent(event, i18n.getFixedT("en", "orders") as never, null);
+      expect(ru.actionName).not.toMatch(/Return|return_/);
+      expect(en.actionName).not.toMatch(/_/);
+    }
+  });
+});
+
+/**
  * Filial menejeri o'z filialiga jo'natilgan o'tkazma pochtasidagi buyurtma kelmaganini bildirdi (`branch_return_requested`,
  * ega qarori 2026-11-04; holat o'zgarmaydi — `on the road`): kuryer yozuvidan alohida yorliq — kim bildirgani ko'rinsin.
  */

@@ -143,10 +143,15 @@ export interface PostOrder {
   current_canceled_post_id?: string | null;
   /**
    * Qaytarish so'rovi bor. Jo'natilgan (`sent`) pochtada — kuryer (o'z pochtasida) yoki manzil filial menejeri
-   * (o'tkazma pochtasida) «kelmagan» deb bildirgan (yoki qisman qabulda tanlamagan) buyurtma: holat «yo'lda» qoladi,
-   * so'rov «Qaytarish» bo'limida ko'rib chiqiladi.
+   * (o'tkazma pochtasida) «kelmagan» deb bildirgan (yoki qisman qabulda tanlamagan) buyurtma, so'rov «Qaytarish»
+   * bo'limida ko'rib chiqiladi. O'tkazma pochtasida holat «yo'lda» qoladi; kuryer pochtasida (2026-12-04) buyurtma
+   * kuryerda «Kutilmoqda» (`waiting`) turadi.
    */
   return_requested?: boolean | null;
+  /** Marketga qaytarish sababi (initiate-return / bekor) — «topilmagan» so'rovida bo'sh. */
+  return_reason?: string | null;
+  /** Saqlovchi (custody): kuryer / filial / HQ. */
+  holder_type?: "HQ" | "BRANCH" | "COURIER" | "MARKET" | null;
 }
 
 export interface HomeOrders {
@@ -1172,7 +1177,7 @@ export const useReceiveCanceledPost = () => {
   });
 };
 
-/** «Tezkor qabul» so'rovi: skanerlangan QR token yoki qo'lda kiritilgan buyurtma id'si. */
+/** «Universal qabul» so'rovi: skanerlangan QR token yoki qo'lda kiritilgan buyurtma id'si. */
 export type HqQuickReceivePayload = { qr_token: string } | { order_id: string };
 
 /** Javobdagi yengil buyurtma (`order.find_by_qr_light`): skaner qatori uchun. */
@@ -1225,7 +1230,7 @@ export const toHqQuickReceiveResult = (payload: unknown): HqQuickReceiveResult =
 };
 
 /**
- * «Rad etilgan → Tezkor qabul» (CY4FfGex): bekor qilingan, filialda turgan buyurtma HQ ga qabul qilinadi
+ * «Rad etilgan → Universal qabul» (CY4FfGex): bekor qilingan, filialda turgan buyurtma HQ ga qabul qilinadi
  * (viloyat va qaytish pochtasidan qat'i nazar) — `POST post/cancel/hq-receive`. Ikkinchi skan — `already_received`
  * (xato emas). Rad javoblari (`data.reason`) sahifada o'qiladi. Natijadan keyin rad etilgan pochtalar, eski
  * pochtalar va bekor buyurtmalar ro'yxatlari eskirgan deb belgilanadi (xatoda ham: shu orada o'zgargan bo'lishi

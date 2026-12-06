@@ -13,7 +13,7 @@ vi.mock("../../../entities/mails", () => ({
     useGetRefusedMails: getRefusedMailsMock,
     useGetRefusedMailsCourier: getRefusedMailsCourierMock,
   }),
-  // CY4FfGex «Tezkor qabul» (ichki tab) — so'rov shu faylda tekshirilmaydi (`quickReceive/*.test.tsx`).
+  // CY4FfGex «Universal qabul» (ichki tab) — so'rov shu faylda tekshirilmaydi (`quickReceive/*.test.tsx`).
   useHqQuickReceiveCancelled: () => ({ mutateAsync: vi.fn() }),
 }));
 
@@ -328,7 +328,7 @@ describe("RefusedMails", () => {
   });
 });
 
-describe("RefusedMails — ichki tablar «Pochtalar | Tezkor qabul» (CY4FfGex)", () => {
+describe("RefusedMails — ichki tablar «Pochtalar | Universal qabul» (CY4FfGex)", () => {
   beforeEach(() => {
     getRefusedMailsMock.mockReturnValue(loaded(MAILS));
     getRefusedMailsCourierMock.mockReturnValue(idle);
@@ -351,14 +351,14 @@ describe("RefusedMails — ichki tablar «Pochtalar | Tezkor qabul» (CY4FfGex)"
     ["admin", roleState("admin")],
     ["HQ menejeri", hqState("manager", "HQ")],
     ["HQ registratori", hqState("registrator", "HQ")],
-  ])("%s: ikki tab, sukut «Pochtalar» (ro'yxat avvalgidek); «Tezkor qabul» → ?view=quick", async (_label, state) => {
+  ])("%s: ikki tab, sukut «Pochtalar» (ro'yxat avvalgidek); «Universal qabul» → ?view=quick", async (_label, state) => {
     const user = userEvent.setup();
     renderRefused("card", "superadmin", state);
     const group = screen.getByRole("radiogroup", { name: "Rad etilganlar bo'limi" });
     expect(within(group).getByRole("radio", { name: "Pochtalar" })).toBeChecked();
     expect(screen.getByText("Surxondaryo")).toBeInTheDocument();
 
-    await user.click(within(group).getByRole("radio", { name: "Tezkor qabul" }));
+    await user.click(within(group).getByRole("radio", { name: "Universal qabul" }));
     expect(screen.getByTestId("location-search")).toHaveTextContent("?view=quick");
     expect(screen.getByRole("textbox", { name: "Buyurtma raqami yoki QR kod" })).toBeInTheDocument();
     expect(screen.queryByText("Surxondaryo")).not.toBeInTheDocument();

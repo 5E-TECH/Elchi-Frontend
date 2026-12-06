@@ -6,7 +6,7 @@
     "selected_one": "{{count}} request selected",
     "selected_other": "{{count}} requests selected",
     "noneSelected": "Nothing selected",
-    "selectionHint": "Approved orders go back to the warehouse, rejected ones stay where they were (with the courier or in the branch post)",
+    "selectionHint": "Approved orders are taken from the courier and go back to the warehouse; rejected ones stay with the courier as “Waiting” and the courier can sell them (a branch transfer stays in the branch post)",
     "clearSelection": "Clear selection",
     "tableLabel": "Return requests",
     "selectAll": "Select all requests",
@@ -60,7 +60,7 @@
     },
     "reject": {
       "title": "Reject return requests",
-      "description": "Requests ({{value}}) will be rejected: the orders will not return to the warehouse and stay with the courier (or in the branch mail).",
+      "description": "Requests ({{value}}) will be rejected: the orders will not return to the warehouse — they stay with the courier as “Waiting”, and the courier can sell or cancel them (a branch transfer stays in the branch mail).",
       "confirm": "Reject {{value}}",
       "loading": "Rejecting…",
       "errors": {
@@ -71,7 +71,7 @@
       },
       "result": {
         "successTitle": "{{value}} rejected",
-        "kept": "The orders stayed with the courier or in the branch mail.",
+        "kept": "The orders stayed with the courier as “Waiting” (or in the branch mail).",
         "partialTitle": "{{done}} rejected, {{skipped}} skipped"
       }
     },
