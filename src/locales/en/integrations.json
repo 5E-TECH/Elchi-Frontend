@@ -1670,5 +1670,466 @@
       "beepostText": "Paths, fields and status names are the same. The site changes nothing, it only gives us a key or a login.",
       "close": "Close"
     }
+  },
+  "scope": {
+    "hub": "Overview",
+    "site": "Sites",
+    "carrier": "External carriers",
+    "delivery": "We deliver",
+    "marketplace": "Marketplaces",
+    "crm": "CRM"
+  },
+  "hub": {
+    "attentionTitle": "Needs attention · {{value}}",
+    "attentionTitleNone": "Needs attention",
+    "allGood": "All good: statuses reach the sites, carriers send results, partners receive notifications.",
+    "open": "View",
+    "openAria": "“{{name}}”: view the issue",
+    "typesAria": "Integration types",
+    "statusNone": "Not connected yet",
+    "statusOk": "all good",
+    "statusProblems": "with issues: {{value}}",
+    "othersTitle": "Other connections",
+    "othersText": "Legacy connections that belong to no tab (payment system, mirror and others). Data is kept; settings are on their own page.",
+    "entity": {
+      "site": "Site",
+      "carrier": "Carrier",
+      "partner": "Partner",
+      "marketplace": "Marketplace"
+    },
+    "attention": {
+      "siteTitle": "{{name}}: {{value}} statuses did not reach the site",
+      "siteText": "The site does not know these orders were sold or cancelled. Check the reason and resend on the “Status sync” tab.",
+      "carrierTitle": "{{name}}: no results coming in",
+      "carrierText": "{{value}} parcels were scanned in 24 hours, but none of them got “sold” or “cancelled”.",
+      "partnerTitle": "{{name}}: {{value}} notifications not delivered",
+      "partnerText": "The partner does not know the state of these parcels. Check the reason and resend on the “Notifications” tab."
+    },
+    "type": {
+      "site": {
+        "title": "Sites",
+        "text": "We fetch the order from the site by QR and send the status back to the site",
+        "count": "Sites: {{value}}",
+        "add": "Connect a site",
+        "flowAria": "Elchi connects to the site"
+      },
+      "carrier": {
+        "title": "External carriers",
+        "text": "Another company delivers our parcels. 2 kinds: they connect to us or we send to them",
+        "count": "Companies: {{value}}",
+        "add": "Add a carrier",
+        "flowAria": "The carrier and Elchi are linked both ways"
+      },
+      "delivery": {
+        "title": "We deliver",
+        "text": "Services like Beepost hand their parcels to us, we send the status back to them",
+        "count": "Partners: {{value}}",
+        "add": "Add a partner",
+        "flowAria": "The partner connects to Elchi"
+      },
+      "marketplace": {
+        "title": "Marketplaces",
+        "text": "Multi-seller platforms: sellers, parcels, settlements",
+        "count": "Marketplaces: {{value}}",
+        "add": "Add a marketplace",
+        "flowAria": "The marketplace and Elchi are linked both ways"
+      },
+      "crm": {
+        "title": "CRM",
+        "text": "amoCRM, Bitrix24: an order is created when a deal reaches the right stage",
+        "count": "CRM systems: {{value}}",
+        "add": "Connect a CRM",
+        "flowAria": "The CRM and Elchi are linked both ways"
+      }
+    }
+  },
+  "carriers": {
+    "add": "Add a carrier",
+    "docsButton": "Documentation",
+    "type": {
+      "pull": "They connect to us",
+      "push": "We send to them"
+    },
+    "filter": {
+      "all": "All {{value}}",
+      "pull": "They connect to us {{value}}",
+      "push": "We send to them {{value}}"
+    },
+    "col": {
+      "company": "Company",
+      "type": "How it works",
+      "courier": "Courier",
+      "last24": "Last 24 hours",
+      "status": "Status"
+    },
+    "list": {
+      "intro": "Companies that deliver our parcels through their own system. Each one is a single courier for us: parcels are handed over as to a courier.",
+      "filterAria": "Carrier type",
+      "searchPlaceholder": "Company or courier",
+      "scans": "{{value}} scans",
+      "results": "{{value}} results",
+      "events": "{{value}} events",
+      "errors": "{{value}} errors",
+      "noResult": "No results",
+      "tariffHome": "door {{value}}",
+      "emptyText": "If a company delivers our parcels through its own system, connect it here: it connects to us or we send to it."
+    },
+    "pick": {
+      "title": "Add a carrier",
+      "desc": "How does the company work?",
+      "cancel": "Cancel",
+      "theirSystem": "Their system",
+      "theirApi": "Their API",
+      "pullFlowAria": "Their system connects to Elchi",
+      "pushFlowAria": "Elchi sends to their API",
+      "pullText": "The company scans the parcel QR in its own app and sends us the result (sold, cancelled). We provide the key and the documentation.",
+      "pushText": "When a parcel is assigned to their courier, Elchi itself sends it to their API. They report the status back to us.",
+      "pullPoint1": "Example: Toshkent Pochta",
+      "pullPoint2": "They call the API themselves",
+      "pullPoint3": "We fill in 3–4 fields",
+      "pushPoint1": "Example: LDG (FCargo)",
+      "pushPoint2": "They have a ready-made API",
+      "pushPoint3": "We pick a template and enter the key",
+      "pushSoon": "For now the existing carrier wizard opens. The full flow with template, sender and status dictionary comes in the next stage."
+    },
+    "create": {
+      "title": "Carrier: they connect to us",
+      "desc": "The company works in Elchi as a single courier",
+      "modeAria": "How the courier is linked",
+      "modeNew": "Create a new courier",
+      "modeExisting": "Existing HQ courier",
+      "courierName": "Courier name",
+      "courierNameHint": "If empty — taken from the company name",
+      "autoCourierName": "{{name}} courier",
+      "phone": "Phone",
+      "phoneRequired": "Enter the full courier phone",
+      "phoneTaken": "This phone belongs to another user. Enter a different number.",
+      "branch": "Branch",
+      "branchHint": "HQ only, cannot be changed",
+      "tariffHome": "Company fee: to the door",
+      "tariffCenter": "Company fee: to the pickup point",
+      "tariffRequired": "Enter an amount (0 is fine)",
+      "tariffInvalid": "Amount from 0 to 100,000,000",
+      "tariffHint": "The fee the company earns for every sold parcel. The amount goes to the cash box minus this fee.",
+      "courierInvalidTitle": "Not created: courier details were rejected",
+      "courierInvalidText": "Check the courier name and phone. Nothing was created."
+    },
+    "key": {
+      "baseUrl": "API address",
+      "docs": "Documentation",
+      "stepsTitle": "What the company does",
+      "step1": "Gets a token:",
+      "step1Tail": "(login and password above).",
+      "step2": "Fetches the parcel:",
+      "step3": "Sends the result:",
+      "step3Tail": "— 12 delivered, 7 returned, 1 in delivery.",
+      "resultRequiredTitle": "Sending the result is mandatory",
+      "resultRequiredText": "If the company only uses the token and QR, the parcel gets stuck with them as “in delivery”: Elchi never learns whether it was sold or returned, and money is not counted.",
+      "telegram": "Text for Telegram",
+      "telegramCopied": "Text copied: address, login, password and documentation"
+    },
+    "docs": {
+      "title": "Documentation for carriers",
+      "desc": "Send the one that matches the company type",
+      "pullSub": "Type 1: they connect to us",
+      "pullBadge": "Available",
+      "pullText": "Getting a token, fetching a parcel by QR, sending the result (POST /orderstatus/update), returns, cash box.",
+      "open": "Open the documentation",
+      "telegram": "Telegram text",
+      "telegramCopied": "Text for Telegram copied",
+      "pushTitle": "Dispatch API",
+      "pushSub": "Type 2: we send to them",
+      "pushBadge": "New",
+      "pushText": "Elchi standard: which requests we send (create and cancel a parcel), how they report the status back (address, signature, status names).",
+      "pushSoon": "The document is in progress: the link will appear here in the next stage."
+    },
+    "copy": {
+      "resultSection": "Elchi: sending the result (mandatory)\n\nSend the result for every parcel:\nPOST {{base}}/orderstatus/update\nAuthorization: Bearer <token>\n{ \"order_id\": <id from the qrorder/find response>, \"status\": 12 }\n\nStatus: 12 — courier delivered (sold), 7 — courier returned (cancelled), 1 — in delivery.\nWithout a result the parcel stays “in delivery” and money is not counted.\nDocumentation: {{docs}}",
+      "docsMessage": "Connecting to Elchi (Courier API)\n\nAPI address: {{base}}\n1. Token: POST /auth/token (login — account ID, password — API key)\n2. Parcel: POST /qrorder/find { \"qr_code\" }\n3. Result (mandatory): POST /orderstatus/update { \"order_id\", \"status\" } — 12 delivered, 7 returned, 1 in delivery\nDocumentation: {{docs}}",
+      "keyMessage": "{{name}}: connecting to Elchi\n\nAPI address: {{base}}\nLogin (account ID): {{login}}\nPassword (API key): {{key}}\nDocumentation: {{docs}}\n\n1. Token: POST /auth/token\n2. Parcel: POST /qrorder/find { \"qr_code\" }\n3. Result (mandatory): POST /orderstatus/update { \"order_id\", \"status\" } — 12 delivered, 7 returned, 1 in delivery"
+    },
+    "detail": {
+      "apiToken": "Get a token (login — account ID, password — API key)",
+      "apiQr": "Fetch a parcel by QR",
+      "apiResult": "Result: 12 delivered, 7 returned, 1 in delivery (mandatory)"
+    },
+    "tab": {
+      "overview": "Overview",
+      "dictionary": "Status dictionary",
+      "requests": "Requests",
+      "settings": "Settings"
+    },
+    "page": {
+      "notFoundTitle": "Carrier not found",
+      "notFoundText": "The account was removed or the link is wrong.",
+      "toList": "Carrier list",
+      "courierOf": "courier “{{name}}”",
+      "tariffHome": "door {{value}}",
+      "tariffCenter": "pickup point {{value}}",
+      "tabsAria": "“{{name}}” sections",
+      "noResultTitle": "The company is not sending results",
+      "noResultText": "{{value}} parcels were scanned in 24 hours, but none got “sold” or “cancelled”. The parcels are stuck with them as “waiting”: their system never calls the result path (POST /orderstatus/update).",
+      "copyResult": "Copy the result-sending section",
+      "resultCopied": "The result-sending section is copied — send it to the company developer"
+    },
+    "kpi": {
+      "title": "Activity · last 24 hours",
+      "token": "Sign-in (token)",
+      "qr": "Parcel fetch (QR)",
+      "status": "Result (status)",
+      "returns": "Returns",
+      "last": "latest {{at}}",
+      "never": "never received",
+      "none": "none in 24 hours",
+      "errors": "{{value}} errors"
+    },
+    "action": {
+      "sold": "Sold",
+      "cancelled": "Cancelled",
+      "rollback": "Rolled back (to waiting)",
+      "ack": "In delivery (no change)"
+    },
+    "effect": {
+      "sold": "The parcel becomes sold, the amount goes to the courier cash box",
+      "cancelled": "The parcel is cancelled, they bring it back",
+      "rollback": "Error fix: a sold or cancelled parcel goes back to waiting",
+      "ack": "Accepted, the state stays the same: the parcel is still in delivery"
+    },
+    "dict": {
+      "flowTitle": "They send us:",
+      "flowBody": "with the body",
+      "flowResult": "the dictionary turns it into our status",
+      "defaultsBadge": "Default dictionary",
+      "defaultsText": "The dictionary is not set yet — the default values are in effect. Once saved, the table works exactly as shown.",
+      "customText": "This account has its own saved dictionary. Only the values in the table are accepted.",
+      "colTheirs": "Their value",
+      "colOurs": "Our status",
+      "colEffect": "What happens",
+      "theirsAria": "Row {{n}}: their value",
+      "oursAria": "Row {{n}}: our status",
+      "theirsPlaceholder": "e.g. delivered",
+      "oursPlaceholder": "Pick a status",
+      "remove": "Remove the “{{key}}” row",
+      "add": "Add a value",
+      "resetDefaults": "Restore defaults",
+      "limit": "{{value}} / {{max}} rows",
+      "rollbackOff": "Permission off",
+      "rollbackOffTitle": "“Rolled back” rows do not work right now",
+      "rollbackOffText": "Rollback permission is off for this account: such a value is rejected. The permission is on the “Settings” tab.",
+      "unknownTitle": "When a value is not in the dictionary",
+      "unknownText": "The request is rejected (400, “unknown status value”) and shows in red on the “Requests” tab. Partial sale is not part of this path — use /carrier/orders/{id}/status (partly_sold).",
+      "errEmpty": "Enter a value",
+      "errTooLong": "At most {{max}} characters",
+      "errDuplicate": "This value is already in the table (case-insensitive)",
+      "errNoAction": "Pick our status",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saved": "Status dictionary saved — it applies from the next request",
+      "saveError": "Could not save the status dictionary",
+      "loadError": "Could not load the status dictionary"
+    },
+    "kind": {
+      "token": "Sign-in",
+      "qr": "Parcel fetch",
+      "status": "Result",
+      "returns": "Return",
+      "orders": "List",
+      "cashbox": "Cash box",
+      "scan": "Scan",
+      "payment": "Payment",
+      "debt": "Debt",
+      "ping": "Check",
+      "other": "Other"
+    },
+    "req": {
+      "filterAria": "Request filter",
+      "all": "All",
+      "errors": "Errors",
+      "errorsCount": "Errors {{value}}",
+      "status": "Result (status)",
+      "summary": "Last 7 days · {{value}} requests",
+      "colTime": "Time",
+      "colKind": "Action",
+      "colPath": "Path",
+      "colCode": "Response",
+      "colNote": "Note",
+      "colDuration": "Duration",
+      "ms": "{{value}} ms",
+      "emptyTitle": "No requests yet",
+      "emptyFiltered": "No such requests",
+      "emptyText": "When the company sends us a request, it appears here. The log is kept for 7 days.",
+      "loadError": "Could not load the request log"
+    }
+  },
+  "partners": {
+    "flowTitle": "How it works:",
+    "kind": {
+      "delivery_service": "Delivery service",
+      "marketplace": "Marketplace"
+    },
+    "list": {
+      "noEvents": "No notifications in 24 hours",
+      "notDelivered": "{{value}} not delivered",
+      "unlinked": "{{value}} not linked"
+    },
+    "deliver": {
+      "listAria": "We deliver: partners",
+      "colName": "Partner",
+      "colDelivery": "Notifications delivered · 24 hours",
+      "colFailed": "Undelivered notifications",
+      "flow1": "the partner hands the parcel to us via API",
+      "flow2": "we deliver",
+      "flow3": "every status and payment is sent to them automatically",
+      "searchPlaceholder": "Partner name",
+      "emptyTitle": "No partners yet",
+      "emptyText": "If a delivery service like Beepost hands its parcels to us, add it here: we provide the key and the documentation.",
+      "add": "Add a partner"
+    },
+    "markets": {
+      "listAria": "Marketplaces",
+      "colName": "Marketplace",
+      "colSellers": "Sellers",
+      "colOwe": "We owe",
+      "flow1": "the marketplace sends its sellers and parcels via API",
+      "flow2": "we deliver",
+      "flow3": "we send the status and payment back to them",
+      "searchPlaceholder": "Marketplace name",
+      "emptyTitle": "No marketplaces yet",
+      "emptyText": "A multi-seller platform connects through the Partner API: each of its sellers is a separate market in Elchi.",
+      "add": "Add a marketplace"
+    },
+    "new": {
+      "title": "Add a partner",
+      "titleMarketplace": "Add a marketplace",
+      "desc": "The partner connects through our API. We issue the key",
+      "kind": "Partner type",
+      "kindHint": "Decides which tab it appears on",
+      "urlHint": "When a status changes, we send a notification to this address",
+      "urlRequired": "Enter the notification address — without it the status never reaches the partner",
+      "secretLabel": "Signing secret",
+      "secretAuto": "Generated automatically and shown once after creation",
+      "secretHint": "We sign notifications with this secret, the partner verifies the signature",
+      "revealNote": "After creation the API key and the signing secret are shown once. Give both to the partner over a secure channel.",
+      "revealWarnBoth": "Once this window closes, the API key and the signing secret are never shown again — we keep only a hash and an encrypted copy.",
+      "secretRevealHint": "The partner verifies the notification signature with this secret (starts with whsec_).",
+      "docsNote": "Get the Partner API documentation and the Postman collection from the Elchi team — there is no public link yet."
+    },
+    "tab": {
+      "shipments": "Parcels",
+      "markets": "Markets",
+      "sellers": "Sellers",
+      "dictionary": "Status dictionary",
+      "log": "Notifications",
+      "balance": "Settlements",
+      "security": "Access and security"
+    },
+    "page": {
+      "api": "Partner API",
+      "since": "since {{date}}",
+      "kpiEvents": "Notifications · 24 hours",
+      "kpiOwe": "We owe them",
+      "kpiMarkets": "Markets",
+      "kpiSellers": "Sellers",
+      "kpiFailed": "Undelivered notifications"
+    },
+    "marketsTab": {
+      "title": "Markets",
+      "count": "{{value}} markets",
+      "emptyTitle": "No markets linked yet",
+      "emptyText": "Link a partner seller to an Elchi market — then the seller’s parcels go to that market’s account."
+    },
+    "sellers": {
+      "title": "Sellers",
+      "count": "{{value}} sellers",
+      "emptyTitle": "No sellers yet",
+      "emptyText": "The marketplace sends its sellers through the API, or link them to an Elchi market here.",
+      "colSeller": "Their seller",
+      "colMarket": "Elchi market",
+      "colBalance": "Balance",
+      "unlinked": "Not linked",
+      "unknown": "Market #{{id}} (could not check)",
+      "link": "Link to a market",
+      "linkNew": "Link a seller",
+      "open": "Open",
+      "loadError": "Could not load the seller list"
+    },
+    "link": {
+      "title": "Link a seller to a market",
+      "seller": "Seller ID (on their side)",
+      "sellerRequired": "Enter the seller ID",
+      "mode": "How to link",
+      "modeCreate": "Create a new market",
+      "modeLink": "To an existing market",
+      "name": "Market name",
+      "nameRequired": "Enter the market name",
+      "phone": "Phone",
+      "phoneRequired": "Enter the full phone",
+      "tariffHome": "Tariff: to the door",
+      "tariffCenter": "Tariff: to the pickup point",
+      "tariffHint": "Empty means 0",
+      "market": "Elchi market",
+      "marketPlaceholder": "Pick a market",
+      "marketHint": "The market tariff stays the same",
+      "marketRequired": "Pick a market",
+      "cancel": "Cancel",
+      "submit": "Link",
+      "created": "A new market was created and linked to the seller",
+      "linked": "The seller is linked to the market",
+      "failed": "Could not link",
+      "conflictTitle": "Not linked",
+      "conflict": {
+        "sellerTaken": "This seller is already linked to another market for this partner.",
+        "marketTaken": "This market is linked to a seller of another partner. Pick another market or create a new one.",
+        "sellerDetached": "The seller was linked to another market before. Link it back with “To an existing market”."
+      }
+    },
+    "dict": {
+      "flowTitle": "Works both ways:",
+      "flow1": "our notification carries their value (partner_status)",
+      "flow2": "the value they send is turned into our status. If empty, our name is sent",
+      "colOurs": "Our status",
+      "colMeaning": "Meaning",
+      "colTheirs": "Their value",
+      "colSent": "Sent as",
+      "theirsAria": "“{{status}}”: their value",
+      "notSet": "not set",
+      "emptyTitle": "{{name}} uses our names",
+      "emptyText": "Everything is empty: our name is sent. If a partner uses other names (a number or a word), enter them in this table.",
+      "errTooLong": "At most {{max}} characters",
+      "errDuplicate": "This value is used by another status too — their value could not be mapped back unambiguously",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saved": "Status dictionary saved",
+      "saveError": "Could not save the status dictionary",
+      "loadError": "Could not load the status dictionary"
+    },
+    "balance": {
+      "weOwe": "We owe them",
+      "theyOwe": "They owe us",
+      "net": "Net balance",
+      "markets": "Markets",
+      "lastPayment": "last payment {{at}}",
+      "noPayments": "No payments yet",
+      "tableTitle": "Market balances",
+      "colBalance": "Balance",
+      "colLastPayment": "Last payment",
+      "toPayments": "Payments",
+      "unavailableTitle": "The finance service did not respond",
+      "unavailableText": "The market list is shown, amounts are unavailable for now. Refresh the page a bit later.",
+      "emptyTitle": "No markets yet",
+      "emptyText": "Once partner sellers are linked to markets, their balance appears here.",
+      "loadError": "Could not load settlements"
+    }
+  },
+  "crm": {
+    "add": "Connect a CRM",
+    "colName": "CRM",
+    "emptyTitle": "No CRM connected yet",
+    "emptyText": "If a shop runs deals in a CRM, an order is created in Elchi automatically when the deal reaches the right stage. The delivery result (sold, cancelled, returned, waiting) goes back to the deal.",
+    "flowTitle": "amoCRM / Bitrix24:",
+    "flow1": "deal “Ready for delivery”",
+    "flow2": "Elchi creates the order",
+    "flow3": "sold",
+    "flow4": "the deal moves to the “Delivered” stage"
   }
 }

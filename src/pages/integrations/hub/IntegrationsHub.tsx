@@ -189,7 +189,11 @@ const TypeCardView = ({ card, stats, loading }: { card: TypeCard; stats: HubStat
   const stat = stats[card.scope];
   const Icon = card.icon;
   const title = t(`hub.type.${card.scope}.title`);
-  const entity = (key: string) => ({ text: t(`hub.entity.${key}`), ours: key === "elchi" });
+  // «Elchi» va «CRM» — nom, tarjima qilinmaydi.
+  const entity = (key: string) => ({
+    text: key === "elchi" ? "Elchi" : key === "crm" ? "CRM" : t(`hub.entity.${key}`),
+    ours: key === "elchi",
+  });
   const status: ReactNode = loading ? (
     <Skeleton className="h-4 w-36" />
   ) : stat.total === 0 ? (
