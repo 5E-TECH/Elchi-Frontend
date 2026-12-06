@@ -4,6 +4,7 @@ import { Route, Routes, useLocation } from "react-router-dom";
 import ConnectionPage from "./ConnectionPage";
 import ConnectionsPage from "./ConnectionsPage";
 import { connectionPath, legacyConnectionPath, uidFromParam } from "./connectionMeta";
+import { legacyCarrierPath } from "./carrier/carrierLinks";
 import { renderWithProviders } from "../../test/test-utils";
 
 /** Sayt ulanishi o'z sahifasida (ega qarori 2026-11-25). */
@@ -76,7 +77,8 @@ describe("Sayt ulanishi sahifasi", () => {
 
     await waitFor(() => expect(document.querySelector("h1")).toHaveTextContent("Lidershop"));
     expect(screen.queryByText("Skanerlash")).toBeNull();
-    expect(document.querySelector('a[href="/integrations/connections?scope=marketplace"]')).not.toBeNull();
+    // Eski marketplace manbasi hech bir tabga kirmaydi — «← Integratsiyalar» «Umumiy» ga (u yerda «Boshqa ulanishlar»).
+    expect(document.querySelector('a[href="/integrations/connections"]')).not.toBeNull();
     expect(tabLabels()).toEqual(["Umumiy holat", "Sozlamalar", "Hodisalar", "Ish rejimi", "Xavfsizlik"]);
     const block = await screen.findByTestId("ovw-imports");
     await waitFor(() => expect(within(block).getByText("Lidershop market")).toBeInTheDocument());
@@ -91,17 +93,13 @@ describe("Sayt ulanishi sahifasi", () => {
     expect(screen.queryByText("Skanerlash")).toBeNull();
   });
 
-  it("⭐ ro'yxatda «Olingan buyurtmalar» ustuni; noma'lum — «—»", async () => {
-    const { unmount } = open("/integrations/connections?scope=marketplace");
-    await waitFor(() => expect(screen.getByText("49 ta")).toBeInTheDocument());
-    unmount();
-
-    open("/integrations/connections?scope=marketplace", { ...SITE, imported_orders: null });
-    await waitFor(() =>
-      expect(document.querySelector('a[href="/integrations/connections/integration-3"]')).not.toBeNull(),
+  it("⭐ eski marketplace manbasi «Umumiy» tabidagi «Boshqa ulanishlar» ro'yxatida — o'z sahifasiga havola", async () => {
+    open("/integrations/connections");
+    const others = await screen.findByRole("list", { name: "Boshqa ulanishlar" });
+    expect(within(others).getByRole("link", { name: "Lidershop" })).toHaveAttribute(
+      "href",
+      "/integrations/connections/integration-3",
     );
-    expect(screen.queryByText("49 ta")).toBeNull();
-    expect(screen.queryByText("Oxirgi qabul")).toBeNull();
   });
 });
 
@@ -114,8 +112,10 @@ describe("ulanish manzili", () => {
     expect(uidFromParam(undefined)).toBeNull();
   });
 
-  it("carrier akkaunti o'z konsolida qoladi (yo'naltirilmaydi)", () => {
+  it("carrier akkaunti — o'z sahifasiga (ulanish sahifasiga emas)", () => {
     expect(legacyConnectionPath(new URLSearchParams("scope=carrier&c=carrier:9"))).toBeNull();
+    expect(legacyCarrierPath(new URLSearchParams("scope=carrier&c=carrier:9"))).toBe("/integrations/carriers/9");
+    expect(legacyCarrierPath(new URLSearchParams("scope=carrier"))).toBeNull();
     expect(legacyConnectionPath(new URLSearchParams("scope=partner"))).toBeNull();
     expect(legacyConnectionPath(new URLSearchParams("c=integration:7&t=log"))).toBe(
       "/integrations/connections/integration-7?t=log",

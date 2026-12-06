@@ -160,7 +160,15 @@ export const initialsOf = (name: string) =>
  *    dan keyin `findOrFail`), oddiy xato xabari o'rniga «ro'yxatni yangilang / qayta yangilang» yo'li;
  *  - `other` — qolgani (backend matni bilan xabar).
  */
-export type CarrierErrorKind = "busy" | "notHq" | "courier" | "unavailable" | "unknown" | "other";
+export type CarrierErrorKind =
+  | "busy"
+  | "notHq"
+  | "courier"
+  | "phoneTaken"
+  | "courierInvalid"
+  | "unavailable"
+  | "unknown"
+  | "other";
 
 export const classifyCarrierError = (
   error: unknown,
@@ -172,7 +180,11 @@ export const classifyCarrierError = (
   if (!status) return "unknown";
   if (status === 502 || status === 504) return "unknown";
   if (status === 500 && options?.serverErrorUnknown) return "unknown";
-  if (getBackendReason(error) === "courier_not_hq") return "notHq";
+  const reason = getBackendReason(error);
+  if (reason === "courier_not_hq") return "notHq";
+  // «Yangi kuryer yaratish» (2026-12-03): telefon band yoki kuryer ma'lumoti yaroqsiz — hech narsa yaratilmagan.
+  if (reason === "courier_phone_taken") return "phoneTaken";
+  if (reason === "courier_invalid") return "courierInvalid";
   if (status === 409) return "busy";
   if (status === 503) return "unavailable";
   const message = (getBackendErrorMessage(error) ?? "").toLowerCase();

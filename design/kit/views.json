@@ -8095,6 +8095,330 @@
    "fragment": "admin--integrations-carrier-edit-dialog",
    "order": 209.6,
    "kind": "dialog"
+  },
+  {
+   "role": "superadmin",
+   "viewId": "integrations-hub",
+   "menuKey": "integrations",
+   "title": "Integratsiyalar — Umumiy: diqqat talab qiladi, 5 ta tur kartasi",
+   "fragment": "superadmin--integrations-hub",
+   "order": 94,
+   "kind": "page"
+  },
+  {
+   "role": "superadmin",
+   "viewId": "integrations-carriers",
+   "menuKey": "integrations",
+   "title": "Tashqi yetkazuvchilar — ikki xil bitta ro'yxatda, oxirgi 24 soat",
+   "fragment": "superadmin--integrations-carriers",
+   "order": 94.81,
+   "kind": "page"
+  },
+  {
+   "role": "superadmin",
+   "viewId": "integrations-carrier-pick",
+   "menuKey": "integrations",
+   "title": "Yetkazuvchi qo'shish — turini tanlash (popup)",
+   "fragment": "superadmin--integrations-carrier-pick",
+   "order": 94.82,
+   "kind": "dialog"
+  },
+  {
+   "role": "superadmin",
+   "viewId": "integrations-carrier1-new",
+   "menuKey": "integrations",
+   "title": "1-xil yetkazuvchi yaratish — yangi kuryer yoki mavjud HQ kuryeri, kompaniya haqi (popup)",
+   "fragment": "superadmin--integrations-carrier1-new",
+   "order": 94.83,
+   "kind": "dialog"
+  },
+  {
+   "role": "superadmin",
+   "viewId": "integrations-carrier1-key",
+   "menuKey": "integrations",
+   "title": "1-xil — kirish ma'lumotlari, 3 qadam, natija majburiy, Telegram matni (popup)",
+   "fragment": "superadmin--integrations-carrier1-key",
+   "order": 94.84,
+   "kind": "dialog"
+  },
+  {
+   "role": "superadmin",
+   "viewId": "integrations-carrier1-detail",
+   "menuKey": "integrations",
+   "title": "1-xil yetkazuvchi sahifasi — natija kelmayapti, faollik, kuryer, kirish",
+   "fragment": "superadmin--integrations-carrier1-detail",
+   "order": 94.85,
+   "kind": "page"
+  },
+  {
+   "role": "superadmin",
+   "viewId": "integrations-carrier1-status",
+   "menuKey": "integrations",
+   "title": "1-xil — status lug'ati (ularning qiymati → bizdagi status)",
+   "fragment": "superadmin--integrations-carrier1-status",
+   "order": 94.86,
+   "kind": "page"
+  },
+  {
+   "role": "superadmin",
+   "viewId": "integrations-carrier1-log",
+   "menuKey": "integrations",
+   "title": "1-xil — so'rovlar jurnali (filtrlar, javob kodlari)",
+   "fragment": "superadmin--integrations-carrier1-log",
+   "order": 94.87,
+   "kind": "page"
+  },
+  {
+   "role": "superadmin",
+   "viewId": "integrations-carrier-docs",
+   "menuKey": "integrations",
+   "title": "Yetkazuvchilar uchun hujjatlar (popup)",
+   "fragment": "superadmin--integrations-carrier-docs",
+   "order": 94.88,
+   "kind": "dialog"
+  },
+  {
+   "role": "superadmin",
+   "viewId": "integrations-deliver",
+   "menuKey": "integrations",
+   "title": "Biz yetkazamiz — hamkorlar ro'yxati",
+   "fragment": "superadmin--integrations-deliver",
+   "order": 94.91,
+   "kind": "page"
+  },
+  {
+   "role": "superadmin",
+   "viewId": "integrations-partner-new",
+   "menuKey": "integrations",
+   "title": "Hamkor qo'shish — tur, avto maxfiy kalit (popup)",
+   "fragment": "superadmin--integrations-partner-new",
+   "order": 94.92,
+   "kind": "dialog"
+  },
+  {
+   "role": "superadmin",
+   "viewId": "integrations-deliver-detail",
+   "menuKey": "integrations",
+   "title": "Hamkor sahifasi — KPI, tablar, posilkalar",
+   "fragment": "superadmin--integrations-deliver-detail",
+   "order": 94.93,
+   "kind": "page"
+  },
+  {
+   "role": "superadmin",
+   "viewId": "integrations-partner-status",
+   "menuKey": "integrations",
+   "title": "Hamkor — status lug'ati (ikki tomonga)",
+   "fragment": "superadmin--integrations-partner-status",
+   "order": 94.94,
+   "kind": "page"
+  },
+  {
+   "role": "superadmin",
+   "viewId": "integrations-markets",
+   "menuKey": "integrations",
+   "title": "Marketplace'lar ro'yxati — sotuvchilar, biz berishimiz kerak",
+   "fragment": "superadmin--integrations-markets",
+   "order": 94.95,
+   "kind": "page"
+  },
+  {
+   "role": "superadmin",
+   "viewId": "integrations-market-detail",
+   "menuKey": "integrations",
+   "title": "Marketplace sahifasi — sotuvchilar (bog'lanmagani tepada)",
+   "fragment": "superadmin--integrations-market-detail",
+   "order": 94.96,
+   "kind": "page"
+  },
+  {
+   "role": "superadmin",
+   "viewId": "integrations-market-link",
+   "menuKey": "integrations",
+   "title": "Sotuvchini marketga bog'lash — yangi market yoki mavjudiga (popup)",
+   "fragment": "superadmin--integrations-market-link",
+   "order": 94.97,
+   "kind": "dialog"
+  },
+  {
+   "role": "superadmin",
+   "viewId": "integrations-market-status",
+   "menuKey": "integrations",
+   "title": "Marketplace — status lug'ati (raqamli qiymatlar)",
+   "fragment": "superadmin--integrations-market-status",
+   "order": 94.98,
+   "kind": "page"
+  },
+  {
+   "role": "superadmin",
+   "viewId": "integrations-crm",
+   "menuKey": "integrations",
+   "title": "CRM tabi — bo'sh holat va sxema",
+   "fragment": "superadmin--integrations-crm",
+   "order": 94.99,
+   "kind": "page"
+  },
+  {
+   "role": "admin",
+   "viewId": "integrations-hub",
+   "menuKey": "integrations",
+   "title": "Integratsiyalar — Umumiy: diqqat talab qiladi, 5 ta tur kartasi",
+   "fragment": "admin--integrations-hub",
+   "order": 206,
+   "kind": "page"
+  },
+  {
+   "role": "admin",
+   "viewId": "integrations-carriers",
+   "menuKey": "integrations",
+   "title": "Tashqi yetkazuvchilar — ikki xil bitta ro'yxatda, oxirgi 24 soat",
+   "fragment": "admin--integrations-carriers",
+   "order": 206.81,
+   "kind": "page"
+  },
+  {
+   "role": "admin",
+   "viewId": "integrations-carrier-pick",
+   "menuKey": "integrations",
+   "title": "Yetkazuvchi qo'shish — turini tanlash (popup)",
+   "fragment": "admin--integrations-carrier-pick",
+   "order": 206.82,
+   "kind": "dialog"
+  },
+  {
+   "role": "admin",
+   "viewId": "integrations-carrier1-new",
+   "menuKey": "integrations",
+   "title": "1-xil yetkazuvchi yaratish — yangi kuryer yoki mavjud HQ kuryeri, kompaniya haqi (popup)",
+   "fragment": "admin--integrations-carrier1-new",
+   "order": 206.83,
+   "kind": "dialog"
+  },
+  {
+   "role": "admin",
+   "viewId": "integrations-carrier1-key",
+   "menuKey": "integrations",
+   "title": "1-xil — kirish ma'lumotlari, 3 qadam, natija majburiy, Telegram matni (popup)",
+   "fragment": "admin--integrations-carrier1-key",
+   "order": 206.84,
+   "kind": "dialog"
+  },
+  {
+   "role": "admin",
+   "viewId": "integrations-carrier1-detail",
+   "menuKey": "integrations",
+   "title": "1-xil yetkazuvchi sahifasi — natija kelmayapti, faollik, kuryer, kirish",
+   "fragment": "admin--integrations-carrier1-detail",
+   "order": 206.85,
+   "kind": "page"
+  },
+  {
+   "role": "admin",
+   "viewId": "integrations-carrier1-status",
+   "menuKey": "integrations",
+   "title": "1-xil — status lug'ati (ularning qiymati → bizdagi status)",
+   "fragment": "admin--integrations-carrier1-status",
+   "order": 206.86,
+   "kind": "page"
+  },
+  {
+   "role": "admin",
+   "viewId": "integrations-carrier1-log",
+   "menuKey": "integrations",
+   "title": "1-xil — so'rovlar jurnali (filtrlar, javob kodlari)",
+   "fragment": "admin--integrations-carrier1-log",
+   "order": 206.87,
+   "kind": "page"
+  },
+  {
+   "role": "admin",
+   "viewId": "integrations-carrier-docs",
+   "menuKey": "integrations",
+   "title": "Yetkazuvchilar uchun hujjatlar (popup)",
+   "fragment": "admin--integrations-carrier-docs",
+   "order": 206.88,
+   "kind": "dialog"
+  },
+  {
+   "role": "admin",
+   "viewId": "integrations-deliver",
+   "menuKey": "integrations",
+   "title": "Biz yetkazamiz — hamkorlar ro'yxati",
+   "fragment": "admin--integrations-deliver",
+   "order": 206.91,
+   "kind": "page"
+  },
+  {
+   "role": "admin",
+   "viewId": "integrations-partner-new",
+   "menuKey": "integrations",
+   "title": "Hamkor qo'shish — tur, avto maxfiy kalit (popup)",
+   "fragment": "admin--integrations-partner-new",
+   "order": 206.92,
+   "kind": "dialog"
+  },
+  {
+   "role": "admin",
+   "viewId": "integrations-deliver-detail",
+   "menuKey": "integrations",
+   "title": "Hamkor sahifasi — KPI, tablar, posilkalar",
+   "fragment": "admin--integrations-deliver-detail",
+   "order": 206.93,
+   "kind": "page"
+  },
+  {
+   "role": "admin",
+   "viewId": "integrations-partner-status",
+   "menuKey": "integrations",
+   "title": "Hamkor — status lug'ati (ikki tomonga)",
+   "fragment": "admin--integrations-partner-status",
+   "order": 206.94,
+   "kind": "page"
+  },
+  {
+   "role": "admin",
+   "viewId": "integrations-markets",
+   "menuKey": "integrations",
+   "title": "Marketplace'lar ro'yxati — sotuvchilar, biz berishimiz kerak",
+   "fragment": "admin--integrations-markets",
+   "order": 206.95,
+   "kind": "page"
+  },
+  {
+   "role": "admin",
+   "viewId": "integrations-market-detail",
+   "menuKey": "integrations",
+   "title": "Marketplace sahifasi — sotuvchilar (bog'lanmagani tepada)",
+   "fragment": "admin--integrations-market-detail",
+   "order": 206.96,
+   "kind": "page"
+  },
+  {
+   "role": "admin",
+   "viewId": "integrations-market-link",
+   "menuKey": "integrations",
+   "title": "Sotuvchini marketga bog'lash — yangi market yoki mavjudiga (popup)",
+   "fragment": "admin--integrations-market-link",
+   "order": 206.97,
+   "kind": "dialog"
+  },
+  {
+   "role": "admin",
+   "viewId": "integrations-market-status",
+   "menuKey": "integrations",
+   "title": "Marketplace — status lug'ati (raqamli qiymatlar)",
+   "fragment": "admin--integrations-market-status",
+   "order": 206.98,
+   "kind": "page"
+  },
+  {
+   "role": "admin",
+   "viewId": "integrations-crm",
+   "menuKey": "integrations",
+   "title": "CRM tabi — bo'sh holat va sxema",
+   "fragment": "admin--integrations-crm",
+   "order": 206.99,
+   "kind": "page"
   }
  ],
  "groupTitles": {

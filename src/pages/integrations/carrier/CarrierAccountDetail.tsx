@@ -1,4 +1,4 @@
-// dizayn-v2: superadmin-integrations-carrier-console, admin-integrations-carrier-console
+// dizayn-v2: superadmin-integrations-carrier1-detail, admin-integrations-carrier1-detail, superadmin-integrations-carrier-console, admin-integrations-carrier-console
 import type { ReactNode, RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -56,6 +56,10 @@ import { useCourierReceivable } from "./useCarrierCouriers";
  */
 
 const API_ENDPOINTS_LIST = [
+  // Courier API (Olcha uslubi, `docs/public/CARRIER_API.md` §10) — natija yo'li birinchi: u majburiy.
+  { path: "POST /auth/token", key: "carriers.detail.apiToken" },
+  { path: "POST /qrorder/find", key: "carriers.detail.apiQr" },
+  { path: "POST /orderstatus/update", key: "carriers.detail.apiResult" },
   { path: "POST /carrier/scan", key: "carrier.detail.apiScan" },
   { path: "POST /carrier/orders/:id/status", key: "carrier.detail.apiStatus" },
   { path: "GET /carrier/orders", key: "carrier.detail.apiOrders" },
@@ -92,6 +96,13 @@ const Kv = ({
   </dl>
 );
 
+/**
+ * Akkaunt sahifasida (`CarrierPage`, maket `*-carrier1-detail`) tafsilot ikki tabga bo'linadi: `overview` («Umumiy» —
+ * kuryer holati ogohlantirishi, «Bog'langan kuryer», «API kalit», dasturchi bloki, pastki qator) va `settings`
+ * («Sozlamalar» — «IP cheklovi», «Ulanish holati» + rollback kaliti). Sarlavha sahifa `PageHeader` ida.
+ */
+export type CarrierDetailPart = "overview" | "settings";
+
 export const CarrierAccountDetail = ({
   account,
   info,
@@ -103,7 +114,9 @@ export const CarrierAccountDetail = ({
   headingRef,
   rotateRef,
   statusRef,
+  part,
 }: {
+  part?: CarrierDetailPart;
   account: CarrierAccount;
   info: CourierInfo | undefined;
   hqBranchId: string | null;
@@ -130,10 +143,18 @@ export const CarrierAccountDetail = ({
   const num = (value: number | null) =>
     value === null ? "—" : formatNumberLocalized(value, { language });
   const titleId = `carrier-sel-${account.id}`;
+  const showOverview = part !== "settings";
+  const showSettings = part !== "overview";
 
   return (
-    <Card padding="none" aria-labelledby={titleId} className="overflow-hidden">
-      {/* ── Sarlavha ── */}
+    <Card
+      padding="none"
+      aria-labelledby={part ? undefined : titleId}
+      aria-label={part ? account.name : undefined}
+      className="overflow-hidden"
+    >
+      {/* ── Sarlavha (akkaunt sahifasida — `PageHeader` da) ── */}
+      {part ? null : (
       <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-3 border-b border-border px-5 py-4 max-md:px-4">
         <div className="flex min-w-0 flex-[1_1_360px] items-start gap-3">
           <span className="inline-flex size-9 flex-none items-center justify-center rounded-[10px] bg-sunken text-text-muted">
@@ -160,9 +181,10 @@ export const CarrierAccountDetail = ({
           {t("carrier.detail.edit")}
         </Button>
       </div>
+      )}
 
       {/* ── Kuryer holati: kalit ishlamayotgan bo'lsa — tafsilot tepasida ── */}
-      {state === "courierInactive" ? (
+      {!showOverview ? null : state === "courierInactive" ? (
         <div className="border-b border-border px-5 py-4 max-md:px-4">
           <InlineAlert
             tone="warning"
@@ -211,6 +233,7 @@ export const CarrierAccountDetail = ({
 
       {/* ── 2×2 bo'limlar ── */}
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(440px,100%),1fr))] gap-px bg-border">
+        {showOverview ? (
         <Section>
           <SectionHead
             icon={User}
@@ -327,7 +350,9 @@ export const CarrierAccountDetail = ({
           </div>
           )}
         </Section>
+        ) : null}
 
+        {showSettings ? (
         <Section>
           <SectionHead
             icon={Shield}
@@ -372,7 +397,9 @@ export const CarrierAccountDetail = ({
             </Button>
           </div>
         </Section>
+        ) : null}
 
+        {showOverview ? (
         <Section>
           <SectionHead
             icon={KeyRound}
@@ -405,7 +432,9 @@ export const CarrierAccountDetail = ({
             </Button>
           </div>
         </Section>
+        ) : null}
 
+        {showSettings ? (
         <Section>
           <SectionHead
             icon={Power}
@@ -444,9 +473,11 @@ export const CarrierAccountDetail = ({
           {/* Ichki kalit — kompaniyaga ko'rsatilmaydi; `key` — akkaunt almashsa oyna holati qolmasin. */}
           <CarrierRollbackToggle key={account.id} account={account} info={info} />
         </Section>
+        ) : null}
       </div>
 
       {/* ── Kompaniya dasturchisi uchun ── */}
+      {showOverview ? (
       <div className="flex flex-wrap gap-x-8 gap-y-5 border-t border-border p-5 max-md:p-4">
         <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-3.5">
           <SectionHead icon={Code} title={t("carrier.detail.devTitle")} />
@@ -518,8 +549,9 @@ export const CarrierAccountDetail = ({
           <p className="text-xs text-text-muted">{t("carrier.detail.apiNote")}</p>
         </div>
       </div>
+      ) : null}
 
-      {/* ── Pastki qator ── */}
+      {/* ── Pastki qator (ikkala tabda: «Oxirgi o'zgarish» sozlamalardan keyin ham ko'rinsin) ── */}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border px-5 py-3 max-md:px-4">
         <span className="text-xs text-text-muted">
           {t("carrier.detail.footer", {

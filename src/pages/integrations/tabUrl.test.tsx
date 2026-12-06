@@ -39,12 +39,24 @@ const PARTNER = {
   createdAt: "2026-01-01T00:00:00Z",
 };
 
+/**
+ * Tashqi tizim (yetkazuvchi roli, 2-xil) — umumiy ulanish sahifasi («Umumiy holat» paneli bilan). Hamkor endi o'z
+ * tablarida (`PartnerView`: Posilkalar · Marketlari · … · Kirish va xavfsizlik), shuning uchun «Umumiy holat»
+ * havolalari shu yozuvda tekshiriladi. API manzili va kirish turi yo'q — ro'yxatda «tuzatish» tugmalari chiqadi.
+ */
+const CARRIER_INTEGRATION = { id: 9, name: "Tez Yetkaz", slug: "tez-yetkaz", type: "api", role: "carrier", category: "cargo", is_active: true };
+
 describe("Ulanish paneli — tab URL'da", () => {
   beforeEach(() => {
     apiGetMock.mockReset();
     apiGetMock.mockImplementation((url: string) => {
       if (String(url).includes("partners")) {
         return Promise.resolve({ data: { data: [PARTNER] } });
+      }
+      if (String(url) === "integrations") {
+        return Promise.resolve({
+          data: { data: { items: [CARRIER_INTEGRATION], meta: { total: 1, page: 1, limit: 100, totalPages: 1 } } },
+        });
       }
       // Metrika va qolgan so'rovlar — bo'sh javob yetarli.
       return Promise.resolve({ data: { data: [] } });
@@ -123,9 +135,12 @@ describe("Ulanish paneli — tab URL'da", () => {
     await waitFor(() => expect(panelTab(/Xavfsizlik/i)).toHaveAttribute("aria-selected", "true"));
   });
 
-  it("sukut bo'yicha 'Umumiy holat' ochiladi", async () => {
-    open("/integrations/connections?c=partner:7");
+  it("sukut bo'yicha hamkorda «Posilkalar», tashqi tizimda «Umumiy holat» ochiladi", async () => {
+    const { unmount } = open("/integrations/connections?c=partner:7");
+    await waitFor(() => expect(panelTab(/^Posilkalar/i)).toHaveAttribute("aria-selected", "true"));
+    unmount();
 
+    open("/integrations/connections/integration-9");
     await waitFor(() => expect(panelTab(/Umumiy holat/i)).toHaveAttribute("aria-selected", "true"));
   });
 
@@ -148,7 +163,7 @@ describe("Ulanish paneli — tab URL'da", () => {
      */
     open("/integrations/connections?c=partner:7&t=allaqanday-yoq-tab");
 
-    await waitFor(() => expect(panelTab(/Umumiy holat/i)).toHaveAttribute("aria-selected", "true"));
+    await waitFor(() => expect(panelTab(/^Posilkalar/i)).toHaveAttribute("aria-selected", "true"));
   });
 
   /**
@@ -168,12 +183,13 @@ describe("Ulanish paneli — tab URL'da", () => {
     fireEvent.click(link);
 
     await waitFor(() => expect(currentPath()).toBe("/integrations/connections/partner-7"));
-    await waitFor(() => expect(panelTab(/Umumiy holat/i)).toHaveAttribute("aria-selected", "true"));
+    await waitFor(() => expect(panelTab(/^Posilkalar/i)).toHaveAttribute("aria-selected", "true"));
     expect(document.querySelector("h1")).toHaveTextContent("BeePost");
 
-    fireEvent.click(document.querySelector('a[href="/integrations/connections?scope=partner"]')!);
+    // Eski `?scope=partner` («Hamkorlar») — «Biz yetkazamiz»; «←» shu tabga qaytaradi.
+    fireEvent.click(document.querySelector('a[href="/integrations/connections?scope=delivery"]')!);
     await waitFor(() => expect(currentPath()).toBe("/integrations/connections"));
-    expect(currentSearch()).toBe("?scope=partner");
+    expect(currentSearch()).toBe("?scope=delivery");
   });
 
   it("⭐ eski havola (`?c=…&t=…`) yangi manzilga yo'naltiriladi, tab saqlanadi", async () => {
@@ -205,7 +221,7 @@ describe("Ulanish paneli — tab URL'da", () => {
     document.querySelector<HTMLButtonElement>(`button[aria-label^="${label}:"]`);
 
   it("⭐ Umumiy holatdagi RAQAM bosilganda tegishli tab ochiladi va URL o'zgaradi", async () => {
-    open("/integrations/connections?c=partner:7");
+    open("/integrations/connections/integration-9");
 
     await waitFor(() => expect(overviewTile("Jami")).toBeTruthy());
     fireEvent.click(overviewTile("Jami")!);
@@ -214,38 +230,34 @@ describe("Ulanish paneli — tab URL'da", () => {
     await waitFor(() => expect(panelTab(/Posilkalar/i)).toHaveAttribute("aria-selected", "true"));
   });
 
-  it("⭐ mavjud fixTab havolalari ishlaydi: yetishmagan qator tugmasi va ixtiyoriy qator havolasi", async () => {
-    apiGetMock.mockImplementation((url: string) =>
-      Promise.resolve(
-        String(url).includes("partners")
-          ? { data: { data: [{ ...PARTNER, webhook_url: null }] } }
-          : { data: { data: [] } },
-      ),
-    );
-    open("/integrations/connections?c=partner:7");
+  it("⭐ mavjud fixTab havolalari ishlaydi: yetishmagan qatorlarning tugmalari Sozlamalarga olib boradi", async () => {
+    open("/integrations/connections/integration-9");
 
-    // Majburiy yetishmagan qator (webhook manzili) — aniq fe'lli tugma Sozlamalarga olib boradi.
+    // Majburiy yetishmagan qator (API manzili) — aniq fe'lli tugma Sozlamalarga olib boradi.
     const checklist = await screen.findByTestId("ovw-checklist");
-    fireEvent.click(within(checklist).getByText("Webhook manzilini kiritish").closest("button")!);
+    fireEvent.click(within(checklist).getByText("API manzilini kiritish").closest("button")!);
     await waitFor(() => expect(currentSearch()).toContain("t=settings"));
 
-    // Ixtiyoriy qator (sinov rejimi) — «Sozlamalar → Sinov rejimi» havolasi ham Sozlamalarga.
+    // Ikkinchi yetishmagan qator (kirish turi) ham — o'z tugmasi bilan.
     fireEvent.click(panelTab(/Umumiy holat/i));
     await waitFor(() => expect(currentSearch()).toContain("t=overview"));
     const again = await screen.findByTestId("ovw-checklist");
-    fireEvent.click(within(again).getByText(/Sozlamalar → Sinov rejimi/).closest("button")!);
+    fireEvent.click(within(again).getByText("Kirish turini tanlash").closest("button")!);
     await waitFor(() => expect(currentSearch()).toContain("t=settings"));
   });
 
   it("⭐ \"Yangilash\" TanStack Query keshini invalidatsiya qiladi, sahifa qayta yuklanmaydi", async () => {
     const invalidate = vi.spyOn(QueryClient.prototype, "invalidateQueries");
-    open("/integrations/connections?c=partner:7");
+    open("/integrations/connections/integration-9");
 
     const actions = await screen.findByTestId("ovw-actions");
     const searchBefore = currentSearch();
     const metricsCallsBefore = apiGetMock.mock.calls.filter(([url]) => String(url).includes("metrics")).length;
 
-    fireEvent.click(within(actions).getByText("Yangilash").closest("button")!);
+    const refresh = within(actions).getByText("Yangilash").closest("button")!;
+    // Metrika birinchi marta yuklanayotganda tugma band (`loading`) — bosish kutadi.
+    await waitFor(() => expect(refresh).not.toHaveAttribute("aria-busy", "true"));
+    fireEvent.click(refresh);
 
     await waitFor(() => {
       const keys = invalidate.mock.calls.map(([filters]) => JSON.stringify(filters?.queryKey));

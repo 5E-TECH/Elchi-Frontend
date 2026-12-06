@@ -13,3 +13,4 @@ export { InlineLegend, LegendList, SegBar, SuccessGauge, ZoneBadge } from "./cha
 export type { GaugeStat, LegendRow, SegPart } from "./charts";
 export { CopyValue, SecretInput, TagsInput } from "./inputs";
 export { ChartBlock, ColumnGrid, FormSection, PanelSection, SectionHead } from "./layout";
+export { EntityChip, EntityFlow, FlowBox } from "./flow";

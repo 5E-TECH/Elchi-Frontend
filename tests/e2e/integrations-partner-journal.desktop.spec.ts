@@ -83,8 +83,8 @@ test.describe("Umumiy webhook jurnali — 1440px", () => {
       await mockPartnerJournal(page);
       await page.goto(path);
 
-      // Ega 2026-12-03: `/integrations` — «Saytlar» tabi (sukut).
-      await expect(page).toHaveURL(/\/integrations\/connections\?scope=site/, { timeout: 60_000 });
+      // Ega tasdiqlagan qayta dizayn (2026-12-03): `/integrations` — «Umumiy» tabi (sukut, `?scope=` siz).
+      await expect(page).toHaveURL(/\/integrations\/connections$/, { timeout: 60_000 });
       await expect(page.getByRole("heading", { level: 1, name: "Integratsiyalar" })).toBeVisible({ timeout: 60_000 });
     });
   }

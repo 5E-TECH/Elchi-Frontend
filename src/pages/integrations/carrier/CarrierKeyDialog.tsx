@@ -1,7 +1,7 @@
 // dizayn-v2: superadmin-integrations-carrier-key-dialog, admin-integrations-carrier-key-dialog
 import { useId, useState, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, Copy, Info, KeyRound } from "lucide-react";
+import { Check, Copy, Info, KeyRound, Send } from "lucide-react";
 import { copyToClipboard } from "../../../shared/lib/clipboard";
 import { notify } from "../../../shared/lib/notify";
 import { Button, Dialog, Field, TextInput } from "../../../shared/ui/primitives";
@@ -9,6 +9,8 @@ import { InlineAlert } from "../ui";
 import { carrierDocsUrl, carrierPublicBaseUrl } from "./carrierLinks";
 import { useLeaveGuard } from "./carrierHooks";
 import { CarrierLoginValue } from "./carrierParts";
+import { keyTelegramText } from "./carrierTexts";
+import { Mono } from "../sites/siteUi";
 
 /**
  * API KALIT — BIR MARTA ko'rsatiladi (maket `*-carrier-key-dialog`): yaratilgandan keyin va kalit yangilangandan
@@ -83,6 +85,16 @@ export const CarrierKeyDialog = ({
     });
   };
 
+  /** Kompaniyaga bitta xabar: manzil, login, parol (kalit), hujjat va 3 qadam (maket `*-carrier1-key`). */
+  const copyTelegram = () => {
+    if (!reveal) return;
+    const text = keyTelegramText(t, { name: reveal.accountName, login: reveal.accountId, apiKey: reveal.apiKey });
+    void copyToClipboard(text).then((ok) => {
+      if (ok) notify.success(t("carriers.key.telegramCopied"));
+      else notify.error(t("console.copyFailed"));
+    });
+  };
+
   const shown = reveal ? metaOf(reveal) : meta;
   const created = shown?.variant === "created";
 
@@ -118,6 +130,9 @@ export const CarrierKeyDialog = ({
           <span className="self-center text-xs text-text-muted max-md:basis-full! md:mr-auto">
             {t(created ? "carrier.key.closeHintCreated" : "carrier.key.closeHintRotated")}
           </span>
+          <Button variant="secondary" leftIcon={Send} onClick={copyTelegram} disabled={!reveal}>
+            {t("carriers.key.telegram")}
+          </Button>
           <Button disabled={!saved} onClick={close}>
             {t("carrier.key.done")}
           </Button>
@@ -179,7 +194,7 @@ export const CarrierKeyDialog = ({
             </div>
           ) : null}
           {created ? (
-            <DeveloperSteps />
+            <CourierApiSteps />
           ) : (
             <p className="flex items-start gap-2 text-[13px] leading-[18px] text-text-muted">
               <Info size={16} aria-hidden="true" className="mt-px flex-none" />
@@ -210,29 +225,21 @@ const Step = ({ n, children }: { n: number; children: ReactNode }) => (
   </li>
 );
 
-const DeveloperSteps = () => {
+/**
+ * KOMPANIYA NIMA QILADI (maket `*-carrier1-key`, Courier API — `docs/public/CARRIER_API.md` §10): token, QR bo'yicha
+ * posilka va NATIJA. Uchinchi qadam alohida ta'kidlangan: natija yuborilmasa posilka ularda «yetkazilmoqda» bo'lib
+ * qotadi (Toshkent Pochta hodisasi — faqat 1–2-qadam qilingan edi).
+ */
+const CourierApiSteps = () => {
   const { t } = useTranslation("integrations");
   const docs = carrierDocsUrl();
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-border px-4 py-3.5">
-      <h3 className="text-sm font-semibold text-text">{t("carrier.key.devTitle")}</h3>
-      <ol className="flex flex-col gap-2.5">
-        <Step n={1}>
-          {t("carrier.key.stepBaseUrl")}{" "}
-          <span className="font-semibold [overflow-wrap:anywhere]">{carrierPublicBaseUrl()}</span>
-        </Step>
-        <Step n={2}>
-          {t("carrier.key.stepHeader")}{" "}
-          <span className="font-semibold">
-            X-Api-Key: &lt;{t("carrier.key.stepHeaderValue")}&gt;
-          </span>
-        </Step>
-        <Step n={3}>
-          {t("carrier.key.stepPing")} <span className="font-semibold">GET /carrier/ping</span>{" "}
-          {t("carrier.key.stepPingTail")}
-        </Step>
-        <Step n={4}>
-          {t("carrier.key.stepDocs")}{" "}
+      <dl className="grid grid-cols-[minmax(112px,36%)_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
+        <dt className="text-text-muted">{t("carriers.key.baseUrl")}</dt>
+        <dd className="min-w-0 font-semibold text-text [overflow-wrap:anywhere]">{carrierPublicBaseUrl()}</dd>
+        <dt className="text-text-muted">{t("carriers.key.docs")}</dt>
+        <dd className="min-w-0">
           <a
             href={docs}
             target="_blank"
@@ -240,10 +247,25 @@ const DeveloperSteps = () => {
             className="font-semibold text-action-fg underline-offset-2 hover:underline [overflow-wrap:anywhere]"
           >
             {docs.replace(/^https?:\/\//, "")}
-          </a>{" "}
-          {t("carrier.key.stepDocsTail")}
+          </a>
+        </dd>
+      </dl>
+      <h3 className="text-sm font-semibold text-text">{t("carriers.key.stepsTitle")}</h3>
+      <ol className="flex flex-col gap-2.5">
+        <Step n={1}>
+          {t("carriers.key.step1")} <Mono>POST /auth/token</Mono> {t("carriers.key.step1Tail")}
+        </Step>
+        <Step n={2}>
+          {t("carriers.key.step2")} <Mono>{'POST /qrorder/find { "qr_code" }'}</Mono>
+        </Step>
+        <Step n={3}>
+          <b className="font-semibold">{t("carriers.key.step3")}</b>{" "}
+          <Mono>{'POST /orderstatus/update { "order_id", "status" }'}</Mono> {t("carriers.key.step3Tail")}
         </Step>
       </ol>
+      <InlineAlert tone="warning" title={t("carriers.key.resultRequiredTitle")}>
+        {t("carriers.key.resultRequiredText")}
+      </InlineAlert>
       <p className="text-xs text-text-muted">{t("carrier.key.devNote")}</p>
     </div>
   );

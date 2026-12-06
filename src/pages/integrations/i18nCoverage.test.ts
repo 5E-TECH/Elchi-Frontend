@@ -61,6 +61,9 @@ const RU_NO_CYRILLIC_OK = new Set([
   "remittances.dialog.subtitle",
   // IS-3: «{{reason}}» — foydalanuvchi yozgan sabab qo'shtirnoqda (en da “…”), tarjima talab qilmaydi.
   "remittances.reasonQuoted",
+  // «CRM» — xalqaro atama (`categoryCrm` kabi): tab nomi va tur kartasi sarlavhasi uch tilda bir xil.
+  "scope.crm",
+  "hub.type.crm.title",
 ]);
 
 /**
