@@ -4,7 +4,7 @@
 > yuritiladi), `src/app/lib/routes.tsx` (yo'llar va guardlar), `design/kit/views.json` (maketlar). Qayta yaratish:
 > `npm run design:screens`; tekshirish: `npm run design:screens -- --check`.
 
-**88 ta route** (+ qobiq) · **935 ta maket** (548 sahifa, 365 oyna, 22 tizim taxtasi; 802 ta fragment fayli) · kodda yo'q: **143** · qisman: **190** · v2 ga ko'chirilgan route: **87 / 88**
+**92 ta route** (+ qobiq) · **953 ta maket** (562 sahifa, 369 oyna, 22 tizim taxtasi; 820 ta fragment fayli) · kodda yo'q: **143** · qisman: **190** · v2 ga ko'chirilgan route: **91 / 92**
 
 ## Qanday ishlatiladi
 
@@ -84,7 +84,7 @@
 | `/batches` | Paketlar va qaytarishlar | `src/pages/batches/ui/BatchesPage.tsx` | superadmin, admin, manager (HQ · PICKUP · HYBRID), logist (taklif — logist faqat ko'radi (LG-S1), kodda yo'q) | 11 | v2 |
 | `/batches/:id` | Paketlar va qaytarishlar | `src/pages/batches/ui/BatchDetailPage.tsx` | superadmin, admin, manager (HQ · PICKUP · HYBRID), logist (taklif — logist faqat ko'radi (LG-S1), kodda yo'q) | 7 | v2 |
 | `/returns` | Paketlar va qaytarishlar | `src/pages/returns/index.tsx` | superadmin, admin, manager (HQ · PICKUP · HYBRID) | 3 | v2 |
-| `/dispatch` | Biriktirish va tezkor amal | `src/pages/dispatch/index.tsx` | superadmin, admin, manager (REGIONAL · HYBRID), registrator (HQ · REGIONAL · HYBRID) | 8 | v2 |
+| `/dispatch` | Biriktirish va tezkor amal | `src/pages/dispatch/index.tsx` | superadmin, admin, manager (REGIONAL · HYBRID), registrator (HQ · REGIONAL · HYBRID) | 10 | v2 |
 | `/courier-bulk` | Biriktirish va tezkor amal | `src/pages/courier-bulk/index.tsx` | manager (REGIONAL · HYBRID), courier | 7 | v2 |
 | `/scan` | Skaner | `src/pages/scan/index.tsx` | superadmin, admin, manager, registrator, market, market_operator, courier, logist, investor | 15 | v2 |
 | `/scan/:token` | Skaner | `src/pages/scan/detail.tsx` | superadmin, admin, manager, registrator, market, market_operator, courier, logist, investor | 11 | v2 |
@@ -120,11 +120,15 @@
 | `/delivery-tariffs` | Hududlar | `src/pages/delivery-tariffs/index.tsx` | superadmin, admin | 4 | v2 |
 | `/branches` | Filiallar | `src/pages/branches/ui/BranchesPage.tsx` | superadmin | 3 | v2 |
 | `/branches/:id` | Filiallar | `src/pages/branches/ui/BranchDetailPage.tsx` | superadmin | 2 | v2 |
-| `/integrations/connections` | Integratsiyalar | `src/pages/integrations/ConnectionsPage.tsx` | superadmin, admin, manager (HQ · PICKUP · HYBRID), registrator | 28 | v2 |
-| `/integrations/connections/:connectionId` | Integratsiyalar | `src/pages/integrations/ConnectionPage.tsx` | superadmin, admin, manager (HQ · PICKUP · HYBRID), registrator | 37 | v2 |
+| `/integrations/connections` | Integratsiyalar | `src/pages/integrations/ConnectionsPage.tsx` | superadmin, admin, manager (HQ · PICKUP · HYBRID), registrator | 30 | v2 |
+| `/integrations/connections/:connectionId` | Integratsiyalar | `src/pages/integrations/ConnectionPage.tsx` | superadmin, admin, manager (HQ · PICKUP · HYBRID), registrator | 39 | v2 |
+| `/integrations/carriers/new` | Integratsiyalar | `src/pages/integrations/carrier2/Carrier2NewPage.tsx` | superadmin, admin | 2 | v2 |
 | `/integrations/carriers/:carrierId` | Integratsiyalar | `src/pages/integrations/carrier/CarrierPage.tsx` | superadmin, admin | 16 | v2 |
 | `/integrations/new` | Integratsiyalar | `src/pages/integrations/CatalogPage.tsx` | superadmin, admin, manager (HQ · PICKUP · HYBRID), registrator | 2 | v2 |
 | `/integrations/new/:typeKey` | Integratsiyalar | `src/pages/integrations/wizard/ConnectWizard.tsx` | superadmin, admin, manager (HQ · PICKUP · HYBRID), registrator | 2 | v2 |
+| `/integrations/crm/new` | Integratsiyalar | `src/pages/integrations/crm/CrmWizardPage.tsx` | superadmin, admin | 2 | v2 |
+| `/integrations/crm/:crmId/setup` | Integratsiyalar | `src/pages/integrations/crm/CrmWizardPage.tsx` | superadmin, admin | 8 | v2 |
+| `/integrations/crm/:crmId` | Integratsiyalar | `src/pages/integrations/crm/CrmDetailPage.tsx` | superadmin, admin | 2 | v2 |
 | `/integrations/sites/new` | Integratsiyalar | `src/pages/integrations/sites/SiteCreatePage.tsx` | superadmin, admin, manager (HQ · PICKUP · HYBRID), registrator | 4 | v2 |
 | `/integrations/sites/monitor` | Integratsiyalar | `src/pages/integrations/sites/SitesMonitorPage.tsx` | superadmin, admin, manager (HQ · PICKUP · HYBRID), registrator | 2 | v2 |
 | `/integrations/sites/:siteId` | Integratsiyalar | `src/pages/integrations/sites/SitePage.tsx` | superadmin, admin, manager (HQ · PICKUP · HYBRID), registrator | 10 | v2 |
@@ -994,12 +998,12 @@ Har route: fayllar (birinchisi — routes.tsx dagi sahifa), guard zanjiri, kim o
 - **Rollar:** superadmin, admin, manager (REGIONAL · HYBRID), registrator (HQ · REGIONAL · HYBRID)
 - **Menyuda:** «Biriktirish» (`dispatch`) — manager (REGIONAL · HYBRID), registrator (HQ · REGIONAL · HYBRID)
 - **Holat:** v2
-- **Izoh:** Dizayn v2 (G3): barcha rollar uchun bitta tartib — registrator maketlari (dispatch-list, dispatch-empty) + menejer dispatch-scan matnlari, «Kuryerni tanlang» oynasi — CourierPickerDialog (Dialog, telefonda pastki varaqa). Ega savoli Q7 sukuti: telefonda pastki menyu ustida yopishqoq panel «Biriktirish — K ta» (har rolda; kamera — markaziy «Skaner»), sarlavhadagi tugma ≥ 768 da. Bitta faol kuryer — oynasiz darhol biriktiriladi. /scan/:token dan «Kuryerga biriktirish» (Q3) → buyurtma savatga tanlangan holda yoziladi va /dispatch ochiladi. Savat qurilmada (ega qarori D2): features/dispatch-basket — foydalanuvchi + filial kaliti, localStorage, 12 soatdan eskisi tashlanadi; sahifa yangilansa yoki chiqib qaytilsa ham saqlanadi, boshqa tablar bilan sinxron. Kamera — markaziy «Skaner» orqali (ScannerCamera): qo'shilgan buyurtma darhol tanlanadi, rad etilgan kod ro'yxatda «Rad etildi». Ega qarori 2026-10-19 (skaner, Trello v1eLN2tV): pastki menyuning markaziy «Skaner» tugmasi (planshet/desktop — yuqori paneldagi «Skanerlash») kontekstli — sahifa skan maqsadini ro'yxatdan o'tkazgan bo'lsa kamera shu sahifa ustida, USB bilan bir xil handler'da ochiladi (ScannerHost); oqim ichidagi «Kamera bilan skanerlash» tugmasi QILINMAYDI (v1 «Kamera» tugmalari va eski kamera oynasi 2-bosqichda olib tashlangan).
+- **Izoh:** Dizayn v2 (G3): barcha rollar uchun bitta tartib — registrator maketlari (dispatch-list, dispatch-empty) + menejer dispatch-scan matnlari, «Kuryerni tanlang» oynasi — CourierPickerDialog (Dialog, telefonda pastki varaqa). Ega savoli Q7 sukuti: telefonda pastki menyu ustida yopishqoq panel «Biriktirish — K ta» (har rolda; kamera — markaziy «Skaner»), sarlavhadagi tugma ≥ 768 da. Bitta faol kuryer — oynasiz darhol biriktiriladi. /scan/:token dan «Kuryerga biriktirish» (Q3) → buyurtma savatga tanlangan holda yoziladi va /dispatch ochiladi. Savat qurilmada (ega qarori D2): features/dispatch-basket — foydalanuvchi + filial kaliti, localStorage, 12 soatdan eskisi tashlanadi; sahifa yangilansa yoki chiqib qaytilsa ham saqlanadi, boshqa tablar bilan sinxron. Kamera — markaziy «Skaner» orqali (ScannerCamera): qo'shilgan buyurtma darhol tanlanadi, rad etilgan kod ro'yxatda «Rad etildi». Ega qarori 2026-10-19 (skaner, Trello v1eLN2tV): pastki menyuning markaziy «Skaner» tugmasi (planshet/desktop — yuqori paneldagi «Skanerlash») kontekstli — sahifa skan maqsadini ro'yxatdan o'tkazgan bo'lsa kamera shu sahifa ustida, USB bilan bir xil handler'da ochiladi (ScannerHost); oqim ichidagi «Kamera bilan skanerlash» tugmasi QILINMAYDI (v1 «Kamera» tugmalari va eski kamera oynasi 2-bosqichda olib tashlangan). 2-xil tashqi yetkazuvchi (maket *-integrations-carrier2-assign): «Kuryerni tanlang» oynasida bog'langan kuryerlar «Tashqi yetkazuvchilar» guruhida, «Avtomatik jo'natiladi» belgisi va tanlanganda izoh (auto_dispatch o'chiq bo'lsa — boshqa izoh); biriktirish mantig'i o'zgarmagan. Manba GET /integrations?role=carrier (courier_user_id) — faqat superadmin / admin; menejer / registratorda belgi yo'q (backendda shu rollar uchun manba yo'q).
 
 | Route | Rol | Maket (`npm run design:shot -- <nom>`) | Fragment | Tur | Holat |
 |---|---|---|---|---|---|
-| `/dispatch` | superadmin | — Menyuda yo'q (faqat URL) — registrator-dispatch-list tartibi (barcha rollar uchun bitta tartib). | — | — | v2 |
-| `/dispatch` | admin | — Menyuda yo'q (faqat URL) — registrator-dispatch-list tartibi (barcha rollar uchun bitta tartib). | — | — | v2 |
+| `/dispatch` | superadmin | `superadmin-integrations-carrier2-assign` — Kuryerga biriktirish — 2-xil yetkazuvchi «Avtomatik jo'natiladi» belgisi bilan (popup) | [design/fragments/superadmin--integrations-carrier2-assign.html](fragments/superadmin--integrations-carrier2-assign.html) | oyna | v2 |
+| `/dispatch` | admin | `admin-integrations-carrier2-assign` — Kuryerga biriktirish — 2-xil yetkazuvchi «Avtomatik jo'natiladi» belgisi bilan (popup) | [design/fragments/admin--integrations-carrier2-assign.html](fragments/admin--integrations-carrier2-assign.html) | oyna | v2 |
 | `/dispatch` | manager | `manager-dispatch-scan` — Biriktirish — skan savati | [design/fragments/manager--dispatch-scan.html](fragments/manager--dispatch-scan.html) | sahifa | v2 |
 | `/dispatch` | manager | `manager-dispatch-courier-dialog` — Kuryer tanlash oynasi | [design/fragments/manager--dispatch-courier-dialog.html](fragments/manager--dispatch-courier-dialog.html) | oyna | v2 |
 | `/dispatch` | manager | `manager-dispatch-camera-dialog` — Biriktirish — kamera | [design/fragments/manager--dispatch-camera-dialog.html](fragments/manager--dispatch-camera-dialog.html) | oyna | qisman |
@@ -1853,12 +1857,12 @@ Har route: fayllar (birinchisi — routes.tsx dagi sahifa), guard zanjiri, kim o
 
 #### `/integrations/connections` — Integratsiyalar — Umumiy · Saytlar · Tashqi yetkazuvchilar · Biz yetkazamiz · Marketplace'lar · CRM (dizayn v2)
 
-- **Fayllar:** `src/pages/integrations/ConnectionsPage.tsx` · `src/pages/integrations/connectionMeta.ts` · `src/pages/integrations/index.tsx` · `src/pages/integrations/useConnections.ts` · `src/pages/integrations/NewPartnerModal.tsx` · `src/pages/integrations/ui/index.ts` · `src/pages/integrations/ui/layout.tsx` · `src/pages/integrations/ui/charts.tsx` · `src/pages/integrations/ui/FilterChips.tsx` · `src/pages/integrations/ui/InlineAlert.tsx` · `src/pages/integrations/ui/inputs.tsx` · `src/pages/integrations/ui/Switch.tsx` · `src/pages/integrations/carrier/CarrierCreateDialog.tsx` · `src/pages/integrations/carrier/CarrierKeyDialog.tsx` · `src/pages/integrations/carrier/IpAllowlistField.tsx` · `src/pages/integrations/carrier/carrierParts.tsx` · `src/pages/integrations/sites/SitesConsole.tsx` · `src/pages/integrations/sites/SiteDocDialog.tsx` · `src/pages/integrations/sites/siteStatus.ts` · `src/pages/integrations/sites/siteUi.tsx` · `src/pages/integrations/hub/IntegrationsHub.tsx` · `src/pages/integrations/hub/hubModel.ts` · `src/pages/integrations/ui/flow.tsx` · `src/pages/integrations/carrier/CarriersTab.tsx` · `src/pages/integrations/carrier/carrierRows.ts` · `src/pages/integrations/carrier/CarrierPickDialog.tsx` · `src/pages/integrations/carrier/CarrierDocsDialog.tsx` · `src/pages/integrations/carrier/carrierTexts.ts` · `src/pages/integrations/partners/PartnersTab.tsx` · `src/pages/integrations/crm/CrmTab.tsx`
+- **Fayllar:** `src/pages/integrations/ConnectionsPage.tsx` · `src/pages/integrations/connectionMeta.ts` · `src/pages/integrations/index.tsx` · `src/pages/integrations/useConnections.ts` · `src/pages/integrations/NewPartnerModal.tsx` · `src/pages/integrations/ui/index.ts` · `src/pages/integrations/ui/layout.tsx` · `src/pages/integrations/ui/charts.tsx` · `src/pages/integrations/ui/FilterChips.tsx` · `src/pages/integrations/ui/InlineAlert.tsx` · `src/pages/integrations/ui/inputs.tsx` · `src/pages/integrations/ui/Switch.tsx` · `src/pages/integrations/carrier/CarrierCreateDialog.tsx` · `src/pages/integrations/carrier/CarrierKeyDialog.tsx` · `src/pages/integrations/carrier/IpAllowlistField.tsx` · `src/pages/integrations/carrier/carrierParts.tsx` · `src/pages/integrations/sites/SitesConsole.tsx` · `src/pages/integrations/sites/SiteDocDialog.tsx` · `src/pages/integrations/sites/siteStatus.ts` · `src/pages/integrations/sites/siteUi.tsx` · `src/pages/integrations/hub/IntegrationsHub.tsx` · `src/pages/integrations/hub/hubModel.ts` · `src/pages/integrations/ui/flow.tsx` · `src/pages/integrations/carrier/CarriersTab.tsx` · `src/pages/integrations/carrier/carrierRows.ts` · `src/pages/integrations/carrier/CarrierPickDialog.tsx` · `src/pages/integrations/carrier/CarrierDocsDialog.tsx` · `src/pages/integrations/carrier/carrierTexts.ts` · `src/pages/integrations/partners/PartnersTab.tsx` · `src/pages/integrations/crm/CrmTab.tsx` · `src/pages/integrations/crm/CrmPickDialog.tsx` · `src/pages/integrations/crm/crmLinks.ts` · `src/pages/integrations/crm/crmModel.ts` · `src/pages/integrations/carrier2/carrier2Links.ts`
 - **Qobiq:** DashboardLayout › IntegrationsPage (`src/pages/integrations/index.tsx`) · **Guard:** `canManageExternalIntegrations` (access.ts → canReceiveExternalOrders)
 - **Rollar:** superadmin, admin, manager (HQ · PICKUP · HYBRID), registrator
 - **Menyuda:** «Integratsiyalar» (`integrations`, `/integrations` orqali) — superadmin, admin
 - **Holat:** v2
-- **Izoh:** Ega tasdiqlagan qayta dizayn (2026-12-03, 2–3-bosqich): tablar Umumiy (sukut, ?scope= yo'q; /integrations shu yerga) · Saytlar (?scope=site) · Tashqi yetkazuvchilar (?scope=carrier, faqat superadmin va admin) · Biz yetkazamiz (?scope=delivery, hamkor kind=delivery_service) · Marketplace'lar (?scope=marketplace, kind=marketplace) · CRM (?scope=crm). «Hamkorlar» va «Tashqi tizimlar» tablari olib tashlandi: eski ?scope=partner → delivery, external → Umumiy; ?c=partner:7&t=… → ulanish sahifasi, ?scope=carrier&c=carrier:9 → /integrations/carriers/9. Umumiy: «Diqqat talab qiladi» (saytga 24 soatda yetmagan statuslar — integrations/metrics; carrier no_result_alert — admin/carriers/:id/activity; hamkor webhooks.failed), 5 tur kartasi, «Boshqa ulanishlar» (to'lov, ko'zgu va boshqa eski yozuvlar — maketda yo'q, ma'lumot o'chmasin). Tashqi yetkazuvchilar: 1-xil akkauntlar + yetkazuvchi roli integratsiyalari bitta jadvalda, «Oxirgi 24 soat» — activity (skan · natija) yoki metrics; «Yetkazuvchi qo'shish» → turini tanlash → 1-xil: yaratish oynasi (sukut «Yangi kuryer yaratish» — POST admin/carriers { courier: { name?, phone, tariff_home, tariff_center } }; «Mavjud HQ kuryeri» — eski tanlov, *-carrier-create-dialog) → kalit oynasi (Courier API 3 qadami, natija majburiy, «Telegram uchun matn») → akkaunt sahifasi; 2-xil — hozircha /integrations/new/carrier ustasi (to'liq oqim backend tayyor bo'lgach). Biz yetkazamiz / Marketplace'lar: admin/partners kind bo'yicha; marketplace'da sotuvchilar soni (…/markets, missing — bog'lanmagan) va «Biz berishimiz kerak» (…/balance totals.we_owe); «Bugun kelgan»/«Yo'lda» ustunlari — API'da yo'q. «Hamkor qo'shish» — tur (tabdan), webhook manzili majburiy, sekret yuborilmaydi (backend whsec_ yaratadi va bir marta qaytaradi). CRM — category=crm ro'yxati yoki bo'sh holat, «CRM ulash» → /integrations/new/crm (CRM bosqichigacha).
+- **Izoh:** Ega tasdiqlagan qayta dizayn (2026-12-03, 2–3-bosqich): tablar Umumiy (sukut, ?scope= yo'q; /integrations shu yerga) · Saytlar (?scope=site) · Tashqi yetkazuvchilar (?scope=carrier, faqat superadmin va admin) · Biz yetkazamiz (?scope=delivery, hamkor kind=delivery_service) · Marketplace'lar (?scope=marketplace, kind=marketplace) · CRM (?scope=crm). «Hamkorlar» va «Tashqi tizimlar» tablari olib tashlandi: eski ?scope=partner → delivery, external → Umumiy; ?c=partner:7&t=… → ulanish sahifasi, ?scope=carrier&c=carrier:9 → /integrations/carriers/9. Umumiy: «Diqqat talab qiladi» (saytga 24 soatda yetmagan statuslar — integrations/metrics; carrier no_result_alert — admin/carriers/:id/activity; hamkor webhooks.failed), 5 tur kartasi, «Boshqa ulanishlar» (to'lov, ko'zgu va boshqa eski yozuvlar — maketda yo'q, ma'lumot o'chmasin). Tashqi yetkazuvchilar: 1-xil akkauntlar + yetkazuvchi roli integratsiyalari bitta jadvalda, «Oxirgi 24 soat» — activity (skan · natija) yoki metrics; «Yetkazuvchi qo'shish» → turini tanlash → 1-xil: yaratish oynasi (sukut «Yangi kuryer yaratish» — POST admin/carriers { courier: { name?, phone, tariff_home, tariff_center } }; «Mavjud HQ kuryeri» — eski tanlov, *-carrier-create-dialog) → kalit oynasi (Courier API 3 qadami, natija majburiy, «Telegram uchun matn») → akkaunt sahifasi; 2-xil — /integrations/carriers/new (shablonli forma, *-carrier2-new). Biz yetkazamiz / Marketplace'lar: admin/partners kind bo'yicha; marketplace'da sotuvchilar soni (…/markets, missing — bog'lanmagan) va «Biz berishimiz kerak» (…/balance totals.we_owe); «Bugun kelgan»/«Yo'lda» ustunlari — API'da yo'q. «Hamkor qo'shish» — tur (tabdan), webhook manzili majburiy, sekret yuborilmaydi (backend whsec_ yaratadi va bir marta qaytaradi). CRM — category=crm ro'yxati (amoCRM / Bitrix24 qatorida holat: tayyor · sozlash tugallanmagan · webhook o'rnatilmagan · o'chirilgan va 24 soat — GET :id/crm/summary) yoki bo'sh holat; «CRM ulash» (sarlavha, bo'sh holat, ?scope=crm&new=1) → *-crm-pick: amoCRM / Bitrix24 → /integrations/crm/new?provider=, «Boshqa CRM» → /integrations/new/crm (eski umumiy usta). Tugallanmagan qator ustaning o'sha qadamini ochadi.
 
 | Route | Rol | Maket (`npm run design:shot -- <nom>`) | Fragment | Tur | Holat |
 |---|---|---|---|---|---|
@@ -1876,6 +1880,7 @@ Har route: fayllar (birinchisi — routes.tsx dagi sahifa), guard zanjiri, kim o
 | `/integrations/connections` | superadmin | `superadmin-integrations-partner-new` — Hamkor qo'shish — tur, avto maxfiy kalit (popup) | [design/fragments/superadmin--integrations-partner-new.html](fragments/superadmin--integrations-partner-new.html) | oyna | v2 |
 | `/integrations/connections` | superadmin | `superadmin-integrations-new-partner-dialog` — Yangi hamkor (modal)<br>↳ `src/pages/integrations/NewPartnerModal.tsx` | [design/fragments/superadmin--integrations-new-partner-dialog.html](fragments/superadmin--integrations-new-partner-dialog.html) | oyna | v2 |
 | `/integrations/connections` | superadmin | `superadmin-integrations-crm` — CRM tabi — bo'sh holat va sxema | [design/fragments/superadmin--integrations-crm.html](fragments/superadmin--integrations-crm.html) | sahifa | v2 |
+| `/integrations/connections` | superadmin | `superadmin-integrations-crm-pick` — CRM ulash — CRM tanlash (popup) | [design/fragments/superadmin--integrations-crm-pick.html](fragments/superadmin--integrations-crm-pick.html) | oyna | v2 |
 | `/integrations/connections` | admin | `admin-integrations-hub` — Integratsiyalar — Umumiy: diqqat talab qiladi, 5 ta tur kartasi | [design/fragments/admin--integrations-hub.html](fragments/admin--integrations-hub.html) | sahifa | v2 |
 | `/integrations/connections` | admin | `admin-integrations-sites` — Saytlar — konsol (birinchi tab): oqim, qidiruv, saytlar jadvali | [design/fragments/admin--integrations-sites.html](fragments/admin--integrations-sites.html) | sahifa | v2 |
 | `/integrations/connections` | admin | `admin-integrations-site-doc` — Saytlar uchun hujjat — ochiq havola, Telegram matni, tarkib (popup) | [design/fragments/admin--integrations-site-doc.html](fragments/admin--integrations-site-doc.html) | oyna | v2 |
@@ -1890,20 +1895,22 @@ Har route: fayllar (birinchisi — routes.tsx dagi sahifa), guard zanjiri, kim o
 | `/integrations/connections` | admin | `admin-integrations-partner-new` — Hamkor qo'shish — tur, avto maxfiy kalit (popup) | [design/fragments/admin--integrations-partner-new.html](fragments/admin--integrations-partner-new.html) | oyna | v2 |
 | `/integrations/connections` | admin | `admin-integrations-new-partner-dialog` — Yangi hamkor oynasi<br>↳ `src/pages/integrations/NewPartnerModal.tsx` | [design/fragments/admin--integrations-new-partner-dialog.html](fragments/admin--integrations-new-partner-dialog.html) | oyna | v2 |
 | `/integrations/connections` | admin | `admin-integrations-crm` — CRM tabi — bo'sh holat va sxema | [design/fragments/admin--integrations-crm.html](fragments/admin--integrations-crm.html) | sahifa | v2 |
+| `/integrations/connections` | admin | `admin-integrations-crm-pick` — CRM ulash — CRM tanlash (popup) | [design/fragments/admin--integrations-crm-pick.html](fragments/admin--integrations-crm-pick.html) | oyna | v2 |
 | `/integrations/connections` | manager | — Menyuda yo'q (faqat URL) — admin-integrations-* maketlariga qarang. | — | — | v2 |
 | `/integrations/connections` | registrator | — Menyuda yo'q (faqat URL) — admin-integrations-* maketlariga qarang. | — | — | v2 |
 
 #### `/integrations/connections/:connectionId` — Bitta ulanish — o'z sahifasi, panel tablari (dizayn v2)
 
-- **Fayllar:** `src/pages/integrations/ConnectionPage.tsx` · `src/pages/integrations/ConnectionFields.tsx` · `src/pages/integrations/StatusMapField.tsx` · `src/pages/integrations/panels/ConnectionOverview.tsx` · `src/pages/integrations/panels/ConnectionSettings.tsx` · `src/pages/integrations/panels/ConnectionShipments.tsx` · `src/pages/integrations/panels/ConnectionLog.tsx` · `src/pages/integrations/panels/ConnectionSettlement.tsx` · `src/pages/integrations/panels/ConnectionControl.tsx` · `src/pages/integrations/panels/ConnectionSecurity.tsx` · `src/pages/integrations/panels/SiteImports.tsx` · `src/pages/integrations/partners/PartnerView.tsx` · `src/pages/integrations/partners/PartnerMarkets.tsx` · `src/pages/integrations/partners/MarketLinkDialog.tsx` · `src/pages/integrations/partners/PartnerDictionary.tsx` · `src/pages/integrations/partners/PartnerBalanceTab.tsx` · `src/pages/integrations/partners/partnerModel.ts`
+- **Fayllar:** `src/pages/integrations/ConnectionPage.tsx` · `src/pages/integrations/ConnectionFields.tsx` · `src/pages/integrations/StatusMapField.tsx` · `src/pages/integrations/panels/ConnectionOverview.tsx` · `src/pages/integrations/panels/ConnectionSettings.tsx` · `src/pages/integrations/panels/ConnectionShipments.tsx` · `src/pages/integrations/panels/ConnectionLog.tsx` · `src/pages/integrations/panels/ConnectionSettlement.tsx` · `src/pages/integrations/panels/ConnectionControl.tsx` · `src/pages/integrations/panels/ConnectionSecurity.tsx` · `src/pages/integrations/panels/SiteImports.tsx` · `src/pages/integrations/partners/PartnerView.tsx` · `src/pages/integrations/partners/PartnerMarkets.tsx` · `src/pages/integrations/partners/MarketLinkDialog.tsx` · `src/pages/integrations/partners/PartnerDictionary.tsx` · `src/pages/integrations/partners/PartnerBalanceTab.tsx` · `src/pages/integrations/partners/partnerModel.ts` · `src/pages/integrations/carrier2/DispatchCarrierView.tsx` · `src/pages/integrations/carrier2/DispatchFailedShipments.tsx` · `src/pages/integrations/carrier2/DispatchStatusTable.tsx` · `src/pages/integrations/carrier2/WebhookSecretDialog.tsx` · `src/pages/integrations/carrier2/carrier2Model.ts`
 - **Qobiq:** DashboardLayout › IntegrationsPage (`src/pages/integrations/index.tsx`) · **Guard:** `canManageExternalIntegrations` (access.ts → canReceiveExternalOrders)
 - **Rollar:** superadmin, admin, manager (HQ · PICKUP · HYBRID), registrator
 - **Menyuda:** yo'q — sahifa ichidagi havola yoki URL orqali ochiladi
 - **Holat:** v2
-- **Izoh:** connectionId — integration-3 | partner-7. HAMKOR (2026-12-03): o'z tablari ?t=shipments (Posilkalar) · markets (Marketlari; marketplace'da «Sotuvchilar», sukut) · dictionary (Status lug'ati — GET admin/partners/:id status_map_catalog, PATCH { status_map } butun lug'at, takroriy qiymat saqlanmaydi) · log (Xabarlar) · balance (Hisob-kitob — GET …/balance, finance_available: false — ogohlantirish, summalar «—») · security (Kirish va xavfsizlik — avvalgi Sozlamalar + Xavfsizlik panellari); eski ?t=overview|settings|control|settlement — yangi tabga. Sotuvchini marketga bog'lash — POST …/markets mode create | link, 409 PARTNER_SELLER_TAKEN / PARTNER_MARKET_TAKEN / PARTNER_SELLER_DETACHED — o'z matni. Maketdagi «Bugun kelgan», «Yo'lda» KPI va «Mahsulotlar» tabi — API'da yo'q. TASHQI TIZIM (integratsiya): ?t=settings|shipments|log|settlement|control|security → panel maketlari; sukut overview — *-console maketidagi tanlangan ulanish kartasi. «←» — ulanish tabiga (to'lov / ko'zgu kabi eski yozuv — Umumiy).
+- **Izoh:** connectionId — integration-3 | partner-7. HAMKOR (2026-12-03): o'z tablari ?t=shipments (Posilkalar) · markets (Marketlari; marketplace'da «Sotuvchilar», sukut) · dictionary (Status lug'ati — GET admin/partners/:id status_map_catalog, PATCH { status_map } butun lug'at, takroriy qiymat saqlanmaydi) · log (Xabarlar) · balance (Hisob-kitob — GET …/balance, finance_available: false — ogohlantirish, summalar «—») · security (Kirish va xavfsizlik — avvalgi Sozlamalar + Xavfsizlik panellari); eski ?t=overview|settings|control|settlement — yangi tabga. Sotuvchini marketga bog'lash — POST …/markets mode create | link, 409 PARTNER_SELLER_TAKEN / PARTNER_MARKET_TAKEN / PARTNER_SELLER_DETACHED — o'z matni. Maketdagi «Bugun kelgan», «Yo'lda» KPI va «Mahsulotlar» tabi — API'da yo'q. TASHQI TIZIM (integratsiya): ?t=settings|shipments|log|settlement|control|security → panel maketlari; sukut overview — *-console maketidagi tanlangan ulanish kartasi. «←» — ulanish tabiga (to'lov / ko'zgu kabi eski yozuv — Umumiy). 2-XIL YETKAZUVCHI (shablonli — dispatch_template ldg | elchi_standard) → *-carrier2-detail: GET /integrations/:id (readiness, inbound_webhook_url, has_webhook_secret, linked_courier, dispatch_summary), KPI (24 soat yuborildi · ularda · 7 kunda yetkazildi · yuborilmadi), tablar ?t=overview (Tayyorlik — bajarilmagan band sababi, «Maxfiy kalitni yangilash» / «Yoqish»; Boshqaruv — is_active, dispatch_config.auto_dispatch | auto_retry, webhook_enabled, reconcile_enabled, «Hozir solishtirish»; status manzili + «Maxfiy kalitni yangilash» → tasdiq → POST :id/webhook-secret/rotate → bir martalik oyna; bog'langan kuryer) · shipments (mavjud panel) · errors (GET :id/shipments?filter=failed, «Qayta yuborish» / «Hammasini» — POST :id/shipments/retry, 409 o'chiq ulanish) · log · settlement (mavjud panellar) · dictionary (inbound_status_mapping jadvali, PATCH butun lug'at, «Standartga qaytarish»). Maketdagi «Oqim» chizig'i va «Tahrirlash» chizilmadi — oqim sanoqlari API'da yo'q, shablon sozlamasini tahrirlash formasi keyingi bosqich. CRM ulagichi (crm_config.provider) — /integrations/crm/:id ga yo'naltiriladi.
 
 | Route | Rol | Maket (`npm run design:shot -- <nom>`) | Fragment | Tur | Holat |
 |---|---|---|---|---|---|
+| `/integrations/connections/:connectionId` | superadmin | `superadmin-integrations-carrier2-detail` — 2-xil yetkazuvchi sahifasi — KPI, tayyorlik, boshqaruv, oqim, hisob-kitob | [design/fragments/superadmin--integrations-carrier2-detail.html](fragments/superadmin--integrations-carrier2-detail.html) | sahifa | v2 |
 | `/integrations/connections/:connectionId` | superadmin | `superadmin-integrations-deliver-detail` — Hamkor sahifasi — KPI, tablar, posilkalar | [design/fragments/superadmin--integrations-deliver-detail.html](fragments/superadmin--integrations-deliver-detail.html) | sahifa | v2 |
 | `/integrations/connections/:connectionId` | superadmin | `superadmin-integrations-partner-status` — Hamkor — status lug'ati (ikki tomonga) | [design/fragments/superadmin--integrations-partner-status.html](fragments/superadmin--integrations-partner-status.html) | sahifa | v2 |
 | `/integrations/connections/:connectionId` | superadmin | `superadmin-integrations-market-detail` — Marketplace sahifasi — sotuvchilar (bog'lanmagani tepada) | [design/fragments/superadmin--integrations-market-detail.html](fragments/superadmin--integrations-market-detail.html) | sahifa | v2 |
@@ -1923,6 +1930,7 @@ Har route: fayllar (birinchisi — routes.tsx dagi sahifa), guard zanjiri, kim o
 | `/integrations/connections/:connectionId` | superadmin | `superadmin-integrations-panel-control` — Ulanish — Ish rejimi paneli<br>↳ `src/pages/integrations/panels/ConnectionControl.tsx` | [design/fragments/superadmin--integrations-panel-control.html](fragments/superadmin--integrations-panel-control.html) | sahifa | v2 |
 | `/integrations/connections/:connectionId` | superadmin | `superadmin-integrations-panel-security` — Ulanish — Xavfsizlik paneli<br>↳ `src/pages/integrations/panels/ConnectionSecurity.tsx` | [design/fragments/superadmin--integrations-panel-security.html](fragments/superadmin--integrations-panel-security.html) | sahifa | v2 |
 | `/integrations/connections/:connectionId` | superadmin | `superadmin-integrations-rotate-key-dialog` — Kalitni yangilash (tasdiq)<br>↳ `src/pages/integrations/panels/ConnectionSecurity.tsx` | [design/fragments/superadmin--integrations-rotate-key-dialog.html](fragments/superadmin--integrations-rotate-key-dialog.html) | oyna | v2 |
+| `/integrations/connections/:connectionId` | admin | `admin-integrations-carrier2-detail` — 2-xil yetkazuvchi sahifasi — KPI, tayyorlik, boshqaruv, oqim, hisob-kitob | [design/fragments/admin--integrations-carrier2-detail.html](fragments/admin--integrations-carrier2-detail.html) | sahifa | v2 |
 | `/integrations/connections/:connectionId` | admin | `admin-integrations-deliver-detail` — Hamkor sahifasi — KPI, tablar, posilkalar | [design/fragments/admin--integrations-deliver-detail.html](fragments/admin--integrations-deliver-detail.html) | sahifa | v2 |
 | `/integrations/connections/:connectionId` | admin | `admin-integrations-partner-status` — Hamkor — status lug'ati (ikki tomonga) | [design/fragments/admin--integrations-partner-status.html](fragments/admin--integrations-partner-status.html) | sahifa | v2 |
 | `/integrations/connections/:connectionId` | admin | `admin-integrations-market-detail` — Marketplace sahifasi — sotuvchilar (bog'lanmagani tepada) | [design/fragments/admin--integrations-market-detail.html](fragments/admin--integrations-market-detail.html) | sahifa | v2 |
@@ -1943,6 +1951,22 @@ Har route: fayllar (birinchisi — routes.tsx dagi sahifa), guard zanjiri, kim o
 | `/integrations/connections/:connectionId` | admin | `admin-integrations-conn-security` — Ulanish — Xavfsizlik<br>↳ `src/pages/integrations/panels/ConnectionSecurity.tsx` | [design/fragments/admin--integrations-conn-security.html](fragments/admin--integrations-conn-security.html) | sahifa | v2 |
 | `/integrations/connections/:connectionId` | manager | — Menyuda yo'q (faqat URL) — admin-integrations-* maketlariga qarang. | — | — | v2 |
 | `/integrations/connections/:connectionId` | registrator | — Menyuda yo'q (faqat URL) — admin-integrations-* maketlariga qarang. | — | — | v2 |
+
+#### `/integrations/carriers/new` — 2-xil tashqi yetkazuvchi (biz ularga jo'natamiz) — shablonli yaratish formasi
+
+- **Fayllar:** `src/pages/integrations/carrier2/Carrier2NewPage.tsx` · `src/pages/integrations/carrier2/carrier2Model.ts` · `src/pages/integrations/carrier2/DispatchStatusTable.tsx` · `src/pages/integrations/carrier2/WebhookSecretDialog.tsx` · `src/pages/integrations/carrier2/carrier2Links.ts`
+- **Qobiq:** DashboardLayout › IntegrationsPage (`src/pages/integrations/index.tsx`) · **Guard:** `canManageCarrierAccounts` (access.ts → canManageCarrierAccounts)
+- **Rollar:** superadmin, admin
+- **Menyuda:** yo'q — sahifa ichidagi havola yoki URL orqali ochiladi
+- **Holat:** v2
+- **Izoh:** «Yetkazuvchi qo'shish» → «Biz ularga jo'natamiz». Ulash usuli: LDG (FCargo — API manzili shablondan, tenant domeni, viloyat/tuman SOATO majburiy) · Elchi standarti (kompaniya API manzili) · «Boshqa API» → /integrations/new/carrier (eski kengaytirilgan usta, dispatch_config.template=custom). POST /integrations { role: carrier, category: cargo, api_key, base_url (Elchi standarti), dispatch_config { template, tenant_domain, sandbox, sandbox_api_url, sender {name, phone, region_soato, district_soato, address}, package_defaults, payer_type, auto_dispatch, auto_retry }, inbound_status_mapping (jadval — shablon sukutlari backend defaultInboundStatusMapping bilan bir xil, ega qarori «Jadvalda qo'lda + tayyor shablon»), courier { name?, phone, tariff_home, tariff_center } | courier_user_id (mavjud HQ kuryeri) }. Javobdagi webhook_secret + inbound_webhook_url — bir martalik oyna («nusxaladim» belgisisiz yopilmaydi; maket yo'q — eng yaqini *-carrier1-key), so'ng ulanish sahifasi. Maketdagi «Sinov posilkasi bilan tekshirish» chizilmadi — yaratilmagan ulanish uchun backendda sinov yo'li yo'q; status manzili va sekret yaratilgach ko'rsatiladi (kartada izoh).
+
+| Route | Rol | Maket (`npm run design:shot -- <nom>`) | Fragment | Tur | Holat |
+|---|---|---|---|---|---|
+| `/integrations/carriers/new` | superadmin | `superadmin-integrations-carrier2-new` — 2-xil yetkazuvchi yaratish — shablon (LDG / Elchi standarti / boshqa), jo'natuvchi, posilka, haq, status lug'ati | [design/fragments/superadmin--integrations-carrier2-new.html](fragments/superadmin--integrations-carrier2-new.html) | sahifa | v2 |
+| `/integrations/carriers/new` | admin | `admin-integrations-carrier2-new` — 2-xil yetkazuvchi yaratish — shablon (LDG / Elchi standarti / boshqa), jo'natuvchi, posilka, haq, status lug'ati | [design/fragments/admin--integrations-carrier2-new.html](fragments/admin--integrations-carrier2-new.html) | sahifa | v2 |
+| `/integrations/carriers/new` | manager | — Ruxsat yo'q (faqat superadmin va admin). | — | — | v2 |
+| `/integrations/carriers/new` | registrator | — Ruxsat yo'q (faqat superadmin va admin). | — | — | v2 |
 
 #### `/integrations/carriers/:carrierId` — 1-xil tashqi yetkazuvchi (Carrier API akkaunti) — Umumiy · Status lug'ati · So'rovlar · Sozlamalar
 
@@ -2005,6 +2029,60 @@ Har route: fayllar (birinchisi — routes.tsx dagi sahifa), guard zanjiri, kim o
 | `/integrations/new/:typeKey` | admin | `admin-integrations-wizard` — Ulash ustasi | [design/fragments/admin--integrations-wizard.html](fragments/admin--integrations-wizard.html) | sahifa | v2 |
 | `/integrations/new/:typeKey` | manager | — Maket yo'q — admin-integrations-wizard ga qarang. | — | — | v2 |
 | `/integrations/new/:typeKey` | registrator | — Maket yo'q — admin-integrations-wizard ga qarang. | — | — | v2 |
+
+#### `/integrations/crm/new` — CRM ulash ustasi — 1-qadam (amoCRM / Bitrix24, yozuvsiz)
+
+- **Fayllar:** `src/pages/integrations/crm/CrmWizardPage.tsx` · `src/pages/integrations/crm/CrmSteps.tsx` · `src/pages/integrations/crm/CrmStepConnect.tsx` · `src/pages/integrations/crm/crmLinks.ts` · `src/pages/integrations/crm/crmModel.ts`
+- **Qobiq:** DashboardLayout › IntegrationsPage (`src/pages/integrations/index.tsx`) · **Guard:** `canManageCarrierAccounts` (access.ts → canManageCarrierAccounts)
+- **Rollar:** superadmin, admin
+- **Menyuda:** yo'q — sahifa ichidagi havola yoki URL orqali ochiladi
+- **Holat:** v2
+- **Izoh:** ?provider=amocrm|bitrix24 (yo'q bo'lsa — CRM tabiga). «Davom etish»: POST integrations/crm/connect-test (ok:false — o'zbekcha `error` shu yerda) → POST /integrations { name, is_active: false, crm_config { provider, base_url + token | webhook_url } } → /integrations/crm/:id/setup?step=2.
+
+| Route | Rol | Maket (`npm run design:shot -- <nom>`) | Fragment | Tur | Holat |
+|---|---|---|---|---|---|
+| `/integrations/crm/new` | superadmin | `superadmin-integrations-crm-1` — CRM ulash 1-qadam — kirish (manzil va kalit, ulanish tekshiruvi) | [design/fragments/superadmin--integrations-crm-1.html](fragments/superadmin--integrations-crm-1.html) | sahifa | v2 |
+| `/integrations/crm/new` | admin | `admin-integrations-crm-1` — CRM ulash 1-qadam — kirish (manzil va kalit, ulanish tekshiruvi) | [design/fragments/admin--integrations-crm-1.html](fragments/admin--integrations-crm-1.html) | sahifa | v2 |
+| `/integrations/crm/new` | manager | — Ruxsat yo'q (faqat superadmin va admin). | — | — | v2 |
+| `/integrations/crm/new` | registrator | — Ruxsat yo'q (faqat superadmin va admin). | — | — | v2 |
+
+#### `/integrations/crm/:crmId/setup` — CRM ulash ustasi — davom ettirish va sozlamalar (Kirish · Voronka · Maydonlar · Natija va market)
+
+- **Fayllar:** `src/pages/integrations/crm/CrmWizardPage.tsx` · `src/pages/integrations/crm/CrmSteps.tsx` · `src/pages/integrations/crm/CrmStepConnect.tsx` · `src/pages/integrations/crm/CrmStepPipeline.tsx` · `src/pages/integrations/crm/CrmStepFields.tsx` · `src/pages/integrations/crm/CrmDistrictDialog.tsx` · `src/pages/integrations/crm/CrmStepResult.tsx` · `src/pages/integrations/crm/BitrixWebhookDialog.tsx` · `src/pages/integrations/crm/crmModel.ts`
+- **Qobiq:** DashboardLayout › IntegrationsPage (`src/pages/integrations/index.tsx`) · **Guard:** `canManageCarrierAccounts` (access.ts → canManageCarrierAccounts)
+- **Rollar:** superadmin, admin
+- **Menyuda:** yo'q — sahifa ichidagi havola yoki URL orqali ochiladi
+- **Holat:** v2
+- **Izoh:** ?step=1..4; ochilmagan qadam — davom ettiriladigan qadamga (resumeStep: voronka/bosqich yo'q → 2, majburiy maydon yo'q → 3, aks holda 4). 1 — kalit (tahrirda bo'sh qoldirilsa saqlangani, connect-test integration_id bilan) → PATCH. 2 — GET :id/crm/pipelines, PATCH crm_config { pipeline_id | category_id (Bitrix24), create_stage_id }. 3 — GET :id/crm/fields (suggested_field_map bilan to'ldiriladi), majburiy: telefon, manzil, tuman, summa; «Moslashtirish» — GET :id/crm/district-suggestions?field_ref= oynasi (maket yo'q — eng yaqini *-crm-3): saved/exact tanlangan, fuzzy FAQAT tavsiya («Tavsiyani qabul qilish» bosilmaguncha saqlanmaydi), PATCH district_value_map faqat o'zgarganlar; «Oxirgi bitimda sinab ko'rish» — field_map saqlanadi, POST :id/crm/preview (buyurtma yaratilmaydi). 4 — market, result_stage_map (sold, canceled, rollback, waiting; «O'zgartirmaslik» = null; «To'landi» yo'q), add_note; o'zgartirmaslik + izoh o'chiq — «CRM'ga hech narsa ketmaydi» ogohlantirishi. «Yakunlash»: PATCH { market_id, is_active: true, crm_config } → POST :id/crm/install-webhook (amoCRM — avtomatik; Bitrix24 — manual: manzil, hodisalar, yo'riqnoma va «Токен приложения» oynasi, maket yo'q — eng yaqini *-crm-4) → CRM sahifasi. Maketdagi «Qayerdan olaman?» rasmli yo'riqnomasi — maydon izohida matn.
+
+| Route | Rol | Maket (`npm run design:shot -- <nom>`) | Fragment | Tur | Holat |
+|---|---|---|---|---|---|
+| `/integrations/crm/:crmId/setup` | superadmin | `superadmin-integrations-crm-1` — CRM ulash 1-qadam — kirish (manzil va kalit, ulanish tekshiruvi) | [design/fragments/superadmin--integrations-crm-1.html](fragments/superadmin--integrations-crm-1.html) | sahifa | v2 |
+| `/integrations/crm/:crmId/setup` | superadmin | `superadmin-integrations-crm-2` — CRM ulash 2-qadam — voronka va buyurtma yaratadigan bosqich | [design/fragments/superadmin--integrations-crm-2.html](fragments/superadmin--integrations-crm-2.html) | sahifa | v2 |
+| `/integrations/crm/:crmId/setup` | superadmin | `superadmin-integrations-crm-3` — CRM ulash 3-qadam — maydonlar xaritasi, tuman qiymatlari, sinab ko'rish | [design/fragments/superadmin--integrations-crm-3.html](fragments/superadmin--integrations-crm-3.html) | sahifa | v2 |
+| `/integrations/crm/:crmId/setup` | superadmin | `superadmin-integrations-crm-4` — CRM ulash 4-qadam — market, natija bosqichlari, izoh, webhook | [design/fragments/superadmin--integrations-crm-4.html](fragments/superadmin--integrations-crm-4.html) | sahifa | v2 |
+| `/integrations/crm/:crmId/setup` | admin | `admin-integrations-crm-1` — CRM ulash 1-qadam — kirish (manzil va kalit, ulanish tekshiruvi) | [design/fragments/admin--integrations-crm-1.html](fragments/admin--integrations-crm-1.html) | sahifa | v2 |
+| `/integrations/crm/:crmId/setup` | admin | `admin-integrations-crm-2` — CRM ulash 2-qadam — voronka va buyurtma yaratadigan bosqich | [design/fragments/admin--integrations-crm-2.html](fragments/admin--integrations-crm-2.html) | sahifa | v2 |
+| `/integrations/crm/:crmId/setup` | admin | `admin-integrations-crm-3` — CRM ulash 3-qadam — maydonlar xaritasi, tuman qiymatlari, sinab ko'rish | [design/fragments/admin--integrations-crm-3.html](fragments/admin--integrations-crm-3.html) | sahifa | v2 |
+| `/integrations/crm/:crmId/setup` | admin | `admin-integrations-crm-4` — CRM ulash 4-qadam — market, natija bosqichlari, izoh, webhook | [design/fragments/admin--integrations-crm-4.html](fragments/admin--integrations-crm-4.html) | sahifa | v2 |
+| `/integrations/crm/:crmId/setup` | manager | — Ruxsat yo'q (faqat superadmin va admin). | — | — | v2 |
+| `/integrations/crm/:crmId/setup` | registrator | — Ruxsat yo'q (faqat superadmin va admin). | — | — | v2 |
+
+#### `/integrations/crm/:crmId` — CRM sahifasi — 24 soat, buyurtma bo'lmagan bitimlar, webhook
+
+- **Fayllar:** `src/pages/integrations/crm/CrmDetailPage.tsx` · `src/pages/integrations/crm/CrmDistrictDialog.tsx` · `src/pages/integrations/crm/BitrixWebhookDialog.tsx` · `src/pages/integrations/crm/crmModel.ts`
+- **Qobiq:** DashboardLayout › IntegrationsPage (`src/pages/integrations/index.tsx`) · **Guard:** `canManageCarrierAccounts` (access.ts → canManageCarrierAccounts)
+- **Rollar:** superadmin, admin
+- **Menyuda:** yo'q — sahifa ichidagi havola yoki URL orqali ochiladi
+- **Holat:** v2
+- **Izoh:** Sarlavha: voronka · bosqich · market (GET :id/crm/pipelines — nomlar), «Sozlamalar» → usta 1-qadami. Holat ogohlantirishi: tugallanmagan («Sozlashni davom ettirish»), webhook o'rnatilmagan («Webhookni o'rnatish»), o'chirilgan. Kartalar — GET :id/crm/summary (bitim keldi, buyurtma yaratildi, o'tkazildi, natija qaytdi / yetmadi). Bitimlar — GET :id/crm/deal-events?status=skipped (sukut) | pending | created | ignored | all, sahifalash: bitim CRM'da ochiladi (deal_url), sabab reason_text + detail, «Moslashtirish» (district_unresolved — tuman oynasi, saqlangach bitim qayta ishlanadi), «Qayta ishlash» (qolgan skipped/pending; retryable — «Elchi o'zi qayta urinadi» izohi) — POST …/reprocess, 409 — «Buyurtma allaqachon bor». CRM xabarlari: o'rnatilgan/yo'q, «Qayta o'rnatish» (POST install-webhook), «O'chirish» (tasdiq → DELETE; Bitrix24 — qo'lda o'chirish izohi), Bitrix24 «Токен приложения» holati.
+
+| Route | Rol | Maket (`npm run design:shot -- <nom>`) | Fragment | Tur | Holat |
+|---|---|---|---|---|---|
+| `/integrations/crm/:crmId` | superadmin | `superadmin-integrations-crm-detail` — CRM sahifasi — 24 soatlik raqamlar, buyurtma bo'lmagan bitimlar | [design/fragments/superadmin--integrations-crm-detail.html](fragments/superadmin--integrations-crm-detail.html) | sahifa | v2 |
+| `/integrations/crm/:crmId` | admin | `admin-integrations-crm-detail` — CRM sahifasi — 24 soatlik raqamlar, buyurtma bo'lmagan bitimlar | [design/fragments/admin--integrations-crm-detail.html](fragments/admin--integrations-crm-detail.html) | sahifa | v2 |
+| `/integrations/crm/:crmId` | manager | — Ruxsat yo'q (faqat superadmin va admin). | — | — | v2 |
+| `/integrations/crm/:crmId` | registrator | — Ruxsat yo'q (faqat superadmin va admin). | — | — | v2 |
 
 #### `/integrations/sites/new` — Sayt ulash — forma (Asosiy · Saytga ulanish · QR · Status yuborish) va «Ulanishni tekshirish» oynasi
 
@@ -2336,6 +2414,7 @@ Bu yo'llar sahifa emas — routes.tsx ularni yangi joyga yo'naltiradi (xatcho'p 
 |---|---|---|
 | `/integrations` | `/integrations/connections` | — |
 | `/integrations/carriers` | `/integrations/connections?scope=carrier` | — |
+| `/integrations/crm` | `/integrations/connections?scope=crm` | — |
 | `/integrations/sites` | `/integrations/connections?scope=site` | — |
 | `/integrations/sources` | `/integrations/connections?scope=site` | — |
 | `/integrations/sources/create` | `/integrations/sites/new` | — |
@@ -2370,7 +2449,7 @@ Har maket qaysi route/faylda yashaydi. `yangi (kodda yo'q)` — maket chizilgan,
 
 ### superadmin — Superadmin
 
-387 ta maket · kodda bor: 308 · kodda yo'q: 79
+396 ta maket · kodda bor: 317 · kodda yo'q: 79
 
 | Maket | Sarlavha | Tur | Route | Asosiy fayl | Holat |
 |---|---|---|---|---|---|
@@ -2761,10 +2840,19 @@ Har maket qaysi route/faylda yashaydi. `yangi (kodda yo'q)` — maket chizilgan,
 | `superadmin-integrations-market-link` | Sotuvchini marketga bog'lash — yangi market yoki mavjudiga (popup) | oyna | `/integrations/connections/:connectionId` | `src/pages/integrations/ConnectionPage.tsx` | v2 |
 | `superadmin-integrations-market-status` | Marketplace — status lug'ati (raqamli qiymatlar) | sahifa | `/integrations/connections/:connectionId` | `src/pages/integrations/ConnectionPage.tsx` | v2 |
 | `superadmin-integrations-crm` | CRM tabi — bo'sh holat va sxema | sahifa | `/integrations/connections` | `src/pages/integrations/ConnectionsPage.tsx` | v2 |
+| `superadmin-integrations-carrier2-new` | 2-xil yetkazuvchi yaratish — shablon (LDG / Elchi standarti / boshqa), jo'natuvchi, posilka, haq, status lug'ati | sahifa | `/integrations/carriers/new` | `src/pages/integrations/carrier2/Carrier2NewPage.tsx` | v2 |
+| `superadmin-integrations-carrier2-assign` | Kuryerga biriktirish — 2-xil yetkazuvchi «Avtomatik jo'natiladi» belgisi bilan (popup) | oyna | `/dispatch` | `src/pages/dispatch/index.tsx` | v2 |
+| `superadmin-integrations-carrier2-detail` | 2-xil yetkazuvchi sahifasi — KPI, tayyorlik, boshqaruv, oqim, hisob-kitob | sahifa | `/integrations/connections/:connectionId` | `src/pages/integrations/ConnectionPage.tsx` | v2 |
+| `superadmin-integrations-crm-pick` | CRM ulash — CRM tanlash (popup) | oyna | `/integrations/connections` | `src/pages/integrations/ConnectionsPage.tsx` | v2 |
+| `superadmin-integrations-crm-1` | CRM ulash 1-qadam — kirish (manzil va kalit, ulanish tekshiruvi) | sahifa | `/integrations/crm/new`, `/integrations/crm/:crmId/setup` | `src/pages/integrations/crm/CrmWizardPage.tsx` | v2 |
+| `superadmin-integrations-crm-2` | CRM ulash 2-qadam — voronka va buyurtma yaratadigan bosqich | sahifa | `/integrations/crm/:crmId/setup` | `src/pages/integrations/crm/CrmWizardPage.tsx` | v2 |
+| `superadmin-integrations-crm-3` | CRM ulash 3-qadam — maydonlar xaritasi, tuman qiymatlari, sinab ko'rish | sahifa | `/integrations/crm/:crmId/setup` | `src/pages/integrations/crm/CrmWizardPage.tsx` | v2 |
+| `superadmin-integrations-crm-4` | CRM ulash 4-qadam — market, natija bosqichlari, izoh, webhook | sahifa | `/integrations/crm/:crmId/setup` | `src/pages/integrations/crm/CrmWizardPage.tsx` | v2 |
+| `superadmin-integrations-crm-detail` | CRM sahifasi — 24 soatlik raqamlar, buyurtma bo'lmagan bitimlar | sahifa | `/integrations/crm/:crmId` | `src/pages/integrations/crm/CrmDetailPage.tsx` | v2 |
 
 ### admin — Admin
 
-218 ta maket · kodda bor: 191 · kodda yo'q: 27
+227 ta maket · kodda bor: 200 · kodda yo'q: 27
 
 | Maket | Sarlavha | Tur | Route | Asosiy fayl | Holat |
 |---|---|---|---|---|---|
@@ -2986,6 +3074,15 @@ Har maket qaysi route/faylda yashaydi. `yangi (kodda yo'q)` — maket chizilgan,
 | `admin-integrations-market-link` | Sotuvchini marketga bog'lash — yangi market yoki mavjudiga (popup) | oyna | `/integrations/connections/:connectionId` | `src/pages/integrations/ConnectionPage.tsx` | v2 |
 | `admin-integrations-market-status` | Marketplace — status lug'ati (raqamli qiymatlar) | sahifa | `/integrations/connections/:connectionId` | `src/pages/integrations/ConnectionPage.tsx` | v2 |
 | `admin-integrations-crm` | CRM tabi — bo'sh holat va sxema | sahifa | `/integrations/connections` | `src/pages/integrations/ConnectionsPage.tsx` | v2 |
+| `admin-integrations-carrier2-new` | 2-xil yetkazuvchi yaratish — shablon (LDG / Elchi standarti / boshqa), jo'natuvchi, posilka, haq, status lug'ati | sahifa | `/integrations/carriers/new` | `src/pages/integrations/carrier2/Carrier2NewPage.tsx` | v2 |
+| `admin-integrations-carrier2-assign` | Kuryerga biriktirish — 2-xil yetkazuvchi «Avtomatik jo'natiladi» belgisi bilan (popup) | oyna | `/dispatch` | `src/pages/dispatch/index.tsx` | v2 |
+| `admin-integrations-carrier2-detail` | 2-xil yetkazuvchi sahifasi — KPI, tayyorlik, boshqaruv, oqim, hisob-kitob | sahifa | `/integrations/connections/:connectionId` | `src/pages/integrations/ConnectionPage.tsx` | v2 |
+| `admin-integrations-crm-pick` | CRM ulash — CRM tanlash (popup) | oyna | `/integrations/connections` | `src/pages/integrations/ConnectionsPage.tsx` | v2 |
+| `admin-integrations-crm-1` | CRM ulash 1-qadam — kirish (manzil va kalit, ulanish tekshiruvi) | sahifa | `/integrations/crm/new`, `/integrations/crm/:crmId/setup` | `src/pages/integrations/crm/CrmWizardPage.tsx` | v2 |
+| `admin-integrations-crm-2` | CRM ulash 2-qadam — voronka va buyurtma yaratadigan bosqich | sahifa | `/integrations/crm/:crmId/setup` | `src/pages/integrations/crm/CrmWizardPage.tsx` | v2 |
+| `admin-integrations-crm-3` | CRM ulash 3-qadam — maydonlar xaritasi, tuman qiymatlari, sinab ko'rish | sahifa | `/integrations/crm/:crmId/setup` | `src/pages/integrations/crm/CrmWizardPage.tsx` | v2 |
+| `admin-integrations-crm-4` | CRM ulash 4-qadam — market, natija bosqichlari, izoh, webhook | sahifa | `/integrations/crm/:crmId/setup` | `src/pages/integrations/crm/CrmWizardPage.tsx` | v2 |
+| `admin-integrations-crm-detail` | CRM sahifasi — 24 soatlik raqamlar, buyurtma bo'lmagan bitimlar | sahifa | `/integrations/crm/:crmId` | `src/pages/integrations/crm/CrmDetailPage.tsx` | v2 |
 
 ### manager — Menejer
 
@@ -3645,8 +3742,27 @@ Tegayotgan fayl qaysi route(lar)ga tegishli — o'sha route'ning maketlarini 2-b
 | `src/pages/integrations/carrier/carrierParts.tsx` | `/integrations/connections` |
 | `src/pages/integrations/carrier/carrierRows.ts` | `/integrations/connections` |
 | `src/pages/integrations/carrier/carrierTexts.ts` | `/integrations/connections` |
+| `src/pages/integrations/carrier2/Carrier2NewPage.tsx` | `/integrations/carriers/new` |
+| `src/pages/integrations/carrier2/DispatchCarrierView.tsx` | `/integrations/connections/:connectionId` |
+| `src/pages/integrations/carrier2/DispatchFailedShipments.tsx` | `/integrations/connections/:connectionId` |
+| `src/pages/integrations/carrier2/DispatchStatusTable.tsx` | `/integrations/connections/:connectionId`, `/integrations/carriers/new` |
+| `src/pages/integrations/carrier2/WebhookSecretDialog.tsx` | `/integrations/connections/:connectionId`, `/integrations/carriers/new` |
+| `src/pages/integrations/carrier2/carrier2Links.ts` | `/integrations/connections`, `/integrations/carriers/new` |
+| `src/pages/integrations/carrier2/carrier2Model.ts` | `/integrations/connections/:connectionId`, `/integrations/carriers/new` |
 | `src/pages/integrations/connectionMeta.ts` | `/integrations/connections` |
+| `src/pages/integrations/crm/BitrixWebhookDialog.tsx` | `/integrations/crm/:crmId/setup`, `/integrations/crm/:crmId` |
+| `src/pages/integrations/crm/CrmDetailPage.tsx` | `/integrations/crm/:crmId` |
+| `src/pages/integrations/crm/CrmDistrictDialog.tsx` | `/integrations/crm/:crmId/setup`, `/integrations/crm/:crmId` |
+| `src/pages/integrations/crm/CrmPickDialog.tsx` | `/integrations/connections` |
+| `src/pages/integrations/crm/CrmStepConnect.tsx` | `/integrations/crm/new`, `/integrations/crm/:crmId/setup` |
+| `src/pages/integrations/crm/CrmStepFields.tsx` | `/integrations/crm/:crmId/setup` |
+| `src/pages/integrations/crm/CrmStepPipeline.tsx` | `/integrations/crm/:crmId/setup` |
+| `src/pages/integrations/crm/CrmStepResult.tsx` | `/integrations/crm/:crmId/setup` |
+| `src/pages/integrations/crm/CrmSteps.tsx` | `/integrations/crm/new`, `/integrations/crm/:crmId/setup` |
 | `src/pages/integrations/crm/CrmTab.tsx` | `/integrations/connections` |
+| `src/pages/integrations/crm/CrmWizardPage.tsx` | `/integrations/crm/new`, `/integrations/crm/:crmId/setup` |
+| `src/pages/integrations/crm/crmLinks.ts` | `/integrations/connections`, `/integrations/crm/new` |
+| `src/pages/integrations/crm/crmModel.ts` | `/integrations/connections`, `/integrations/crm/new`, `/integrations/crm/:crmId/setup`, `/integrations/crm/:crmId` |
 | `src/pages/integrations/hub/IntegrationsHub.tsx` | `/integrations/connections` |
 | `src/pages/integrations/hub/hubModel.ts` | `/integrations/connections` |
 | `src/pages/integrations/index.tsx` | `/integrations/connections` |
@@ -4159,7 +4275,7 @@ Manba: `src/widgets/Sidebar/model/menuConfig.tsx` (kod) va `design/kit/roles.jso
 | Hududlar | `regions` | `/regions` | `/regions` | — | `superadmin-regions-map` (+3) |
 | Bildirishnoma sozlamalari | `notifications` | `/notifications` | `/notifications` | — | `superadmin-notifications-telegram-groups` (+14) |
 | Filiallar | `branches` | `/branches` | `/branches` | — | `superadmin-branches-list-tree` (+2) |
-| Integratsiyalar | `integrations` | `/integrations` | `/integrations/connections` | — | `superadmin-integrations-hub` (+13) |
+| Integratsiyalar | `integrations` | `/integrations` | `/integrations/connections` | — | `superadmin-integrations-hub` (+14) |
 | Faoliyat jurnali | `activityLogs` | `/activity-logs` | `/activity-logs` | — | `superadmin-activity-logs-list` (+2) |
 | Ops vositalari | `ops` | `/ops` | `/ops` | — | `superadmin-payments-shift-settings` (+29) |
 
@@ -4181,7 +4297,7 @@ Manba: `src/widgets/Sidebar/model/menuConfig.tsx` (kod) va `design/kit/roles.jso
 | AI yordamchi | `aiAssistant` | `/ai-assistant` | `/ai-assistant` | — | — |
 | Hududlar | `regions` | `/regions` | `/regions` | — | `admin-regions-map` (+3) |
 | Filiallar | `branches` | `/branches` | `/branches` | — | — |
-| Integratsiyalar | `integrations` | `/integrations` | `/integrations/connections` | — | `admin-integrations-hub` (+13) |
+| Integratsiyalar | `integrations` | `/integrations` | `/integrations/connections` | — | `admin-integrations-hub` (+14) |
 | Bildirishnoma sozlamalari | `notifications` | `/notifications` | `/notifications` | — | `admin-notifications-telegram-groups` (+14) |
 | Faoliyat jurnali | `activityLogs` | `/activity-logs` | `/activity-logs` | — | `admin-activity-logs-list` (+1) |
 
