@@ -1554,10 +1554,7 @@
       "kvQr": "QR search",
       "kvLastOrder": "Last order",
       "kvSync": "Status sync",
-      "noOrdersYet": "No orders fetched yet",
-      "ordersTitle": "Fetched orders",
-      "ordersText": "Orders from the site are recorded under the «{{market}}» market.",
-      "ordersLink": "Market orders"
+      "noOrdersYet": "No orders fetched yet"
     },
     "syncTab": {
       "filterAria": "By result",
@@ -1565,7 +1562,8 @@
         "all": "All",
         "delivered": "Delivered",
         "failed": "Not delivered",
-        "queued": "Queued"
+        "queued": "Queued",
+        "never_sent": "Never sent"
       },
       "retrySelected": "Resend selected ({{count}})",
       "retryAll": "Resend all",
@@ -1586,7 +1584,8 @@
       "result": {
         "delivered": "Delivered",
         "failed": "Not delivered",
-        "queued": "Queued"
+        "queued": "Queued",
+        "never_sent": "Not sent"
       },
       "deliveredAt": "Delivered · {{at}}",
       "nextRetry": "Next attempt {{at}}",
@@ -1613,7 +1612,17 @@
       "retryError": "Could not resend",
       "loadError": "Could not load statuses",
       "syncOffAlert": "Status sync is off: new statuses are not queued.",
-      "openSettings": "Open settings"
+      "openSettings": "Open settings",
+      "wouldSend": "Goes to the site once queued",
+      "skip": {
+        "inactive": "Connection is off — will not be sent",
+        "disabled": "Status sending is off — will not be sent",
+        "no_endpoint": "Status endpoint is not set — will not be sent",
+        "action_off": "This event is not sent to the site (turned off in Settings)",
+        "no_stage": "CRM stage is not selected — will not be sent"
+      },
+      "emptyNeverSent": "No old orders left unsent",
+      "emptyNeverSentText": "Every sold or cancelled order has been sent to the site or is queued."
     },
     "monitor": {
       "title": "Status monitor",
@@ -1669,6 +1678,46 @@
       "beepostTitle": "For sites connected to Beepost",
       "beepostText": "Paths, fields and status names are the same. The site changes nothing, it only gives us a key or a login.",
       "close": "Close"
+    },
+    "neverSent": {
+      "title": "Old orders never sent",
+      "text": "{{count}} orders were sold or cancelled but never sent to the site. This usually happens when status sending was turned on later.",
+      "enqueue": "Queue {{count}}",
+      "showList": "View list",
+      "confirmTitle": "Queue the old orders?",
+      "confirmText": "The final status of {{count}} orders (sold or cancelled) will be sent to «{{site}}»: one request per order, through the queue.",
+      "confirmBatch": "At most {{count}} are added at once — press the button again for the rest.",
+      "confirm": "Add to queue",
+      "queued": "{{count}} orders queued",
+      "nothingQueued": "No orders left to queue",
+      "skippedOff": "{{count}} skipped: this event is not sent to the site.",
+      "skippedStage": "{{count}} skipped: the CRM stage is not selected.",
+      "skippedQueued": "{{count}} already queued.",
+      "remaining": "{{count}} more left — press the button again.",
+      "failed": "Could not queue",
+      "reason": {
+        "inactive": "The connection is off (stopped) — turn it on first.",
+        "disabled": "Status sending to the site is off — turn it on in Settings first.",
+        "no_endpoint": "The site's status endpoint is not set — enter it in Settings first.",
+        "busy": "Old orders for this site are being queued right now — wait a moment and try again."
+      }
+    },
+    "orders": {
+      "title": "Latest fetched orders",
+      "all": "All",
+      "col": {
+        "order": "Order",
+        "customer": "Customer",
+        "price": "Amount",
+        "status": "Our status",
+        "site": "To the site"
+      },
+      "failed": "not delivered · {{n}} / {{m}}",
+      "queued": "queued · {{value}}",
+      "summary": "{{from}}–{{to}} of {{total}} orders",
+      "loadError": "Could not load orders",
+      "emptyTitle": "No orders fetched yet",
+      "emptyText": "Orders accepted by scanning the site's QR code appear here."
     }
   },
   "scope": {
@@ -1856,7 +1905,8 @@
       "overview": "Overview",
       "dictionary": "Status dictionary",
       "requests": "Requests",
-      "settings": "Settings"
+      "settings": "Settings",
+      "parcels": "Parcels"
     },
     "page": {
       "notFoundTitle": "Carrier not found",
@@ -1958,6 +2008,32 @@
       "emptyFiltered": "No such requests",
       "emptyText": "When the company sends us a request, it appears here. The log is kept for 7 days.",
       "loadError": "Could not load the request log"
+    },
+    "parcels": {
+      "title": "Parcels held by the company",
+      "filterAll": "All",
+      "filterAria": "By status",
+      "col": {
+        "order": "Parcel",
+        "customer": "Customer",
+        "place": "Area",
+        "price": "Amount",
+        "status": "Status",
+        "handover": "Handed to courier"
+      },
+      "cod": "cash {{value}}",
+      "handoverAt": "handed over {{at}}",
+      "totals": "Active: {{active}} · {{amount}}",
+      "cancelledHeld": "cancelled, not returned: {{count}}",
+      "summary": "{{from}}–{{to}} of {{total}} parcels",
+      "loadError": "Could not load parcels",
+      "emptyTitle": "The company holds no parcels",
+      "emptyText": "Parcels assigned to the company's courier appear here.",
+      "emptyFilterTitle": "No parcels with this status",
+      "emptyFilterText": "Pick another status.",
+      "heldLabel": "Parcels with them",
+      "heldValue": "{{count}} · {{amount}}",
+      "openHeld": "{{count}} parcels with them"
     }
   },
   "partners": {
@@ -1969,13 +2045,14 @@
     "list": {
       "noEvents": "No notifications in 24 hours",
       "notDelivered": "{{value}} not delivered",
-      "unlinked": "{{value}} not linked"
+      "unlinked": "{{value}} not linked",
+      "colToday": "Arrived today",
+      "colTransit": "In transit"
     },
     "deliver": {
       "listAria": "We deliver: partners",
       "colName": "Partner",
       "colDelivery": "Notifications delivered · 24 hours",
-      "colFailed": "Undelivered notifications",
       "flow1": "the partner hands the parcel to us via API",
       "flow2": "we deliver",
       "flow3": "every status and payment is sent to them automatically",
@@ -2025,11 +2102,13 @@
     "page": {
       "api": "Partner API",
       "since": "since {{date}}",
-      "kpiEvents": "Notifications · 24 hours",
       "kpiOwe": "We owe them",
-      "kpiMarkets": "Markets",
       "kpiSellers": "Sellers",
-      "kpiFailed": "Undelivered notifications"
+      "kpiFailed": "Undelivered notifications",
+      "kpiToday": "Arrived today",
+      "kpiTransit": "In transit",
+      "kpiOweShort": "We owe",
+      "kpiUnlinked": "Unlinked sellers"
     },
     "marketsTab": {
       "title": "Markets",
@@ -2050,7 +2129,8 @@
       "link": "Link to a market",
       "linkNew": "Link a seller",
       "open": "Open",
-      "loadError": "Could not load the seller list"
+      "loadError": "Could not load the seller list",
+      "colToday": "Today"
     },
     "link": {
       "title": "Link a seller to a market",
@@ -2609,7 +2689,8 @@
       "howTo": "How is a parcel handed over?",
       "tabsAria": "«{{name}}» sections",
       "courierTitle": "Linked courier",
-      "courier": "Courier"
+      "courier": "Courier",
+      "edit": "Edit"
     },
     "kpi": {
       "aria": "Dispatch metrics",
@@ -2624,7 +2705,8 @@
       "errors": "Errors",
       "log": "Status messages",
       "settlement": "Settlement",
-      "dictionary": "Status dictionary"
+      "dictionary": "Status dictionary",
+      "settings": "Settings"
     },
     "ready": {
       "title": "Readiness",
@@ -2699,6 +2781,57 @@
       "step3": "Parcels are sent to the company API in the background; unsent ones appear on the «Errors» tab of this page.",
       "open": "Assignment page",
       "close": "Close"
+    },
+    "flow": {
+      "title": "Flow · {{days}} days:",
+      "assigned": "assigned",
+      "sent": "sent",
+      "accepted": "{{company}} accepted",
+      "company": "company",
+      "delivered": "delivered",
+      "cancelled": "cancelled",
+      "empty": "no parcels assigned yet"
+    },
+    "test": {
+      "run": "Check with a test parcel",
+      "check": "Check connection",
+      "off": {
+        "sandboxOff": "A test parcel is sent only in test mode — turn on «Test mode».",
+        "sandboxUrl": "Enter the test server address — a test parcel is never sent to the main API."
+      },
+      "title": "Test parcel",
+      "desc": "One parcel to the «{{name}}» test server: the recipient is the sender, cash on delivery 0. No Elchi order is created.",
+      "pending": "Sending to the company's test server… (up to 30 seconds)",
+      "okTitle": "«{{name}}» accepted the test parcel",
+      "okText": "The connection works: the key, address and sender details are correct.",
+      "failTitle": "«{{name}}» rejected the test parcel",
+      "failFallback": "The company returned an error — see the response below.",
+      "notSentTitle": "The test parcel was not sent",
+      "notSentFallback": "The server did not respond — try again later.",
+      "tracking": "Tracking number",
+      "copyTracking": "Copy tracking number",
+      "trackingCopied": "Tracking number copied",
+      "externalRef": "Their ID",
+      "providerStatus": "Their status",
+      "http": "HTTP response",
+      "noAnswer": "no response",
+      "request": "Request sent",
+      "response": "Response (keys hidden)",
+      "note": "This is a test parcel — it is not delivered. Cancel it in the company's dashboard if needed.",
+      "again": "Send again",
+      "close": "Close"
+    },
+    "edit": {
+      "keyKeep": "Leave it empty to keep the current key. Enter a new one to replace it.",
+      "keyMissing": "No key is saved — enter the key the company gave you.",
+      "note": "The connection method ({{template}}) and the linked courier stay the same. The status dictionary has its own tab; auto-dispatch is under «Controls» on the «Overview» tab.",
+      "aria": "«{{name}}» settings",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Settings saved",
+      "saveFailed": "Could not save the settings",
+      "dirty": "There are unsaved changes",
+      "clean": "No changes"
     }
   }
 }

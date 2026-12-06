@@ -13,6 +13,7 @@ import {
 import {
   partnerBalanceQuery,
   partnerMarketsQuery,
+  readPartnerParcels,
   type Partner,
   type PartnerBalance,
   type PartnerKind,
@@ -45,11 +46,11 @@ import { isConfigured, type Connection } from "../useConnections";
  * API hamkorlari, turiga qarab (`kind`): `delivery_service` — Beepost kabi yetkazish xizmatlari, `marketplace` — ko'p
  * sotuvchili maydonlar. Ro'yxat — `GET admin/partners` (bitta kesh, tur bo'yicha ajratiladi).
  *
- *  - Yetkazish xizmati: Hamkor · Xabar yetkazildi · 24 soat (`integrations/metrics`) · Yetmagan xabarlar
- *    (`webhooks.failed`) · Holat.
- *  - Marketplace: Marketplace · Sotuvchilar (`GET …/:id/markets`, «N tasi bog'lanmagan») · Biz berishimiz kerak
- *    (`GET …/:id/balance` → `totals.we_owe`) · Holat.
- * Maketdagi «Bugun kelgan» va «Yo'lda» ustunlari chizilmadi — ro'yxat API'sida bu sonlar yo'q (Taklif).
+ *  - Yetkazish xizmati: Hamkor · Bugun kelgan · Yo'lda (`parcels.today` / `in_transit`) · Xabar yetkazildi · 24 soat
+ *    (`integrations/metrics`, «N ta yetmadi» bilan) · Holat.
+ *  - Marketplace: Marketplace · Sotuvchilar (`GET …/:id/markets`, «N tasi bog'lanmagan») · Bugun kelgan
+ *    (`parcels.today`) · Biz berishimiz kerak (`GET …/:id/balance` → `totals.we_owe`) · Holat.
+ * Posilka sanoqlari (2026-12-06) — ro'yxat qatoridagi `parcels`; order-service javob bermasa `null` — «—».
  */
 export const PartnersTab = ({
   kind,
@@ -112,6 +113,16 @@ export const PartnersTab = ({
 
   const webhookOf = (c: Connection) => (c.raw as Partner).webhook_url;
 
+  /** «Bugun kelgan» / «Yo'lda» — noma'lum (`null`) bo'lsa «—». */
+  const parcelCell = (c: Connection, key: "today" | "in_transit") => {
+    const parcels = readPartnerParcels((c.raw as Partner).parcels);
+    return parcels ? (
+      <span className="font-semibold text-text">{num(parcels[key])}</span>
+    ) : (
+      <span className="text-text-muted">—</span>
+    );
+  };
+
   const deliveryCell = (m: ConnectionMetrics | undefined) => {
     if (!m) return metricsQuery.isPending ? <Skeleton className="h-4 w-24" /> : <span className="text-text-muted">—</span>;
     if (m.success_rate == null) return <span className="text-text-muted">{t("partners.list.noEvents")}</span>;
@@ -169,19 +180,13 @@ export const PartnersTab = ({
     ...(marketplace
       ? [
           { id: "sellers", header: t("partners.markets.colSellers"), cell: sellersCell },
+          { id: "today", header: t("partners.list.colToday"), align: "end" as const, cell: (c: Connection) => parcelCell(c, "today") },
           { id: "owe", header: t("partners.markets.colOwe"), align: "end" as const, cell: oweCell },
         ]
       : [
+          { id: "today", header: t("partners.list.colToday"), align: "end" as const, cell: (c: Connection) => parcelCell(c, "today") },
+          { id: "transit", header: t("partners.list.colTransit"), align: "end" as const, cell: (c: Connection) => parcelCell(c, "in_transit") },
           { id: "delivery", header: t("partners.deliver.colDelivery"), cell: (c: Connection) => deliveryCell(metrics.get(c.uid)) },
-          {
-            id: "failed",
-            header: t("partners.deliver.colFailed"),
-            align: "end" as const,
-            cell: (c: Connection) => {
-              const failed = Number((c.raw as Partner).webhooks?.failed ?? 0) || 0;
-              return <span className={cx("font-semibold", failed ? "text-danger-fg" : "text-text-muted")}>{num(failed)}</span>;
-            },
-          },
         ]),
     { id: "status", header: t("colStatus"), cell: healthBadge },
     {
@@ -205,6 +210,15 @@ export const PartnersTab = ({
     <div className="flex min-w-0 items-start gap-3 px-4 py-3">
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         {nameLink(c, true)}
+        <span className="inline-flex flex-wrap items-center gap-1 text-xs text-text-muted">
+          {t("partners.list.colToday")}: {parcelCell(c, "today")}
+          {marketplace ? null : (
+            <>
+              {" · "}
+              {t("partners.list.colTransit")}: {parcelCell(c, "in_transit")}
+            </>
+          )}
+        </span>
         <span className="text-xs text-text-muted">
           {marketplace ? (
             <span className="inline-flex flex-wrap items-center gap-1.5">

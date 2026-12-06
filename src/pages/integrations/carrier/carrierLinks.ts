@@ -14,8 +14,8 @@ export const carrierDocsUrl = (): string => `${carrierPublicBaseUrl()}/carrier-d
 /** «Tashqi yetkazuvchilar» tabi (Integratsiyalar konsoli). */
 export const CARRIERS_PATH = "/integrations/connections?scope=carrier";
 
-/** Akkaunt sahifasining tablari (`?t=`): Umumiy · Status lug'ati · So'rovlar · Sozlamalar. */
-export const CARRIER_TABS = ["overview", "dictionary", "requests", "settings"] as const;
+/** Akkaunt sahifasining tablari (`?t=`): Umumiy · Status lug'ati · So'rovlar · Posilkalar · Sozlamalar. */
+export const CARRIER_TABS = ["overview", "dictionary", "requests", "parcels", "settings"] as const;
 export type CarrierTab = (typeof CARRIER_TABS)[number];
 
 /** `/integrations/carriers/3`, tab bilan: `/integrations/carriers/3?t=requests`. */

@@ -2,16 +2,20 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { CircleCheck, CircleX, Info, KeyRound, Plus, Power, RefreshCw, RotateCcw, Send, Truck, User, Wallet } from "lucide-react";
+import { CircleCheck, CircleX, Info, KeyRound, PackageCheck, Pencil, Plus, Power, RefreshCw, RotateCcw, Send, Truck, User, Wallet } from "lucide-react";
 import { useReconcileNow } from "../../../entities/integrations";
 import {
+  useDispatchFlow,
   useDispatchIntegration,
+  useDispatchTest,
   useRotateWebhookSecret,
   useUpdateDispatchCarrier,
+  type DispatchFlow,
   type DispatchIntegration,
   type DispatchReadinessItem,
   type UpdateDispatchCarrierPayload,
 } from "../../../entities/integrations/dispatch";
+import { getIntegrationErrorMessage } from "../../../entities/integrations";
 import { metricsByUid, useIntegrationMetrics } from "../../../entities/integrations/metrics";
 import { getBackendErrorMessage } from "../../../shared/lib/backendError";
 import { cx } from "../../../shared/lib/cx";
@@ -31,7 +35,7 @@ import {
   getTabId,
   useConfirm,
 } from "../../../shared/ui/primitives";
-import { CopyValue, InlineAlert, Switch } from "../ui";
+import { CopyValue, FlowBox, InlineAlert, Switch } from "../ui";
 import { CardHeading } from "../sites/siteUi";
 import ConnectionShipments from "../panels/ConnectionShipments";
 import ConnectionLog from "../panels/ConnectionLog";
@@ -39,10 +43,20 @@ import ConnectionSettlement from "../panels/ConnectionSettlement";
 import { CARRIERS_PATH } from "../carrier/carrierLinks";
 import type { Connection } from "../useConnections";
 import { DISPATCH_TABS, type DispatchTab } from "./carrier2Links";
+import { Carrier2SettingsForm } from "./Carrier2SettingsForm";
 import { DispatchFailedShipments } from "./DispatchFailedShipments";
+import { DispatchTestDialog, type DispatchTestState } from "./DispatchTestDialog";
 import { DispatchStatusTable } from "./DispatchStatusTable";
 import { WebhookSecretDialog, type WebhookSecretReveal } from "./WebhookSecretDialog";
-import { checkStatusRows, emptyStatusRow, rowsFromMapping, rowsToMapping, templateRows, type StatusRow } from "./carrier2Model";
+import {
+  checkStatusRows,
+  dispatchTestBlock,
+  emptyStatusRow,
+  rowsFromMapping,
+  rowsToMapping,
+  templateRows,
+  type StatusRow,
+} from "./carrier2Model";
 
 /**
  * 2-XIL YETKAZUVCHI SAHIFASI (maket `*-integrations-carrier2-detail`) — `/integrations/connections/integration-N`
@@ -50,11 +64,13 @@ import { checkStatusRows, emptyStatusRow, rowsFromMapping, rowsToMapping, templa
  * `inbound_webhook_url`, `has_webhook_secret`, `linked_courier`, `dispatch_summary`; sirlar qaytmaydi).
  *
  * KPI (24 soat yuborildi · ularda · 7 kunda yetkazildi · yuborilmadi) → tablar (`?t=`): Umumiy (tayyorlik,
- * boshqaruv, status manzili va maxfiy kalit, kuryer) · Jo'natmalar · Xatolar (qayta yuborish) · Status xabarlari ·
- * Hisob-kitob · Status lug'ati. Jo'natmalar / xabarlar / hisob-kitob — mavjud ulanish panellari.
+ * boshqaruv — «Ulanishni tekshirish» = sinov posilkasi, «Oqim» chizig'i, status manzili va maxfiy kalit, kuryer) ·
+ * Jo'natmalar · Xatolar (qayta yuborish) · Status xabarlari · Hisob-kitob · Status lug'ati · Sozlamalar. Jo'natmalar /
+ * xabarlar / hisob-kitob — mavjud ulanish panellari.
  *
- * Maketdagi «Oqim» chizig'i (biriktirildi → yuborildi → qabul qildi → yetkazildi) va «Tahrirlash» chizilmadi:
- * oqim sanoqlari backendda yo'q, shablon sozlamasini tahrirlash formasi keyingi bosqich.
+ * «Oqim» (2026-12-06) — `dispatch_summary.flow` (oxirgi 30 kun; eski backendda yo'q bo'lsa `GET :id/dispatch-flow`):
+ * biriktirildi → yuborildi → kompaniya qabul qildi → yetkazildi · bekor. «Tahrirlash» — «Sozlamalar» tabi
+ * (`Carrier2SettingsForm`: yaratish formasining ulanish, jo'natuvchi va posilka kartalari, kalit bo'sh — o'zgarmaydi).
  */
 export const DispatchCarrierView = ({ connection }: { connection: Connection }) => {
   const { t, i18n } = useTranslation("integrations");
@@ -125,6 +141,8 @@ export const DispatchCarrierView = ({ connection }: { connection: Connection }) 
         );
       case "dictionary":
         return <DispatchDictionary key={query.dataUpdatedAt} row={row} />;
+      case "settings":
+        return <Carrier2SettingsForm key={query.dataUpdatedAt} row={row} />;
       default:
         return <DispatchOverview row={row} onOpenErrors={() => setTab("errors")} />;
     }
@@ -141,9 +159,14 @@ export const DispatchCarrierView = ({ connection }: { connection: Connection }) 
         }
         description={description}
         actions={
-          <Button variant="secondary" leftIcon={Info} onClick={() => setHelpOpen(true)} aria-haspopup="dialog">
-            {t("carrier2.detail.howTo")}
-          </Button>
+          <>
+            <Button variant="secondary" leftIcon={Info} onClick={() => setHelpOpen(true)} aria-haspopup="dialog">
+              {t("carrier2.detail.howTo")}
+            </Button>
+            <Button variant="secondary" leftIcon={Pencil} onClick={() => setTab("settings")}>
+              {t("carrier2.detail.edit")}
+            </Button>
+          </>
         }
       />
 
@@ -222,6 +245,25 @@ const DispatchOverview = ({ row, onOpenErrors }: { row: DispatchIntegration; onO
   const reconcileNow = useReconcileNow();
   const [pending, setPending] = useState<string | null>(null);
   const [reveal, setReveal] = useState<WebhookSecretReveal | null>(null);
+  const dispatchTest = useDispatchTest();
+  const [testState, setTestState] = useState<DispatchTestState | null>(null);
+  const testBlock = dispatchTestBlock({
+    sandbox: row.dispatch_config?.sandbox === true,
+    sandboxUrl: row.dispatch_config?.sandbox_api_url ?? "",
+  });
+
+  /** «Ulanishni tekshirish» — saqlangan ulanish bilan sinov posilkasi (`POST :id/dispatch/test`). */
+  const runTest = () => {
+    if (testBlock || dispatchTest.isPending) return;
+    setTestState({ kind: "pending" });
+    dispatchTest.mutate(
+      { integrationId: String(row.id) },
+      {
+        onSuccess: (result) => setTestState({ kind: "done", result }),
+        onError: (error) => setTestState({ kind: "error", message: getIntegrationErrorMessage(error) }),
+      },
+    );
+  };
 
   const patch = async (key: string, payload: UpdateDispatchCarrierPayload, next: boolean) => {
     setPending(key);
@@ -397,8 +439,27 @@ const DispatchOverview = ({ row, onOpenErrors }: { row: DispatchIntegration; onO
           >
             {t("carrier2.control.reconcileNow")}
           </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            leftIcon={PackageCheck}
+            loading={dispatchTest.isPending}
+            disabled={Boolean(testBlock)}
+            onClick={runTest}
+            aria-describedby={testBlock ? `dispatch-test-hint-${row.id}` : undefined}
+            className="max-md:min-h-11"
+          >
+            {t("carrier2.test.check")}
+          </Button>
         </div>
+        {testBlock ? (
+          <p id={`dispatch-test-hint-${row.id}`} className="text-xs leading-4 text-text-muted">
+            {t(`carrier2.test.off.${testBlock}`)}
+          </p>
+        ) : null}
       </Card>
+
+      <DispatchFlowLine row={row} />
 
       <Card
         title={<CardHeading icon={Send}>{t("carrier2.hook.title")}</CardHeading>}
@@ -452,7 +513,52 @@ const DispatchOverview = ({ row, onOpenErrors }: { row: DispatchIntegration; onO
       </Card>
 
       <WebhookSecretDialog reveal={reveal} onClose={() => setReveal(null)} />
+      <DispatchTestDialog state={testState} name={row.name} onClose={() => setTestState(null)} onRetry={runTest} />
     </div>
+  );
+};
+
+/* ─────────────────────────── Oqim ─────────────────────────── */
+
+/** Oqim davri (kun) — `dispatch_summary.flow` bilan bir xil. */
+const FLOW_DAYS = 30;
+
+/**
+ * «Oqim» chizig'i (maket `*-carrier2-detail`): biriktirildi → yuborildi → kompaniya qabul qildi → yetkazildi · bekor,
+ * oxirgi 30 kun. Manba — `dispatch_summary.flow`; eski backend bermasa — `GET :id/dispatch-flow?days=30`.
+ */
+const DispatchFlowLine = ({ row }: { row: DispatchIntegration }) => {
+  const { t, i18n } = useTranslation("integrations");
+  const num = (value: number) => formatNumberLocalized(value, { language: i18n.language });
+  const summary = row.dispatch_summary ?? null;
+  const inline = summary?.flow ?? null;
+  const fallback = useDispatchFlow(String(row.id), FLOW_DAYS, summary !== null && summary.flow === undefined);
+  const flow: DispatchFlow | null = inline ?? fallback.data ?? null;
+  if (!flow) return null;
+  const template = row.dispatch_template ?? row.dispatch_config?.template;
+  const company = template === "ldg" ? "LDG" : t("carrier2.flow.company");
+  const step = (label: string, value: number) => (
+    <span>
+      {label} <b className="font-semibold text-text">{num(value)}</b>
+    </span>
+  );
+  return (
+    <FlowBox
+      className="col-span-full"
+      title={t("carrier2.flow.title", { days: num(flow.days) })}
+      steps={
+        flow.assigned === 0
+          ? [t("carrier2.flow.empty")]
+          : [
+              step(t("carrier2.flow.assigned"), flow.assigned),
+              step(t("carrier2.flow.sent"), flow.sent),
+              step(t("carrier2.flow.accepted", { company }), flow.accepted),
+              <span key="end">
+                {step(t("carrier2.flow.delivered"), flow.delivered)} · {step(t("carrier2.flow.cancelled"), flow.cancelled)}
+              </span>,
+            ]
+      }
+    />
   );
 };
 

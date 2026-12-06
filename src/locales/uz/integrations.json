@@ -1554,10 +1554,7 @@
       "kvQr": "QR qidiruv",
       "kvLastOrder": "Oxirgi buyurtma",
       "kvSync": "Status yuborish",
-      "noOrdersYet": "Hali buyurtma olinmagan",
-      "ordersTitle": "Olingan buyurtmalar",
-      "ordersText": "Saytdan olingan buyurtmalar «{{market}}» marketi hisobida.",
-      "ordersLink": "Market buyurtmalari"
+      "noOrdersYet": "Hali buyurtma olinmagan"
     },
     "syncTab": {
       "filterAria": "Natija bo'yicha",
@@ -1565,7 +1562,8 @@
         "all": "Barchasi",
         "delivered": "Yetdi",
         "failed": "Yetmadi",
-        "queued": "Navbatda"
+        "queued": "Navbatda",
+        "never_sent": "Yuborilmagan eski"
       },
       "retrySelected": "Tanlanganlarni qayta yuborish ({{count}})",
       "retryAll": "Hammasini qayta yuborish",
@@ -1586,7 +1584,8 @@
       "result": {
         "delivered": "Yetdi",
         "failed": "Yetmadi",
-        "queued": "Navbatda"
+        "queued": "Navbatda",
+        "never_sent": "Yuborilmagan"
       },
       "deliveredAt": "Yetdi · {{at}}",
       "nextRetry": "Keyingi urinish {{at}}",
@@ -1613,7 +1612,17 @@
       "retryError": "Qayta yuborib bo'lmadi",
       "loadError": "Statuslarni yuklab bo'lmadi",
       "syncOffAlert": "Status yuborish o'chiq: yangi statuslar navbatga yozilmaydi.",
-      "openSettings": "Sozlamalarni ochish"
+      "openSettings": "Sozlamalarni ochish",
+      "wouldSend": "Navbatga qo'shilsa saytga ketadi",
+      "skip": {
+        "inactive": "Ulanish o'chiq — yuborilmaydi",
+        "disabled": "Status yuborish o'chiq — yuborilmaydi",
+        "no_endpoint": "Status yo'li sozlanmagan — yuborilmaydi",
+        "action_off": "Bu hodisa saytga yuborilmaydi (Sozlamalarda o'chirilgan)",
+        "no_stage": "CRM bosqichi tanlanmagan — yuborilmaydi"
+      },
+      "emptyNeverSent": "Yuborilmagan eski buyurtma yo'q",
+      "emptyNeverSentText": "Sotilgan va bekor qilingan buyurtmalarning hammasi saytga yuborilgan yoki navbatda."
     },
     "monitor": {
       "title": "Status monitori",
@@ -1669,6 +1678,46 @@
       "beepostTitle": "Beepost'ga ulangan saytlar uchun",
       "beepostText": "Yo'llar, maydonlar va status nomlari bir xil. Sayt hech narsani o'zgartirmaydi, faqat bizga kalit yoki login beradi.",
       "close": "Yopish"
+    },
+    "neverSent": {
+      "title": "Yuborilmagan eski buyurtmalar",
+      "text": "{{count}} ta buyurtma sotilgan yoki bekor qilingan, lekin saytga hech qachon yuborilmagan. Odatda status yuborish keyinroq yoqilganda shunday bo'ladi.",
+      "enqueue": "{{count}} tasini navbatga qo'shish",
+      "showList": "Ro'yxatni ko'rish",
+      "confirmTitle": "Eski buyurtmalarni navbatga qo'shasizmi?",
+      "confirmText": "{{count}} ta buyurtmaning yakuniy holati (sotildi yoki bekor) «{{site}}» saytiga yuboriladi: har buyurtmaga bitta so'rov, navbat bilan.",
+      "confirmBatch": "Bir martada ko'pi bilan {{count}} ta qo'shiladi — qolgani uchun tugmani yana bosing.",
+      "confirm": "Navbatga qo'shish",
+      "queued": "{{count}} ta buyurtma navbatga qo'shildi",
+      "nothingQueued": "Navbatga qo'shiladigan buyurtma qolmadi",
+      "skippedOff": "{{count}} tasi o'tkazildi — bu hodisa saytga yuborilmaydi.",
+      "skippedStage": "{{count}} tasi o'tkazildi — CRM bosqichi tanlanmagan.",
+      "skippedQueued": "{{count}} tasi allaqachon navbatda.",
+      "remaining": "Yana {{count}} ta qoldi — tugmani yana bosing.",
+      "failed": "Navbatga qo'shilmadi",
+      "reason": {
+        "inactive": "Ulanish o'chiq (to'xtatilgan) — avval ulanishni yoqing.",
+        "disabled": "Saytga status yuborish o'chiq — avval Sozlamalarda «Status yuborish»ni yoqing.",
+        "no_endpoint": "Saytning status yo'li sozlanmagan — avval Sozlamalarda status yo'lini kiriting.",
+        "busy": "Shu sayt uchun eski buyurtmalar hozir navbatga qo'yilmoqda — biroz kutib qayta urinib ko'ring."
+      }
+    },
+    "orders": {
+      "title": "Oxirgi olingan buyurtmalar",
+      "all": "Hammasi",
+      "col": {
+        "order": "Buyurtma",
+        "customer": "Mijoz",
+        "price": "Summa",
+        "status": "Bizdagi status",
+        "site": "Saytga"
+      },
+      "failed": "yetmadi · {{n}} / {{m}}",
+      "queued": "navbatda · {{value}}",
+      "summary": "{{from}}–{{to}} / {{total}} ta buyurtma",
+      "loadError": "Buyurtmalar yuklanmadi",
+      "emptyTitle": "Hali buyurtma olinmagan",
+      "emptyText": "Saytdagi QR skanerlanib qabul qilingan buyurtmalar shu yerda chiqadi."
     }
   },
   "scope": {
@@ -1856,7 +1905,8 @@
       "overview": "Umumiy",
       "dictionary": "Status lug'ati",
       "requests": "So'rovlar",
-      "settings": "Sozlamalar"
+      "settings": "Sozlamalar",
+      "parcels": "Posilkalar"
     },
     "page": {
       "notFoundTitle": "Yetkazuvchi topilmadi",
@@ -1958,6 +2008,32 @@
       "emptyFiltered": "Bunday so'rov yo'q",
       "emptyText": "Kompaniya bizga so'rov yuborganda shu yerda ko'rinadi. Jurnal 7 kun saqlanadi.",
       "loadError": "So'rovlar jurnalini olib bo'lmadi"
+    },
+    "parcels": {
+      "title": "Kompaniyadagi posilkalar",
+      "filterAll": "Hammasi",
+      "filterAria": "Holat bo'yicha",
+      "col": {
+        "order": "Posilka",
+        "customer": "Mijoz",
+        "place": "Hudud",
+        "price": "Summa",
+        "status": "Holat",
+        "handover": "Kuryerga berilgan"
+      },
+      "cod": "naqd {{value}}",
+      "handoverAt": "berilgan: {{at}}",
+      "totals": "Faol: {{active}} ta · {{amount}}",
+      "cancelledHeld": "bekor qilingan, qaytarilmagan: {{count}} ta",
+      "summary": "{{from}}–{{to}} / {{total}} ta posilka",
+      "loadError": "Posilkalar yuklanmadi",
+      "emptyTitle": "Kompaniyada posilka yo'q",
+      "emptyText": "Kompaniya kuryeriga biriktirilgan posilkalar shu yerda chiqadi.",
+      "emptyFilterTitle": "Bu holatda posilka yo'q",
+      "emptyFilterText": "Boshqa holatni tanlang.",
+      "heldLabel": "Ulardagi posilkalar",
+      "heldValue": "{{count}} ta · {{amount}}",
+      "openHeld": "Ulardagi {{count}} posilka"
     }
   },
   "partners": {
@@ -1969,13 +2045,14 @@
     "list": {
       "noEvents": "24 soatda xabar yo'q",
       "notDelivered": "{{value}} ta yetmadi",
-      "unlinked": "{{value}} tasi bog'lanmagan"
+      "unlinked": "{{value}} tasi bog'lanmagan",
+      "colToday": "Bugun kelgan",
+      "colTransit": "Yo'lda"
     },
     "deliver": {
       "listAria": "Biz yetkazamiz: hamkorlar",
       "colName": "Hamkor",
       "colDelivery": "Xabar yetkazildi · 24 soat",
-      "colFailed": "Yetmagan xabarlar",
       "flow1": "hamkor posilkani API orqali bizga topshiradi",
       "flow2": "biz yetkazamiz",
       "flow3": "har bir status va to'lov ularga avtomatik xabar bo'lib ketadi",
@@ -2025,11 +2102,13 @@
     "page": {
       "api": "Hamkor API",
       "since": "{{date}} dan",
-      "kpiEvents": "Xabarlar · 24 soat",
       "kpiOwe": "Biz ularga berishimiz kerak",
-      "kpiMarkets": "Marketlar",
       "kpiSellers": "Sotuvchilar",
-      "kpiFailed": "Yetmagan xabarlar"
+      "kpiFailed": "Yetmagan xabarlar",
+      "kpiToday": "Bugun kelgan",
+      "kpiTransit": "Yo'lda",
+      "kpiOweShort": "Biz berishimiz kerak",
+      "kpiUnlinked": "Bog'lanmagan sotuvchi"
     },
     "marketsTab": {
       "title": "Marketlari",
@@ -2050,7 +2129,8 @@
       "link": "Marketga bog'lash",
       "linkNew": "Sotuvchini bog'lash",
       "open": "Ochish",
-      "loadError": "Sotuvchilar ro'yxatini olib bo'lmadi"
+      "loadError": "Sotuvchilar ro'yxatini olib bo'lmadi",
+      "colToday": "Bugun"
     },
     "link": {
       "title": "Sotuvchini marketga bog'lash",
@@ -2609,7 +2689,8 @@
       "howTo": "Posilka qanday beriladi?",
       "tabsAria": "«{{name}}» bo'limlari",
       "courierTitle": "Bog'langan kuryer",
-      "courier": "Kuryer"
+      "courier": "Kuryer",
+      "edit": "Tahrirlash"
     },
     "kpi": {
       "aria": "Jo'natish ko'rsatkichlari",
@@ -2624,7 +2705,8 @@
       "errors": "Xatolar",
       "log": "Status xabarlari",
       "settlement": "Hisob-kitob",
-      "dictionary": "Status lug'ati"
+      "dictionary": "Status lug'ati",
+      "settings": "Sozlamalar"
     },
     "ready": {
       "title": "Tayyorlik",
@@ -2699,6 +2781,57 @@
       "step3": "Posilkalar fonda kompaniya API'siga yuboriladi; yuborilmaganlari shu sahifadagi «Xatolar» tabida chiqadi.",
       "open": "Biriktirish sahifasi",
       "close": "Yopish"
+    },
+    "flow": {
+      "title": "Oqim · {{days}} kun:",
+      "assigned": "biriktirildi",
+      "sent": "yuborildi",
+      "accepted": "{{company}} qabul qildi",
+      "company": "kompaniya",
+      "delivered": "yetkazildi",
+      "cancelled": "bekor",
+      "empty": "hali posilka biriktirilmagan"
+    },
+    "test": {
+      "run": "Sinov posilkasi bilan tekshirish",
+      "check": "Ulanishni tekshirish",
+      "off": {
+        "sandboxOff": "Sinov posilkasi faqat sinov rejimida yuboriladi — «Sinov rejimi»ni yoqing.",
+        "sandboxUrl": "Sinov serveri manzilini kiriting — asosiy API'ga sinov posilkasi yuborilmaydi."
+      },
+      "title": "Sinov posilkasi",
+      "desc": "«{{name}}» sinov serveriga bitta posilka: qabul qiluvchi — jo'natuvchining o'zi, naqd 0. Elchi buyurtmasi yaratilmaydi.",
+      "pending": "Kompaniyaning sinov serveriga yuborilmoqda… (30 soniyagacha)",
+      "okTitle": "«{{name}}» sinov posilkasini qabul qildi",
+      "okText": "Ulanish ishlaydi: kalit, manzil va jo'natuvchi ma'lumoti to'g'ri.",
+      "failTitle": "«{{name}}» sinov posilkasini rad etdi",
+      "failFallback": "Kompaniya xato qaytardi — javobni pastda ko'ring.",
+      "notSentTitle": "Sinov posilkasi yuborilmadi",
+      "notSentFallback": "Server javob bermadi — keyinroq qayta urinib ko'ring.",
+      "tracking": "Kuzatuv raqami",
+      "copyTracking": "Kuzatuv raqamini nusxalash",
+      "trackingCopied": "Kuzatuv raqami nusxalandi",
+      "externalRef": "Ulardagi ID",
+      "providerStatus": "Ularning statusi",
+      "http": "HTTP javob",
+      "noAnswer": "javob kelmadi",
+      "request": "Yuborilgan so'rov",
+      "response": "Javob (kalitlarsiz)",
+      "note": "Bu sinov posilkasi — yetkazilmaydi. Kerak bo'lsa kompaniya kabinetida bekor qiling.",
+      "again": "Yana yuborish",
+      "close": "Yopish"
+    },
+    "edit": {
+      "keyKeep": "Bo'sh qolsa joriy kalit o'zgarmaydi. Yangi kalit kiritsangiz — almashtiriladi.",
+      "keyMissing": "Kalit saqlanmagan — kompaniya bergan kalitni kiriting.",
+      "note": "Ulash usuli ({{template}}) va bog'langan kuryer o'zgarmaydi. Status lug'ati — o'z tabida, avtomatik jo'natish — «Umumiy» tabidagi «Boshqaruv»da.",
+      "aria": "«{{name}}» sozlamalari",
+      "save": "Saqlash",
+      "saving": "Saqlanmoqda…",
+      "saved": "Sozlamalar saqlandi",
+      "saveFailed": "Sozlamalar saqlanmadi",
+      "dirty": "O'zgarishlar hali saqlanmagan",
+      "clean": "O'zgarish yo'q"
     }
   }
 }

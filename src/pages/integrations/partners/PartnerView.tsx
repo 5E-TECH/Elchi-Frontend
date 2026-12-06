@@ -2,9 +2,15 @@
 import { useCallback, useMemo, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { CircleX, MessageSquare, Store, Wallet } from "lucide-react";
+import { CircleX, Inbox, Store, Truck, Unlink, Wallet } from "lucide-react";
 import { connectionHealth, metricsByUid, useIntegrationMetrics } from "../../../entities/integrations/metrics";
-import { partnerKindOf, usePartnerBalance, type Partner } from "../../../entities/partners";
+import {
+  partnerKindOf,
+  readPartnerParcels,
+  usePartnerBalance,
+  usePartnerMarkets,
+  type Partner,
+} from "../../../entities/partners";
 import { formatDateLocalized } from "../../../shared/lib/formatDateTime";
 import { formatCompactMoneyLocalized, formatNumberLocalized } from "../../../shared/lib/formatMoney";
 import {
@@ -39,10 +45,12 @@ import { PartnerMarkets } from "./PartnerMarkets";
  * birinchi) · Status lug'ati · Xabarlar · Hisob-kitob · Kirish va xavfsizlik. Eski panel tablari (`overview`,
  * `settings`, `control`, `settlement`) yangisiga o'tadi (`partnerTabOf`).
  *
- *   KPI: «Xabarlar · 24 soat» (metrika), «Biz ularga berishimiz kerak» (balans), marketlar soni, «Yetmagan xabarlar»
+ *   KPI (maket bo'yicha): yetkazish xizmati — «Bugun kelgan», «Yo'lda» (`parcels`), «Biz ularga berishimiz kerak»
+ *   (balans), «Yetmagan xabarlar»; marketplace — «Sotuvchilar», «Bugun kelgan», «Biz berishimiz kerak», «Bog'lanmagan
+ *   sotuvchi» (`…/markets`). Posilka sanoqlari (2026-12-06) — ro'yxat qatoridagi `parcels`; noma'lum bo'lsa «—».
  *   «Kirish va xavfsizlik» — avvalgi «Sozlamalar» (webhook manzili, sekret, sinov rejimi) va «Xavfsizlik» (IP, API kalit,
  *   to'xtatish) panellari ketma-ket.
- * Maketdagi «Bugun kelgan», «Yo'lda» KPI va «Mahsulotlar» tabi chizilmadi — API'da yo'q (Taklif).
+ * Maketdagi «Mahsulotlar» tabi chizilmadi — backendda bitta marketplace bo'yicha mahsulotlar yig'masi yo'q (Taklif).
  */
 export const PartnerView = ({ connection, refetch }: { connection: Connection; refetch: () => void }) => {
   const { t, i18n } = useTranslation("integrations");
@@ -69,6 +77,8 @@ export const PartnerView = ({ connection, refetch }: { connection: Connection; r
   const metricsQuery = useIntegrationMetrics(undefined, { silentError: true });
   const metrics = useMemo(() => metricsByUid(metricsQuery.data).get(connection.uid), [metricsQuery.data, connection.uid]);
   const balanceQuery = usePartnerBalance(connection.id);
+  const marketsQuery = usePartnerMarkets(marketplace ? connection.id : undefined);
+  const parcels = readPartnerParcels(partner.parcels);
   const fields = useMemo(() => fieldsFor(connection), [connection]);
   const failed = Number(partner.webhooks?.failed ?? 0) || 0;
   const health = connectionHealth({ isActive: connection.is_active, configured: isConfigured(connection), metrics });
@@ -116,6 +126,7 @@ export const PartnerView = ({ connection, refetch }: { connection: Connection; r
   };
 
   const balance = balanceQuery.data;
+  const unlinked = (marketsQuery.data ?? []).filter((row) => row.market_status === "missing").length;
   return (
     <div className="flex flex-col gap-6 max-md:gap-4">
       <PageHeader
@@ -138,30 +149,38 @@ export const PartnerView = ({ connection, refetch }: { connection: Connection; r
       />
 
       <div className="grid grid-cols-4 gap-4 max-lg:grid-cols-2 max-md:gap-3">
+        {marketplace ? (
+          <StatCard
+            label={t("partners.page.kpiSellers")}
+            icon={Store}
+            loading={marketsQuery.isPending}
+            value={marketsQuery.data ? num(marketsQuery.data.length) : "—"}
+          />
+        ) : null}
+        <StatCard label={t("partners.page.kpiToday")} icon={Inbox} value={parcels ? num(parcels.today) : "—"} />
+        {marketplace ? null : <StatCard label={t("partners.page.kpiTransit")} icon={Truck} value={parcels ? num(parcels.in_transit) : "—"} />}
         <StatCard
-          label={t("partners.page.kpiEvents")}
-          icon={MessageSquare}
-          loading={metricsQuery.isPending}
-          value={metrics ? num(metrics.events) : "—"}
-        />
-        <StatCard
-          label={t("partners.page.kpiOwe")}
+          label={t(marketplace ? "partners.page.kpiOweShort" : "partners.page.kpiOwe")}
           icon={Wallet}
           loading={balanceQuery.isPending}
           value={balance?.totals.we_owe == null ? "—" : formatCompactMoneyLocalized(balance.totals.we_owe, { language })}
         />
-        <StatCard
-          label={t(marketplace ? "partners.page.kpiSellers" : "partners.page.kpiMarkets")}
-          icon={Store}
-          loading={balanceQuery.isPending}
-          value={balance ? num(balance.totals.markets) : "—"}
-        />
-        <StatCard
-          label={t("partners.page.kpiFailed")}
-          icon={CircleX}
-          value={num(failed)}
-          valueTone={failed > 0 ? "danger" : undefined}
-        />
+        {marketplace ? (
+          <StatCard
+            label={t("partners.page.kpiUnlinked")}
+            icon={Unlink}
+            loading={marketsQuery.isPending}
+            value={marketsQuery.data ? num(unlinked) : "—"}
+            onClick={unlinked > 0 && tab !== "markets" ? () => setTab("markets") : undefined}
+          />
+        ) : (
+          <StatCard
+            label={t("partners.page.kpiFailed")}
+            icon={CircleX}
+            value={num(failed)}
+            valueTone={failed > 0 ? "danger" : undefined}
+          />
+        )}
       </div>
 
       <Tabs

@@ -23,7 +23,7 @@ vi.mock("../../entities/user/api/userApi", () => ({
   useUser: () => ({ useGetCouriers: mocks.useGetCouriers }),
 }));
 
-// 2-xil tashqi yetkazuvchilar (`GET /integrations?role=carrier`, faqat superadmin / admin) — `enabled` bilan.
+// 2-xil tashqi yetkazuvchilar (`GET integrations/dispatch-carriers` — superadmin, admin, menejer, registrator) — `enabled` bilan.
 vi.mock("../../entities/integrations/dispatch", () => ({
   useDispatchCarrierLinks: (enabled: boolean) => ({ data: enabled ? mocks.carrierLinks() : undefined }),
 }));
@@ -214,10 +214,34 @@ describe("DispatchPage — kuryerlar ro'yxati", () => {
     expect(within(dialog).queryByText(/API'siga yuboriladi/)).not.toBeInTheDocument();
   });
 
-  it("registrator: 2-xil yetkazuvchilar so'ralmaydi — oyna avvalgidek bitta ro'yxat", async () => {
-    mocks.carrierLinks.mockReturnValue(new Map([["263", { integrationId: "21", name: "FCargo", auto: true, template: "ldg" }]]));
-    renderWithProviders(<DispatchPage />, { preloadedState: hqRegistrator });
-    expect(screen.queryByText("Avtomatik jo'natiladi")).not.toBeInTheDocument();
+  // 2026-12-06 (BE #843): manba `GET integrations/dispatch-carriers` — menejer va registratorga ham ochiq, belgi hammada.
+  it.each([
+    ["registrator", hqRegistrator, HQ_SCOPE],
+    [
+      "menejer",
+      stateFor("manager", { id: "198", role: "manager", branch: { id: "15", type: "REGIONAL", name: "Urgut filiali" } }),
+      { userId: "198", branchId: "15" },
+    ],
+  ] as const)("%s: 2-xil yetkazuvchi kuryeri ham «Avtomatik jo'natiladi» belgisi va izoh bilan", async (_label, state, scope) => {
+    mocks.useGetCouriers.mockReturnValue(
+      couriersResponse([
+        { id: "263", name: "Akmal Rasulov" },
+        { id: "604", name: "FCargo (LDG) kuryeri" },
+      ]),
+    );
+    mocks.carrierLinks.mockReturnValue(
+      new Map([["604", { integrationId: "21", name: "FCargo (LDG)", auto: true, template: "ldg" }]]),
+    );
+    addToDispatchBasket(scope, BASKET_ORDER);
+    const user = userEvent.setup();
+    renderWithProviders(<DispatchPage />, { preloadedState: state });
+
+    await user.click(await screen.findByRole("button", { name: "Kuryerga biriktirish — 1 ta" }));
+    const dialog = await screen.findByRole("dialog", { name: "Kuryerni tanlang" });
+    expect(within(dialog).getByText("Tashqi yetkazuvchilar")).toBeInTheDocument();
+    expect(within(dialog).getByText("Avtomatik jo'natiladi")).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("radio", { name: /FCargo \(LDG\) kuryeri/ }));
+    expect(within(dialog).getByText("1 ta posilka «FCargo (LDG)» API'siga yuboriladi")).toBeInTheDocument();
   });
 
   it("superadmin: holat o'zgarib qayta chizilganda ham so'rov faqat faol kuryerlar uchun", async () => {

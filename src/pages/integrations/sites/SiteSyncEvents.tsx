@@ -5,11 +5,13 @@ import { useTranslation } from "react-i18next";
 import { RefreshCw, Send, Settings } from "lucide-react";
 import { getIntegrationErrorMessage, type Integration } from "../../../entities/integrations";
 import {
+  syncEventKey,
   syncGroupOf,
   useRetrySiteSync,
   useRetrySyncMany,
   useSiteSyncEvents,
-  type SiteSyncFilter,
+  type NeverSentBlockedReason,
+  type SiteSyncGroup,
   type SyncEvent,
 } from "../../../entities/integrations/siteSync";
 import { cx } from "../../../shared/lib/cx";
@@ -34,6 +36,7 @@ import {
 } from "../../../shared/ui/primitives";
 import { useIsPhone } from "../../../shared/ui/primitives/date/useIsPhone";
 import { InlineAlert } from "../ui";
+import { NeverSentCard } from "./NeverSentCard";
 import type { SiteSyncTabFilter } from "./siteLinks";
 import { eventOf } from "./siteStatus";
 import { EventBadge, Mono } from "./siteUi";
@@ -41,22 +44,26 @@ import { EventBadge, Mono } from "./siteUi";
 /**
  * SAYT SAHIFASI → «Status yuborish» (maket `*-integrations-site-sync`, Beepost «Sync Monitor» bitta sayt uchun).
  *
- * Filtrlar (`?f=`) sonlari bilan: Barchasi · Yetdi · Yetmadi · Navbatda. Jadval: buyurtma (+ saytdagi ID), mijoz,
- * hodisa, saytga ketgan qiymat, natija, urinish, sabab, «Qayta». Yetmaganlarni belgilab qayta yuborish
- * (`retry-many`) yoki hammasini (`retry`) — tasdiq oynasi bilan; bitta qator «Qayta» — darhol.
+ * Filtrlar (`?f=`) sonlari bilan: Barchasi · Yetdi · Yetmadi · Navbatda · Yuborilmagan eski. Jadval: buyurtma
+ * (+ saytdagi ID), mijoz, hodisa, saytga ketgan qiymat, natija, urinish, sabab, «Qayta». Yetmaganlarni belgilab qayta
+ * yuborish (`retry-many`) yoki hammasini (`retry`) — tasdiq oynasi bilan; bitta qator «Qayta» — darhol.
  *
- * Maketdagi «Yuborilmagan eski» filtri va «Eski buyurtmalarni navbatga qo'shish» kartasi chizilmadi — backend'da
- * bunday ro'yxat yo'q (Taklif).
+ * «Yuborilmagan eski» (`?f=never_sent`, 2026-12-06): navbatda umuman yozuvi yo'q yakuniy buyurtmalar — qatorda saytga
+ * nima ketishi va ketadimi (aks holda sababi), tanlov va «Qayta» yo'q. Son (`counts.never_sent`) bor va > 0 bo'lsa
+ * ro'yxat ostida «Yuborilmagan eski buyurtmalar» kartasi (`NeverSentCard`) — navbatga qo'shish.
  */
 
 const PAGE_SIZE = 20;
 
-const RESULT_TONE: Record<SiteSyncFilter, Tone> = { delivered: "success", failed: "danger", queued: "warning" };
+const RESULT_TONE: Record<SiteSyncGroup, Tone> = { delivered: "success", failed: "danger", queued: "warning" };
 
-const FILTERS: readonly SiteSyncTabFilter[] = ["all", "delivered", "failed", "queued"];
+const FILTERS: readonly SiteSyncTabFilter[] = ["all", "delivered", "failed", "queued", "never_sent"];
+
+const isNeverSent = (row: SyncEvent) => row.status === "never_sent";
 
 export type SiteSyncEventsProps = {
-  site: Pick<Integration, "id" | "name">;
+  /** `is_active: false` — ulanish to'xtatilgan: eski buyurtmalarni navbatga qo'shib bo'lmaydi. */
+  site: Pick<Integration, "id" | "name"> & { is_active?: boolean };
   filter: SiteSyncTabFilter;
   onFilter: (filter: SiteSyncTabFilter) => void;
   syncOn: boolean;
@@ -83,6 +90,11 @@ export const SiteSyncEvents = ({ site, filter, onFilter, syncOn, onOpenSettings 
   const data = query.data;
   const counts = data?.counts;
   const items = data?.items ?? [];
+  const neverSentView = filter === "never_sent";
+  const neverSentCount = counts?.never_sent ?? null;
+  /** Ulanish to'silgan: javobdagi sabab (faqat `never_sent` filtrida keladi) yoki o'zimiz biladigan holat. */
+  const blocked: NeverSentBlockedReason | null =
+    data?.blocked_reason ?? (site.is_active === false ? "inactive" : !syncOn ? "disabled" : null);
   const isFailed = (row: SyncEvent) => syncGroupOf(row.status) === "failed";
   const selectedIds = items.filter((row) => isFailed(row) && selected.has(row.id)).map((row) => row.id);
 
@@ -190,10 +202,18 @@ export const SiteSyncEvents = ({ site, filter, onFilter, syncOn, onOpenSettings 
     return event ? <EventBadge event={event} /> : <span className="text-text-muted">{row.action || "—"}</span>;
   };
   const resultCell = (row: SyncEvent) => {
+    if (isNeverSent(row)) return <StatusBadge tone="neutral" label={t("sites.syncTab.result.never_sent")} />;
     const group = syncGroupOf(row.status);
     return group ? <StatusBadge tone={RESULT_TONE[group]} label={t(`sites.syncTab.result.${group}`)} /> : <span className="text-text-muted">{row.status}</span>;
   };
   const reasonCell = (row: SyncEvent) => {
+    if (isNeverSent(row)) {
+      return row.would_send === false && row.skip_reason ? (
+        <span className="text-[13px] leading-[18px] text-warning-fg">{t(`sites.syncTab.skip.${row.skip_reason}`)}</span>
+      ) : (
+        <span className="text-[13px] text-text-muted">{t("sites.syncTab.wouldSend")}</span>
+      );
+    }
     const group = syncGroupOf(row.status);
     if (group === "failed") {
       return <span className="text-[13px] leading-[18px] text-danger-fg [overflow-wrap:anywhere]">{row.last_error ?? "—"}</span>;
@@ -220,6 +240,8 @@ export const SiteSyncEvents = ({ site, filter, onFilter, syncOn, onOpenSettings 
       </Button>
     ) : null;
 
+  const attemptsText = (row: SyncEvent) => t("sites.syncTab.attempts", { n: num(row.attempts), m: num(row.max_attempts) });
+
   const columns: DataTableColumn<SyncEvent>[] = [
     { id: "order", header: t("sites.syncTab.col.order"), cell: orderCell },
     { id: "customer", header: t("sites.syncTab.col.customer"), cell: customerCell },
@@ -231,15 +253,16 @@ export const SiteSyncEvents = ({ site, filter, onFilter, syncOn, onOpenSettings 
       header: t("sites.syncTab.col.attempts"),
       hideBelow: "lg",
       align: "end",
-      cell: (row) => t("sites.syncTab.attempts", { n: num(row.attempts), m: num(row.max_attempts) }),
+      cell: (row) => (isNeverSent(row) ? <span className="text-text-muted">—</span> : attemptsText(row)),
     },
     { id: "reason", header: t("sites.syncTab.col.reason"), className: "min-w-[180px]", cell: reasonCell },
     { id: "action", header: <span className="sr-only">{t("sites.syncTab.col.action")}</span>, className: "w-24", cell: retryButton },
   ];
 
   const renderCard = (row: SyncEvent) => (
-    // Chap 48 px — jadvalning tanlash katagi (har qatorda; qayta yuborib bo'lmaydiganida o'chiq).
-    <div className="flex min-w-0 flex-col gap-1.5 py-3 pl-12 pr-4">
+    // Chap 48 px — jadvalning tanlash katagi (har qatorda; qayta yuborib bo'lmaydiganida o'chiq). «Yuborilmagan eski»da
+    // tanlov yo'q.
+    <div className={cx("flex min-w-0 flex-col gap-1.5 py-3 pr-4", neverSentView ? "pl-4" : "pl-12")}>
       <div className="flex items-start justify-between gap-2">
         {orderCell(row)}
         {retryButton(row)}
@@ -254,7 +277,7 @@ export const SiteSyncEvents = ({ site, filter, onFilter, syncOn, onOpenSettings 
         {eventCell(row)}
         {resultCell(row)}
         {row.external_status ? <Mono>{row.external_status}</Mono> : null}
-        <span className="text-xs text-text-muted">{t("sites.syncTab.attempts", { n: num(row.attempts), m: num(row.max_attempts) })}</span>
+        {isNeverSent(row) ? null : <span className="text-xs text-text-muted">{attemptsText(row)}</span>}
       </span>
       {reasonCell(row)}
     </div>
@@ -267,7 +290,16 @@ export const SiteSyncEvents = ({ site, filter, onFilter, syncOn, onOpenSettings 
     return count === null ? t(`sites.syncTab.filter.${value}`) : `${t(`sites.syncTab.filter.${value}`)} · ${num(count)}`;
   };
 
-  const emptyKey = filter === "all" ? "emptyAll" : filter === "failed" ? "emptyFailed" : filter === "delivered" ? "emptyDelivered" : "emptyQueued";
+  const emptyKey =
+    filter === "all"
+      ? "emptyAll"
+      : filter === "failed"
+        ? "emptyFailed"
+        : filter === "delivered"
+          ? "emptyDelivered"
+          : filter === "never_sent"
+            ? "emptyNeverSent"
+            : "emptyQueued";
   const failedTotal = counts?.failed ?? 0;
   const busyRetry = retryMany.isPending || (retry.isPending && !retry.variables?.queueId);
 
@@ -385,14 +417,14 @@ export const SiteSyncEvents = ({ site, filter, onFilter, syncOn, onOpenSettings 
           <DataTable
             rows={items}
             columns={columns}
-            getRowKey={(row) => row.id}
+            getRowKey={syncEventKey}
             label={t("sites.syncTab.listAria")}
             cardsLabel={t("sites.syncTab.listAria")}
             density="tablet-tight"
             busy={query.isFetching}
             className="border-t border-border"
             renderCard={renderCard}
-            selection={{
+            selection={neverSentView ? undefined : {
               isSelected: (row) => selected.has(row.id),
               isSelectable: isFailed,
               onToggle: (row, checked) =>
@@ -411,6 +443,15 @@ export const SiteSyncEvents = ({ site, filter, onFilter, syncOn, onOpenSettings 
           />
         )}
       </Card>
+      {neverSentCount !== null && neverSentCount > 0 ? (
+        <NeverSentCard
+          siteId={site.id}
+          siteName={site.name}
+          count={neverSentCount}
+          blocked={blocked}
+          onShowList={neverSentView ? undefined : () => changeFilter("never_sent")}
+        />
+      ) : null}
     </div>
   );
 };

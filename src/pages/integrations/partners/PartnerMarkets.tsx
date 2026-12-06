@@ -21,8 +21,8 @@ import { MarketLinkDialog } from "./MarketLinkDialog";
 /**
  * «MARKETLARI» / «SOTUVCHILAR» TABI (maket `*-market-detail`): hamkor sotuvchisi ↔ Elchi marketi
  * (`GET admin/partners/:id/markets`). Bog'lanmagan (market topilmadi) sotuvchilar ro'yxat tepasida, «Marketga bog'lash»
- * bilan; balans — `GET …/balance` dagi o'sha qator. «Sotuvchini bog'lash» — yangi sotuvchi ID'si bilan.
- * Maketdagi «Bugun» ustuni chizilmadi — API'da sotuvchi kesimida kunlik son yo'q.
+ * bilan; «Bugun» — shu sotuvchidan bugun kelgan posilkalar (qatordagi `today`, noma'lum — «—»); balans —
+ * `GET …/balance` dagi o'sha qator. «Sotuvchini bog'lash» — yangi sotuvchi ID'si bilan.
  */
 export const PartnerMarkets = ({
   partnerId,
@@ -79,6 +79,13 @@ export const PartnerMarkets = ({
       </Link>
     );
 
+  const todayCell = (row: PartnerMarketRow) =>
+    row.today === null ? (
+      <span className="text-text-muted">—</span>
+    ) : (
+      <span className="font-semibold text-text">{formatNumberLocalized(row.today, { language })}</span>
+    );
+
   const balanceCell = (row: PartnerMarketRow) => {
     const value = balanceOf(row);
     return value == null ? (
@@ -91,6 +98,7 @@ export const PartnerMarkets = ({
   const columns: DataTableColumn<PartnerMarketRow>[] = [
     { id: "seller", header: t("partners.sellers.colSeller"), cell: sellerCell },
     { id: "market", header: t("partners.sellers.colMarket"), cell: marketCell },
+    { id: "today", header: t("partners.sellers.colToday"), align: "end", cell: todayCell },
     { id: "balance", header: t("partners.sellers.colBalance"), align: "end", cell: balanceCell },
     { id: "action", header: <span className="sr-only">{t("console.colActions")}</span>, className: "w-[170px]", cell: actionCell },
   ];
@@ -102,7 +110,7 @@ export const PartnerMarkets = ({
         {t("partners.sellers.colMarket")}: {marketCell(row)}
       </span>
       <span className="text-[13px] text-text-muted">
-        {t("partners.sellers.colBalance")}: {balanceCell(row)}
+        {t("partners.sellers.colToday")}: {todayCell(row)} · {t("partners.sellers.colBalance")}: {balanceCell(row)}
       </span>
       <span>{actionCell(row)}</span>
     </div>

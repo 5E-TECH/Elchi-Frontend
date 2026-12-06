@@ -17,7 +17,7 @@ import { formatMoneyLocalized, formatNumberLocalized } from "../../shared/lib/fo
 import { useOrders } from "../../entities/order/api/orderApi";
 import { useUser } from "../../entities/user/api/userApi";
 import type { RootState } from "../../app/config/store";
-import { canManageCarrierAccounts, canViewUsers } from "../../app/lib/access";
+import { canViewUsers } from "../../app/lib/access";
 import { useDispatchCarrierLinks } from "../../entities/integrations/dispatch";
 import { readBranchName } from "../../widgets/header/model/userIdentity";
 import { notify } from "../../shared/lib/notify";
@@ -58,6 +58,9 @@ const REJECTED_LIMIT = 10;
  */
 /** «Kuryerni tanlang» — to'liq ro'yxat (ilgari `limit: 100`: SA/admin'da 101-kuryer qidiruvda ham yo'q edi). */
 const COURIER_PARAMS = { page: 1, limit: FULL_LIST_LIMIT, status: "active" } as const;
+
+/** `GET integrations/dispatch-carriers` ochiq rollar — `/dispatch` ga kira oladiganlarning hammasi (backend `@Roles`). */
+const CARRIER_LINK_ROLES: ReadonlySet<string> = new Set(["superadmin", "admin", "manager", "registrator"]);
 
 /**
  * «KURYERGA BIRIKTIRISH» — `/dispatch` (superadmin, admin, filialda jo'natish bor registrator, REGIONAL/HYBRID
@@ -112,11 +115,10 @@ const DispatchPage = () => {
   const couriers = useMemo(() => extractCouriers(couriersResponse), [couriersResponse]);
   /**
    * 2-xil tashqi yetkazuvchilar (maket `*-integrations-carrier2-assign`): bog'langan kuryer tanlansa posilka API orqali
-   * avtomatik jo'natiladi — oynada belgi va izoh. `GET /integrations` faqat superadmin / admin ga ochiq: boshqa rolda
-   * so'ralmaydi, belgi chiqmaydi (biriktirish mantig'i o'zgarmaydi).
+   * avtomatik jo'natiladi — oynada belgi va izoh. Manba — `GET integrations/dispatch-carriers` (2026-12-06): superadmin,
+   * admin, menejer va registrator — hammasida bir xil belgi (biriktirish mantig'i o'zgarmaydi).
    */
-  const canSeeCarrierLinks = useSelector(canManageCarrierAccounts);
-  const carrierLinks = useDispatchCarrierLinks(canSeeCarrierLinks).data;
+  const carrierLinks = useDispatchCarrierLinks(CARRIER_LINK_ROLES.has(String(role ?? ""))).data;
 
   const basket = useDispatchBasket(useDispatchBasketScope());
   const { items: basketItems, orders: pendingOrders, selectedIds: selectedOrderIds } = basket;
