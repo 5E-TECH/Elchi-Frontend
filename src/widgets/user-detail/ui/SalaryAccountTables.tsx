@@ -121,6 +121,19 @@ export const SalaryEntriesCard = ({
     [language, t],
   );
 
+  // Jadvalda «Davr» alohida ustun emas (faqat hisoblashda bor, 1440 da jadval sig'ishi uchun) — turi ostida.
+  const kindWithPeriod = useCallback(
+    (entry: SalaryEntry) => (
+      <span className="flex flex-col items-start gap-1">
+        {kind(entry)}
+        {entry.period ? (
+          <span className="whitespace-nowrap text-[13px] text-text-muted tabular-nums">{period(entry)}</span>
+        ) : null}
+      </span>
+    ),
+    [kind, period],
+  );
+
   const amount = useCallback(
     (entry: SalaryEntry) => (
       <span
@@ -175,8 +188,7 @@ export const SalaryEntriesCard = ({
   const columns = useMemo<DataTableColumn<SalaryEntry>[]>(
     () => [
       { id: "date", header: t("entries.date"), cellClassName: "whitespace-nowrap tabular-nums", cell: date },
-      { id: "kind", header: t("entries.kind"), cell: kind },
-      { id: "period", header: t("entries.period"), cellClassName: "whitespace-nowrap tabular-nums", cell: period },
+      { id: "kind", header: t("entries.kind"), cell: kindWithPeriod },
       { id: "amount", header: t("entries.amount"), align: "end", cell: amount },
       {
         id: "balanceAfter",
@@ -192,7 +204,8 @@ export const SalaryEntriesCard = ({
         id: "comment",
         header: t("entries.comment"),
         hideBelow: "lg",
-        cellClassName: "text-text-muted [overflow-wrap:anywhere]",
+        // `break-word` (`anywhere` emas): jadval ustunni so'z kengligidan toraytirmaydi — so'z o'rtasidan bo'linmaydi.
+        cellClassName: "min-w-[10rem] text-text-muted [overflow-wrap:break-word]",
         cell: (entry) => entry.comment || "—",
       },
       ...(withActions
@@ -206,7 +219,7 @@ export const SalaryEntriesCard = ({
           ]
         : []),
     ],
-    [amount, createdBy, date, kind, language, method, period, reverseButton, t, withActions],
+    [amount, createdBy, date, kindWithPeriod, language, method, reverseButton, t, withActions],
   );
 
   const renderCard = useCallback(
@@ -356,7 +369,7 @@ export const SalaryChangesCard = ({ changes }: { changes: readonly SalaryChange[
         id: "reason",
         header: t("changes.reason"),
         hideBelow: "lg",
-        cellClassName: "text-text-muted [overflow-wrap:anywhere]",
+        cellClassName: "min-w-[11rem] text-text-muted [overflow-wrap:break-word]",
         cell: (change) => change.reason || "—",
       },
     ],
