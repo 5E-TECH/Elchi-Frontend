@@ -108,6 +108,7 @@
   "retry": "Qayta urinish",
   "networkError": "Tarmoq xatosi",
   "networkCheckConnection": "Internet aloqangizni tekshiring",
+  "actionOutcomeUnknown": "Javob kelmadi — amal bajarilgan bo'lishi mumkin. Qayta yuborsangiz, ikki marta yozilmaydi.",
   "operationCompleted": "Muvaffaqiyatli bajarildi",
   "serverRequestError": "Serverda xatolik yuz berdi",
   "refresh": "Yangilash",

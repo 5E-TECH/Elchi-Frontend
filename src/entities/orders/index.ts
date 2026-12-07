@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import axios from "axios";
 import { api, LONG_REQUEST_TIMEOUT_MS } from "../../shared/api/api";
 import { API_ENDPOINTS } from "../../shared/api";
 import type { CancelOrderPayload } from "./cancelReason";
@@ -8,7 +9,16 @@ import type { ExtraCostItem, ExtraCostMode } from "./extraCostRequest";
 import type { RollbackTarget } from "./rollbackTarget";
 import { classifyRollbackError } from "./rollbackError";
 import { settleRollbackKey, takeRollbackKey } from "./rollbackIdempotency";
+import {
+  courierActionRequest,
+  settleCourierActionKey,
+  settleCourierActionKeyAfterError,
+  type CourierAction,
+  type OrderActionHeaders,
+} from "./courierActionIdempotency";
 import { EXTRA_COST_APPROVALS_QUERY_KEY, todayOrdersByMarketKey } from "./queryKeys";
+
+export type { OrderActionHeaders } from "./courierActionIdempotency";
 
 export {
   EXTRA_COST_REJECT_REASONS,
@@ -164,13 +174,6 @@ export type ExtraCostApprovalsResponse = {
   message?: string;
 };
 
-/**
- * Sotish/bekor qilish so'roviga qo'shimcha sarlavhalar. Ommaviy yopish (`/courier-bulk`)
- * `X-Request-Source: courier-bulk` yuboradi — backend amalni audit jurnalida ommaviy amal deb
- * yozadi (`activity_logs.metadata.request_source`, j9KFyqlS).
- */
-export type OrderActionHeaders = Readonly<Record<string, string>>;
-
 export type UpdateNewOrderPayload = Partial<{
   region_id: string;
   district_id: string;
@@ -235,6 +238,9 @@ const refreshOrdersAfterReceive = (client: QueryClient) => {
   );
 };
 
+/** Yuklangan isbot fayllarining kalitlari (fayl obyekti bo'yicha; sahifalar o'rtasida umumiy). */
+const uploadedProofKeys = new WeakMap<File, Promise<string>>();
+
 export const useOrders = () => {
   const client = useQueryClient();
 
@@ -254,11 +260,27 @@ export const useOrders = () => {
     return String(key);
   };
 
+  /**
+   * Bitta fayl — bitta yuklash: amal javobsiz qolib qayta yuborilsa (yoki kuryer qayta bossa) isbot qayta
+   * yuklanmaydi va tana o'zgarmaydi — backend o'sha `Idempotency-Key` bilan saqlangan natijani qaytaradi (boshqa
+   * fayl kaliti bilan tana boshqacha bo'lib 422 bo'lardi). Yuklash yiqilsa — keyingi urinish qaytadan yuklaydi.
+   */
+  const uploadProofOnce = (proof: File): Promise<string> => {
+    const cached = uploadedProofKeys.get(proof);
+    if (cached) return cached;
+    const pending = uploadProofFile(proof);
+    uploadedProofKeys.set(proof, pending);
+    pending.catch(() => {
+      if (uploadedProofKeys.get(proof) === pending) uploadedProofKeys.delete(proof);
+    });
+    return pending;
+  };
+
   const toOrderActionBody = async (data: Record<string, unknown>) => {
     if (!(data.proof instanceof File)) return data;
 
     const { proof, proofFileKeys, ...rest } = data;
-    const uploadedKey = await uploadProofFile(proof);
+    const uploadedKey = await uploadProofOnce(proof);
     const existingKeys = Array.isArray(proofFileKeys)
       ? proofFileKeys.map(String).filter(Boolean)
       : [];
@@ -269,9 +291,28 @@ export const useOrders = () => {
     };
   };
 
-  // Sarlavhasiz chaqiruv aynan avvalgidek (`api.post(url, body)`) — boshqa chaqiruvchilar o'zgarmaydi.
-  const postOrderAction = (url: string, body: unknown, headers?: OrderActionHeaders) =>
-    (headers ? api.post(url, body, { headers }) : api.post(url, body)).then((res) => res.data);
+  /**
+   * Kuryer amali (sotish, bekor qilish, qisman sotish): barqaror `Idempotency-Key`, 65 s kutish, javob kelmasa jim
+   * qayta yuborish va oynada «natija noma'lum» xabari (`courierActionIdempotency.ts`). Kalit muvaffaqiyatda yoki
+   * serverning aniq rad javobida tashlanadi; natija noma'lum bo'lsa qoladi — qayta bosish ikki marta yozmaydi.
+   */
+  const postCourierAction = async (
+    orderId: string,
+    action: CourierAction,
+    url: string,
+    body: unknown,
+    headers?: OrderActionHeaders,
+  ) => {
+    const { ownsKey, config } = courierActionRequest(orderId, action, headers);
+    try {
+      const response = await api.post(url, body, config);
+      if (ownsKey) settleCourierActionKey(orderId, action);
+      return response.data;
+    } catch (error) {
+      if (ownsKey) settleCourierActionKeyAfterError(orderId, action, error);
+      throw error;
+    }
+  };
 
   // A sell/cancel/rollback/partly-sell moves COD cash across cashboxes, so the
   // finance/cashbox caches (separate key space, 30s staleTime) must be refreshed
@@ -285,6 +326,16 @@ export const useOrders = () => {
     // bosh sahifa KPI va «Moliyaviy tahlil», `/payments` dagi kuryer / market / menejer / filial summalari.
     for (const key of ["kpi", "revenue", "couriers", "markets", "managers", "branches"]) {
       client.invalidateQueries({ queryKey: [key] });
+    }
+  };
+
+  /**
+   * Kuryer amalining natijasi noma'lum (javob kelmadi yoki vaqt tugadi): server amalni bajargan bo'lishi mumkin —
+   * buyurtmalar keshi eskirtiriladi, oyna yopilgach ro'yxat haqiqiy holatni ko'rsatadi.
+   */
+  const refreshAfterUnknownOutcome = (error: unknown) => {
+    if (axios.isAxiosError(error) && !error.response && error.code !== "ERR_CANCELED") {
+      void client.invalidateQueries({ queryKey: [orders] });
     }
   };
 
@@ -533,9 +584,10 @@ export const useOrders = () => {
       headers?: OrderActionHeaders;
     }) =>
       toOrderActionBody(data).then((body) =>
-        postOrderAction(API_ENDPOINTS.ORDERS.SELL(orderId), body, headers),
+        postCourierAction(orderId, "sell", API_ENDPOINTS.ORDERS.SELL(orderId), body, headers),
       ),
     onSuccess: invalidateMoney,
+    onError: refreshAfterUnknownOutcome,
   });
 
   /**
@@ -583,9 +635,10 @@ export const useOrders = () => {
       };
     }) =>
       toOrderActionBody(data).then((body) =>
-        api.post(API_ENDPOINTS.ORDERS.PARTLY_SELL(orderId), body).then((res) => res.data),
+        postCourierAction(orderId, "partly-sell", API_ENDPOINTS.ORDERS.PARTLY_SELL(orderId), body),
       ),
     onSuccess: invalidateMoney,
+    onError: refreshAfterUnknownOutcome,
   });
 
   /**
@@ -693,9 +746,10 @@ export const useOrders = () => {
       headers?: OrderActionHeaders;
     }) =>
       toOrderActionBody(data).then((body) =>
-        postOrderAction(API_ENDPOINTS.ORDERS.CANCEL(orderId), body, headers),
+        postCourierAction(orderId, "cancel", API_ENDPOINTS.ORDERS.CANCEL(orderId), body, headers),
       ),
     onSuccess: invalidateMoney,
+    onError: refreshAfterUnknownOutcome,
   });
 
   const deleteOrder = useMutation({
