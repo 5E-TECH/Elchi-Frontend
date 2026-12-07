@@ -688,6 +688,22 @@ const userMock = (path) => {
       },
     };
   }
+  // Bot kassir yordamchisi (ega 2026-12-07): `/all-users/1201` — admin, «Telegram kassir yordamchisi» yoqiq, shaxsiy
+  // Telegram ulanmagan (kalit ostida eslatma); `/all-users/1202` — superadmin, kalit o'chiq, Telegram ulangan.
+  if (path === 'users/1201' || path === 'users/1202') {
+    const admin = path === 'users/1201';
+    return {
+      statusCode: 200,
+      data: {
+        id: admin ? '1201' : '1202', name: admin ? 'Dilnoza Rahimova' : 'Bobur Sobirov',
+        phone_number: admin ? '+998901234455' : '+998935551122', username: admin ? 'dilnoza_admin' : 'bobur_sa',
+        role: admin ? 'admin' : 'superadmin', status: 'active', salary: admin ? 6500000 : 0, payment_day: admin ? '5' : null,
+        tariff_home: null, tariff_center: null, default_tariff: 'home', can_manage: true,
+        bot_cashier_enabled: admin, telegram_linked: !admin,
+        createdAt: '2026-09-29T09:00:00.000Z', updatedAt: '2026-12-07T09:00:00.000Z',
+      },
+    };
+  }
   return null;
 };
 
