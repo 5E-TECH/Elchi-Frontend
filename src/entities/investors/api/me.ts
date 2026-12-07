@@ -104,12 +104,19 @@ export const useInvestorProfits = (params: InvestorProfitParams, options?: Optio
     ...silentErrorMeta(options),
   });
 
-/** `PUT investors/:id/share-terms` tanasi: «shu sanadan boshlab ulush X%, asos Y». */
+/**
+ * `PUT investors/:id/share-terms` tanasi: «shu sanadan boshlab» investor turi va sharti — `net` / `gross` da ulush
+ * foizi, `fixed` da oylik summa YOKI kapital foizi (aynan bittasi); ixtiyoriy tugash sanasi.
+ */
 export type InvestorShareTermsInput = {
-  share_percent: number;
   profit_basis: InvestorProfitBasis;
+  share_percent?: number;
+  monthly_amount?: number;
+  monthly_percent?: number;
   /** `YYYY-MM-DD`; joriy shart boshidan keyin — yangi versiya, teng yoki oldin — joriy shart tuzatiladi. */
   effective_from: string;
+  /** Kelishuv tugash kuni (`YYYY-MM-DD`, kelajak mumkin); `null` — muddatsiz. */
+  ends_at: string | null;
 };
 
 /**
@@ -134,3 +141,32 @@ export const useSetInvestorStartDate = (investorId: string) => {
     onSuccess: () => client.invalidateQueries({ queryKey: ["investors"] }),
   });
 };
+
+/** Investorga to'lov (`POST investors/:id/payouts`) — Asosiy kassadan chiqim, «To'langan»ga qo'shiladi. */
+export type InvestorPayoutInput = { amount: number; comment?: string };
+
+export const usePayInvestor = (investorId: string) => {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: InvestorPayoutInput) =>
+      api.post(API_ENDPOINTS.INVESTORS.PAYOUTS(investorId), input).then((response) => response.data),
+    // Dashboard («To'langan», «Kutilayotgan»), to'lovlar ro'yxati va kassa.
+    onSuccess: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: ["investors"] }),
+        client.invalidateQueries({ queryKey: ["cashbox"] }),
+      ]),
+  });
+};
+
+/** Nazorat: investorning so'nggi to'lovlari (`GET investors/:id/profits?is_paid=true`). */
+export const useInvestorPayouts = (investorId: string, limit = 5, options?: Options) =>
+  useQuery<InvestorProfitsPage>({
+    queryKey: ["investors", investorId, "payouts", limit] as const,
+    queryFn: ({ signal }) =>
+      api
+        .get(API_ENDPOINTS.INVESTORS.PROFITS(investorId), { params: { is_paid: true, limit }, signal })
+        .then((response) => toInvestorProfitsPage(response.data)),
+    enabled: (options?.enabled ?? true) && investorId !== "",
+    ...silentErrorMeta(options),
+  });

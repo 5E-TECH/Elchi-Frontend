@@ -1,5 +1,6 @@
 import { AxiosError, type AxiosResponse } from "axios";
 import { describe, expect, it } from "vitest";
+import i18n from "../../i18n";
 import { getActionErrorMessage } from "./actionError";
 
 const FALLBACK = "Amalni bajarib bo'lmadi";
@@ -29,6 +30,16 @@ describe("getActionErrorMessage", () => {
   it("javob kelmagan (tarmoq) — null: global 'Tarmoq xatosi' allaqachon chiqqan", () => {
     expect(getActionErrorMessage(new AxiosError("Network Error", "ERR_NETWORK"), FALLBACK)).toBeNull();
     expect(getActionErrorMessage(new AxiosError("timeout", "ECONNABORTED"), FALLBACK)).toBeNull();
+  });
+
+  it("idempotent kuryer amali (retryIdempotent) javobsiz — oynada «natija noma'lum, qayta yuborish xavfsiz»", () => {
+    const config = { retryIdempotent: true, headers: {} } as never;
+    const expected = i18n.t("common:actionOutcomeUnknown");
+    expect(expected).not.toBe("common:actionOutcomeUnknown");
+    expect(getActionErrorMessage(new AxiosError("Network Error", "ERR_NETWORK", config), FALLBACK)).toBe(expected);
+    expect(getActionErrorMessage(new AxiosError("timeout", "ECONNABORTED", config), FALLBACK)).toBe(expected);
+    // Bekor qilingan va server javob bergan — avvalgidek.
+    expect(getActionErrorMessage(new AxiosError("canceled", "ERR_CANCELED", config), FALLBACK)).toBe(FALLBACK);
   });
 
   it("bekor qilingan so'rov va axios bo'lmagan xato — fallback", () => {

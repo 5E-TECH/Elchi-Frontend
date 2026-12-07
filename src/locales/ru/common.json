@@ -108,6 +108,7 @@
   "retry": "Повторить",
   "networkError": "Ошибка сети",
   "networkCheckConnection": "Проверьте подключение к интернету",
+  "actionOutcomeUnknown": "Ответ не получен — действие могло выполниться. Повторная отправка не запишет его дважды.",
   "operationCompleted": "Успешно выполнено",
   "serverRequestError": "Произошла ошибка сервера",
   "refresh": "Обновить",

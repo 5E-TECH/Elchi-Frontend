@@ -25,14 +25,68 @@ type RetryableRequestConfig = InternalAxiosRequestConfig & {
 
 let refreshPromise: Promise<string> | null = null;
 
+/**
+ * Bitta umumiy yangilash. Sessiya ichida javobsiz xato (uzilish, vaqt tugashi) ham qayta so'raladi (`retryNetwork`,
+ * 2026-12-07 sekin tarmoq tahlili 3-sabab): ilgari bitta 15 s lik urinish edi, yiqilsa kutib turgan HAMMA so'rov
+ * birga rad etilardi.
+ */
 const getRefreshedAccessToken = () => {
   if (!refreshPromise) {
-    refreshPromise = refreshAccessToken().finally(() => {
+    refreshPromise = refreshAccessToken({ retryNetwork: true }).finally(() => {
       refreshPromise = null;
     });
   }
 
   return refreshPromise;
+};
+
+/**
+ * OLDINDAN YANGILASH (2026-12-07, sekin tarmoq tahlili 3-sabab). Access token 1 soat yashaydi va ilgari aynan
+ * muddati tugagach, birinchi so'rov OLDIDAN yangilanardi — sekin liniyada o'sha so'rov (ro'yxat, skan, sotish)
+ * yangilashni kutib qolardi, yangilash yiqilsa u ham yiqilardi. Endi muddat tugashiga `PROACTIVE_REFRESH_WINDOW_MS`
+ * qolganda yangilash FONDA boshlanadi: so'rovlar hali amal qilayotgan token bilan ketadi, kutmaydi. Ilova oldinga
+ * chiqqanda (`visibilitychange`) va aloqa qaytganda (`online`) ham tekshiriladi — telefon qulfdan chiqqach
+ * birinchi bosish yangilashni kutmasin.
+ *
+ * Fondagi yangilash xatosi hech narsa ko'rsatmaydi va chiqarmaydi: muddat haqiqatan tugaganda odatdagi yo'l
+ * (`prepareAccessToken`) uni o'zi hal qiladi. Yiqilgan fon urinishidan keyin `PROACTIVE_REFRESH_COOLDOWN_MS`
+ * davomida qayta urinilmaydi — sekin liniyada har so'rov yangi refresh yubormasin.
+ */
+export const PROACTIVE_REFRESH_WINDOW_MS = 5 * 60_000;
+export const PROACTIVE_REFRESH_COOLDOWN_MS = 30_000;
+let proactiveFailedAt: number | null = null;
+
+export const refreshInBackgroundIfDue = (now = Date.now()) => {
+  if (refreshPromise) return;
+  const accessToken = tokenStorage.getAccessToken();
+  const { accessTokenExpiresAt } = tokenStorage.getSessionMetadata();
+  if (!accessToken || !accessTokenExpiresAt || hasRefreshTokenExpired()) return;
+  if (accessTokenExpiresAt - now > PROACTIVE_REFRESH_WINDOW_MS) return;
+  if (proactiveFailedAt !== null && now - proactiveFailedAt < PROACTIVE_REFRESH_COOLDOWN_MS) return;
+  getRefreshedAccessToken().then(
+    () => {
+      proactiveFailedAt = null;
+    },
+    () => {
+      proactiveFailedAt = Date.now();
+    },
+  );
+};
+
+let proactiveRefreshBound = false;
+
+const bindProactiveRefresh = () => {
+  if (proactiveRefreshBound || typeof window === "undefined" || typeof document === "undefined") return;
+  proactiveRefreshBound = true;
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") refreshInBackgroundIfDue();
+  });
+  window.addEventListener("online", () => refreshInBackgroundIfDue());
+};
+
+/** Testlar uchun: fon yangilash holati. */
+export const resetProactiveRefreshForTests = () => {
+  proactiveFailedAt = null;
 };
 
 /**
@@ -104,7 +158,7 @@ const hasRefreshTokenExpired = () => {
  * qayta urinadi). Ilgari smena boshida ofisdagi bitta IP dan 10+ qurilma
  * yangilaganda 429 olganlar /login ga tashlanardi.
  */
-const handleRefreshFailure = async (refreshError: unknown, revoked = false) => {
+const handleRefreshFailure = async (refreshError: unknown, revoked = false, silent = false) => {
   // Yangilash javobi kelguncha foydalanuvchi qayta kirdi — eski sessiyaning so'rovi shunchaki rad etiladi: yangi
   // sessiyadan chiqarilmaydi, so'rov yangi token bilan qayta yuborilmaydi.
   if (isRefreshSuperseded(refreshError)) return Promise.reject(refreshError);
@@ -114,8 +168,10 @@ const handleRefreshFailure = async (refreshError: unknown, revoked = false) => {
     await logoutSessionExpired(revoked);
   } else if (isNetworkFailure(refreshError)) {
     // `authClient` tarmoq xatosini bildirmaydi (faqat «aloqa tiklandi» ni) — "Tarmoq xatosi" shu yerdan chiqadi.
+    // Fon so'rovi (`silentNetworkError`) uchun — holat belgilanadi, xabar ochilmaydi (yangilash shu so'rov
+    // sababli boshlangan bo'lsa ham, kuryer hech narsa bosmagan).
     await classifyNetworkFailure(refreshError);
-    emitNetworkError(refreshError);
+    emitNetworkError(refreshError, { silent });
   }
   return Promise.reject(refreshError);
 };
@@ -125,7 +181,7 @@ const handleRefreshFailure = async (refreshError: unknown, revoked = false) => {
  * tugadi (chiqish, xato); access token muddati o'tgan bo'lsa — bitta umumiy yangilash (`getRefreshedAccessToken`),
  * yiqilsa — `handleRefreshFailure` (vaqtinchalik xatoda chiqarilmaydi).
  */
-export const prepareAccessToken = async (): Promise<string | null> => {
+export const prepareAccessToken = async ({ silent = false }: { silent?: boolean } = {}): Promise<string | null> => {
   if (hasRefreshTokenExpired()) {
     await logoutSessionExpired();
     throw new Error("Refresh token expired");
@@ -138,10 +194,11 @@ export const prepareAccessToken = async (): Promise<string | null> => {
     try {
       return await getRefreshedAccessToken();
     } catch (refreshError) {
-      return handleRefreshFailure(refreshError);
+      return handleRefreshFailure(refreshError, false, silent);
     }
   }
 
+  refreshInBackgroundIfDue();
   return accessToken;
 };
 
@@ -149,14 +206,17 @@ export const prepareAccessToken = async (): Promise<string | null> => {
  * 401 dan keyin bitta umumiy yangilash (`authFetch` bilan umumiy) — yangi access token. Yiqilsa —
  * `handleRefreshFailure` (`revoked` — sessiya boshqa qurilmadan yopilgan, «Sessiya tugadi» ekrani sababi bilan).
  */
-export const refreshAfterUnauthorized = async ({ revoked = false }: { revoked?: boolean } = {}): Promise<string> => {
+export const refreshAfterUnauthorized = async ({
+  revoked = false,
+  silent = false,
+}: { revoked?: boolean; silent?: boolean } = {}): Promise<string> => {
   try {
     if (hasRefreshTokenExpired()) {
       throw new Error("Refresh token expired");
     }
     return await getRefreshedAccessToken();
   } catch (refreshError) {
-    return handleRefreshFailure(refreshError, revoked);
+    return handleRefreshFailure(refreshError, revoked, silent);
   }
 };
 
@@ -193,9 +253,10 @@ const shouldAttemptRefresh = (error: AxiosError) => {
 // ⚠️ Foydalanuvchi o'zi bekor qilgan so'rov (AbortController) ham `response`
 // siz keladi — u tarmoq xatosi EMAS, "tarmoq xatosi" toast'i chiqmasin.
 export const setupAuthInterceptors = (api: AxiosInstance) => {
+  bindProactiveRefresh();
   api.interceptors.request.use(async (config) => {
     (config as RetryableRequestConfig)._loginEpoch = getLoginEpoch();
-    const accessToken = await prepareAccessToken();
+    const accessToken = await prepareAccessToken({ silent: config.silentNetworkError === true });
 
     if (accessToken) {
       config.headers = config.headers ?? {};
@@ -237,7 +298,10 @@ export const setupAuthInterceptors = (api: AxiosInstance) => {
       const originalRequest = error.config as RetryableRequestConfig;
       originalRequest._retry = true;
 
-      const nextAccessToken = await refreshAfterUnauthorized({ revoked: isSessionRevokedBody(error.response?.data) });
+      const nextAccessToken = await refreshAfterUnauthorized({
+        revoked: isSessionRevokedBody(error.response?.data),
+        silent: originalRequest.silentNetworkError === true,
+      });
       originalRequest.headers = originalRequest.headers ?? {};
       (originalRequest.headers as Record<string, string>).Authorization = `Bearer ${nextAccessToken}`;
 

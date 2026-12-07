@@ -9,6 +9,7 @@ import type {
 } from "../../../entities/order/types/order";
 import { getThisMonthRange, getThisWeekRange, getTodayRange } from "../../../shared/lib/dateRange";
 import { isMarketSideRole } from "../../../entities/user/lib/role";
+import { hidesMarketMoney } from "../../../entities/order/model/marketMoney";
 import { canViewCourierHold, isCourierHoldFilter } from "../../../entities/orders/courierHold";
 
 /**
@@ -158,6 +159,19 @@ export const ORDER_STATUS_TABS: ReadonlyArray<{ id: OrderStatusTabId; statuses: 
   { id: "cancelled", statuses: ["cancelled", "cancelled (sent)"] },
   { id: "returned_to_market", statuses: ["returned_to_market"] },
 ];
+
+/**
+ * Ega 2026-12-07: filial xodimi (menejer, filial, registrator) uchun market to'lovi ko'rinmaydi — backend `paid` /
+ * `partly_paid` ni «Sotilgan» deb qaytaradi va `sold` filtri ularni ham oladi; «To'langan» tabi va filtr varianti
+ * yashiriladi.
+ */
+export const visibleOrderStatusTabs = (role: string | null | undefined) =>
+  hidesMarketMoney(role) ? ORDER_STATUS_TABS.filter((tab) => tab.id !== "paid") : ORDER_STATUS_TABS;
+
+export const visibleFilterStatuses = (role: string | null | undefined): readonly OrderStatus[] =>
+  hidesMarketMoney(role)
+    ? FILTER_STATUSES.filter((status) => status !== "paid" && status !== "partly_paid")
+    : FILTER_STATUSES;
 
 /** Holatlar to'plami qaysi tabga aynan mos (tartibsiz); hech biriga mos kelmasa — `null` («Holat» filtridan tanlangan). */
 export const matchOrderStatusTab = (statuses: readonly string[]): OrderStatusTabId | null => {

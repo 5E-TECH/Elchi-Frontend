@@ -19,6 +19,7 @@ import { notify } from "../../../../shared/lib/notify";
 import { Badge, IconButton, PageHeader } from "../../../../shared/ui/primitives";
 import { getDeliveryLabelKey } from "../../../orders/list/courier/list/orderActionModel";
 import { DetailStatusBadge } from "./DetailStatusBadge";
+import { CashHandoverBadge } from "../../../../entities/orders/ui/CashHandoverBadge";
 import type { OrderDetailLayout } from "./orderDetailAccess";
 import { readOrderCreatedAt, readOrderMarket, type OrderDetail } from "./orderDetailModel";
 
@@ -97,6 +98,8 @@ export const DetailHeader = ({
         order={isCourier ? undefined : order}
         className={isCourier ? "max-md:hidden" : undefined}
       />
+      {/* Ega 2026-12-07: menejer / superadmin — buyurtma puli qayerda (kuryerda — to'lov kartasida). */}
+      {isCourier ? null : <CashHandoverBadge order={order} role="manager" />}
       {stageLine ? (
         <span className="text-[13px] text-text-muted" data-testid="detail-stage-place">
           {stageLine}

@@ -4,6 +4,7 @@ import {
   Clock,
   Inbox,
   Mail,
+  Pencil,
   Plus,
   RotateCcw,
   Send,
@@ -24,6 +25,7 @@ import {
 } from "../../../entities/order";
 import type { User } from "../../../entities/user/model/types";
 import { actionLabelMap } from "./actionLabelMap";
+import { AUDIT_SENTENCE_KEYS, isAuditOnlyEvent } from "./trackingAudit";
 
 /**
  * TARIX YOZUVINI O'QISH — xom `GET orders/:id/tracking` hodisasidan ko'rinish modeli (sof funksiya).
@@ -247,13 +249,18 @@ const formatMetadataValue = (t: T, normalizedKey: string, value: string) => {
 const getAdditionalDetails = (event: TrackingEvent, t: T, context?: TrackingContext) => {
   const details: Array<{ key: string; label: string; value: string }> = [];
   const seen = new Set<string>();
+  // Ega 2026-12-07: «eski → yangi» blokida ko'rinadigan maydonlar bu qatorda takrorlanmaydi; faqat-jurnal amalining
+  // old/new qiymatlari — butunlay o'sha blokda.
+  const auditFields = new Set((event.audit?.changes ?? []).map((change) => normalizeKey(change?.field)));
+  const sources = isAuditOnlyEvent(event) ? [event.metadata] : [event.metadata, event.new_value, event.old_value];
 
-  for (const source of [event.metadata, event.new_value, event.old_value]) {
+  for (const source of sources) {
     if (!isRecord(source)) continue;
 
     for (const [key, value] of Object.entries(source)) {
       const normalizedKey = normalizeKey(key);
       if (normalizedKey === "status" || SENTENCE_METADATA_KEYS.has(normalizedKey)) continue;
+      if (auditFields.has(normalizedKey)) continue;
       if (isInternalUserRefKey(normalizedKey)) continue;
 
       const isIdKey = normalizedKey.endsWith("_id") || normalizedKey.endsWith("id");
@@ -549,6 +556,12 @@ const getSentenceTemplate = (
     params: { actor, ...params },
   });
 
+  // Ega 2026-12-07: faqat jurnalda bor amal (tahrir, operator, qo'shimcha xarajat…) — o'z jumlasi.
+  if (isAuditOnlyEvent(event)) {
+    const auditKey = AUDIT_SENTENCE_KEYS[String(event.action ?? "")];
+    return auditKey ? { key: `tracking.audit.sentence.${auditKey}`, params: { actor } } : null;
+  }
+
   if (isBulkCourierAssignEvent(event)) return dynamic("assignedToCourier");
   // 6kHnNH9j: ombor buyurtmasining omborga qaytishi (`→ returned_to_market`, lekin marketga topshirish emas).
   if (isWarehouseReturnedEvent(event)) return dynamic("warehouseReturnedByActor");
@@ -683,7 +696,13 @@ const getEventIcon = (event: TrackingEvent, templateKey: string | null): LucideI
       return Plus;
     case "tracking.dynamic.operatorAssigned":
     case "tracking.dynamic.operatorAssignedShort":
+    case "tracking.audit.sentence.operatorAssigned":
       return UserCheck;
+    case "tracking.audit.sentence.updated":
+      return Pencil;
+    case "tracking.audit.sentence.rollback":
+    case "tracking.audit.sentence.returnRequested":
+      return Undo2;
     default: {
       const key = resolveDisplayOrderStatus(event.new_value?.status ?? event.to_status);
       return key ? ORDER_STATUS_REGISTRY[key].icon : CircleDot;
@@ -739,7 +758,8 @@ export const describeTrackingEvent = (
   const roleLabel = getRoleLabel(t, getActorRole(event, currentUser));
 
   let template = getSentenceTemplate(event, t, actor, context);
-  let note = "";
+  // Faqat-jurnal amali: jumla bor bo'lsa — backend matni (o'zbekcha) takrorlanmaydi, izoh — jurnaldagi sabab.
+  let note = template && isAuditOnlyEvent(event) ? String(event.audit?.note ?? "").trim() : "";
   if (!template) {
     const formatted = formatNoteWithNames(translateNote(t, event.note || event.description), event, t, actor, context);
     if (typeof formatted === "string") note = formatted;

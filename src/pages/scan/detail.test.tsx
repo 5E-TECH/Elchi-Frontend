@@ -291,7 +291,11 @@ describe("ScanDetailPage — kuryer: sotish va bekor qilish (skan = qabul)", () 
     await waitFor(() =>
       expect(navigateMock).toHaveBeenCalledWith("/scan", { state: { scanMode: "take" } }),
     );
-    expect(post).toHaveBeenCalledWith(expect.stringContaining("orders/sell/1251175"), expect.anything());
+    expect(post).toHaveBeenCalledWith(
+      expect.stringContaining("orders/sell/1251175"),
+      expect.anything(),
+      expect.objectContaining({ headers: expect.objectContaining({ "Idempotency-Key": expect.any(String) }) }),
+    );
   });
 
   it("«Bekor qilish» — kuryer bekor oynasi ochiladi", async () => {
@@ -361,6 +365,7 @@ describe("ScanDetailPage — kuryer: sotish va bekor qilish (skan = qabul)", () 
     expect(post).toHaveBeenCalledWith(
       expect.stringContaining("orders/sell/1251175"),
       expect.objectContaining({ extraCost: 15000 }),
+      expect.objectContaining({ headers: expect.objectContaining({ "Idempotency-Key": expect.any(String) }) }),
     );
     expect(await screen.findByText(/^15\D000 so'm qo'shimcha xarajat market tasdig'ini kutmoqda$/)).toBeInTheDocument();
     expect(screen.getByText(/^Mahsulotlar: Zaryadka ×2\./)).toBeInTheDocument();
@@ -497,7 +502,11 @@ describe("ScanDetailPage — menejer amallari", () => {
 
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(reason);
     expect(screen.getAllByText(reason)).toHaveLength(1);
-    expect(post).toHaveBeenCalledWith(expect.stringContaining("orders/sell/"), expect.anything());
+    expect(post).toHaveBeenCalledWith(
+      expect.stringContaining("orders/sell/"),
+      expect.anything(),
+      expect.objectContaining({ headers: expect.objectContaining({ "Idempotency-Key": expect.any(String) }) }),
+    );
     post.mockRestore();
   });
 

@@ -1,6 +1,15 @@
 // dizayn-v2: superadmin-payments-history-detail-dialog, admin-payments-history-detail-dialog, manager-payments-history-detail-dialog, market-cashbox-history-detail-dialog, courier-cashbox-history-detail, manager-payments-history-detail-dialog-ack, superadmin-payments-history-detail-dialog-receipt, manager-payments-history-detail-dialog-receipt, superadmin-payments-history-detail-dialog-corrected, superadmin-payments-history-detail-dialog-replacement, admin-payments-history-detail-dialog-corrected, manager-payments-history-detail-dialog-corrected, market-cashbox-history-detail-dialog-corrected, courier-cashbox-history-detail-corrected, superadmin-payments-history-detail-dialog-correctable, superadmin-payments-history-detail-dialog-locked
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronRight, MessageSquare, Receipt, ShoppingBag } from "lucide-react";
+import {
+  ArrowDownLeft,
+  ArrowLeftRight,
+  ArrowUpRight,
+  ChevronRight,
+  MessageSquare,
+  Receipt,
+  ShoppingBag,
+  Undo2,
+} from "lucide-react";
 import { Trans, useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
@@ -415,7 +424,10 @@ const FinanceHistoryDetailPopup = memo(({ row, onClose, hideCashboxType = false,
 
   // «Bog'liq yozuv»: o'sha kassadagi juft oyoq. Ro'yxatdan ochilgan qatorning o'zi — unga qaytiladi; ro'yxatda bor —
   // o'sha qator (kvitansiya javobi, izoh, chek saqlanadi); yo'q — sintetik qator (`GET finance/history/:id` qolganini beradi).
-  const openRelated = (related: PaymentCorrectionRelated, event: MouseEvent<HTMLButtonElement>) => {
+  const openRelated = (
+    related: Pick<PaymentCorrectionRelated, "id" | "amount" | "operation_type" | "source_type" | "created_at">,
+    event: MouseEvent<HTMLButtonElement>,
+  ) => {
     const panel = event.currentTarget.closest<HTMLElement>("[aria-modal='true']");
     const currentCashboxId = getHistoryCashboxId(current);
     const listed = rows?.find((item) => {
@@ -452,6 +464,12 @@ const FinanceHistoryDetailPopup = memo(({ row, onClose, hideCashboxType = false,
 
   const order = detail?.order ?? null;
   const orderId = order?.id != null ? String(order.id) : "";
+  // Ega 2026-12-07 (#7175): qaytarish ↔ sotuv (backend o'qishda bog'laydi; eski backendda kalit yo'q).
+  const rollbackLink = detail?.rollback_of
+    ? ({ kind: "of", row: detail.rollback_of } as const)
+    : detail?.reversed_by
+      ? ({ kind: "by", row: detail.reversed_by } as const)
+      : null;
   const locationLabel = [
     order?.district?.name ?? order?.customer?.district?.name ?? "",
     order?.region?.name ?? order?.customer?.region?.name ?? "",
@@ -564,6 +582,49 @@ const FinanceHistoryDetailPopup = memo(({ row, onClose, hideCashboxType = false,
         </div>
       ) : null}
 
+      {rollbackLink ? (
+        <div
+          data-history-rollback-link={rollbackLink.kind}
+          className={cx(SUNKEN, "flex items-start gap-3 px-4 py-3")}
+        >
+          <Undo2 aria-hidden="true" size={18} className="mt-0.5 shrink-0 text-text-muted" />
+          <div className="flex min-w-0 flex-col gap-1">
+            <span className="text-xs font-semibold uppercase tracking-[.05em] text-text-muted">
+              {t(rollbackLink.kind === "of" ? "v2HistoryDetail.rollbackOfTitle" : "v2HistoryDetail.reversedByTitle")}
+            </span>
+            <p className="m-0 text-sm text-text">
+              {t(rollbackLink.kind === "of" ? "v2HistoryDetail.rollbackOfText" : "v2HistoryDetail.reversedByText", {
+                date: dateTime(rollbackLink.row.created_at),
+                amount: money(rollbackLink.row.amount),
+              })}
+            </p>
+            <Button
+              variant="link"
+              size="sm"
+              rightIcon={ChevronRight}
+              className="self-start px-0 max-md:h-11"
+              onClick={(event) =>
+                openRelated(
+                  {
+                    id: rollbackLink.row.id,
+                    amount: rollbackLink.row.amount,
+                    operation_type:
+                      rollbackLink.row.operation_type === "income" || rollbackLink.row.operation_type === "expense"
+                        ? rollbackLink.row.operation_type
+                        : null,
+                    source_type: rollbackLink.row.source_type,
+                    created_at: rollbackLink.row.created_at,
+                  },
+                  event,
+                )
+              }
+            >
+              {t("v2HistoryDetail.openLinkedEntry", { id: rollbackLink.row.id })}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
       {order ? (
         <section
           aria-labelledby="history-detail-order"
@@ -591,6 +652,10 @@ const FinanceHistoryDetailPopup = memo(({ row, onClose, hideCashboxType = false,
               )
             ) : null}
           </div>
+          {/* Ega 2026-12-07 (#7175): blok buyurtmaning HOZIRGI holati — qaytarish qatorida eski summa boshqa edi. */}
+          <p data-history-order-current="" className="m-0 text-[13px] text-text-muted">
+            {t("v2HistoryDetail.linkedOrderCurrent")}
+          </p>
           <dl className={KV}>
             {kvRow(t("v2HistoryDetail.market"), order.market?.name?.trim() || "—")}
             {kvRow(

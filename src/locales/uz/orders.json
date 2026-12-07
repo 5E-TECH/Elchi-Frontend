@@ -677,12 +677,69 @@
       "courierReturnWithdrawn": "Topildi — qaytarish so'rovi bekor",
       "returnRequestApproved": "Qaytarish so'rovi tasdiqlandi",
       "returnRequestRejected": "Qaytarish so'rovi rad etildi",
-      "branchReturnRequested": "Filialga kelmagan — qaytarish so'raldi"
+      "branchReturnRequested": "Filialga kelmagan — qaytarish so'raldi",
+      "partlySold": "Qisman sotildi",
+      "updated": "Tahrirlandi",
+      "deleted": "O'chirildi",
+      "unassign": "Biriktirish bekor qilindi",
+      "extraCostApproved": "Qo'shimcha xarajat tasdiqlandi"
     },
     "newestFirst": "{{count}} ta yozuv — eng yangisi tepada",
     "expand": "Tarixni ko'rsatish",
     "collapse": "Tarixni yig'ish",
-    "noteLabel": "Izoh:"
+    "noteLabel": "Izoh:",
+    "audit": {
+      "changesTitle": "O'zgarishlar",
+      "changedTo": "o'zgardi:",
+      "ip": "IP {{ip}}",
+      "openJournal": "Faoliyat jurnalida ko'rish",
+      "items": "{{count}} ta",
+      "field": {
+        "total_price": "Umumiy summa",
+        "to_be_paid": "To'lanishi kerak",
+        "paid_amount": "To'langan summa",
+        "extra_cost": "Qo'shimcha xarajat",
+        "extra_cost_refunded": "Qaytarilgan qo'shimcha xarajat",
+        "market_tariff": "Market tarifi",
+        "courier_tariff": "Kuryer tarifi",
+        "status": "Holat",
+        "customer_name": "Mijoz ismi",
+        "phone_number": "Telefon",
+        "extra_number": "Qo'shimcha raqam",
+        "region_id": "Viloyat",
+        "district_id": "Tuman",
+        "address": "Manzil",
+        "where_deliver": "Yetkazish turi",
+        "comment": "Izoh",
+        "operator": "Operator",
+        "operator_id": "Operator",
+        "courier_id": "Kuryer",
+        "reversal_courier_id": "Sotgan kuryer",
+        "market_id": "Market",
+        "branch_id": "Filial",
+        "current_branch_id": "Joriy filial",
+        "post_id": "Pochta",
+        "product_quantity": "Mahsulot soni",
+        "items": "Mahsulotlar",
+        "sold_at": "Sotilgan vaqti",
+        "return_reason": "Qaytarish sababi"
+      },
+      "sentence": {
+        "updated": "{{actor}} buyurtmani tahrirladi",
+        "created": "{{actor}} buyurtmani yaratdi",
+        "deleted": "{{actor}} buyurtmani o'chirdi",
+        "statusChange": "{{actor}} buyurtma holatini o'zgartirdi",
+        "unassign": "{{actor}} biriktirishni bekor qildi",
+        "sold": "{{actor}} buyurtmani sotdi",
+        "partlySold": "{{actor}} buyurtmani qisman sotdi",
+        "cancelled": "{{actor}} buyurtmani bekor qildi",
+        "rollback": "{{actor}} buyurtmani qaytardi — sotuv bekor qilindi",
+        "operatorAssigned": "{{actor}} buyurtmaga operator biriktirdi",
+        "extraCostApproved": "{{actor}} qo'shimcha xarajatni tasdiqladi",
+        "extraCostAutoApproved": "{{actor}} — qo'shimcha xarajat avtomatik tasdiqlandi",
+        "returnRequested": "{{actor}} buyurtmani qaytarishni so'radi"
+      }
+    }
   },
   "branch": "Filial",
   "filterBranch": "Filial",
@@ -1319,6 +1376,45 @@
       "near_48": "48 soatga yaqin (36–48)",
       "over_48": "48–72 soat",
       "over_72": "72 soatdan oshgan"
+    }
+  },
+  "cashHandover": {
+    "title": "Pul holati",
+    "courier": {
+      "open": "Pul sizda",
+      "partial": "Qisman topshirilgan: {{handed}} / {{amount}}",
+      "covered": "Oldindan topshirilgan puldan yopiladi",
+      "handed": "Filialga topshirilgan",
+      "nothing_due": "Topshiriladigan pul yo'q"
+    },
+    "courierHq": {
+      "open": "Pul sizda",
+      "partial": "Qisman topshirilgan: {{handed}} / {{amount}}",
+      "covered": "Oldindan topshirilgan puldan yopiladi",
+      "handed": "HQ'ga topshirilgan",
+      "nothing_due": "Topshiriladigan pul yo'q"
+    },
+    "staffCourier": {
+      "open": "Pul kuryerda",
+      "partial": "Kuryer qisman topshirgan: {{handed}} / {{amount}}",
+      "covered": "Kuryer oldindan topshirgan",
+      "handed": "Filialga topshirilgan",
+      "nothing_due": "Topshiriladigan pul yo'q"
+    },
+    "staffCourierHq": {
+      "open": "Pul HQ kuryerida",
+      "partial": "HQ kuryeri qisman topshirgan: {{handed}} / {{amount}}",
+      "covered": "HQ kuryeri oldindan topshirgan",
+      "handed": "HQ'ga topshirilgan",
+      "nothing_due": "Topshiriladigan pul yo'q"
+    },
+    "branch": {
+      "at_courier": "Pul kuryerda",
+      "open": "Filialda — HQ'ga topshirilmagan",
+      "partial": "HQ'ga qisman: {{handed}} / {{amount}}",
+      "covered": "HQ'ga oldindan topshirilgan puldan yopiladi",
+      "handed": "HQ'ga topshirilgan",
+      "nothing_due": "Topshiriladigan pul yo'q"
     }
   }
 }

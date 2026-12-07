@@ -15,6 +15,7 @@ import {
 } from "../../../entities/order";
 import type { OrderListItem } from "../../../entities/order/types/order";
 import { ExtraCostApprovalTag } from "../../../entities/orders/ui/ExtraCostApprovalTag";
+import { CashHandoverBadge } from "../../../entities/orders/ui/CashHandoverBadge";
 import { ExtraCostRequestTag } from "../../../entities/orders/ui/ExtraCostRequestTag";
 import type { RootState } from "../../../app/config/store";
 import { copyToClipboard } from "../../../shared/lib/clipboard";
@@ -239,9 +240,11 @@ const OrdersTable = ({
                 <ExtraCostRequestTag order={order} />
                 {/* 6kHnNH9j: «Ombordan · <ombor>» — viloyat omboridan ketadigan buyurtma. */}
                 <FulfillmentSourceTag order={order} />
+                {/* Ega 2026-12-07: «Pul holati» — market to'lovi o'rniga pul qayerda (BE `handover`). */}
+                <CashHandoverBadge order={order} role={role} />
             </>
         ),
-        [],
+        [role],
     );
 
     /** Menejer amallari — jadvalda `sm`, telefon kartasida to'liq enli (44 px). */

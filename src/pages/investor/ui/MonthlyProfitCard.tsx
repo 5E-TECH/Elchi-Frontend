@@ -150,7 +150,8 @@ export const MonthlyProfitCard = ({
   const total = items.reduce((sum, item) => sum + item.total, 0);
   const basisTotal = items.reduce((sum, item) => sum + item.basis, 0);
   const count = items.length;
-  const basisLabel = basis === "gross" ? t("terms.basisGross") : t("terms.basisNet");
+  // Ustun sarlavhasi — ot shaklida («Sof foyda», «Daromad»); oylik to'lovda foyda asosi yo'q.
+  const basisLabel = t(`monthly.basisNoun.${basis}`);
   const percent = (value: number | null) =>
     value === null ? "—" : `${formatNumberLocalized(value, { language, fractionDigits: 2 })} %`;
 

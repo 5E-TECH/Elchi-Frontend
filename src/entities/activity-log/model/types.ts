@@ -105,6 +105,11 @@ export interface ActivityLogParams {
   to?: string;
   /** Free-text across type/id/action/actor name. */
   search?: string;
+  /**
+   * Ega 2026-12-07: buyurtma ID («7175», «EL-107175») yoki telefon — shu buyurtma(lar)ga bog'liq barcha servis
+   * yozuvlari (kassa oyoqlari, pochta, sinxron). Javobda `meta.related`.
+   */
+  order_ref?: string;
 }
 
 export interface ActivityLogListResult {
@@ -113,4 +118,13 @@ export interface ActivityLogListResult {
   limit: number;
   total: number;
   totalPages: number;
+  /** `order_ref` bilan so'ralganda: nimaga qarab va nechta buyurtma topildi (ega 2026-12-07). */
+  related?: ActivityLogRelated | null;
+}
+
+export interface ActivityLogRelated {
+  kind: "order" | "phone" | "none";
+  order_ids: string[];
+  order_count: number;
+  truncated: boolean;
 }

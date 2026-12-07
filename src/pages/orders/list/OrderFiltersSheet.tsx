@@ -20,6 +20,7 @@ import {
   countPanelFilters,
   EMPTY_ORDER_FILTERS,
   FILTER_STATUSES,
+  visibleFilterStatuses,
   getOrderFilterScope,
   getQuickPeriodRange,
   hasDateRange,
@@ -277,7 +278,7 @@ export const OrderFiltersSheet = ({ open, onClose, initial, role, withDate, sear
         }
       >
         <div className="flex flex-wrap gap-2">
-          {FILTER_STATUSES.map((status) => (
+          {visibleFilterStatuses(role).map((status) => (
             <Pressable
               key={status}
               aria-pressed={draft.statuses.includes(status)}

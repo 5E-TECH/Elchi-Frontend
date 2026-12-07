@@ -127,6 +127,24 @@ export interface FinanceHistoryDetail {
   branch_leg?: boolean | null;
   /** J2LZT8tG — kechikkan tuzatishdan keyin qayta hisoblangan «Operatsiyadan keyingi balans» (bo'lsa). */
   restated_balance_after?: number | null;
+  /**
+   * Ega 2026-12-07 (#7175): qaytarish (rollback) qatori bekor qilgan asl sotuv — shu kassa va shu buyurtmaning
+   * qatori. Eski backendda yoki bog'lanmaganda kalit yo'q.
+   */
+  rollback_of?: FinanceHistoryLinkedRow | null;
+  /** Ega 2026-12-07: sotuv qatorini keyinroq qaytargan (rollback) qator. */
+  reversed_by?: FinanceHistoryLinkedRow | null;
+}
+
+/** Kassa tarixi tafsilotida bog'langan qator (rollback ↔ sotuv). */
+export interface FinanceHistoryLinkedRow {
+  id: string;
+  source_type: string;
+  operation_type: string;
+  amount: number;
+  balance_after: number;
+  comment: string | null;
+  created_at: string;
 }
 
 /** Tarix tafsilotidagi karta — faqat ko'rsatish maydonlari (oxirgi 4 raqam, to'liq raqam yo'q). */

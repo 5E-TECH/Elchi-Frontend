@@ -10,10 +10,13 @@ import { getOrderItemName } from "../../../../shared/lib/orderItemName";
 import { Badge, Card, EmptyState } from "../../../../shared/ui/primitives";
 import { getDeliveryLabelKey, getInitials } from "../../../orders/list/courier/list/orderActionModel";
 import { DetailStatusBadge } from "./DetailStatusBadge";
+import { CashHandoverBadge } from "../../../../entities/orders/ui/CashHandoverBadge";
 import { ExtraCostRequestRow } from "./ExtraCostRequestRow";
 import { OrderComment } from "./OrderComment";
 import type { ProductsLockReason } from "./orderDetailAccess";
 import {
+  courierCollectAmount,
+  readPaidOnlineAmount,
   getDistrictName,
   getProductImageUrl,
   getRegionName,
@@ -42,7 +45,7 @@ const LockNote = ({ children }: { children: string }) => (
   </div>
 );
 
-/** «To'lov»: katta «To'lanishi kerak»; telefonda tepada holat, yetkazish turi va sana. */
+/** «To'lov»: katta «Mijozdan olinadi»; telefonda tepada holat, yetkazish turi va sana. */
 export const CourierPaymentCard = ({ order, className }: { order: OrderDetail; className?: string }) => {
   const { t, i18n } = useTranslation(["orders", "newOrders"]);
   const language = i18n.resolvedLanguage ?? i18n.language;
@@ -50,6 +53,7 @@ export const CourierPaymentCard = ({ order, className }: { order: OrderDetail; c
   const deliveryKey = getDeliveryLabelKey(order.where_deliver);
   const createdAt = readOrderCreatedAt(order);
   const money = (value: number) => formatMoneyLocalized(value, { language });
+  const paidOnline = readPaidOnlineAmount(order);
 
   return (
     <Card padding="none" aria-labelledby={titleId} className={className}>
@@ -67,9 +71,11 @@ export const CourierPaymentCard = ({ order, className }: { order: OrderDetail; c
           ) : null}
         </div>
         <div className="flex flex-col gap-1">
-          <span className="text-[13px] font-semibold text-text-muted">{t("toBePaid", { ns: "newOrders" })}</span>
+          <span className="text-[13px] font-semibold text-text-muted">
+            {t("collectFromCustomer", { ns: "newOrders" })}
+          </span>
           <span className="text-[28px] leading-9 font-bold tracking-[-.01em] text-text tabular-nums">
-            {formatMoneyLocalized(order.to_be_paid, { language, withCurrency: false })}
+            {formatMoneyLocalized(courierCollectAmount(order), { language, withCurrency: false })}
             <span className="ml-1 text-sm font-semibold tracking-normal text-text-muted">
               {CURRENCY_LABEL[resolveMoneyLanguage(language)]}
             </span>
@@ -78,21 +84,28 @@ export const CourierPaymentCard = ({ order, className }: { order: OrderDetail; c
             <span>
               {t("total", { ns: "newOrders" })} {money(order.total_price)}
             </span>
-            <span aria-hidden="true">·</span>
-            <span>
-              {t("paid", { ns: "newOrders" })} {money(order.paid_amount)}
-            </span>
+            {paidOnline > 0 ? (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>
+                  {t("paidOnline", { ns: "newOrders" })} {money(paidOnline)}
+                </span>
+              </>
+            ) : null}
           </span>
+          <CashHandoverBadge order={order} role="courier" className="self-start" />
         </div>
         <dl className="m-0 flex flex-col text-sm max-md:hidden">
           <div className="flex items-baseline justify-between gap-3 border-t border-border py-3">
             <dt className="text-text-muted">{t("total", { ns: "newOrders" })}</dt>
             <dd className="m-0 font-semibold text-text tabular-nums">{money(order.total_price)}</dd>
           </div>
-          <div className="flex items-baseline justify-between gap-3 border-t border-border pt-3">
-            <dt className="text-text-muted">{t("paid", { ns: "newOrders" })}</dt>
-            <dd className="m-0 font-semibold text-text-muted tabular-nums">{money(order.paid_amount)}</dd>
-          </div>
+          {paidOnline > 0 ? (
+            <div className="flex items-baseline justify-between gap-3 border-t border-border pt-3">
+              <dt className="text-text-muted">{t("paidOnline", { ns: "newOrders" })}</dt>
+              <dd className="m-0 font-semibold text-text-muted tabular-nums">{money(paidOnline)}</dd>
+            </div>
+          ) : null}
         </dl>
         {/* SPEC v2: qo'shimcha xarajat so'rovi — telefonda ham ko'rinadi (yuqoridagi `dl` telefonda yashirin). */}
         <dl className="m-0 flex flex-col text-sm empty:hidden">

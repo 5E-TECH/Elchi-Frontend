@@ -30,7 +30,10 @@
     "unpaidNone": "No accrued share",
     "shareTerms": "{{basis}} · since {{date}}",
     "unpaidOverpaid": "Paid more than accrued",
-    "unpaidLoss": "Loss share: {{amount}} — offset by future profit"
+    "unpaidLoss": "Loss share: {{amount}} — offset by future profit",
+    "monthly": "Monthly payment",
+    "monthlyTerms": "Every month · since {{date}}",
+    "monthlyPercentTerms": "Of capital, every month · since {{date}}"
   },
   "monthly": {
     "title": "Monthly profit",
@@ -77,7 +80,12 @@
     "colBasis": "{{basis}}",
     "colShare": "Share",
     "basisLine": "{{basis}}: {{value}} · {{share}}",
-    "lossLine": "Loss month: the share decreased"
+    "lossLine": "Loss month: the share decreased",
+    "basisNoun": {
+      "net": "Net profit",
+      "gross": "Revenue",
+      "fixed": "Basis"
+    }
   },
   "investments": {
     "title": "Recent investments",
@@ -170,23 +178,23 @@
     }
   },
   "terms": {
-    "title": "Share terms",
-    "description": "The share accrues daily under these terms",
+    "title": "Investor terms",
+    "description": "The investor's return accrues under these terms",
     "current": "Current share",
-    "basis": "Share is taken from",
-    "basisNet": "Net profit",
-    "basisGross": "Revenue",
+    "basis": "Investor type",
+    "basisNet": "From net profit",
+    "basisGross": "From revenue",
     "basisFromNet": "From net profit",
     "basisFromGross": "From revenue",
-    "basisNetHint": "Revenue − expenses",
+    "basisNetHint": "Revenue − categorized expenses («Other» not deducted)",
     "basisGrossHint": "Expenses not deducted",
     "startedAt": "Investor since",
     "accrued": "Accrued · through {{date}}",
     "accruedNoDate": "Accrued",
     "change": "Change terms",
-    "set": "Set share",
+    "set": "Set terms",
     "fixDate": "Fix date",
-    "none": "No share set — accrual hasn't started",
+    "none": "No terms set — accrual hasn't started",
     "history": "Terms history",
     "colPeriod": "Period",
     "colShare": "Share",
@@ -194,8 +202,8 @@
     "periodOpen": "{{from}} to now",
     "periodClosed": "{{from}} – {{to}}",
     "dialog": {
-      "title": "Change share terms",
-      "setTitle": "Set share",
+      "title": "Change terms",
+      "setTitle": "Set terms",
       "subtitle": "The new terms apply from the chosen day",
       "share": "Share (%)",
       "sharePlaceholder": "e.g. 10",
@@ -210,7 +218,22 @@
       "save": "Save",
       "saving": "Saving…",
       "saved": "Share terms saved",
-      "saveError": "Share terms were not saved"
+      "saveError": "Share terms were not saved",
+      "fixedMode": "Monthly payment",
+      "fixedModeAmount": "Amount",
+      "fixedModePercent": "Percent of capital",
+      "monthlyAmount": "Amount per month",
+      "monthlyAmountPlaceholder": "For example: 5 000 000",
+      "monthlyAmountHint": "Due after each full month",
+      "monthlyAmountRequired": "Enter the monthly amount",
+      "monthlyPercent": "Percent of capital per month",
+      "monthlyPercentPlaceholder": "e.g. 3",
+      "monthlyPercentHint": "Of the total invested, every month",
+      "monthlyPercentInvalid": "Percent must be above 0 and up to 100 with at most 2 decimals",
+      "ends": "End date",
+      "endsHint": "Optional: nothing accrues after this day. Empty — no end date",
+      "endsPlaceholder": "No end date",
+      "endsBeforeStart": "The end date can't be before the start date"
     },
     "startDialog": {
       "title": "Fix investor date",
@@ -218,6 +241,35 @@
       "field": "Investor since",
       "saved": "Investor date saved",
       "saveError": "Investor date was not saved"
+    },
+    "basisFixed": "Monthly payment",
+    "basisFixedHint": "Each full month — independent of profit",
+    "monthly": "Monthly payment",
+    "perMonth": "{{value}} / mo",
+    "percentOfCapital": "{{value}} of capital / mo",
+    "endsAt": "Ends: {{date}}",
+    "noEnd": "No end date",
+    "toPay": "To pay: {{amount}}",
+    "payouts": "Recent payouts",
+    "colPaidAt": "Paid on",
+    "colAmount": "Amount",
+    "payout": {
+      "open": "Pay",
+      "title": "Pay the investor",
+      "subtitle": "The amount is spent from the main cashbox and added to «Paid»",
+      "amount": "Amount",
+      "amountPlaceholder": "For example: 5 000 000",
+      "amountHint": "Defaults to the amount due now",
+      "amountRequired": "Enter the amount",
+      "comment": "Comment",
+      "commentPlaceholder": "For example: for November",
+      "submit": "Pay",
+      "paying": "Paying…",
+      "confirmTitle": "Confirm the payment",
+      "confirmText": "{{amount}} will be spent from the main cashbox and recorded as paid to the investor.",
+      "confirmLabel": "Pay",
+      "paid": "Payment recorded",
+      "payError": "Payment failed"
     }
   }
 }
