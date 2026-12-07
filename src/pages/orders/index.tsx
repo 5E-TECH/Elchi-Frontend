@@ -31,6 +31,7 @@ import {
   ORDER_CANCEL_STAGE_URL_KEY,
   ORDER_LIST_LIMITS,
   ORDER_STATUS_TABS,
+  visibleOrderStatusTabs,
   ORDER_STATUS_URL_KEY,
   parseCancelStage,
   parseStatusValues,
@@ -1152,7 +1153,8 @@ const Orders = () => {
 
   const statusTabs = useMemo<TabItem[]>(
     () =>
-      ORDER_STATUS_TABS.map((tab) => {
+      // Ega 2026-12-07: filial xodimiga «To'langan» tabi yo'q (to'langanlar «Sotilgan» da).
+      visibleOrderStatusTabs(role).map((tab) => {
         // Son kelmagan (yuklanmoqda, xato) — tab sonsiz; 0 ham ko'rsatiladi (taxta `tizim-states-navigation`).
         // «Marketga topshirildi» soni eski backendda yo'q (`null`) — faqat o'sha tab sonsiz.
         const count = statusCounts?.[tab.id];
@@ -1163,7 +1165,7 @@ const Orders = () => {
           ...(typeof count === "number" ? { count } : {}),
         };
       }),
-    [statusCounts, t],
+    [role, statusCounts, t],
   );
 
   if (role === "courier") {

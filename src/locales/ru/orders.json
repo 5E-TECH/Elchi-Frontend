@@ -1402,5 +1402,44 @@
       "over_48": "48–72 ч",
       "over_72": "Более 72 ч"
     }
+  },
+  "cashHandover": {
+    "title": "Статус денег",
+    "courier": {
+      "open": "Деньги у вас",
+      "partial": "Сдано частично: {{handed}} / {{amount}}",
+      "covered": "Закроется ранее сданными деньгами",
+      "handed": "Сдано в филиал",
+      "nothing_due": "Сдавать нечего"
+    },
+    "courierHq": {
+      "open": "Деньги у вас",
+      "partial": "Сдано частично: {{handed}} / {{amount}}",
+      "covered": "Закроется ранее сданными деньгами",
+      "handed": "Сдано в HQ",
+      "nothing_due": "Сдавать нечего"
+    },
+    "staffCourier": {
+      "open": "Деньги у курьера",
+      "partial": "Курьер сдал частично: {{handed}} / {{amount}}",
+      "covered": "Курьер сдал заранее",
+      "handed": "Сдано в филиал",
+      "nothing_due": "Сдавать нечего"
+    },
+    "staffCourierHq": {
+      "open": "Деньги у курьера HQ",
+      "partial": "Курьер HQ сдал частично: {{handed}} / {{amount}}",
+      "covered": "Курьер HQ сдал заранее",
+      "handed": "Сдано в HQ",
+      "nothing_due": "Сдавать нечего"
+    },
+    "branch": {
+      "at_courier": "Деньги у курьера",
+      "open": "В филиале — не сдано в HQ",
+      "partial": "В HQ частично: {{handed}} / {{amount}}",
+      "covered": "Закроется ранее сданными в HQ деньгами",
+      "handed": "Сдано в HQ",
+      "nothing_due": "Сдавать нечего"
+    }
   }
 }

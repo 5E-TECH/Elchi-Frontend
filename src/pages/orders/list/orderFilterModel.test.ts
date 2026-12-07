@@ -264,3 +264,22 @@ describe("onXzDc5n `courier_hold` — «Kuryerda turgan vaqti» filtri", () => {
     expect(countPanelFilters(values, getOrderFilterScope("registrator"))).toBe(0);
   });
 });
+
+describe("ega 2026-12-07 — filial xodimiga market to'lovi ko'rinmaydi", () => {
+  it("menejer / filial / registrator: «To'langan» tabi va paid / partly_paid filtri yo'q", async () => {
+    const { visibleFilterStatuses, visibleOrderStatusTabs } = await import("./orderFilterModel");
+    for (const role of ["manager", "branch", "registrator"]) {
+      expect(visibleOrderStatusTabs(role).map((tab) => tab.id)).not.toContain("paid");
+      expect(visibleFilterStatuses(role)).not.toContain("paid");
+      expect(visibleFilterStatuses(role)).not.toContain("partly_paid");
+      expect(visibleFilterStatuses(role)).toContain("sold");
+    }
+  });
+  it("superadmin / admin / market — o'zgarishsiz", async () => {
+    const { visibleFilterStatuses, visibleOrderStatusTabs } = await import("./orderFilterModel");
+    for (const role of ["superadmin", "admin", "market", null]) {
+      expect(visibleOrderStatusTabs(role).map((tab) => tab.id)).toContain("paid");
+      expect(visibleFilterStatuses(role)).toContain("partly_paid");
+    }
+  });
+});

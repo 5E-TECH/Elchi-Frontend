@@ -17,6 +17,7 @@ import {
   type ExtraCostAction,
 } from "../../../../../../entities/orders/extraCostApproval";
 import { ExtraCostRequestTag } from "../../../../../../entities/orders/ui/ExtraCostRequestTag";
+import { CashHandoverBadge } from "../../../../../../entities/orders/ui/CashHandoverBadge";
 import { copyToClipboard } from "../../../../../../shared/lib/clipboard";
 import { cx } from "../../../../../../shared/lib/cx";
 import { formatDateTimeLocalized, formatTimeLocalized } from "../../../../../../shared/lib/formatDateTime";
@@ -168,7 +169,13 @@ const CourierOrdersTable = ({
   const money = (order: Order) => formatMoneyLocalized(Number(order.total_price) || 0, { language });
   const delivery = (order: Order) => <Badge>{t(deliveryKey(order.where_deliver))}</Badge>;
   // Bekor bosqichi belgisi («Bekor · kuryerda», «Bekor · yo'lda»; joy qatorisiz — kuryerning o'z ro'yxati).
-  const status = (order: Order) => <OrderStatusBadge status={getDisplayStatus(order)} order={order} />;
+  // Ega 2026-12-07: sotilgan buyurtmada «Pul holati» (pul sizda / filialga topshirilgan / qisman …).
+  const status = (order: Order) => (
+    <span className="inline-flex flex-wrap items-center gap-1.5">
+      <OrderStatusBadge status={getDisplayStatus(order)} order={order} />
+      <CashHandoverBadge order={order} role="courier" />
+    </span>
+  );
 
   /** Jadval qatoridagi «Sotish» + «Bekor» (maket: `el-btn-sm`, planshetda «Bekor»). */
   const rowSellCancel = (order: Order): ReactNode => (

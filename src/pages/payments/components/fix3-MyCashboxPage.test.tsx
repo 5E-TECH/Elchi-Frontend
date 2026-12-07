@@ -23,6 +23,13 @@ vi.mock("../../../entities/payments/financeDaily", async (importOriginal) => {
   };
 });
 
+// Ega 2026-12-07: «Kassa tarkibi» kartasi o'z testida (`CashBreakdownCard.test.tsx`) — bu yerda faqat qaysi rolda
+// chizilishi tekshiriladi.
+vi.mock("./CashBreakdownCard", () => ({
+  CourierCashBreakdownCard: () => <section data-testid="breakdown-courier" />,
+  BranchCashBreakdownCard: () => <section data-testid="breakdown-branch" />,
+}));
+
 vi.mock("../../../entities/payments", () => ({
   useCashBox: () => ({
     useGetCashboxMyCashbox: (params: unknown) => {

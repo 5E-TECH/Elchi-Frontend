@@ -24,7 +24,7 @@ import { formatDay, formatRangeShort } from "../../../shared/ui/primitives/date/
 import { useIsPhone } from "../../../shared/ui/primitives/date/useIsPhone";
 import {
   countPanelFilters,
-  FILTER_STATUSES,
+  visibleFilterStatuses,
   getOrderFilterScope,
   hasDateRange,
   isDeliveryType,
@@ -351,7 +351,8 @@ const OrderFilters = memo(({ statusTabs = true }: Props) => {
   const withAll = (items: FilterOption[]) => [{ value: "", label: all }, ...items];
   const nameOf = (items: FilterOption[], id: string) => items.find((item) => item.value === id)?.label ?? `#${id}`;
   const statusLabel = (status: OrderStatus) => t(ORDER_STATUS_REGISTRY[status].labelKey, { ns: ORDER_STATUS_NS });
-  const statusOptions = FILTER_STATUSES.map((status) => ({ value: status, label: statusLabel(status) }));
+  // Ega 2026-12-07: filial xodimiga «To'langan» / «Qisman to'langan» filtri yo'q.
+  const statusOptions = visibleFilterStatuses(role).map((status) => ({ value: status, label: statusLabel(status) }));
   const deliveryOptions = [
     { value: "", label: all },
     { value: "address", label: t("deliveryToHome") },

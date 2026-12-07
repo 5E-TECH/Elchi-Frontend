@@ -1377,5 +1377,44 @@
       "over_48": "48–72 soat",
       "over_72": "72 soatdan oshgan"
     }
+  },
+  "cashHandover": {
+    "title": "Pul holati",
+    "courier": {
+      "open": "Pul sizda",
+      "partial": "Qisman topshirilgan: {{handed}} / {{amount}}",
+      "covered": "Oldindan topshirilgan puldan yopiladi",
+      "handed": "Filialga topshirilgan",
+      "nothing_due": "Topshiriladigan pul yo'q"
+    },
+    "courierHq": {
+      "open": "Pul sizda",
+      "partial": "Qisman topshirilgan: {{handed}} / {{amount}}",
+      "covered": "Oldindan topshirilgan puldan yopiladi",
+      "handed": "HQ'ga topshirilgan",
+      "nothing_due": "Topshiriladigan pul yo'q"
+    },
+    "staffCourier": {
+      "open": "Pul kuryerda",
+      "partial": "Kuryer qisman topshirgan: {{handed}} / {{amount}}",
+      "covered": "Kuryer oldindan topshirgan",
+      "handed": "Filialga topshirilgan",
+      "nothing_due": "Topshiriladigan pul yo'q"
+    },
+    "staffCourierHq": {
+      "open": "Pul HQ kuryerida",
+      "partial": "HQ kuryeri qisman topshirgan: {{handed}} / {{amount}}",
+      "covered": "HQ kuryeri oldindan topshirgan",
+      "handed": "HQ'ga topshirilgan",
+      "nothing_due": "Topshiriladigan pul yo'q"
+    },
+    "branch": {
+      "at_courier": "Pul kuryerda",
+      "open": "Filialda — HQ'ga topshirilmagan",
+      "partial": "HQ'ga qisman: {{handed}} / {{amount}}",
+      "covered": "HQ'ga oldindan topshirilgan puldan yopiladi",
+      "handed": "HQ'ga topshirilgan",
+      "nothing_due": "Topshiriladigan pul yo'q"
+    }
   }
 }

@@ -316,3 +316,22 @@ export const buildTrackingAccess = (order: OrderDetail | null) => ({
   holderBranchId: (order?.holder_branch_id ?? order?.holderBranchId ?? null) as string | number | null,
   holderCourierId: (order?.holder_courier_id ?? order?.holderCourierId ?? null) as string | number | null,
 });
+
+const asOptionalAmount = (value: unknown): number | null => {
+  const amount = typeof value === "number" ? value : typeof value === "string" && value.trim() ? Number(value) : Number.NaN;
+  return Number.isFinite(amount) ? amount : null;
+};
+
+/**
+ * Kuryer mijozdan oladigan naqd: sotilgan buyurtmada sotuv snapshoti (`sale_collectible_amount`), aks holda
+ * jami − onlayn to'langan. Ega 2026-12-07: kuryerga market to'lovi (`to_be_paid` / `paid_amount`) ko'rinmaydi.
+ */
+export const courierCollectAmount = (order: OrderDetail): number => {
+  const snapshot = asOptionalAmount(order.sale_collectible_amount);
+  if (snapshot !== null) return snapshot;
+  return Math.max(order.total_price - (asOptionalAmount(order.paid_online_amount) ?? 0), 0);
+};
+
+/** Onlayn to'langan qism (yo'q / buzuq — 0). */
+export const readPaidOnlineAmount = (order: OrderDetail): number => asOptionalAmount(order.paid_online_amount) ?? 0;
+

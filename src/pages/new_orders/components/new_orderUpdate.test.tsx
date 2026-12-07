@@ -763,12 +763,16 @@ describe("NewOrderUpdate — mijoz havolasi va rol ko'rinishlari", () => {
     expect(within(address).getByText("Uygacha")).toBeInTheDocument();
   });
 
-  it("kuryer — «Mijoz va manzil», qo'ng'iroq tel: havolasi, «To'lanishi kerak» katta raqam", () => {
+  it("kuryer — «Mijoz va manzil», qo'ng'iroq tel: havolasi, «Mijozdan olinadi» katta raqam (market to'lovi yo'q)", () => {
     renderAsUser("courier");
     const call = screen.getByRole("link", { name: "Ali Valiyevga qo'ng'iroq qilish, +998 90 123 45 67" });
     expect(call).toHaveAttribute("href", "tel:+998901234567");
     expect(screen.getByRole("region", { name: "Mijoz va manzil" })).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "To'lov" })).toHaveTextContent("To'lanishi kerak");
+    // Ega 2026-12-07: kuryerga marketga to'lanadigan / to'langan summa ko'rinmaydi.
+    const payment = screen.getByRole("region", { name: "To'lov" });
+    expect(payment).toHaveTextContent("Mijozdan olinadi");
+    expect(payment).not.toHaveTextContent("To'lanishi kerak");
+    expect(payment).not.toHaveTextContent("To'langan");
     // Kuryerda sarlavha amallari va tahrirlash yo'q.
     expect(screen.queryByText("Tahrirlash")).not.toBeInTheDocument();
   });
