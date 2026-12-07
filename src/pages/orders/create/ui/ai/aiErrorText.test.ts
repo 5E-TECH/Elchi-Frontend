@@ -21,6 +21,11 @@ const PARSE_REASONS: AiParseFailureReason[] = [
   "no_market",
   "ai_error",
   "cap_exceeded",
+  // AI hamyon (backend #842).
+  "market_disabled",
+  "no_balance",
+  "debt_limit",
+  "daily_limit",
 ];
 
 const CONFIRM_CODES: AiConfirmFailureCode[] = [
@@ -35,6 +40,10 @@ const CONFIRM_CODES: AiConfirmFailureCode[] = [
   "create_failed",
   "timeout_unknown",
   "not_started",
+  // AI hamyon (backend #842).
+  "ai_balance_insufficient",
+  "ai_disabled",
+  "ai_debt_limit",
 ];
 
 const t = i18n.getFixedT("uz", "orders");
@@ -223,5 +232,70 @@ describe("confirmGateError (AI ack darvozasi — hech narsa yaratilmagan)", () =
     ]) {
       for (const locale of [uz, ru, en] as Record<string, unknown>[]) expect(locale[key], key).toBeTruthy();
     }
+  });
+});
+
+describe("AI hamyon (backend #842): balans, AI o'chiq, qarz, kunlik limit", () => {
+  const wallet = {
+    mode: "prepaid" as const,
+    effective_mode: "prepaid" as const,
+    balance_uzs: 100,
+    price_uzs: 300,
+    orders_left: 0,
+    parses_today: 3,
+    parse_limit_today: 30,
+    legacy_cutoff_at: null,
+  };
+  const money = (value: number) => `${value} so'm`;
+
+  it("rad sabablari — qo'lda yaratish taklifi, qayta urinish yo'q", () => {
+    for (const reason of ["market_disabled", "no_balance", "debt_limit", "daily_limit"] as const) {
+      const view = parseFailureView(reason, { canSelectMarket: true });
+      expect(view.action, reason).toBe("manual");
+      expect(view.tone, reason).toBe("block");
+    }
+    expect(parseFailureView("market_disabled", { canSelectMarket: true }).title).toBe("aiDisabledTitle");
+  });
+
+  it("no_balance — summalar `values` da, matn uch tilda qiymatlar bilan", async () => {
+    const view = parseFailureView("no_balance", { canSelectMarket: true, wallet, formatMoney: money });
+    expect(view).toMatchObject({
+      description: "aiNoBalanceAmounts",
+      values: { balance: "100 so'm", price: "300 so'm" },
+    });
+    expect(t(view.description, view.values)).toBe(
+      "Kerak: 300 so'm, qoldi: 100 so'm. Buyurtmani qo'lda yarating, balansni to'ldirish uchun administrator bilan bog'laning.",
+    );
+    await i18n.loadLanguages(["ru", "en"]);
+    expect(i18n.getFixedT("ru", "orders")(view.description, view.values)).toContain("Нужно: 300 so'm");
+    expect(i18n.getFixedT("en", "orders")(view.description, view.values)).toContain("Needed: 300 so'm");
+  });
+
+  it("no_balance hamyonsiz (eski javob) — umumiy matn", () => {
+    expect(parseFailureView("no_balance", { canSelectMarket: true }).description).toBe("aiNoBalanceDescription");
+  });
+
+  it("market operatori — operator matni, summalar saqlanadi", () => {
+    const view = parseFailureView("no_balance", {
+      canSelectMarket: false,
+      canCreateManually: false,
+      wallet,
+      formatMoney: money,
+    });
+    expect(view).toMatchObject({
+      description: "operatorCreate.aiNoBalanceAmounts",
+      values: { balance: "100 so'm", price: "300 so'm" },
+    });
+    for (const locale of [uz, ru, en]) {
+      expect(typeof locale.operatorCreate.aiNoBalanceAmounts).toBe("string");
+    }
+  });
+
+  it("ai-confirm: balans yetmadi / AI o'chiq / qarz — o'z matni", () => {
+    expect(confirmFailureText({ index: 0, ok: false, code: "ai_balance_insufficient", reason: "x" }, t)).toBe(
+      "AI balansi yetmadi — buyurtma yaratilmadi. Balans to'ldirilgach qayta yarating.",
+    );
+    expect(confirmFailureText({ index: 0, ok: false, code: "ai_disabled" }, t)).toContain("AI yoqilmagan");
+    expect(confirmFailureText({ index: 0, ok: false, code: "ai_debt_limit" }, t)).toContain("qarzi");
   });
 });

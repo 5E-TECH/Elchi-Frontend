@@ -145,6 +145,8 @@
   "financialBalanceSourceCorrection": "Корректировка (rollback)",
   "financialBalanceSourceBills": "Счета-фактуры",
   "paymentReversal": "Отмена платежа",
+  "aiFeeSource": "Услуга AI",
+  "aiBalanceTransferSource": "Перевод с баланса AI",
   "report": "Отчет",
   "commentPlaceholder": "Комментарий...",
   "paymentType": "Тип оплаты",
@@ -725,7 +727,8 @@
       "manual_expense": "Ручной расход",
       "salary": "Зарплата",
       "correction": "Корректировка",
-      "bills": "Счета-фактуры"
+      "bills": "Счета-фактуры",
+      "ai_fee": "Услуга AI"
     }
   }
   ,"v2Common": {
@@ -766,7 +769,9 @@
       "cancel": "Отмена",
       "extraCost": "Доп. расход",
       "bills": "Счета-фактуры",
-      "paymentReversal": "Отмена платежа"
+      "paymentReversal": "Отмена платежа",
+      "aiFee": "Услуга AI",
+      "aiBalanceTransfer": "Перевод с баланса AI"
     },
     "roles": {
       "courier": "Курьер",

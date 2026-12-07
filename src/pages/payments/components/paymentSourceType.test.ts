@@ -90,6 +90,17 @@ describe("v2 kassa tarixi yorliqlari (maket matnlari)", () => {
     expect(getViewerOperationType({ operation_type: "income", source_type: "payment_reversal" }, "market")).toBe("income");
   });
 
+  it("AI hamyon (backend #842): ai_fee — «AI xizmati», ai_balance_transfer — «AI balansidan o'tkazma», uchala tilda", () => {
+    const fromBundle = (bundle: object) => (key: string) =>
+      String(key.split(".").reduce<unknown>((node, part) => (node as Record<string, unknown>)?.[part], bundle) ?? key);
+    expect(getPaymentSourceTitle("ai_fee", t, { role: "market" })).toBe("AI xizmati");
+    expect(getPaymentSourceTitle("ai_balance_transfer", t, { role: "superadmin" })).toBe("AI balansidan o'tkazma");
+    expect(getPaymentSourceTitle("ai_fee", fromBundle(ruPayments))).toBe("Услуга AI");
+    expect(getPaymentSourceTitle("ai_balance_transfer", fromBundle(enPayments))).toBe("AI balance transfer");
+    expect(getPaymentSourceTypeLabel("ai_fee", t)).toBe("AI xizmati");
+    expect(getPaymentSourceTypeLabel("ai_balance_transfer", fromBundle(ruPayments))).toBe("Перевод с баланса AI");
+  });
+
   it("getPaymentMethodLabel: naqd, o'tkazma, marketga o'tkazma, payme, noma'lum", () => {
     expect(getPaymentMethodLabel("cash", t)).toBe("Naqd");
     expect(getPaymentMethodLabel("click", t)).toBe("O'tkazma");
