@@ -6,6 +6,7 @@ import {
   type AiConfirmFailureCode,
   type AiConfirmResult,
   type AiParseFailureReason,
+  type AiWalletInfo,
 } from "../../../../../entities/ai-order";
 import { getBackendErrorMessage } from "../../../../../shared/lib/backendError";
 
@@ -40,6 +41,8 @@ export type AiErrorView = {
   actionLabel: string;
   /** Serverning tarjima qilinmagan izohi (masalan 400 xabari) — tavsif ostida. */
   detail?: string;
+  /** Tavsif matnidagi qiymatlar (AI hamyon: `{{balance}}`, `{{price}}` — formatlangan summa). */
+  values?: Record<string, string>;
 };
 
 const manual = (title: string, description: string, actionLabel = "aiCreateManually"): AiErrorView => ({
@@ -83,6 +86,11 @@ const PARSE_ERRORS: Record<AiParseFailureReason, AiErrorView> = {
   truncated: editText("aiTruncatedTitle", "aiReasonTruncated"),
   network: retry("aiNetworkTitle", "aiReasonNetwork"),
   ai_error: editText("aiNotFoundTitle", "aiNotFoundDescription"),
+  // AI hamyon (backend #842) — AI chaqirilmagan, pul yechilmagan; qayta urinish o'sha natijani beradi.
+  market_disabled: manual("aiDisabledTitle", "aiDisabledDescription"),
+  no_balance: manual("aiNoBalanceTitle", "aiNoBalanceDescription"),
+  debt_limit: manual("aiDebtLimitTitle", "aiDebtLimitDescription"),
+  daily_limit: manual("aiDailyLimitTitle", "aiDailyLimitDescription", "aiEnterManually"),
 };
 
 const UNKNOWN_PARSE_ERROR = editText("aiParseFailedTitle", "aiParseFailed");
@@ -118,6 +126,10 @@ const NO_MANUAL_DESCRIPTION: Record<string, string> = {
   aiRefusedDescription: "operatorCreate.aiRefused",
   aiHttpForbiddenDescription: "operatorCreate.aiForbidden",
   aiHttpServerDescription: "operatorCreate.aiServer",
+  aiNoBalanceAmounts: "operatorCreate.aiNoBalanceAmounts",
+  aiNoBalanceDescription: "operatorCreate.aiNoBalance",
+  aiDebtLimitDescription: "operatorCreate.aiDebtLimit",
+  aiDailyLimitDescription: "operatorCreate.aiDailyLimit",
 };
 
 /**
@@ -127,7 +139,14 @@ const NO_MANUAL_DESCRIPTION: Record<string, string> = {
 const withoutManual = (view: AiErrorView): AiErrorView => {
   const description = NO_MANUAL_DESCRIPTION[view.description] ?? view.description;
   if (view.action === "manual" && view.title === "aiRefusedTitle") return editText(view.title, description);
-  return { tone: view.tone, title: view.title, description, action: view.action, actionLabel: view.actionLabel };
+  return {
+    tone: view.tone,
+    title: view.title,
+    description,
+    action: view.action,
+    actionLabel: view.actionLabel,
+    ...(view.values ? { values: view.values } : {}),
+  };
 };
 
 type ManualOption = {
@@ -141,10 +160,29 @@ type ManualOption = {
  */
 export const parseFailureView = (
   reason: AiParseFailureReason | undefined,
-  { canSelectMarket, canCreateManually = true }: { canSelectMarket: boolean } & ManualOption,
+  {
+    canSelectMarket,
+    canCreateManually = true,
+    wallet,
+    formatMoney,
+  }: {
+    canSelectMarket: boolean;
+    /** AI hamyon holati (backend #842) — `no_balance` matnidagi summalar. */
+    wallet?: AiWalletInfo;
+    /** Summa formatlovchisi (`formatMoneyLocalized` — joriy til bilan). */
+    formatMoney?: (value: number) => string;
+  } & ManualOption,
 ): AiErrorView => {
   const found = (reason && PARSE_ERRORS[reason]) || UNKNOWN_PARSE_ERROR;
-  const view = found.action === "selectMarket" && !canSelectMarket ? manual(found.title, "aiReasonNoMarket") : found;
+  const base = found.action === "selectMarket" && !canSelectMarket ? manual(found.title, "aiReasonNoMarket") : found;
+  const view =
+    reason === "no_balance" && wallet && formatMoney
+      ? {
+          ...base,
+          description: "aiNoBalanceAmounts",
+          values: { balance: formatMoney(wallet.balance_uzs), price: formatMoney(wallet.price_uzs) },
+        }
+      : base;
   return canCreateManually ? view : withoutManual(view);
 };
 
@@ -192,6 +230,9 @@ const CONFIRM_REASON_KEYS: Record<AiConfirmFailureCode, string> = {
   create_failed: "aiCreateFailed",
   timeout_unknown: "aiConfirmReasonTimeoutUnknown",
   not_started: "aiConfirmReasonNotStarted",
+  ai_balance_insufficient: "aiConfirmReasonBalance",
+  ai_disabled: "aiConfirmReasonAiDisabled",
+  ai_debt_limit: "aiConfirmReasonDebtLimit",
 };
 
 /** Backend `create_failed` ning umumiy matni — undan farqli bo'lsa bu aniq sabab (400/telefon). */

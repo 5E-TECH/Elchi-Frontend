@@ -18,7 +18,31 @@ export type AiParseFailureReason =
   | "no_market"
   | "ai_error"
   /** Kunlik global AI xarajat shifti tugagan — "AI o'chirilgan" EMAS. */
-  | "cap_exceeded";
+  | "cap_exceeded"
+  // AI hamyon (backend #842, `AI_BILLING_ENABLED`): market AI hisobi rad etdi — AI chaqirilmagan.
+  /** Market uchun AI yoqilmagan (yoki bepul davr tugagan). */
+  | "market_disabled"
+  /** Oldindan to'lov balansi narxdan kam — javobda `wallet` (balans, narx). */
+  | "no_balance"
+  /** «Kassadan yechish» rejimi: market qarzi chegaradan oshgan. */
+  | "debt_limit"
+  /** Market uchun bugungi tahlil limiti tugagan. */
+  | "daily_limit";
+
+/**
+ * AI hamyon holati (backend #842) — ai-parse javobida (market va market operatori, `AI_BILLING_ENABLED=true`).
+ * Frontend faqat rad matnidagi summalar uchun o'qiydi.
+ */
+export type AiWalletInfo = {
+  mode: "off" | "prepaid" | "cashbox" | "legacy";
+  effective_mode: "off" | "prepaid" | "cashbox" | "legacy";
+  balance_uzs: number;
+  price_uzs: number;
+  orders_left: number | null;
+  parses_today: number;
+  parse_limit_today: number;
+  legacy_cutoff_at: string | null;
+};
 
 export type AiDistrictCandidate = {
   id: string;
@@ -182,6 +206,8 @@ export type AiParseResponse = {
   draft_id?: string;
   /** Backend'ning odam o'qiydigan izohi (UI o'z matnini ishlatadi). */
   message?: string;
+  /** AI hamyon holati (backend #842; `no_balance` matnidagi summalar). */
+  wallet?: AiWalletInfo;
 };
 
 /** `GET orders/ai-availability` — AI yoqilganmi (konfiguratsiya kaliti). */
@@ -293,7 +319,11 @@ export type AiConfirmFailureCode =
   | "validation_unavailable"
   | "create_failed"
   | "timeout_unknown"
-  | "not_started";
+  | "not_started"
+  // AI hamyon (backend #842): buyurtma ANIQ yaratilmagan, pul yechilmagan.
+  | "ai_balance_insufficient"
+  | "ai_disabled"
+  | "ai_debt_limit";
 
 /** Har buyurtma alohida natija beradi; `index` — `orders[]` dagi o'rni. */
 export type AiConfirmResult = {

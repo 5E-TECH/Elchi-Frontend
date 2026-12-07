@@ -34,7 +34,7 @@ import {
   type PrepareImageErrorCode,
   type PreparedImage,
 } from "../../../../../shared/lib/downscaleImage";
-import { formatNumberLocalized } from "../../../../../shared/lib/formatMoney";
+import { formatMoneyLocalized, formatNumberLocalized } from "../../../../../shared/lib/formatMoney";
 import { Button, Card, IconButton, Spinner, TextInput } from "../../../../../shared/ui/primitives";
 import { CreateAlert } from "../CreateAlert";
 import { parseFailureView, parseHttpErrorView, type AiErrorView } from "./aiErrorText";
@@ -237,6 +237,8 @@ const AiInputPanel = ({ marketId, onParsed, onSwitchToManual, onSelectMarket }: 
               parseFailureView(response?.reason, {
                 canSelectMarket: Boolean(onSelectMarket),
                 canCreateManually: Boolean(onSwitchToManual),
+                wallet: response?.wallet,
+                formatMoney: (value) => formatMoneyLocalized(value, { language }),
               }),
             );
             return;
@@ -487,7 +489,7 @@ const AiInputPanel = ({ marketId, onParsed, onSwitchToManual, onSelectMarket }: 
             ) : undefined
           }
         >
-          {t(failure.description, limitValues)}
+          {t(failure.description, { ...limitValues, ...failure.values })}
           {failure.detail ? (
             <span className="mt-0.5 block text-text-muted [overflow-wrap:anywhere]">{failure.detail}</span>
           ) : null}

@@ -7,6 +7,7 @@ import {
   Package,
   PencilLine,
   ReceiptText,
+  Sparkles,
   Truck,
   Users,
   Wallet,
@@ -74,6 +75,8 @@ const SOURCE_ICON: Record<string, LucideIcon> = {
   bills: ReceiptText,
   sell_extra_cost: Truck,
   cancel_extra_cost: Truck,
+  // AI hamyon (backend #842): «kassadan yechish» kunlik AI haqi.
+  ai_fee: Sparkles,
 };
 
 const PRESET_RANGE: Record<AnalysisPreset, () => ISODateRange> = {
