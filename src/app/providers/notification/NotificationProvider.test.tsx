@@ -261,6 +261,56 @@ describe("NotificationProvider", () => {
       expect(screen.queryByText("Aloqa tiklandi")).not.toBeInTheDocument();
     });
 
+    it("⭐ o'qish (GET) vaqti tugagan «Server javob bermadi» — birinchi javobda o'zi yopiladi (2026-12-07)", () => {
+      vi.useFakeTimers();
+      render(
+        <NotificationProvider>
+          <div />
+        </NotificationProvider>,
+      );
+
+      act(() => {
+        window.dispatchEvent(new CustomEvent("elchi:network-error", { detail: { kind: "timeout", method: "get" } }));
+      });
+      expect(screen.getByText("Server javob bermadi")).toBeInTheDocument();
+      restored("timeout");
+      act(() => vi.advanceTimersByTime(4_000));
+      expect(screen.queryByText("Server javob bermadi")).not.toBeInTheDocument();
+      expect(screen.queryByText("Aloqa tiklandi")).not.toBeInTheDocument();
+    });
+
+    it("⭐ o'qish xatolari bir uzilishga bir marta: yopilgan xabar keyingi GET xatosidan qayta ochilmaydi, amal xatosidan ochiladi", () => {
+      vi.useFakeTimers();
+      render(
+        <NotificationProvider>
+          <div />
+        </NotificationProvider>,
+      );
+      const readError = () =>
+        act(() => {
+          window.dispatchEvent(new CustomEvent("elchi:network-error", { detail: { kind: "offline", method: "get" } }));
+        });
+
+      readError();
+      expect(errorMock).toHaveBeenCalledTimes(1);
+      act(() => notify.dismiss("network-error"));
+      act(() => vi.advanceTimersByTime(10_000));
+      readError();
+      expect(errorMock).toHaveBeenCalledTimes(1);
+
+      // Amal (POST) xatosi — har safar.
+      act(() => {
+        window.dispatchEvent(new CustomEvent("elchi:network-error", { detail: { kind: "offline", method: "post" } }));
+      });
+      expect(errorMock).toHaveBeenCalledTimes(2);
+
+      // Aloqa tiklandi — keyingi uzilishda o'qish xatosi yana bir marta xabar beradi.
+      restored("offline");
+      act(() => vi.advanceTimersByTime(10_000));
+      readError();
+      expect(errorMock).toHaveBeenCalledTimes(3);
+    });
+
     it("tiklanganda faqat javobsiz yiqilgan faol so'rovlar qayta so'raladi", () => {
       const refetch = vi.spyOn(queryClient, "refetchQueries").mockResolvedValue();
       render(

@@ -889,6 +889,8 @@
     "appLoading": "App is loading",
     "slow": "This is taking longer than usual — the connection may be slow",
     "refreshing": "Updating…",
+    "staleTitle": "New data didn't load",
+    "staleDescription": "The connection is slow or lost. The previous result is shown below.",
     "retry": "Try again",
     "details": "Error details",
     "error": {

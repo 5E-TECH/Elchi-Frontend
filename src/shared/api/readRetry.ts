@@ -10,10 +10,12 @@ import { isRequestTimeout, NETWORK_RETRIED_FLAG } from "../lib/errorKind";
  *   - vaqt tugasa — jim, `READ_TIMEOUT_RETRY_DELAYS_MS` bo'yicha qayta (sukut 1 marta, 2 s dan keyin); interceptor
  *     va React Query BITTA natijani ko'radi: «Server javob bermadi» faqat oxirgi urinishdan keyin;
  *   - javob umuman kelmadi (`ERR_NETWORK`: mobil liniyada ulanish uzilishi, Cloudflare/tunnel qisqa xatosi) — jim,
- *     `READ_NETWORK_RETRY_DELAYS_MS` bo'yicha qayta (2 marta: 1 s va 3 s dan keyin, 2026-11-20). Ilgari birinchi
- *     uzilishdayoq «Internet aloqasi yo'q» chiqardi, React Query 1 s dan keyin qayta so'rab odatda muvaffaqiyatli
- *     bo'lardi — qizil va yashil xabar ketma-ket «miltillardi». Brauzer o'zi oflayn (`navigator.onLine === false`)
- *     bo'lsa — kutilmaydi, xabar darhol;
+ *     `READ_NETWORK_RETRY_DELAYS_MS` bo'yicha qayta (4 marta: 1, 2, 4, 8 s — jami ~15 s; 2026-12-07 sekin tarmoq
+ *     tahlili 1-sabab). Ilgari 2 marta (1 s, 3 s) edi: chekkadagi kuryerning 5–10 s lik uzilishida qidiruv va
+ *     ro'yxat ~4 s da taslim bo'lib «Internet aloqasi yo'q» chiqarardi, ayni paytda server tez ishlardi;
+ *   - brauzer oflayn (`navigator.onLine === false`: Wi-Fi ↔ mobil almashishi, tunnel) — avval `online` hodisasi
+ *     `READ_ONLINE_WAIT_MS` (30 s) gacha kutiladi, keyin qayta so'raladi. Shu vaqtda ham qaytmasa — xato React
+ *     Query ga beriladi: u qayta urinishni internet qaytguncha to'xtatib turadi (`networkMode: "online"`);
  *   - React Query vaqt chegarasini va adapter qayta uringan tarmoq xatosini qayta urinmaydi (`shouldRetryQuery`) —
  *     ikki qavatli qayta urinish yo'q;
  *   - qayta urinilmaydi: amallar (POST/PATCH/PUT/DELETE — 20 s, avvalgidek; javobsiz amal serverga yetgan bo'lishi
@@ -33,8 +35,10 @@ declare module "axios" {
 
 export const READ_TIMEOUT_MS = 60_000;
 export const READ_TIMEOUT_RETRY_DELAYS_MS: readonly number[] = [2_000];
-/** Javobsiz GET (`ERR_NETWORK`) qayta urinishlari orasidagi kutish — jami ~4 s, keyin xabar. */
-export const READ_NETWORK_RETRY_DELAYS_MS: readonly number[] = [1_000, 3_000];
+/** Javobsiz GET (`ERR_NETWORK`) qayta urinishlari orasidagi kutish — jami ~15 s, keyin xabar. */
+export const READ_NETWORK_RETRY_DELAYS_MS: readonly number[] = [1_000, 2_000, 4_000, 8_000];
+/** Brauzer oflayn bo'lsa — qayta so'rashdan oldin `online` ni shuncha kutadi. */
+export const READ_ONLINE_WAIT_MS = 30_000;
 
 type ReadConfig = InternalAxiosRequestConfig & { _loginEpoch?: number; [NETWORK_RETRIED_FLAG]?: boolean };
 
@@ -60,6 +64,21 @@ const wait = (ms: number, signal?: GenericAbortSignal) =>
       resolve();
     };
     const timer = setTimeout(done, ms);
+    signal?.addEventListener?.("abort", done);
+  });
+
+/** Brauzer `online` bo'lguncha (yoki `ms` o'tguncha, yoki so'rov bekor qilinguncha) kutadi. */
+const waitUntilOnline = (ms: number, signal?: GenericAbortSignal) =>
+  new Promise<void>((resolve) => {
+    if (!isBrowserOffline() || signal?.aborted || typeof window === "undefined") return resolve();
+    const done = () => {
+      clearTimeout(timer);
+      window.removeEventListener("online", done);
+      signal?.removeEventListener?.("abort", done);
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    window.addEventListener("online", done);
     signal?.addEventListener?.("abort", done);
   });
 
@@ -96,10 +115,16 @@ export const withReadTimeoutRetry = (base: AxiosAdapter, options: ReadRetryOptio
           let delay: number | undefined;
           if (isRequestTimeout(error)) {
             delay = READ_TIMEOUT_RETRY_DELAYS_MS[timeoutRetries++];
-          } else if (isNoResponse(error) && !isBrowserOffline()) {
+          } else if (isNoResponse(error)) {
             delay = READ_NETWORK_RETRY_DELAYS_MS[networkRetries++];
             // Adapter o'z navbatini ishlatdi — React Query bu xatoni yana qayta so'ramaydi (`shouldRetryQuery`).
             if (delay === undefined) config[NETWORK_RETRIED_FLAG] = true;
+            else if (isBrowserOffline()) {
+              await waitUntilOnline(READ_ONLINE_WAIT_MS, config.signal);
+              if (config.signal?.aborted) throw new CanceledError(undefined, config);
+              // Hali oflayn — React Query qayta urinishni internet qaytguncha to'xtatib turadi.
+              if (isBrowserOffline() || !stillWanted()) throw error;
+            }
           }
           if (delay === undefined) throw error;
           await wait(delay, config.signal);

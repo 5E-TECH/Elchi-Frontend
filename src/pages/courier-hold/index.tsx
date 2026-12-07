@@ -95,7 +95,7 @@ const CourierHoldPage = () => {
 
   const { useGetOrders } = useOrders();
   const listParams = useMemo(() => buildCourierHoldListParams(tab, courierId, { page, limit }), [courierId, limit, page, tab]);
-  const listQuery = useGetOrders(listParams, listVisible, undefined, { silentErrorWhenCached: true, refetchOnWindowFocus: true });
+  const listQuery = useGetOrders(listParams, listVisible, undefined, { silentErrorWhenCached: true, silentNetworkError: true, refetchOnWindowFocus: true });
   const listTotal = Number(listQuery.data?.total ?? 0) || 0;
   const rows = useMemo<OrderListItem[]>(
     () => (Array.isArray(listQuery.data?.data) ? listQuery.data.data : []),

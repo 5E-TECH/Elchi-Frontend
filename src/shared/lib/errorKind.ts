@@ -97,3 +97,11 @@ export const getBackendMessage = (error: unknown): string | undefined => {
   return undefined;
 };
 
+/**
+ * Tarmoq sababli yiqilgan so'rov (brauzer oflayn, javob kelmadi yoki vaqt tugadi) — server «yo'q» demagan. Kalit
+ * almashgandan keyingi shunday xatoda ro'yxat oldingi natijani saqlaydi (`QueryBoundary`, 2026-12-07).
+ */
+export const isNetworkKindError = (error: unknown): boolean => {
+  const kind = getErrorKind(error);
+  return kind === "offline" || kind === "timeout";
+};

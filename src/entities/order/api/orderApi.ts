@@ -60,20 +60,31 @@ export const useOrders = () => {
          * `silentErrorWhenCached` — faqat keshda ma'lumot bo'lsa (OR-1: sahifa «Ro'yxat yangilanmadi» ni o'zi
          * chizadi); `refetchOnWindowFocus` — ilovaga qaytganda qayta so'rash (faqat shu so'rovda).
          */
-        options?: { silentError?: boolean; silentErrorWhenCached?: boolean; refetchOnWindowFocus?: boolean },
+        options?: {
+            silentError?: boolean;
+            silentErrorWhenCached?: boolean;
+            refetchOnWindowFocus?: boolean;
+            /**
+             * Javobsiz / vaqt tugagan xato global «Internet aloqasi yo'q» ni ochmaydi — sahifa xatoni o'zida ko'rsatadi
+             * (2026-12-07, sekin tarmoq). Server xatosi (5xx) xabari — `silentError` / `silentErrorWhenCached`.
+             */
+            silentNetworkError?: boolean;
+        },
     ) => {
         const queryKey = [ORDER_KEY, params];
         const silentError =
             Boolean(options?.silentError) ||
             (Boolean(options?.silentErrorWhenCached) && client.getQueryData(queryKey) !== undefined);
+        const silentNetwork = silentError || Boolean(options?.silentNetworkError);
         return useQuery<OrderListResponse>({
             queryKey,
             // Xato sahifaning o'zida (yoki umuman) ko'rsatiladigan bo'lsa — javobsizlikda ham global tarmoq xabari
             // ochilmaydi (`silentNetworkError`, 2026-11-20): keshdagi ro'yxatning har daqiqalik yangilanishi
             // «Internet aloqasi yo'q» chiqarmaydi, sahifa «Ro'yxat yangilanmadi» ni o'zi chizadi.
-            queryFn: () =>
+            // `signal` (2026-12-07): filtr/qidiruv/sahifa almashsa eskirgan so'rov bekor qilinadi.
+            queryFn: ({ signal }) =>
                 api
-                    .get(API_ENDPOINTS.ORDERS.BASE, { params, ...(silentError ? { silentNetworkError: true } : {}) })
+                    .get(API_ENDPOINTS.ORDERS.BASE, { params, signal, ...(silentNetwork ? { silentNetworkError: true } : {}) })
                     .then((res) => res.data),
             enabled,
             placeholderData: (prev) => prev,

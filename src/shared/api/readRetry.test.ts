@@ -1,7 +1,13 @@
 import { QueryClient } from "@tanstack/react-query";
 import axios, { AxiosError, type AxiosAdapter, type InternalAxiosRequestConfig } from "axios";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { READ_NETWORK_RETRY_DELAYS_MS, READ_TIMEOUT_MS, READ_TIMEOUT_RETRY_DELAYS_MS, withReadTimeoutRetry } from "./readRetry";
+import {
+  READ_NETWORK_RETRY_DELAYS_MS,
+  READ_ONLINE_WAIT_MS,
+  READ_TIMEOUT_MS,
+  READ_TIMEOUT_RETRY_DELAYS_MS,
+  withReadTimeoutRetry,
+} from "./readRetry";
 import { isNetworkRetriedByAdapter } from "../lib/errorKind";
 import { shouldRetryQuery } from "../lib/queryRetry";
 
@@ -88,7 +94,7 @@ describe("withReadTimeoutRetry", () => {
     expect(base).toHaveBeenCalledTimes(1);
   });
 
-  it("javobsiz GET (ERR_NETWORK) — 1 s va 3 s dan keyin jim qayta so'raladi; javob kelsa xato ko'rinmaydi", async () => {
+  it("javobsiz GET (ERR_NETWORK) — 1 s, 2 s … dan keyin jim qayta so'raladi; javob kelsa xato ko'rinmaydi", async () => {
     const { api, base } = setup(["network", "network", "ok"]);
     const promise = api.get("orders");
     await vi.advanceTimersByTimeAsync(0);
@@ -102,27 +108,72 @@ describe("withReadTimeoutRetry", () => {
     expect(base).toHaveBeenCalledTimes(3);
   });
 
-  it("javobsizlik davom etsa — 3 urinishdan keyin asl xato, React Query uchun belgi bilan", async () => {
-    const { api, base } = setup(["network", "network", "network", "ok"]);
+  it("⭐ sekin tarmoq (2026-12-07): 5–10 s lik uzilish — ~15 s ichida jim tiklanadi, xato ko'rinmaydi", async () => {
+    // Ilgari 2 qayta urinish (1 s, 3 s) — ~4 s da taslim bo'lib «Internet aloqasi yo'q» chiqardi.
+    expect(READ_NETWORK_RETRY_DELAYS_MS).toEqual([1_000, 2_000, 4_000, 8_000]);
+    const { api, base } = setup(["network", "network", "network", "network", "ok"]);
+    const promise = api.get("orders");
+    await vi.advanceTimersByTimeAsync(1_000 + 2_000 + 4_000);
+    expect(base).toHaveBeenCalledTimes(4);
+    await vi.advanceTimersByTimeAsync(8_000);
+    await expect(promise).resolves.toMatchObject({ data: "ok" });
+    expect(base).toHaveBeenCalledTimes(5);
+  });
+
+  it("javobsizlik davom etsa — 5 urinishdan keyin asl xato, React Query uchun belgi bilan", async () => {
+    const { api, base } = setup(["network", "network", "network", "network", "network", "ok"]);
     const promise = api.get("orders").catch((e: unknown) => e);
-    await vi.advanceTimersByTimeAsync(10_000);
+    await vi.advanceTimersByTimeAsync(20_000);
     const error = (await promise) as AxiosError;
     expect(error.code).toBe("ERR_NETWORK");
     expect(isNetworkRetriedByAdapter(error)).toBe(true);
-    expect(base).toHaveBeenCalledTimes(3);
+    expect(base).toHaveBeenCalledTimes(5);
   });
 
-  it("brauzer oflayn — kutilmaydi, xato darhol (xabar ham darhol)", async () => {
-    const onLine = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
-    try {
+  describe("brauzer oflayn", () => {
+    let online = true;
+    beforeEach(() => {
+      online = true;
+      vi.spyOn(navigator, "onLine", "get").mockImplementation(() => online);
+    });
+    afterEach(() => vi.restoreAllMocks());
+
+    it("⭐ `online` kutiladi, keyin jim qayta so'raladi (Wi-Fi ↔ mobil almashishi)", async () => {
       const { api, base } = setup(["network", "ok"]);
-      const error = (await api.get("orders").catch((e: unknown) => e)) as AxiosError;
+      online = false;
+      const promise = api.get("orders");
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(base).toHaveBeenCalledTimes(1);
+
+      online = true;
+      window.dispatchEvent(new Event("online"));
+      await vi.advanceTimersByTimeAsync(READ_NETWORK_RETRY_DELAYS_MS[0]);
+      await expect(promise).resolves.toMatchObject({ data: "ok" });
+      expect(base).toHaveBeenCalledTimes(2);
+    });
+
+    it("30 s da ham qaytmasa — xato React Query ga (u internet qaytguncha to'xtatib turadi)", async () => {
+      const { api, base } = setup(["network", "ok"]);
+      online = false;
+      const promise = api.get("orders").catch((e: unknown) => e);
+      await vi.advanceTimersByTimeAsync(READ_ONLINE_WAIT_MS);
+      const error = (await promise) as AxiosError;
       expect(error.code).toBe("ERR_NETWORK");
+      // Belgisiz: React Query bir marta qayta urinadi (oflaynda — internet qaytguncha pauza).
       expect(isNetworkRetriedByAdapter(error)).toBe(false);
       expect(base).toHaveBeenCalledTimes(1);
-    } finally {
-      onLine.mockRestore();
-    }
+    });
+
+    it("oflayn kutish paytida bekor qilinsa — darhol CanceledError", async () => {
+      const { api, base } = setup(["network", "ok"]);
+      online = false;
+      const controller = new AbortController();
+      const promise = api.get("orders", { signal: controller.signal }).catch((e: unknown) => e);
+      await vi.advanceTimersByTimeAsync(1_000);
+      controller.abort();
+      expect(axios.isCancel(await promise)).toBe(true);
+      expect(base).toHaveBeenCalledTimes(1);
+    });
   });
 
   it.each(["post", "patch", "put", "delete"] as const)("%s — javobsiz bo'lsa ham qayta yuborilmaydi", async (method) => {
@@ -192,7 +243,7 @@ describe("adapter + React Query — bitta qavat qayta urinish", () => {
     const { api, base } = setup(results);
     const client = new QueryClient({ defaultOptions: { queries: { retry: shouldRetryQuery, retryDelay: 0 } } });
     const promise = client.fetchQuery({ queryKey: ["r", Math.random()], queryFn: () => api.get("x") }).catch(() => undefined);
-    await vi.advanceTimersByTimeAsync(10_000);
+    await vi.advanceTimersByTimeAsync(20_000);
     await promise;
     client.clear();
     return (base as ReturnType<typeof vi.fn>).mock.calls.length;
@@ -202,7 +253,7 @@ describe("adapter + React Query — bitta qavat qayta urinish", () => {
     expect(await run(["timeout", "timeout", "timeout", "timeout"])).toBe(2);
   });
 
-  it("tarmoq xatosi — 3 so'rov (adapter 2 qayta, React Query 0)", async () => {
-    expect(await run(["network", "network", "network", "network"])).toBe(3);
+  it("tarmoq xatosi — 5 so'rov (adapter 4 qayta, React Query 0)", async () => {
+    expect(await run(["network", "network", "network", "network", "network", "network"])).toBe(5);
   });
 });
