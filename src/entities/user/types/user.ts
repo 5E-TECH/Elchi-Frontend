@@ -81,6 +81,11 @@ export interface User {
   add_order?: boolean;
   can_add_extra_cost?: boolean;
   can_sell_cancel?: boolean;
+  /**
+   * (Bot kassir yordamchisi, ega 2026-12-07) Admin/superadmin Telegram botida AI kassir yordamchisidan foydalana
+   * oladimi (`GET /users/:id`; sukut `false`). Faqat superadmin o'zgartiradi — `PATCH /users/:id`.
+   */
+  bot_cashier_enabled?: boolean;
   cancelled_handover_qr_required?: boolean;
   /** Market bo'yicha qo'shimcha xarajat (w2bDrE3i): yangi market — yopiq, eski marketlar — ochiq. */
   extra_cost_enabled?: boolean;
@@ -349,6 +354,11 @@ export interface UpdateUserRequest {
   add_order?: boolean;
   can_add_extra_cost?: boolean;
   can_sell_cancel?: boolean;
+  /**
+   * Telegram kassir yordamchisi (`UpdateAdminRequestDto.bot_cashier_enabled`): faqat SUPERADMIN yuboradi (boshqasi —
+   * 403) va faqat admin/superadmin nishonga (boshqa rol — 400).
+   */
+  bot_cashier_enabled?: boolean;
   default_tariff?: "address" | "center";
   /**
    * NFiXfmq6: market AI buyurtma narxi (so'm, 1 ta buyurtma). `null` — global narx; 0 — bepul. Faqat

@@ -2,7 +2,17 @@
 import { memo, useId, useMemo, useState, type ReactNode } from "react";
 import { useSelector } from "react-redux";
 import { Link, useNavigate } from "react-router-dom";
-import { Activity, Calendar, Clock, History, LogIn, Pencil, Phone, type LucideIcon } from "lucide-react";
+import {
+  Activity,
+  Calendar,
+  Clock,
+  History,
+  LogIn,
+  Pencil,
+  Phone,
+  TriangleAlert,
+  type LucideIcon,
+} from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { RootState } from "../../../app/config/store";
 import { OrderStatusBadge } from "../../../entities/order";
@@ -18,6 +28,7 @@ import { runUserRequest } from "../../../features/user/lib/userRequest";
 import { readViewerBranch } from "../../../features/user/lib/viewerBranch";
 import { UpdateUserModal } from "../../../features/user/update-user/ui/UpdateUserModal";
 import { cx } from "../../../shared/lib/cx";
+import { getErrorStatus } from "../../../shared/lib/errorKind";
 import { formatDateLocalized, formatDateTimeLocalized } from "../../../shared/lib/formatDateTime";
 import { formatMoneyLocalized, formatNumberLocalized } from "../../../shared/lib/formatMoney";
 import { formatPhone } from "../../../shared/lib/formatPhone";
@@ -41,10 +52,14 @@ import { OperatorAccountSection } from "./OperatorAccountSection";
 
 const STATUS_TONE: Record<UserStatus, Tone> = { active: "success", inactive: "neutral", blocked: "danger" };
 
-/** Kalit qatori (`.el-switch`, CODE-MAP 2.2): matn chapda, kalit o'ngda; butun qator bosilmaydi — kalit tugma. */
+/**
+ * Kalit qatori (`.el-switch`, CODE-MAP 2.2): matn chapda, kalit o'ngda; butun qator bosilmaydi — kalit tugma.
+ * `warning` — izoh ostidagi ogohlantirish (`TriangleAlert` + matn, `role="note"`; `MarketTelegramGroupsCard` dagidek).
+ */
 const SettingSwitch = ({
   title,
   description,
+  warning,
   checked,
   disabled,
   busy,
@@ -52,12 +67,15 @@ const SettingSwitch = ({
 }: {
   title: string;
   description?: string;
+  warning?: string;
   checked: boolean;
   disabled?: boolean;
   busy?: boolean;
   onToggle?: () => void;
 }) => {
   const descriptionId = useId();
+  const warningId = useId();
+  const describedBy = [description ? descriptionId : null, warning ? warningId : null].filter(Boolean).join(" ");
   return (
     <div className="flex min-h-16 items-center gap-4 border-t border-border px-5 py-3 first:border-t-0 max-md:px-4">
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -67,12 +85,22 @@ const SettingSwitch = ({
             {description}
           </p>
         ) : null}
+        {warning ? (
+          <p
+            id={warningId}
+            role="note"
+            className="m-0 mt-1 inline-flex items-start gap-1.5 text-[13px] leading-[18px] text-warning-fg"
+          >
+            <TriangleAlert aria-hidden="true" size={14} strokeWidth={2} className="mt-0.5 shrink-0" />
+            {warning}
+          </p>
+        ) : null}
       </div>
       <Pressable
         role="switch"
         aria-checked={checked}
         aria-label={title}
-        aria-describedby={description ? descriptionId : undefined}
+        aria-describedby={describedBy || undefined}
         aria-busy={busy || undefined}
         disabled={disabled || !onToggle}
         onClick={onToggle}
@@ -275,6 +303,9 @@ export interface UserDetailViewProps {
  * B1te60bD (ega 2026-11-18): market operatori tafsilotida superadmin va admin uchun «Hisob» bo'limi
  * (`OperatorAccountSection`: Ishlab topdi · To'landi · Qoldiq, «To'lovlar», «Daromadlar») — FAQAT O'QISH, market
  * o'zi to'laydi va yozadi (F2qp6FtE). Maket yo'q — eng yaqini `market_operator-earnings`, `superadmin-users-detail`.
+ * Bot kassir yordamchisi (ega 2026-12-07): admin/superadmin tafsilotida FAQAT superadmin uchun «Ruxsatlar» da
+ * «Telegram kassir yordamchisi» kaliti (`bot_cashier_enabled`, darhol saqlanadi); xodim Telegram'i ulanmagan bo'lsa
+ * (`telegram_linked: false`) kalit ostida eslatma. Maket yo'q — eng yaqini `superadmin-users-detail` («Ruxsatlar»).
  */
 export const UserDetailView = memo(({ user, back = "/all-users" }: UserDetailViewProps) => {
   const { t, i18n } = useTranslation(["users", "common"]);
@@ -302,6 +333,9 @@ export const UserDetailView = memo(({ user, back = "/all-users" }: UserDetailVie
   const canReceiveExtraCostPermission = user.role === "manager" || user.role === "courier";
   // Per-menejer sotish/bekor qilish ruxsati — faqat menejer rolida ko'rsatiladi.
   const canReceiveSellCancelPermission = user.role === "manager";
+  // Bot kassir yordamchisi (ega 2026-12-07): backend `PATCH /users/:id` → `bot_cashier_enabled` ni faqat SUPERADMIN
+  // o'zgartiradi (boshqasi — 403) va faqat admin/superadmin nishonga (boshqa rol — 400). Kalit ham faqat shunda.
+  const showBotCashier = currentRole === "superadmin" && (user.role === "admin" || user.role === "superadmin");
   // Admin filial sahifalarini ocha olmaydi — kuryerni o'tkazishning uning uchun yagona kirish joyi shu sahifa.
   const canTransferCourier = isCourier && canManagePrivilegedToggles;
   const isSelfView = String(viewerId ?? "") === String(user.id);
@@ -361,6 +395,24 @@ export const UserDetailView = memo(({ user, back = "/all-users" }: UserDetailVie
       request: () => updateUser.mutateAsync({ id: user.id, data: { can_sell_cancel: nextValue } }),
       successMessage: nextValue ? t("sellCancelPermissionEnabled") : t("sellCancelPermissionDisabled"),
       errorMessage: editError,
+    });
+  };
+
+  const handleToggleBotCashier = async () => {
+    if (!showBotCashier) return;
+    const nextValue = user.bot_cashier_enabled !== true;
+    await runUserRequest({
+      t,
+      request: () => updateUser.mutateAsync({ id: user.id, data: { bot_cashier_enabled: nextValue } }),
+      successMessage: nextValue ? t("v2.detail.botCashierEnabled") : t("v2.detail.botCashierDisabled"),
+      errorMessage: editError,
+      // Backend matni faqat o'zbekcha — 403/400 uchun tanlangan tildagi tushunarli matn.
+      describeError: (error) => {
+        const status = getErrorStatus(error);
+        if (status === 403) return t("v2.detail.botCashierForbidden");
+        if (status === 400) return t("v2.detail.botCashierRoleError");
+        return undefined;
+      },
     });
   };
 
@@ -505,7 +557,7 @@ export const UserDetailView = memo(({ user, back = "/all-users" }: UserDetailVie
   const showExtraCost = canReceiveExtraCostPermission && canManagePrivilegedToggles;
   const showSellCancel = canReceiveSellCancelPermission && canManagePrivilegedToggles;
   const permissionsCard =
-    isMarket || showExtraCost || showSellCancel ? (
+    isMarket || showExtraCost || showSellCancel || showBotCashier ? (
       <Card
         as="section"
         title={t("v2.detail.permissions")}
@@ -611,6 +663,18 @@ export const UserDetailView = memo(({ user, back = "/all-users" }: UserDetailVie
             busy={updateUser.isPending}
             disabled={updateUser.isPending}
             onToggle={() => void handleToggleSellCancelPermission()}
+          />
+        ) : null}
+        {showBotCashier ? (
+          <SettingSwitch
+            title={t("v2.detail.botCashier")}
+            description={t("v2.detail.botCashierHint")}
+            // `telegram_linked` (`GET /users/:id`, backend `sanitize`) — faqat aniq `false` bo'lsa; maydon kelmasa jim.
+            warning={user.telegram_linked === false ? t("v2.detail.botCashierTelegramMissing") : undefined}
+            checked={user.bot_cashier_enabled === true}
+            busy={updateUser.isPending}
+            disabled={updateUser.isPending}
+            onToggle={() => void handleToggleBotCashier()}
           />
         ) : null}
       </Card>
