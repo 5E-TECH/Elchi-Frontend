@@ -1,57 +1,85 @@
 // dizayn-v2: (maket yo'q) investor-dashboard-home
-import { Pencil } from "lucide-react";
+import { Banknote, Pencil } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { InvestorProfitBasis, InvestorShareTerm, InvestorSummary } from "../../../entities/investors";
+import {
+  useInvestorPayouts,
+  type InvestorProfitBasis,
+  type InvestorSelfProfile,
+  type InvestorShareTerm,
+  type InvestorSummary,
+} from "../../../entities/investors";
 import { formatDateLocalized } from "../../../shared/lib/formatDateTime";
 import { formatMoneyLocalized, formatNumberLocalized } from "../../../shared/lib/formatMoney";
 import { Button, Card, DataTable } from "../../../shared/ui/primitives";
 import { addDays } from "../../../shared/ui/primitives/date/calendarMath";
-import { ShareTermsDialog, StartDateDialog } from "./ShareTermsDialogs";
+import { PayoutDialog, ShareTermsDialog, StartDateDialog } from "./ShareTermsDialogs";
 
 /**
- * «ULUSH SHARTLARI» (ega 2026-11-28) — superadmin/admin nazorati (`/investor/:id`): joriy ulush, foyda asosi
- * («Sof foyda» — daromad − xarajatlar, «Daromad» — xarajat ayrilmaydi), investorlik sanasi, bugungacha hisoblangan
- * ulush va shartlar tarixi. «Shartni o'zgartirish» / «Ulush belgilash» va «Sanani tuzatish» — `ShareTermsDialogs`.
- * Maket yo'q — eng yaqini: `investor-dashboard-home` kartalari.
+ * «INVESTOR SHARTLARI» (ega 2026-11-28 / 2026-12-07) — superadmin/admin nazorati (`/investor/:id`): investor turi
+ * («Sof foydadan» — daromad − toifali xarajatlar, «Daromaddan» — xarajat ayrilmaydi, «Oylik to'lov» — belgilangan
+ * summa yoki kapital foizi), joriy ulush / oylik, investorlik va tugash sanasi, bugungacha hisoblangan, shartlar
+ * tarixi va so'nggi to'lovlar. Amallar: «To'lov qilish» (asosiy — Asosiy kassadan), «Shartni o'zgartirish»,
+ * «Sanani tuzatish» — `ShareTermsDialogs`. Maket yo'q — eng yaqini: `investor-dashboard-home` kartalari.
  */
 export const ShareTermsCard = ({
   investorId,
   terms,
   summary,
+  investor,
 }: {
   investorId: string;
   terms: InvestorShareTerm[];
   summary: InvestorSummary | undefined;
+  investor: InvestorSelfProfile | null;
 }) => {
   const { t, i18n } = useTranslation("investor");
   const language = i18n.language;
-  const [dialog, setDialog] = useState<"terms" | "start" | null>(null);
+  const [dialog, setDialog] = useState<"terms" | "start" | "payout" | null>(null);
+  const payouts = useInvestorPayouts(investorId, 5, { silentError: true });
   const current = terms.find((term) => term.effectiveTo === null) ?? null;
   const first = terms[0] ?? null;
+  const endsAt = investor?.shareEndsAt ?? null;
 
-  const basisLabel = (basis: InvestorProfitBasis) => (basis === "gross" ? t("terms.basisGross") : t("terms.basisNet"));
+  const basisLabel = (basis: InvestorProfitBasis) =>
+    basis === "fixed" ? t("terms.basisFixed") : basis === "gross" ? t("terms.basisGross") : t("terms.basisNet");
+  const basisHint = (basis: InvestorProfitBasis) =>
+    basis === "fixed" ? t("terms.basisFixedHint") : basis === "gross" ? t("terms.basisGrossHint") : t("terms.basisNetHint");
   const percent = (value: number) => `${formatNumberLocalized(value, { language, fractionDigits: 2 })} %`;
+  const money = (value: number) => formatMoneyLocalized(value, { language });
   const date = (day: string) => formatDateLocalized(day);
+  /** Shart qiymati: ulush foizi yoki oylik summa / kapital foizi. */
+  const termValue = (term: InvestorShareTerm) =>
+    term.profitBasis !== "fixed"
+      ? percent(term.sharePercent ?? 0)
+      : term.monthlyAmount !== null
+        ? t("terms.perMonth", { value: money(term.monthlyAmount) })
+        : t("terms.percentOfCapital", { value: percent(term.monthlyPercent ?? 0) });
   const period = (term: InvestorShareTerm) =>
     term.effectiveTo === null
       ? t("terms.periodOpen", { from: date(term.effectiveFrom) })
       : // `effectiveTo` — eksklyuziv: oxirgi kun bir kun oldin.
         t("terms.periodClosed", { from: date(term.effectiveFrom), to: date(addDays(term.effectiveTo, -1)) });
 
+  const unpaid = summary?.totalUnpaidProfit ?? 0;
   const items = current
     ? [
-        { key: "share", label: t("terms.current"), value: percent(current.sharePercent) },
         {
           key: "basis",
           label: t("terms.basis"),
           value: basisLabel(current.profitBasis),
-          hint: current.profitBasis === "gross" ? t("terms.basisGrossHint") : t("terms.basisNetHint"),
+          hint: basisHint(current.profitBasis),
+        },
+        {
+          key: "value",
+          label: current.profitBasis === "fixed" ? t("terms.monthly") : t("terms.current"),
+          value: termValue(current),
         },
         {
           key: "start",
           label: t("terms.startedAt"),
           value: first ? date(first.effectiveFrom) : "—",
+          hint: endsAt ? t("terms.endsAt", { date: date(endsAt) }) : t("terms.noEnd"),
           action: first ? (
             <Button variant="ghost" compact onClick={() => setDialog("start")}>
               {t("terms.fixDate")}
@@ -63,27 +91,37 @@ export const ShareTermsCard = ({
           label: summary?.accruedThrough
             ? t("terms.accrued", { date: date(summary.accruedThrough) })
             : t("terms.accruedNoDate"),
-          value: formatMoneyLocalized(summary?.accruedProfit ?? 0, { language }),
+          value: money(summary?.accruedProfit ?? 0),
+          hint: t("terms.toPay", { amount: money(unpaid) }),
         },
       ]
     : [];
+
+  const payoutRows = payouts.data?.items ?? [];
 
   return (
     <Card
       title={t("terms.title")}
       description={t("terms.description")}
-      // Telefonda tugma sarlavha ostida, to'liq enda («Oylik foyda» kartasi bilan bir xil).
+      // Telefonda tugmalar sarlavha ostida, to'liq enda («Oylik foyda» kartasi bilan bir xil).
       className="max-md:[&>div:first-child>div:last-child]:w-full"
       actions={
-        <Button
-          variant="secondary"
-          compact
-          leftIcon={Pencil}
-          className="max-md:w-full"
-          onClick={() => setDialog("terms")}
-        >
-          {current ? t("terms.change") : t("terms.set")}
-        </Button>
+        <>
+          <Button
+            variant="secondary"
+            compact
+            leftIcon={Pencil}
+            className="max-md:w-full"
+            onClick={() => setDialog("terms")}
+          >
+            {current ? t("terms.change") : t("terms.set")}
+          </Button>
+          {current ? (
+            <Button compact leftIcon={Banknote} className="max-md:w-full" onClick={() => setDialog("payout")}>
+              {t("terms.payout.open")}
+            </Button>
+          ) : null}
+        </>
       }
       bodyClassName="flex flex-col gap-4"
     >
@@ -112,22 +150,55 @@ export const ShareTermsCard = ({
           className="overflow-hidden rounded-xl border border-border"
           columns={[
             { id: "period", header: t("terms.colPeriod"), cell: (row) => period(row) },
-            { id: "share", header: t("terms.colShare"), align: "end", cell: (row) => percent(row.sharePercent) },
             { id: "basis", header: t("terms.colBasis"), cell: (row) => basisLabel(row.profitBasis) },
+            { id: "share", header: t("terms.colShare"), align: "end", cell: (row) => termValue(row) },
           ]}
           renderCard={(row) => (
             <div className="flex min-w-0 flex-col gap-0.5 px-4 py-3">
               <span className="font-semibold text-text">{period(row)}</span>
               <span className="text-[13px] text-text-muted">
-                {percent(row.sharePercent)} · {basisLabel(row.profitBasis)}
+                {basisLabel(row.profitBasis)} · {termValue(row)}
               </span>
             </div>
           )}
         />
       ) : null}
 
+      {payoutRows.length ? (
+        <DataTable
+          rows={payoutRows}
+          getRowKey={(row) => row.id}
+          label={t("terms.payouts")}
+          cardsLabel={t("terms.payouts")}
+          density="compact"
+          className="overflow-hidden rounded-xl border border-border"
+          columns={[
+            {
+              id: "date",
+              header: t("terms.colPaidAt"),
+              cell: (row) => (row.paidAt ? formatDateLocalized(row.paidAt) : "—"),
+            },
+            { id: "amount", header: t("terms.colAmount"), align: "end", cell: (row) => money(row.amount) },
+          ]}
+          renderCard={(row) => (
+            <div className="flex min-w-0 items-center justify-between gap-2 px-4 py-3">
+              <span className="text-[13px] text-text-muted">
+                {row.paidAt ? formatDateLocalized(row.paidAt) : "—"}
+              </span>
+              <span className="whitespace-nowrap font-semibold text-text">{money(row.amount)}</span>
+            </div>
+          )}
+        />
+      ) : null}
+
       {dialog === "terms" ? (
-        <ShareTermsDialog open investorId={investorId} current={current} onClose={() => setDialog(null)} />
+        <ShareTermsDialog
+          open
+          investorId={investorId}
+          current={current}
+          endsAt={endsAt}
+          onClose={() => setDialog(null)}
+        />
       ) : null}
       {dialog === "start" && first ? (
         <StartDateDialog
@@ -136,6 +207,9 @@ export const ShareTermsCard = ({
           startedAt={first.effectiveFrom}
           onClose={() => setDialog(null)}
         />
+      ) : null}
+      {dialog === "payout" ? (
+        <PayoutDialog open investorId={investorId} suggested={unpaid} onClose={() => setDialog(null)} />
       ) : null}
     </Card>
   );

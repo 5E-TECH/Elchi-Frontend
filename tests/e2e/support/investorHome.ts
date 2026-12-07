@@ -203,6 +203,8 @@ export const mockInvestorHome = async (page: Page, { empty = false, status, dash
       if (status) return reply(route, { statusCode: status, message: RAW_BACKEND_MESSAGE, error: "Error" }, status);
       return reply(route, wrap(dashboard(Number(months || 12), empty)));
     }
+    // Ega 2026-12-07: nazoratdagi «So'nggi to'lovlar» (`investors/:id/profits?is_paid=true`).
+    if (/^investors\/\d+\/profits$/.test(path)) return reply(route, wrap(profits(empty, url.searchParams)));
     if (path === "investors") {
       return reply(route, wrap({ items: [{ id: 7, name: "Habibulla Nazirov", phone_number: "+998901112233" }], meta: { page: 1, limit: 10, total: 1, totalPages: 1 } }));
     }

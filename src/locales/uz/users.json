@@ -218,7 +218,7 @@
       "phoneBranch": "{{phone}} · {{branch}}",
       "menu": {
         "edit": "Tahrirlash",
-        "cabinet": "Kabinetni ko'rish",
+        "cabinet": "Kabinet va shartlar",
         "deactivate": "Nofaol qilish",
         "activate": "Faol qilish",
         "delete": "O'chirish"
@@ -337,7 +337,7 @@
         "sampleSender": "Yuboruvchi"
       },
       "investor": {
-        "sectionNote": "Ulush investorlik sanasidan boshlab har kuni kompaniya foydasidan hisoblanadi",
+        "sectionNote": "Investor haqqi investorlik sanasidan boshlab hisoblanadi: foydadan ulush yoki belgilangan oylik to'lov",
         "capital": "Boshlang'ich kapital",
         "capitalPlaceholder": "Masalan: 100 000 000",
         "capitalHint": "Bo'sh qolsa, investitsiya yozilmaydi",
@@ -351,11 +351,24 @@
         "created": "Investor yaratildi",
         "capitalFailedTitle": "Kapital yozilmadi",
         "capitalFailedText": "Investor va uning logini yaratildi, lekin boshlang'ich kapital saqlanmadi",
-        "profitBasis": "Ulush nimadan olinadi",
-        "profitBasisNet": "Sof foyda",
-        "profitBasisGross": "Daromad",
-        "profitBasisNetHint": "Ulush × (daromad − xarajatlar)",
-        "profitBasisGrossHint": "Ulush × daromad (sotuv foydasi), xarajat ayrilmaydi"
+        "profitBasis": "Investor turi",
+        "profitBasisNet": "Sof foydadan",
+        "profitBasisGross": "Daromaddan",
+        "profitBasisNetHint": "Ulush × (daromad − toifali xarajatlar)",
+        "profitBasisGrossHint": "Ulush × daromad (sotuv foydasi), xarajat ayrilmaydi",
+        "profitBasisFixed": "Oylik to'lov",
+        "profitBasisFixedHint": "Har to'liq oy o'tgach belgilangan summa yoki kiritilgan kapital foizi — foydaga bog'liq emas",
+        "fixedMode": "Oylik to'lov",
+        "fixedModeAmount": "Summa",
+        "fixedModePercent": "Kapital foizi",
+        "monthlyAmount": "Oyiga summa",
+        "monthlyAmountPlaceholder": "Masalan: 5 000 000",
+        "monthlyAmountHint": "Har oy investorlik sanasi kuni to'lanishi kerak bo'ladi",
+        "monthlyAmountRequired": "Oylik summani kiriting",
+        "monthlyPercent": "Oyiga kapitalning foizi",
+        "monthlyPercentPlaceholder": "Masalan: 3",
+        "monthlyPercentHint": "Kiritilgan investitsiyalar yig'indisidan, har oy",
+        "monthlyPercentInvalid": "Foiz 0 dan katta, 100 gacha, ko'pi bilan 2 kasr xonali son bo'lsin"
       }
     },
     "detail": {

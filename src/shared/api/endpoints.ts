@@ -589,6 +589,8 @@ export const API_ENDPOINTS = {
     DASHBOARD: (investorId: string | number) => `investors/${investorId}/dashboard`,
     // Ega 2026-11-28: ulush sharti — PUT { share_percent, profit_basis: net|gross, effective_from: YYYY-MM-DD }.
     SHARE_TERMS: (investorId: string | number) => `investors/${investorId}/share-terms`,
+    // Ega 2026-12-07: investorga to'lov — POST { amount, comment? }, Asosiy kassadan chiqim.
+    PAYOUTS: (investorId: string | number) => `investors/${investorId}/payouts`,
     INVESTMENTS: (investorId: string | number) => `investors/${investorId}/investments`,
     PROFITS: (investorId: string | number) => `investors/${investorId}/profits`,
   },

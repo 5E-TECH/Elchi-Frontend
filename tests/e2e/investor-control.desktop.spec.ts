@@ -21,7 +21,7 @@ test("⭐ kabinet nazorati: KPI, oylik foyda, «Nazorat»; davr almashadi; «←
   await expect(page.getByRole("region", { name: "Asosiy ko'rsatkichlar" })).toContainText("Mening investitsiyam");
   await expect(page.getByText("Investitsiyalar va foyda tarixi ro'yxati faqat investorning o'z kabinetida ko'rinadi.")).toBeVisible();
   // Ega 2026-11-28: «Ulush shartlari» — joriy ulush, asos, investorlik sanasi va tarix.
-  const terms = page.getByRole("region", { name: "Ulush shartlari" });
+  const terms = page.getByRole("region", { name: "Investor shartlari" });
   await expect(terms.getByText("Investorlik sanasi")).toBeVisible();
   await expect(terms.getByRole("table", { name: "Shartlar tarixi" }).getByRole("row")).toHaveCount(3);
   await expect(terms.getByRole("button", { name: "Shartni o'zgartirish" })).toBeVisible();
