@@ -41,4 +41,17 @@ export const actionLabelMap: Record<string, string> = {
   courier_scan_received: "tracking.action.courierScanReceived",
   // COURIER-SCAN: o'tkazma pochtasidagi buyurtma kuryer skani bilan filialga qabul qilindi (menejersiz).
   branch_post_received_by_courier_scan: "tracking.action.branchPostReceivedByCourierScan",
+  // Ega 2026-12-07: qisman sotuv va faqat faoliyat jurnalida bor amallar (backend `event_type: "audit"`).
+  partly_sold: "tracking.action.partlySold",
+  updated: "tracking.action.updated",
+  deleted: "tracking.action.deleted",
+  unassign: "tracking.action.unassign",
+  "order.sell": "tracking.action.sold",
+  "order.partly_sell": "tracking.action.partlySold",
+  "order.cancel": "tracking.action.cancelled",
+  "order.rollback": "tracking.action.rollback",
+  "order.operator_assigned": "tracking.action.operatorAssigned",
+  "order.extra_cost_approved": "tracking.action.extraCostApproved",
+  "order.extra_cost_auto_approved": "tracking.action.extraCostApproved",
+  "order.initiate_return": "tracking.action.returnRequested",
 };

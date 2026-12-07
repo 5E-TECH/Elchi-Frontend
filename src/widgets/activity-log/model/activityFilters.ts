@@ -4,6 +4,8 @@ import type { SelectOption } from "../../../shared/ui/primitives";
 /** Faoliyat jurnali filtrlari (maket `superadmin-activity-logs-list`). */
 export type ActivityLogFilterValues = {
   search: string;
+  /** Ega 2026-12-07: «Buyurtma ID yoki telefon» — shu buyurtma(lar)ga bog'liq hamma yozuvlar (`order_ref`). */
+  orderRef: string;
   service: string;
   action: string;
   entityType: string;
@@ -14,6 +16,7 @@ export type ActivityLogFilterValues = {
 
 export const EMPTY_ACTIVITY_FILTERS: ActivityLogFilterValues = {
   search: "",
+  orderRef: "",
   service: "",
   action: "",
   entityType: "",
@@ -28,7 +31,9 @@ export const countSheetFilters = (values: SheetValues) =>
   [values.service, values.action, values.entityType.trim(), values.userId.trim()].filter(Boolean).length;
 
 export const hasActivityFilters = (values: ActivityLogFilterValues) =>
-  Boolean(values.search.trim() || countSheetFilters(values) || values.dateFrom || values.dateTo);
+  Boolean(
+    values.search.trim() || values.orderRef.trim() || countSheetFilters(values) || values.dateFrom || values.dateTo,
+  );
 
 /** `YYYY-MM-DD` (mahalliy kun) → kun boshi / oxiri ISO (avvalgi `dayjs().startOf/endOf("day")` bilan bir xil). */
 const dayBoundary = (day: string, end: boolean): string | undefined => {
@@ -52,6 +57,8 @@ export const buildActivityLogParams = (
   const next: ActivityLogParams = { page, limit };
   const search = filters.search.trim();
   if (search) next.search = search;
+  const orderRef = filters.orderRef.trim();
+  if (orderRef) next.order_ref = orderRef;
   if (filters.service) next.service = filters.service;
   if (filters.action) next.action = filters.action;
   if (filters.entityType.trim()) next.entity_type = entityTypeParam(filters.entityType);

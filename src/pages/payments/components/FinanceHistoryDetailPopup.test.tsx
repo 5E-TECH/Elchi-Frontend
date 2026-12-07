@@ -1017,3 +1017,78 @@ describe("FinanceHistoryDetailPopup — «Qayerdan» filial va karta (2026-11-14
     });
   });
 });
+
+describe("FinanceHistoryDetailPopup — qaytarish ↔ sotuv (ega 2026-12-07, #7175)", () => {
+  const rollbackRow: PaymentRow = {
+    id: "8485",
+    amount: 765_000,
+    balance_after: 34_434_000,
+    operation_type: "expense",
+    cashbox_id: "9",
+    source_type: "correction",
+    source_id: "7175",
+    cashbox_type: "markets",
+    payment_method: "cash",
+    payment_date: "2026-12-03T14:52:06.000Z",
+    comment: "[ROLLBACK] Menejer tezkor amal orqali sotildi deb yakunladi",
+  };
+  const saleRow = {
+    id: "6763",
+    source_type: "sell",
+    operation_type: "income",
+    amount: 765_000,
+    balance_after: 21_779_000,
+    comment: "Menejer tezkor amal orqali sotildi deb yakunladi",
+    created_at: "2026-12-01T16:17:44.000Z",
+  };
+
+  it("⭐ qaytarish qatori: qaysi sotuvni bekor qilgani, «#6763 yozuvini ochish» shu oynada ochadi", async () => {
+    detailState.byId["8485"] = {
+      data: {
+        data: {
+          id: "8485",
+          amount: 765_000,
+          cashbox_id: "9",
+          operation_type: "expense",
+          source_type: "correction",
+          rollback_of: saleRow,
+          order: { id: "7175", status: "sold", total_price: 420_000, to_be_paid: 365_000, paid_amount: 0 },
+        },
+      },
+      isLoading: false,
+      isError: false,
+    };
+    detailState.byId["6763"] = {
+      data: { data: { ...saleRow, cashbox_id: "9", reversed_by: { ...saleRow, id: "8485", source_type: "correction" } } },
+      isLoading: false,
+      isError: false,
+    };
+    const user = userEvent.setup();
+    open(rollbackRow);
+    const dialog = await screen.findByRole("dialog", { name: "Chiqim operatsiyasi" });
+
+    const link = dialog.querySelector("[data-history-rollback-link]") as HTMLElement;
+    expect(link).toHaveAttribute("data-history-rollback-link", "of");
+    expect(link).toHaveTextContent("Bekor qilingan sotuv");
+    expect(link).toHaveTextContent("765 000 so'mlik sotuvni bekor qildi");
+    // Bog'liq buyurtma — hozirgi holat (420 000), amal paytidagi summa emas.
+    expect(dialog.querySelector("[data-history-order-current]")).toBeInTheDocument();
+
+    await user.click(within(link).getByRole("button", { name: "#6763 yozuvini ochish" }));
+    expect(detailState.calls).toContainEqual({ id: "6763", enabled: true });
+    const reversed = dialog.querySelector("[data-history-rollback-link]") as HTMLElement;
+    expect(reversed).toHaveAttribute("data-history-rollback-link", "by");
+    expect(reversed).toHaveTextContent("Sotuv qaytarilgan");
+  });
+
+  it("bog'lanish kelmasa (eski backend) — blok yo'q", async () => {
+    detailState.result = {
+      data: { data: { id: "8485", amount: 765_000, cashbox_id: "9", source_type: "correction" } },
+      isLoading: false,
+      isError: false,
+    };
+    open(rollbackRow);
+    const dialog = await screen.findByRole("dialog", { name: "Chiqim operatsiyasi" });
+    expect(dialog.querySelector("[data-history-rollback-link]")).toBeNull();
+  });
+});

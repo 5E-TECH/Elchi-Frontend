@@ -12,6 +12,7 @@
   "filters": {
     "label": "Log filters",
     "search": "Search the log",
+    "orderRef": "Order ID or phone",
     "service": "Service",
     "action": "Action",
     "all": "All",
@@ -153,6 +154,12 @@
     "leg": "Direction",
     "description": "Description",
     "ip_address": "IP address"
+  },
+  "related": {
+    "order": "For orders ({{n}}): {{ids}}",
+    "phone": "Orders found by phone: {{n}} — {{ids}}",
+    "none": "No matching order or phone found",
+    "truncated": "(latest 200)"
   },
   "summary": "{{from}}–{{to}} of {{total}} records",
   "empty": "No records found",
