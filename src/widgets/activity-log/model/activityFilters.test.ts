@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ActivityActionsCatalog } from "../../../entities/activity-log";
-import { buildActionOptions, buildActivityLogParams, EMPTY_ACTIVITY_FILTERS } from "./activityFilters";
+import { buildActionOptions, buildActivityLogParams, EMPTY_ACTIVITY_FILTERS, hasActivityFilters } from "./activityFilters";
 
 describe("buildActivityLogParams", () => {
   it("`from` — kun boshi, `to` — kun oxiri (mahalliy vaqt, ISO)", () => {
@@ -15,6 +15,13 @@ describe("buildActivityLogParams", () => {
       limit: 20,
       entity_type: "Order",
     });
+  });
+
+  it("ega 2026-12-07: «Buyurtma ID yoki telefon» — `order_ref` (chetidagi bo'shliqsiz), filtr faol hisoblanadi", () => {
+    const values = { ...EMPTY_ACTIVITY_FILTERS, orderRef: "  7175 " };
+    expect(buildActivityLogParams(values, 1, 20)).toEqual({ page: 1, limit: 20, order_ref: "7175" });
+    expect(hasActivityFilters(values)).toBe(true);
+    expect(hasActivityFilters({ ...EMPTY_ACTIVITY_FILTERS, orderRef: "  " })).toBe(false);
   });
 
   it("obyekt turi `entityTypeParam` orqali backend turiga o'giriladi", () => {

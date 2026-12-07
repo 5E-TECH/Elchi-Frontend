@@ -7,6 +7,7 @@ import type {
   ActivityActor,
   ActivityLog,
   ActivityLogListResult,
+  ActivityLogRelated,
   ActivityLogParams,
 } from "../model/types";
 
@@ -99,6 +100,21 @@ const normalizeList = (payload: unknown, params?: ActivityLogParams): ActivityLo
     limit,
     total,
     totalPages: Number(meta.totalPages ?? Math.max(1, Math.ceil(total / Math.max(1, limit)))),
+    related: normalizeRelated(meta.related),
+  };
+};
+
+/** `meta.related` (ega 2026-12-07, `order_ref`) — yo'q yoki noto'g'ri shakl — `null`. */
+const normalizeRelated = (value: unknown): ActivityLogRelated | null => {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  const kind = r.kind === "order" || r.kind === "phone" ? r.kind : "none";
+  const orderIds = Array.isArray(r.order_ids) ? r.order_ids.map(String) : [];
+  return {
+    kind,
+    order_ids: orderIds,
+    order_count: Number.isFinite(Number(r.order_count)) ? Number(r.order_count) : orderIds.length,
+    truncated: r.truncated === true,
   };
 };
 

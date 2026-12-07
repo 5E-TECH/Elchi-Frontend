@@ -23,7 +23,7 @@ import {
   type DataTableColumn,
 } from "../../../shared/ui/primitives";
 import { useActivityLabels } from "../model/useActivityLabels";
-import { hasActivityDetail } from "../model/activityDetail";
+import { clientSummary, hasActivityDetail } from "../model/activityDetail";
 import {
   buildActivityLogParams,
   EMPTY_ACTIVITY_FILTERS,
@@ -55,7 +55,12 @@ const ActivityLogViewer = () => {
   const { language } = labels;
 
   const [page, setPage] = useState(1);
-  const [filters, setFilters] = useState<ActivityLogFilterValues>(EMPTY_ACTIVITY_FILTERS);
+  // Ega 2026-12-07: buyurtma sahifasidan «Faoliyat jurnalida ko'rish» — `?order_ref=7175` boshlang'ich filtr.
+  const [filters, setFilters] = useState<ActivityLogFilterValues>(() => {
+    const fromUrl =
+      typeof window === "undefined" ? "" : (new URLSearchParams(window.location.search).get("order_ref") ?? "").trim();
+    return fromUrl ? { ...EMPTY_ACTIVITY_FILTERS, orderRef: fromUrl.slice(0, 40) } : EMPTY_ACTIVITY_FILTERS;
+  });
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
 
   const params = useMemo(
@@ -72,6 +77,7 @@ const ActivityLogViewer = () => {
 
   const items = logsQuery.data?.items ?? [];
   const total = logsQuery.data?.total ?? 0;
+  const related = filters.orderRef.trim() ? (logsQuery.data?.related ?? null) : null;
   const filtered = hasActivityFilters(filters);
 
   // Har filtr o'zgarishi birinchi sahifaga qaytaradi, ochiq qator yopiladi.
@@ -112,10 +118,16 @@ const ActivityLogViewer = () => {
       header: t("columns.actor"),
       cell: (log) => {
         const role = labels.role(log.actor?.role || log.user_role);
+        const client = clientSummary(log.metadata);
         return (
           <>
             <div className="whitespace-nowrap font-semibold text-text">{labels.actorName(log)}</div>
             {role ? <div className="whitespace-nowrap text-[13px] text-text-muted">{role}</div> : null}
+            {client ? (
+              <div data-activity-client="" title={client.title} className="text-xs text-text-muted">
+                {[client.device, client.ip].filter(Boolean).join(" · ")}
+              </div>
+            ) : null}
           </>
         );
       },
@@ -153,6 +165,7 @@ const ActivityLogViewer = () => {
   // Telefon kartasi; chevron (44 px) va ochilgan panel — `DataTable` da (kartaning o'ng tomoni / ostida).
   const renderCard = (log: ActivityLog) => {
     const role = labels.role(log.actor?.role || log.user_role);
+    const client = clientSummary(log.metadata);
     const name = labels.entityName(log);
     return (
       <div className="flex min-w-0 flex-col gap-1 py-3 pl-4 text-sm">
@@ -169,6 +182,11 @@ const ActivityLogViewer = () => {
           <span className="min-w-0">{[labels.actorName(log), role].filter(Boolean).join(" · ")}</span>
           {log.service ? <span className="whitespace-nowrap">{labels.service(log.service)}</span> : null}
         </span>
+        {client ? (
+          <span data-activity-client="" title={client.title} className="min-w-0 text-xs text-text-muted">
+            {[client.device, client.ip].filter(Boolean).join(" · ")}
+          </span>
+        ) : null}
       </div>
     );
   };
@@ -206,6 +224,24 @@ const ActivityLogViewer = () => {
         catalogLoading={catalogQuery.isLoading}
         labels={labels}
       />
+      {related ? (
+        <p
+          data-activity-related={related.kind}
+          className="m-0 border-t border-border px-5 py-2 text-[13px] text-text-muted max-md:px-4"
+        >
+          {related.order_count === 0
+            ? t("related.none")
+            : t(related.kind === "phone" ? "related.phone" : "related.order", {
+                n: related.order_count,
+                ids:
+                  related.order_ids
+                    .slice(0, 5)
+                    .map((id) => `#${id}`)
+                    .join(", ") + (related.order_count > 5 ? ", …" : ""),
+              })}
+          {related.truncated ? ` ${t("related.truncated")}` : ""}
+        </p>
+      ) : null}
       <QueryBoundary
         query={query}
         keepPreviousData={false}

@@ -12,6 +12,7 @@
   "filters": {
     "label": "Jurnal filtrlari",
     "search": "Jurnaldan qidirish",
+    "orderRef": "Buyurtma ID yoki telefon",
     "service": "Xizmat",
     "action": "Amal",
     "all": "Barchasi",
@@ -153,6 +154,12 @@
     "leg": "Yo'nalish",
     "description": "Tavsif",
     "ip_address": "IP manzil"
+  },
+  "related": {
+    "order": "{{n}} ta buyurtma bo'yicha: {{ids}}",
+    "phone": "Telefon bo'yicha {{n}} ta buyurtma: {{ids}}",
+    "none": "Bunday buyurtma yoki telefon topilmadi",
+    "truncated": "(eng yangi 200 tasi)"
   },
   "summary": "{{from}}–{{to}} / {{total}} ta yozuv",
   "empty": "Yozuvlar topilmadi",

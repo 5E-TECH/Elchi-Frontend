@@ -1,4 +1,5 @@
 import type { ActivityLog } from "../../../entities/activity-log";
+import { deviceFromUserAgent } from "../../../shared/lib/userAgentDevice";
 
 const sameValue = (before: unknown, after: unknown) => JSON.stringify(before ?? null) === JSON.stringify(after ?? null);
 
@@ -20,37 +21,7 @@ export const hasActivityDetail = (log: ActivityLog) =>
       log.trace_id,
   );
 
-const OS_PATTERNS: [RegExp, string][] = [
-  [/Android/i, "Android"],
-  [/iPhone|iPod/i, "iPhone"],
-  [/iPad/i, "iPad"],
-  [/Windows/i, "Windows"],
-  [/CrOS/i, "ChromeOS"],
-  [/Macintosh|Mac OS X/i, "macOS"],
-  [/Linux/i, "Linux"],
-];
-
-// Tartib muhim: Edge/Opera/Yandex satrida «Chrome» ham bor, Chrome satrida esa «Safari».
-const BROWSER_PATTERNS: [RegExp, string][] = [
-  [/YaBrowser/i, "Yandex"],
-  [/Edg(e|A|iOS)?\//i, "Edge"],
-  [/OPR\/|Opera/i, "Opera"],
-  [/SamsungBrowser/i, "Samsung Internet"],
-  [/Firefox|FxiOS/i, "Firefox"],
-  [/Chrome\/|CriOS/i, "Chrome"],
-  [/Safari\//i, "Safari"],
-];
-
-/**
- * `user_agent` dan qisqa qurilma nomi («Android · Chrome», «Windows · Edge»). Tanilmasa (ilova, skript) — `null`,
- * u holda xom satr ko'rsatiladi.
- */
-export const deviceFromUserAgent = (userAgent: string): string | null => {
-  const os = OS_PATTERNS.find(([pattern]) => pattern.test(userAgent))?.[1];
-  const browser = BROWSER_PATTERNS.find(([pattern]) => pattern.test(userAgent))?.[1];
-  const parts = [os, browser].filter(Boolean);
-  return parts.length ? parts.join(" · ") : null;
-};
+export { deviceFromUserAgent };
 
 const text = (value: unknown) => {
   if (typeof value === "string") return value.trim();
@@ -99,4 +70,20 @@ export const metadataRows = (metadata: Record<string, unknown> | null | undefine
   });
   rows.push({ key: "ip", value: text(source.ip) || null });
   return rows;
+};
+
+/**
+ * Ro'yxat qatoridagi qisqa iz (ega 2026-12-07, BeePost kabi): «Kompyuter · Windows · Chrome» va IP. So'rov
+ * kontekstisiz yozuvda (cron, bot, 30 kundan eski) — `null`. `title` — to'liq `user_agent`.
+ */
+export const clientSummary = (
+  metadata: Record<string, unknown> | null | undefined,
+): { device: string | null; ip: string | null; title?: string } | null => {
+  const source = metadata ?? {};
+  const userAgent = text(source.user_agent);
+  const device =
+    text(source.device_name) || text(source.device) || (userAgent ? (deviceFromUserAgent(userAgent) ?? "") : "");
+  const ip = text(source.ip);
+  if (!device && !ip) return null;
+  return { device: device || null, ip: ip || null, title: userAgent || undefined };
 };

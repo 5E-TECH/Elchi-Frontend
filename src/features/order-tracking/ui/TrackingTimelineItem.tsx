@@ -1,6 +1,6 @@
 // dizayn-v2: superadmin-orders-detail, manager-orders-detail, courier-orders-detail
 import { Fragment } from "react";
-import { ChevronRight, MessageSquare } from "lucide-react";
+import { ChevronRight, MessageSquare, MonitorSmartphone } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { TrackingEvent } from "../../../entities/order";
 import type { User } from "../../../entities/user/model/types";
@@ -9,6 +9,7 @@ import { cx } from "../../../shared/lib/cx";
 import { Badge } from "../../../shared/ui/primitives";
 import { formatTrackingDateTime } from "../lib/formatTrackingDate";
 import { describeTrackingEvent, normalizeKey, type TrackingContext } from "../model/describeTrackingEvent";
+import { auditChangeViews, auditClientView } from "../model/trackingAudit";
 import { useTrackingStatusLabel } from "../model/useTrackingStatusLabel";
 import { TrackingStatusBadge } from "./TrackingStatusBadge";
 
@@ -34,6 +35,10 @@ export const TrackingTimelineItem = ({ event, isLast = false, currentUser, conte
   const showRole = Boolean(view.roleLabel) && normalizeKey(view.roleLabel) !== normalizeKey(view.actor);
   const oldKey = normalizeKey(view.oldStatus);
   const newKey = normalizeKey(view.newStatus);
+  const language = i18n.resolvedLanguage ?? i18n.language;
+  // Ega 2026-12-07 (BeePost kabi): jurnaldan — eski → yangi qiymatlar (narx, tuman…) va admin uchun IP/qurilma.
+  const changes = auditChangeViews(event.audit?.changes, { t, language, statusLabel });
+  const client = auditClientView(event.audit);
 
   const statusRow = (() => {
     if (view.newStatus && oldKey && oldKey !== newKey) {
@@ -101,10 +106,51 @@ export const TrackingTimelineItem = ({ event, isLast = false, currentUser, conte
           </p>
         ) : null}
 
+        {changes.length > 0 ? (
+          <dl
+            data-tracking-audit-changes=""
+            aria-label={t("tracking.audit.changesTitle")}
+            className="m-0 flex flex-col gap-1 rounded-[10px] border border-border px-3 py-2 text-[13px]"
+          >
+            {changes.map((change) => (
+              <div key={change.field} data-tracking-audit-field={change.field} className="flex flex-wrap gap-x-1.5">
+                <dt className="text-text-muted">{change.label}:</dt>
+                <dd className="m-0 flex min-w-0 flex-wrap items-baseline gap-x-1.5 wrap-break-word">
+                  {change.oldText !== null ? (
+                    <>
+                      <del className="text-text-muted">{change.oldText}</del>
+                      <span aria-hidden="true" className="text-text-subtle">
+                        →
+                      </span>
+                      <span className="sr-only">{t("tracking.audit.changedTo")}</span>
+                    </>
+                  ) : null}
+                  <span className="font-semibold text-text">{change.newText}</span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+
+        {client ? (
+          <p
+            data-tracking-audit-client=""
+            title={client.title}
+            className="m-0 flex min-w-0 items-center gap-1.5 text-xs text-text-muted"
+          >
+            <MonitorSmartphone size={14} aria-hidden="true" className="shrink-0" />
+            <span className="min-w-0 wrap-break-word">
+              {[client.device, client.ip ? t("tracking.audit.ip", { ip: client.ip }) : null]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
+          </p>
+        ) : null}
+
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
           {statusRow}
           <time dateTime={event.created_at} className="whitespace-nowrap text-[13px] text-text-muted">
-            {formatTrackingDateTime(event.created_at, { language: i18n.resolvedLanguage ?? i18n.language })}
+            {formatTrackingDateTime(event.created_at, { language })}
           </time>
         </div>
 
