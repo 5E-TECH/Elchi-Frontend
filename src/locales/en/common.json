@@ -108,6 +108,7 @@
   "retry": "Retry",
   "networkError": "Network error",
   "networkCheckConnection": "Check your internet connection",
+  "actionOutcomeUnknown": "No response — the action may have gone through. Sending it again will not record it twice.",
   "operationCompleted": "Completed successfully",
   "serverRequestError": "A server error occurred",
   "refresh": "Refresh",
