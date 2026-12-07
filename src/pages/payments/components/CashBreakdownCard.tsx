@@ -74,18 +74,21 @@ const BreakdownTable = ({ rows, label }: { rows: BreakdownRow[]; label: string }
   );
   const columns = useMemo<DataTableColumn<BreakdownRow>[]>(
     () => [
-      { id: "order", header: t("v2MyCashbox.breakdown.columns.order"), cell: orderCell },
+      // Bir kartada bir nechta jadval (kuryerlar, bosqichlar) — ustunlar bir xil kenglikda turishi uchun qat'iy ulushlar.
+      { id: "order", header: t("v2MyCashbox.breakdown.columns.order"), cell: orderCell, className: "w-[28%]" },
       {
         id: "amount",
         header: t("v2MyCashbox.breakdown.columns.amount"),
         align: "end",
+        className: "w-[20%]",
         cell: (row) => money(row.amount),
       },
-      { id: "stage", header: t("v2MyCashbox.breakdown.columns.stage"), cell: stageBadge },
+      { id: "stage", header: t("v2MyCashbox.breakdown.columns.stage"), cell: stageBadge, className: "w-[32%]" },
       {
         id: "open",
         header: t("v2MyCashbox.breakdown.columns.open"),
         align: "end",
+        className: "w-[20%]",
         cell: (row) => <span className="font-semibold tabular-nums">{money(row.open)}</span>,
       },
     ],
@@ -100,7 +103,7 @@ const BreakdownTable = ({ rows, label }: { rows: BreakdownRow[]; label: string }
       label={label}
       cardsLabel={label}
       renderCard={(row) => (
-        <div className="flex flex-col gap-1.5">
+        <div className="flex min-h-14 flex-col gap-1.5 px-4 py-3 text-sm text-text">
           <div className="flex items-start justify-between gap-3">
             {orderCell(row)}
             <span className="font-semibold tabular-nums">{money(row.open)}</span>
