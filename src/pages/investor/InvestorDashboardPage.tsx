@@ -26,6 +26,7 @@ import { loadErrorText } from "./lib/format";
 import { InvestorAccessState } from "./ui/InvestorAccessState";
 import { InvestorListCards } from "./ui/InvestorListCards";
 import { MonthlyProfitCard } from "./ui/MonthlyProfitCard";
+import { ControlInvestmentsCard } from "./ui/ControlInvestmentsCard";
 import { ShareTermsCard } from "./ui/ShareTermsCard";
 
 /** Bosh sahifadagi qisqa ro'yxatlar (route-map: investments `limit=3`, profits `limit=5`). */
@@ -163,7 +164,8 @@ const InvestorDashboardPage = ({ now, investorId }: { now?: Date; investorId?: s
       )}
 
       {control ? (
-        <p className="text-[13px] text-text-muted">{t("control.listsNote")}</p>
+        // Ega 2026-12-07: nazoratda investitsiyalar ro'yxati va «Investitsiya qo'shish».
+        <ControlInvestmentsCard investorId={investorId ?? ""} />
       ) : (
         <InvestorListCards investments={investments} profits={profits} />
       )}

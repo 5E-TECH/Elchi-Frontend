@@ -19,7 +19,10 @@ test("⭐ kabinet nazorati: KPI, oylik foyda, «Nazorat»; davr almashadi; «←
   await expect(page.getByRole("heading", { level: 1, name: "Investor kabineti · Habibulla Nazirov" })).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText("Nazorat", { exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "Asosiy ko'rsatkichlar" })).toContainText("Mening investitsiyam");
-  await expect(page.getByText("Investitsiyalar va foyda tarixi ro'yxati faqat investorning o'z kabinetida ko'rinadi.")).toBeVisible();
+  // Ega 2026-12-07: nazoratda investitsiyalar ro'yxati va «Investitsiya qo'shish».
+  const investmentsCard = page.getByRole("region", { name: "Investitsiyalar" });
+  await expect(investmentsCard.getByRole("button", { name: "Investitsiya qo'shish" })).toBeVisible();
+  await expect(investmentsCard.getByText("Jami: 450 000 000 so'm")).toBeVisible();
   // Ega 2026-11-28: «Ulush shartlari» — joriy ulush, asos, investorlik sanasi va tarix.
   const terms = page.getByRole("region", { name: "Investor shartlari" });
   await expect(terms.getByText("Investorlik sanasi")).toBeVisible();
