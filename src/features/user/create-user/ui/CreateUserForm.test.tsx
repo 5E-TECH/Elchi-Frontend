@@ -798,16 +798,16 @@ describe("CreateUserForm — «Investor» (BeePost naqshi; maket yo'q — eng ya
     expect(mocks.createInvestorUser.mock.calls[0][0]).toMatchObject({ name: "Ali Investor", share_percent: 12.5 });
   });
 
-  it("⭐ «Ulush nimadan olinadi»: «Daromad» tanlansa — `profit_basis: gross`, izoh o'zgaradi (ega 2026-11-28)", async () => {
+  it("⭐ «Investor turi»: «Daromaddan» tanlansa — `profit_basis: gross`, izoh o'zgaradi (ega 2026-11-28)", async () => {
     mocks.createInvestorUser.mockResolvedValue(created);
     const user = userEvent.setup();
     const { container } = renderWithProviders(<CreateUserForm />, { preloadedState: superadminState });
 
     await pickRole(user, "Investor");
-    const basis = screen.getByRole("radiogroup", { name: "Ulush nimadan olinadi" });
-    expect(within(basis).getByRole("radio", { name: "Sof foyda" })).toBeChecked();
-    expect(screen.getByText("Ulush × (daromad − xarajatlar)")).toBeInTheDocument();
-    await user.click(within(basis).getByRole("radio", { name: "Daromad" }));
+    const basis = screen.getByRole("radiogroup", { name: "Investor turi" });
+    expect(within(basis).getByRole("radio", { name: "Sof foydadan" })).toBeChecked();
+    expect(screen.getByText("Ulush × (daromad − toifali xarajatlar)")).toBeInTheDocument();
+    await user.click(within(basis).getByRole("radio", { name: "Daromaddan" }));
     expect(screen.getByText("Ulush × daromad (sotuv foydasi), xarajat ayrilmaydi")).toBeInTheDocument();
 
     await fillInvestor(user, container);
@@ -817,6 +817,45 @@ describe("CreateUserForm — «Investor» (BeePost naqshi; maket yo'q — eng ya
     await waitFor(() => expect(mocks.createInvestorUser).toHaveBeenCalledTimes(1));
     expect(mocks.createInvestorUser.mock.calls[0][0]).toMatchObject({ share_percent: 10, profit_basis: "gross" });
   });
+
+  it("⭐ «Oylik to'lov» turi: ulush o'rnida oylik summa yoki kapital foizi; so'rovda `monthly_*` (ega 2026-12-07)", async () => {
+    mocks.createInvestorUser.mockResolvedValue(created);
+    const user = userEvent.setup();
+    const { container } = renderWithProviders(<CreateUserForm />, { preloadedState: superadminState });
+
+    await pickRole(user, "Investor");
+    await user.click(within(screen.getByRole("radiogroup", { name: "Investor turi" })).getByRole("radio", { name: "Oylik to'lov" }));
+    expect(container.querySelector('input[name="sharePercent"]')).toBeNull();
+    await fillInvestor(user, container);
+    await save(user);
+    expect(await screen.findByText("Oylik summani kiriting")).toBeInTheDocument();
+    expect(mocks.createInvestorUser).not.toHaveBeenCalled();
+
+    await fill(user, container, "monthlyAmount", "5000000");
+    await save(user);
+    await waitFor(() => expect(mocks.createInvestorUser).toHaveBeenCalledTimes(1));
+    const payload = mocks.createInvestorUser.mock.calls[0][0];
+    expect(payload).toMatchObject({ profit_basis: "fixed", monthly_amount: 5_000_000 });
+    expect(payload).not.toHaveProperty("share_percent");
+    expect(payload).not.toHaveProperty("monthly_percent");
+  });
+
+  it("«Oylik to'lov» — kapital foizi bilan: `monthly_percent`", async () => {
+    mocks.createInvestorUser.mockResolvedValue(created);
+    const user = userEvent.setup();
+    const { container } = renderWithProviders(<CreateUserForm />, { preloadedState: superadminState });
+
+    await pickRole(user, "Investor");
+    await user.click(within(screen.getByRole("radiogroup", { name: "Investor turi" })).getByRole("radio", { name: "Oylik to'lov" }));
+    await user.click(within(screen.getByRole("radiogroup", { name: "Oylik to'lov" })).getByRole("radio", { name: "Kapital foizi" }));
+    await fillInvestor(user, container);
+    await fill(user, container, "monthlyPercent", "3,5");
+    await save(user);
+
+    await waitFor(() => expect(mocks.createInvestorUser).toHaveBeenCalledTimes(1));
+    expect(mocks.createInvestorUser.mock.calls[0][0]).toMatchObject({ profit_basis: "fixed", monthly_percent: 3.5 });
+  });
+
 
   it.each(["101", "12.345", "abc"])("«Ulush (%)» %s — xato, so'rov ketmaydi", async (share) => {
     const user = userEvent.setup();

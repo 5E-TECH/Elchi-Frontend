@@ -75,50 +75,53 @@ const termsBody = {
   },
 };
 
-describe("Investor kabineti — «Ulush shartlari» (ega 2026-11-28)", () => {
-  it("⭐ joriy ulush, asos, investorlik sanasi, hisoblangan va shartlar tarixi", async () => {
+describe("Investor kabineti — «Investor shartlari» (ega 2026-11-28 / 2026-12-07)", () => {
+  it("⭐ tur, joriy ulush, investorlik sanasi, hisoblangan, to'lanishi kerak va shartlar tarixi", async () => {
     mockApi(() => Promise.resolve({ data: termsBody }));
     renderControl();
 
-    const card = await screen.findByRole("region", { name: "Ulush shartlari" });
-    const current = within(card).getByText("Joriy ulush").closest("div") as HTMLElement;
-    expect(current).toHaveTextContent("Joriy ulush15 %");
-    expect(within(card).getByText("Ulush nimadan olinadi").closest("div")).toHaveTextContent(
-      "Ulush nimadan olinadiDaromadXarajat ayrilmaydi",
+    const card = await screen.findByRole("region", { name: "Investor shartlari" });
+    expect(within(card).getByText("Investor turi").closest("div")).toHaveTextContent(
+      "Investor turiDaromaddanXarajat ayrilmaydi",
     );
-    expect(within(card).getByText("01.09.2026")).toBeInTheDocument();
-    expect(within(card).getByText("Hisoblangan · 21.10.2026 gacha")).toBeInTheDocument();
-    expect(within(card).getByText("2 100 000 so'm")).toBeInTheDocument();
+    expect(within(card).getByText("Joriy ulush").closest("div")).toHaveTextContent("Joriy ulush15 %");
+    expect(within(card).getByText("Investorlik sanasi").closest("div")).toHaveTextContent(
+      "Investorlik sanasi01.09.2026Muddatsiz",
+    );
+    expect(within(card).getByText("Hisoblangan · 21.10.2026 gacha").closest("div")).toHaveTextContent(
+      "2 100 000 so'mTo'lanishi kerak: 6 200 000 so'm",
+    );
     const rows = within(within(card).getByRole("table", { name: "Shartlar tarixi" })).getAllByRole("row");
-    expect(rows[1]).toHaveTextContent("01.10.2026 dan hozirgacha15 %Daromad");
+    expect(rows[1]).toHaveTextContent("01.10.2026 dan hozirgachaDaromaddan15 %");
     // `effective_to` eksklyuziv — oxirgi kun 30.09.
-    expect(rows[2]).toHaveTextContent("01.09.2026 – 30.09.202610 %Sof foyda");
+    expect(rows[2]).toHaveTextContent("01.09.2026 – 30.09.2026Sof foydadan10 %");
   });
 
-  it("⭐ «Shartni o'zgartirish» → PUT share-terms (foiz, asos, bugungi sana); dashboard qayta so'raladi", async () => {
+  it("⭐ «Shartni o'zgartirish» → PUT share-terms (tur, foiz, bugungi sana, muddatsiz); dashboard qayta so'raladi", async () => {
     const user = userEvent.setup();
     mockApi(() => Promise.resolve({ data: termsBody }));
     const put = vi.spyOn(api, "put").mockResolvedValue({ data: { statusCode: 200 } } as never);
     renderControl();
 
-    const card = await screen.findByRole("region", { name: "Ulush shartlari" });
+    const card = await screen.findByRole("region", { name: "Investor shartlari" });
     await user.click(within(card).getByRole("button", { name: "Shartni o'zgartirish" }));
-    const dialog = await screen.findByRole("dialog", { name: "Ulush shartini o'zgartirish" });
+    const dialog = await screen.findByRole("dialog", { name: "Shartni o'zgartirish" });
     const share = within(dialog).getByRole("textbox", { name: "Ulush (%)" });
     expect(share).toHaveValue("15");
-    expect(within(dialog).getByRole("radio", { name: "Daromad" })).toBeChecked();
+    expect(within(dialog).getByRole("radio", { name: "Daromaddan" })).toBeChecked();
 
     await user.clear(share);
     await user.type(share, "12,5");
-    await user.click(within(dialog).getByRole("radio", { name: "Sof foyda" }));
+    await user.click(within(dialog).getByRole("radio", { name: "Sof foydadan" }));
     const before = calls.filter((call) => call.url === "investors/7/dashboard").length;
     await user.click(within(dialog).getByRole("button", { name: "Saqlash" }));
 
     await waitFor(() =>
       expect(put).toHaveBeenCalledWith("investors/7/share-terms", {
-        share_percent: 12.5,
         profit_basis: "net",
+        share_percent: 12.5,
         effective_from: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+        ends_at: null,
       }),
     );
     expect(await screen.findByText("Ulush sharti saqlandi")).toBeInTheDocument();
@@ -127,15 +130,66 @@ describe("Investor kabineti — «Ulush shartlari» (ega 2026-11-28)", () => {
     );
   });
 
+  it("⭐ «Oylik to'lov» turiga o'tish: summa majburiy, PUT da `monthly_amount`, ulush yo'q", async () => {
+    const user = userEvent.setup();
+    mockApi(() => Promise.resolve({ data: termsBody }));
+    const put = vi.spyOn(api, "put").mockResolvedValue({ data: { statusCode: 200 } } as never);
+    renderControl();
+
+    const card = await screen.findByRole("region", { name: "Investor shartlari" });
+    await user.click(within(card).getByRole("button", { name: "Shartni o'zgartirish" }));
+    const dialog = await screen.findByRole("dialog", { name: "Shartni o'zgartirish" });
+    await user.click(within(dialog).getByRole("radio", { name: "Oylik to'lov" }));
+    expect(within(dialog).queryByRole("textbox", { name: "Ulush (%)" })).toBeNull();
+    await user.click(within(dialog).getByRole("button", { name: "Saqlash" }));
+    expect(await within(dialog).findByText("Oylik summani kiriting")).toBeInTheDocument();
+    expect(put).not.toHaveBeenCalled();
+
+    await user.type(within(dialog).getByRole("textbox", { name: "Oyiga summa" }), "5000000");
+    await user.click(within(dialog).getByRole("button", { name: "Saqlash" }));
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith("investors/7/share-terms", {
+        profit_basis: "fixed",
+        monthly_amount: 5_000_000,
+        effective_from: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+        ends_at: null,
+      }),
+    );
+  });
+
+  it("⭐ «To'lov qilish»: summa sukut — to'lanishi kerak, tasdiqdan keyin POST payouts", async () => {
+    const user = userEvent.setup();
+    mockApi(() => Promise.resolve({ data: termsBody }));
+    const post = vi.spyOn(api, "post").mockResolvedValue({ data: { statusCode: 201 } } as never);
+    renderControl();
+
+    const card = await screen.findByRole("region", { name: "Investor shartlari" });
+    await user.click(within(card).getByRole("button", { name: "To'lov qilish" }));
+    const dialog = await screen.findByRole("dialog", { name: "Investorga to'lov" });
+    expect(within(dialog).getByRole("textbox", { name: "Summa" })).toHaveValue("6 200 000");
+    await user.type(within(dialog).getByRole("textbox", { name: "Izoh" }), "Oktabr");
+    await user.click(within(dialog).getByRole("button", { name: "To'lash" }));
+
+    const confirmDialog = await screen.findByRole("alertdialog", { name: "To'lovni tasdiqlang" });
+    expect(confirmDialog).toHaveTextContent("Asosiy kassadan 6 200 000 so'm chiqim bo'ladi");
+    expect(post).not.toHaveBeenCalled();
+    await user.click(within(confirmDialog).getByRole("button", { name: "To'lash" }));
+
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith("investors/7/payouts", { amount: 6_200_000, comment: "Oktabr" }),
+    );
+    expect(await screen.findByText("To'lov yozildi")).toBeInTheDocument();
+  });
+
   it("noto'g'ri ulush — maydon ostida xato, so'rov ketmaydi", async () => {
     const user = userEvent.setup();
     mockApi(() => Promise.resolve({ data: termsBody }));
     const put = vi.spyOn(api, "put");
     renderControl();
 
-    const card = await screen.findByRole("region", { name: "Ulush shartlari" });
+    const card = await screen.findByRole("region", { name: "Investor shartlari" });
     await user.click(within(card).getByRole("button", { name: "Shartni o'zgartirish" }));
-    const dialog = await screen.findByRole("dialog", { name: "Ulush shartini o'zgartirish" });
+    const dialog = await screen.findByRole("dialog", { name: "Shartni o'zgartirish" });
     const share = within(dialog).getByRole("textbox", { name: "Ulush (%)" });
     await user.clear(share);
     await user.type(share, "101");
@@ -147,13 +201,14 @@ describe("Investor kabineti — «Ulush shartlari» (ega 2026-11-28)", () => {
     expect(put).not.toHaveBeenCalled();
   });
 
-  it("ulush hali yo'q — «Ulush belgilash», izoh «hisob hali boshlanmagan»", async () => {
+  it("shart hali yo'q — «Shart belgilash», «To'lov qilish» va «Sanani tuzatish» yo'q", async () => {
     mockApi();
     renderControl();
 
-    const card = await screen.findByRole("region", { name: "Ulush shartlari" });
-    expect(within(card).getByText("Ulush kiritilmagan — hisob hali boshlanmagan")).toBeInTheDocument();
-    expect(within(card).getByRole("button", { name: "Ulush belgilash" })).toBeInTheDocument();
+    const card = await screen.findByRole("region", { name: "Investor shartlari" });
+    expect(within(card).getByText("Shart kiritilmagan — hisob hali boshlanmagan")).toBeInTheDocument();
+    expect(within(card).getByRole("button", { name: "Shart belgilash" })).toBeInTheDocument();
+    expect(within(card).queryByRole("button", { name: "To'lov qilish" })).toBeNull();
     expect(within(card).queryByRole("button", { name: "Sanani tuzatish" })).toBeNull();
   });
 });
