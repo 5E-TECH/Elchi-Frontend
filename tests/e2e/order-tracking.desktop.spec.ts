@@ -83,7 +83,8 @@ test.describe("Buyurtma tarixi — 1440px", () => {
     await openOrderDetail(page, "95");
 
     const block = page.locator("section").filter({ has: page.getByRole("heading", { name: "Buyurtma tarixi" }) });
-    await expect(block.getByText("Ma'lumotlarni yuklashda xatolik yuz berdi")).toBeVisible();
+    // Javobsiz GET avval ~15 s jim qayta so'raladi (1, 2, 4, 8 s — sekin tarmoq, 2026-12-07), keyin xato.
+    await expect(block.getByText("Ma'lumotlarni yuklashda xatolik yuz berdi")).toBeVisible({ timeout: 40_000 });
     await expect(block.getByText("Network Error")).toHaveCount(0);
     expect(leaked).toEqual([]);
   });
