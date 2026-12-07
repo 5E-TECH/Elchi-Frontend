@@ -78,7 +78,7 @@ export interface CashHandoverBadgeView {
   tone: Tone;
 }
 
-const TONE: Record<BranchCashStage, Tone> = {
+const STAGE_TONE: Record<BranchCashStage, Tone> = {
   open: "warning",
   partial: "info",
   covered: "info",
@@ -90,7 +90,7 @@ const TONE: Record<BranchCashStage, Tone> = {
 const viewOf = (prefix: string, leg: Pick<CashHandoverLeg, "handed" | "amount" | "open">, stage: BranchCashStage) => ({
   key: `cashHandover.${prefix}.${stage}`,
   values: { handed: leg.handed, amount: leg.amount, open: leg.open },
-  tone: TONE[stage],
+  tone: STAGE_TONE[stage],
 });
 
 /**

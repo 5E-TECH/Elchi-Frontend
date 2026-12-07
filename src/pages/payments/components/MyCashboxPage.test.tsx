@@ -29,6 +29,13 @@ vi.mock("../../../entities/payments/financeDaily", async (importOriginal) => {
   };
 });
 
+// Ega 2026-12-07: «Kassa tarkibi» kartasi o'z testida (`CashBreakdownCard.test.tsx`) — bu yerda faqat qaysi rolda
+// chizilishi tekshiriladi.
+vi.mock("./CashBreakdownCard", () => ({
+  CourierCashBreakdownCard: () => <section data-testid="breakdown-courier" />,
+  BranchCashBreakdownCard: () => <section data-testid="breakdown-branch" />,
+}));
+
 vi.mock("../../../entities/payments", () => ({
   useCashBox: () => ({
     useGetCashboxMyCashbox: (params: Params = {}) => {
@@ -129,6 +136,24 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+});
+
+describe("MyCashboxPage — «Kassa tarkibi» (ega 2026-12-07)", () => {
+  it.each([
+    ["courier", "breakdown-courier"],
+    ["manager", "breakdown-branch"],
+  ])("%s — karta balans kartasidan keyin chiziladi", (role, testId) => {
+    respond(role === "manager" ? "branch" : "couriers", 0, []);
+    renderWithProviders(<MyCashboxPage />, { route: "/cash-box", preloadedState: asRole(role) });
+    expect(screen.getByTestId(testId)).toBeInTheDocument();
+  });
+
+  it("market — karta yo'q", () => {
+    respond("markets", 0, []);
+    renderWithProviders(<MyCashboxPage />, { route: "/cash-box", preloadedState: asRole("market") });
+    expect(screen.queryByTestId("breakdown-courier")).toBeNull();
+    expect(screen.queryByTestId("breakdown-branch")).toBeNull();
+  });
 });
 
 describe("MyCashboxPage — market (ega qarori D2)", () => {

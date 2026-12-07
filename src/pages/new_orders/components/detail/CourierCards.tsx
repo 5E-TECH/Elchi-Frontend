@@ -15,6 +15,8 @@ import { ExtraCostRequestRow } from "./ExtraCostRequestRow";
 import { OrderComment } from "./OrderComment";
 import type { ProductsLockReason } from "./orderDetailAccess";
 import {
+  courierCollectAmount,
+  readPaidOnlineAmount,
   getDistrictName,
   getProductImageUrl,
   getRegionName,
@@ -43,21 +45,6 @@ const LockNote = ({ children }: { children: string }) => (
   </div>
 );
 
-const asAmount = (value: unknown): number | null => {
-  const amount = typeof value === "number" ? value : typeof value === "string" && value.trim() ? Number(value) : Number.NaN;
-  return Number.isFinite(amount) ? amount : null;
-};
-
-/**
- * Kuryer mijozdan oladigan naqd: sotilgan buyurtmada sotuv snapshoti (`sale_collectible_amount`), aks holda
- * jami − onlayn to'langan. Ega 2026-12-07: kuryerga market to'lovi (`to_be_paid` / `paid_amount`) ko'rinmaydi.
- */
-export const courierCollectAmount = (order: OrderDetail): number => {
-  const snapshot = asAmount(order.sale_collectible_amount);
-  if (snapshot !== null) return snapshot;
-  return Math.max(order.total_price - (asAmount(order.paid_online_amount) ?? 0), 0);
-};
-
 /** «To'lov»: katta «Mijozdan olinadi»; telefonda tepada holat, yetkazish turi va sana. */
 export const CourierPaymentCard = ({ order, className }: { order: OrderDetail; className?: string }) => {
   const { t, i18n } = useTranslation(["orders", "newOrders"]);
@@ -66,7 +53,7 @@ export const CourierPaymentCard = ({ order, className }: { order: OrderDetail; c
   const deliveryKey = getDeliveryLabelKey(order.where_deliver);
   const createdAt = readOrderCreatedAt(order);
   const money = (value: number) => formatMoneyLocalized(value, { language });
-  const paidOnline = asAmount(order.paid_online_amount) ?? 0;
+  const paidOnline = readPaidOnlineAmount(order);
 
   return (
     <Card padding="none" aria-labelledby={titleId} className={className}>

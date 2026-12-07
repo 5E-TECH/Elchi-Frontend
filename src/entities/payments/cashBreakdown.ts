@@ -1,13 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../shared/api/api";
 import { API_ENDPOINTS } from "../../shared/api";
-import { MY_CASHBOX_QUERY_KEY } from "./index";
 
 /**
  * «KASSA TARKIBI» (ega 2026-12-07): kassadagi summa qaysi buyurtmalardan iborat. Hisob backendda (daftar FIFO —
  * eng eski buyurtmadan boshlab; `total` kassa invarianti bilan AYNI); FE faqat o'qiydi. Kalit `MY_CASHBOX_QUERY_KEY`
- * ostida — har kassa harakatidan keyin `refreshCashboxQueries` uni ham yangilaydi.
+ * (`["cashbox", "my-cashbox"]`) ostida — har kassa harakatidan keyin `refreshCashboxQueries` (`["cashbox"]` prefiksi)
+ * uni ham yangilaydi. `./index` dan import qilinmaydi: sahifa testlari u modulni mock qiladi.
  */
+const BREAKDOWN_QUERY_KEY = ["cashbox", "my-cashbox", "breakdown"] as const;
 export type BreakdownStage = "open" | "partial" | "covered" | "handed" | "nothing_due" | "credit";
 
 export interface BreakdownRow {
@@ -133,7 +134,7 @@ export const readBranchBreakdown = (response: unknown): BranchBreakdown => {
 /** Kuryer kassasi tarkibi (kuryer — o'zi; menejer/superadmin — `courierId`). */
 export const useCourierCashBreakdown = (options: { courierId?: string; enabled?: boolean } = {}) =>
   useQuery({
-    queryKey: [...MY_CASHBOX_QUERY_KEY, "breakdown", "courier", options.courierId ?? "me"],
+    queryKey: [...BREAKDOWN_QUERY_KEY, "courier", options.courierId ?? "me"],
     queryFn: () =>
       api
         .get(API_ENDPOINTS.CASHBOX.COURIER_BREAKDOWN, {
@@ -147,7 +148,7 @@ export const useCourierCashBreakdown = (options: { courierId?: string; enabled?:
 /** Filial kassasi tarkibi (menejer — o'z filiali; superadmin — `branchId`). */
 export const useBranchCashBreakdown = (options: { branchId?: string; enabled?: boolean } = {}) =>
   useQuery({
-    queryKey: [...MY_CASHBOX_QUERY_KEY, "breakdown", "branch", options.branchId ?? "me"],
+    queryKey: [...BREAKDOWN_QUERY_KEY, "branch", options.branchId ?? "me"],
     queryFn: () =>
       api
         .get(API_ENDPOINTS.CASHBOX.MANAGER_BREAKDOWN, {
