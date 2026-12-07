@@ -56,6 +56,11 @@ vi.mock("./OperatorAccountSection", () => ({
   ),
 }));
 
+// «Maosh hisobi» (ega 2026-12-07) o'z so'rovlarini yuboradi (o'z testi — `SalaryAccountSection.test.tsx`).
+vi.mock("./SalaryAccountSection", () => ({
+  SalaryAccountSection: () => <section aria-label="Maosh hisobi" />,
+}));
+
 vi.mock("../../../features/courier-transfer-branch", () => ({
   TransferCourierButton: ({
     courierId,

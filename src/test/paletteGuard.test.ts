@@ -83,7 +83,7 @@ describe("palette guard", () => {
 /** V2_SCOPE_PENDING o'lchami — faqat kamaytiring (bosqich A: 7; bosqich B: 3 — external_orders ×3 v2 ga o'tdi,
  *  UserDetailWidget o'chdi, TransferCourierButton v2; `pages/scan/index.tsx` (kamera ishi) qo'shildi; integratsiya: 2 —
  *  iste'molchisiz v1 `ExtraCostApproval.tsx` o'chirildi; skaner 1-bosqich: 1 — `pages/scan/index.tsx` v2 ga o'tdi). */
-const MAX_PENDING = 1;
+const MAX_PENDING = 0;
 /** OUTPUT_FORMAT_FILES o'lchami — faqat kamaytiring (dev birlashmasida exportOrdersToExcel.ts o'chdi: 5 → 4; HJ5sLHiz:
  *  `printLabelPdf.ts` va `printMode.ts` chiqdi, chekning yagona HTML chiqishi `printReceiptHtml.ts` kirdi: 4 → 3; Excel eksportlari serverga ko'chdi: 3 → 1). */
 const MAX_OUTPUT_FORMAT = 1;

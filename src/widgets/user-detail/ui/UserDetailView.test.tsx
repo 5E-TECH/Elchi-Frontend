@@ -59,6 +59,30 @@ vi.mock("./OperatorAccountSection", () => ({
   ),
 }));
 
+// «Maosh hisobi» (ega 2026-12-07) o'z so'rovlarini yuboradi (o'z testi — `SalaryAccountSection.test.tsx`); bu yerda kim
+// ko'radi va qaysi xodim bilan.
+vi.mock("./SalaryAccountSection", () => ({
+  SalaryAccountSection: ({
+    userId,
+    userRole,
+    viewerRole,
+    isSelf,
+  }: {
+    userId: string;
+    userRole: string;
+    viewerRole: string | null;
+    isSelf: boolean;
+  }) => (
+    <section
+      aria-label="Maosh hisobi"
+      data-user-id={userId}
+      data-user-role={userRole}
+      data-viewer-role={viewerRole ?? ""}
+      data-self={String(isSelf)}
+    />
+  ),
+}));
+
 vi.mock("../../../features/courier-transfer-branch", () => ({
   TransferCourierButton: ({
     courierId,
@@ -643,6 +667,92 @@ describe("UserDetailView — operator «Hisob» bo'limi (B1te60bD, faqat o'qish)
   it.each<UserRole>(["market", "courier", "manager", "customer", "registrator"])("%s foydalanuvchida bo'lim yo'q", (role) => {
     renderView(makeUser(role), "superadmin");
     expect(screen.queryByRole("region", { name: "Operator hisobi" })).not.toBeInTheDocument();
+  });
+});
+
+describe("UserDetailView — maosh (ega 2026-12-07)", () => {
+  /** `hired_at` — `GET /users/:id` ning yangi maydoni (migratsiya 279). */
+  const staff = (role: UserRole, overrides: Partial<User> = {}) =>
+    makeUser(role, { salary: 3000000, payment_day: "10", ...overrides });
+  const valueOf = (region: HTMLElement, label: string) => within(region).getByText(label).nextElementSibling;
+
+  it.each<UserRole>(["admin", "manager", "registrator", "logist", "courier", "superadmin"])(
+    "%s: «Profil ma'lumotlari»da «Ishga kirgan sana»",
+    (role) => {
+      renderView(staff(role, { hired_at: "2026-01-10" }), "superadmin");
+      const profile = screen.getByRole("region", { name: "Profil ma'lumotlari" });
+      expect(valueOf(profile, "Ishga kirgan sana")).toHaveTextContent("10.01.2026");
+    },
+  );
+
+  it("`hired_at` yo'q yoki `null` — qator yo'q", () => {
+    const { unmount } = renderView(staff("registrator", { hired_at: null }), "superadmin");
+    expect(screen.getByRole("region", { name: "Profil ma'lumotlari" })).not.toHaveTextContent("Ishga kirgan sana");
+    unmount();
+
+    renderView(staff("logist"), "admin");
+    expect(screen.queryByText("Ishga kirgan sana")).not.toBeInTheDocument();
+  });
+
+  it("ru / en: «Ishga kirgan sana» tarjima qilingan", async () => {
+    for (const [language, label] of [
+      ["ru", "Дата приёма на работу"],
+      ["en", "Hire date"],
+    ] as const) {
+      await i18n.changeLanguage(language);
+      try {
+        const { unmount } = renderView(staff("manager", { hired_at: "2026-03-02" }), "superadmin");
+        expect(await screen.findByText(label)).toBeInTheDocument();
+        unmount();
+      } finally {
+        await i18n.changeLanguage("uz");
+      }
+    }
+  });
+
+  it("kuryer: maosh > 0 — maosh va to'lov kuni; maoshsiz — maosh va to'lov kuni yo'q (faqat tarif)", () => {
+    const { unmount } = renderView(makeUser("courier", { salary: 2500000, payment_day: "5" }), "superadmin");
+    const profile = screen.getByRole("region", { name: "Profil ma'lumotlari" });
+    expect(valueOf(profile, "Oylik maosh")).toHaveTextContent("2 500 000 so'm");
+    expect(valueOf(profile, "To'lov kuni")).toHaveTextContent("Har oyning 5-kuni");
+    unmount();
+
+    renderView(makeUser("courier", { salary: 0, payment_day: "5" }), "superadmin");
+    expect(screen.queryByRole("region", { name: "Profil ma'lumotlari" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Har oyning 5-kuni")).not.toBeInTheDocument();
+  });
+
+  it.each<[string, UserRole, boolean]>([
+    ["superadmin", "courier", true],
+    ["superadmin", "admin", true],
+    ["admin", "registrator", true],
+    ["admin", "superadmin", true],
+    ["manager", "courier", true],
+    ["manager", "logist", true],
+    ["registrator", "courier", false],
+    ["logist", "manager", false],
+    ["courier", "courier", false],
+    ["superadmin", "market", false],
+    ["superadmin", "market_operator", false],
+    ["superadmin", "customer", false],
+  ])("«Maosh hisobi»: %s → %s — %s", (viewer, target, visible) => {
+    renderView(makeUser(target, { id: "263" }), viewer);
+    const section = screen.queryByRole("region", { name: "Maosh hisobi" });
+    if (!visible) {
+      expect(section).not.toBeInTheDocument();
+      return;
+    }
+    expect(section).toHaveAttribute("data-user-id", "263");
+    expect(section).toHaveAttribute("data-user-role", target);
+    expect(section).toHaveAttribute("data-viewer-role", viewer);
+    expect(section).toHaveAttribute("data-self", "false");
+  });
+
+  it("xodim o'z sahifasida (ro'yxatchi) — bo'lim bor, `isSelf`", () => {
+    renderWithProviders(<UserDetailView user={makeUser("registrator", { id: "91" })} />, {
+      preloadedState: { role: { id: "91", role: "registrator", region: null, name: "Kamola" } } as never,
+    });
+    expect(screen.getByRole("region", { name: "Maosh hisobi" })).toHaveAttribute("data-self", "true");
   });
 });
 

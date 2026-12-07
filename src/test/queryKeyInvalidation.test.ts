@@ -8,6 +8,7 @@ import { integrationKeys } from "../entities/integrations";
 import { SMS_KEYS } from "../entities/sms";
 import { cancelledHandoverKeys } from "../entities/orders/cancelledHandovers";
 import { operatorPaymentKeys } from "../entities/operator-payment";
+import { salaryKeys } from "../entities/salary";
 
 /**
  * SO'ROV KALITLARI INVALIDATSIYASI QO'RIQCHISI (Trello SZTZ4HEU «837be6»).
@@ -44,6 +45,8 @@ const FACTORIES: Record<string, Record<string, unknown>> = {
   cancelledHandoverKeys,
   // F2qp6FtE: operatorga to'lov yozish / bekor qilish `operatorPaymentKeys.all` ni eskirtiradi (kassa keshlari emas).
   operatorPaymentKeys,
+  // Maosh (ega 2026-12-07): to'lov, qaytarish, tuzatish `salaryKeys.all` ni eskirtiradi (to'lov/qaytarish — kassa ham).
+  salaryKeys,
 };
 
 /**

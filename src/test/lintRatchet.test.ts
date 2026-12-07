@@ -27,7 +27,7 @@ import {
  * skaner 1-bosqich: 5 → 4 (`pages/scan/index.tsx` v2 ga o'tdi); skaner 2-bosqich: 4 → 3 (v1 `ScannerCameraModal`
  * o'chirildi — kamera faqat v2 `ScannerCamera`); MO-1: 3 → 2 (`/market-operators` v2 ga ko'chirildi — oxirgi v1 route).
  */
-const MAX_RAW = 2;
+const MAX_RAW = 1;
 /** Faqat kamaytiring. Bosqich B: 1 → 0 (`ConfirmButton` G2 da o'chirildi). */
 const MAX_UI = 0;
 const MIN_REASON = 10;

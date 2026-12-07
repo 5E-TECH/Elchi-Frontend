@@ -6,7 +6,8 @@ import { renderWithProviders } from "../../../test/test-utils";
 
 /**
  * FIX3 — Asosiy kassa:
- *  - FE-PAY-07: "Maosh to'lash" (har doim 400/403) ko'rsatilmaydi;
+ *  - FE-PAY-07: "Maosh to'lash" eski oqimda (har doim 400/403) yashirin edi; ega 2026-12-07 (Bepost oqimi,
+ *    `POST finance/salaries/pay`) — superadmin, admin va menejerda ko'rinadi (oyna — SalaryPayDialog.test.tsx);
  *  - FE-PAY-13: "Marketga to'lov" ro'yxati status=active filtrisiz,
  *    bloklangan puli bor market belgi bilan.
  * FE-PAY-06 (smena ochish/yopish) endi ulangan — fix3b-mainCashbox.test.tsx.
@@ -66,6 +67,7 @@ vi.mock("./MainCashboxBalanceChart", () => ({ default: () => null }));
 
 const superadmin = { role: { id: "1", role: "superadmin", region: null, name: "Admin" } } as never;
 const manager = { role: { id: "198", role: "manager", region: null, name: "Menejer" } } as never;
+const admin = { role: { id: "7", role: "admin", region: null, name: "Admin" } } as never;
 
 const open = (preloadedState: never) =>
   renderWithProviders(<MainCashbox />, { route: "/payments/main-cashbox", preloadedState });
@@ -75,18 +77,19 @@ beforeEach(() => {
   page.marketParams = [];
 });
 
-describe("MainCashbox — actions that cannot work yet are hidden", () => {
+describe("MainCashbox — «Maosh to'lash» is now available (ega 2026-12-07)", () => {
   it.each([
     ["superadmin", superadmin],
+    ["admin", admin],
     ["manager", manager],
-  ])("%s: no 'Maosh' action; Excel stays", (_label, preloadedState) => {
+  ])("%s: 'Maosh to'lash' action is visible; Excel stays", (_label, preloadedState) => {
     open(preloadedState as never);
 
-    expect(screen.queryByRole("button", { name: /Maosh/ })).not.toBeInTheDocument();
-    expect(screen.queryByText("Maosh to'lash")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Maosh to'lash/ })).toBeEnabled();
+    expect(screen.getByText("Maosh to'lash")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Excel/ })).toBeInTheDocument();
     // Qolgan amallar joyida (P0 63HO6cBU: menejerda xarajat / to'ldirish yo'q — alohida testlar fix3b-mainCashbox'da).
-    if (_label === "superadmin") {
+    if (_label !== "manager") {
       expect(screen.getByRole("button", { name: /Kassadan xarajat/ })).toBeInTheDocument();
       expect(screen.getByRole("button", { name: /Kassani to'ldirish/ })).toBeInTheDocument();
     } else {

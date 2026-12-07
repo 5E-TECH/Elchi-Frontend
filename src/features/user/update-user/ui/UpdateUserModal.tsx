@@ -27,6 +27,7 @@ import { isPersonNameRole, normalizePersonName } from "../../../../shared/lib/pe
 import { getUzbekistanPhoneDigits, toUzbekistanPhoneValue } from "../../../../shared/lib/phone";
 import {
   Button,
+  DateInput,
   Dialog,
   Field,
   IconButton,
@@ -36,8 +37,20 @@ import {
   useConfirm,
   type SelectOption,
 } from "../../../../shared/ui/primitives";
+import { formatDay, normalizeISODay } from "../../../../shared/ui/primitives/date/calendarMath";
 import { applyBackendFieldErrors } from "../../lib/backendFieldErrors";
-import { PAYMENT_DAY_OPTIONS, toPaymentDayOption } from "../../lib/paymentDay";
+import {
+  fromSalaryPayerOption,
+  hiredAtBounds,
+  isHiredAtInRange,
+  isSalaryPayerRole,
+  isSalaryStaffRole,
+  PAYMENT_DAY_OPTIONS,
+  SALARY_PAYER_OPTION_VALUES,
+  toPaymentDayOption,
+  toSalaryPayerOption,
+  type SalaryPayerOption,
+} from "../../lib/paymentDay";
 import { runUserRequest } from "../../lib/userRequest";
 import {
   RoleSection,
@@ -73,6 +86,15 @@ const parseAmount = (value: string): number => Number(value.replace(/\D/g, ""));
 /** Backend chegarasi (`AI_PRICE_PER_ORDER_MAX_UZS`, `UpdateAdminRequestDto.ai_price_per_order` maximum). */
 export const AI_PRICE_MAX_UZS = 1_000_000;
 
+/** «O'zgarish sababi» chegarasi (backend `UpdateUserDto.salary_change_reason` `@MaxLength(500)`). */
+const SALARY_CHANGE_REASON_MAX = 500;
+
+const SALARY_PAYER_LABEL_KEYS: Record<SalaryPayerOption, string> = {
+  auto: "v2.salaryTerms.payerAuto",
+  hq: "v2.salaryTerms.payerHq",
+  branch: "v2.salaryTerms.payerBranch",
+};
+
 /** Asosiy tarif: API `center` / `address` (eski yozuvlarda `home` — «Uygacha» bilan bir xil). */
 const toTariffOption = (value: unknown): "" | "center" | "address" =>
   value === "center" ? "center" : value === "address" || value === "home" ? "address" : "";
@@ -94,6 +116,12 @@ interface UpdateUserFormValues {
   username: string;
   salary: string;
   payment_day: string;
+  /** (2026-12-07) Ishga kirgan sana `YYYY-MM-DD` (bo'sh — saqlanmagan, eski xodim). */
+  hired_at: string;
+  /** (2026-12-07) «Maoshni kim to'laydi» — «auto» → `null`. */
+  salary_payer: SalaryPayerOption;
+  /** (2026-12-07) Maosh o'zgarishi sababi (ixtiyoriy, ≤ 500) — faqat maosh sharti o'zgarganda yuboriladi. */
+  salary_change_reason: string;
   tariff_home: string;
   tariff_center: string;
   default_tariff: string;
@@ -112,6 +140,9 @@ const INITIAL_VALUES: UpdateUserFormValues = {
   username: "",
   salary: "",
   payment_day: "",
+  hired_at: "",
+  salary_payer: "auto",
+  salary_change_reason: "",
   tariff_home: "",
   tariff_center: "",
   default_tariff: "",
@@ -130,6 +161,9 @@ const SERVER_FIELD_NAME_MAP: Record<string, Path<UpdateUserFormValues>> = {
   status: "status",
   salary: "salary",
   payment_day: "payment_day",
+  hired_at: "hired_at",
+  salary_payer: "salary_payer",
+  salary_change_reason: "salary_change_reason",
   tariff_home: "tariff_home",
   tariff_center: "tariff_center",
   default_tariff: "default_tariff",
@@ -180,6 +214,13 @@ const FormSection = ({
  * tozalansa `null`; DtKKY0V8, PvxiVwQO, maket `superadmin-users-edit-courier-district`), filial «Boshqa filialga
  * o'tkazish» orqali (FY-S4). O'lik `region_id` maydoni olib tashlandi (identity `updateUser` uni e'tiborsiz
  * qoldiradi).
+ *
+ * Maosh shartlari (ega 2026-12-07): «Maosh va to'lov kuni» bo'limi faqat SUPERADMIN'da — barcha xodimlarda (admin,
+ * menejer, ro'yxatchi, logist, kuryer), o'z profilida emas: Maosh, To'lov kuni (1–30), Ishga kirgan sana (kalendar),
+ * «Maoshni kim to'laydi» (kuryer, menejer, ro'yxatchi; Avtomatik → `null`) va ixtiyoriy «O'zgarish sababi» (≤ 500,
+ * faqat maosh sharti o'zgarganda `salary_change_reason`). Admin va menejer maosh maydonlarini ko'rmaydi (backend
+ * o'zgargan qiymatga 403); admin menejer tariflarini «Tarif» bo'limida tahrirlaydi. Maket yo'q — eng yaqini
+ * `superadmin-users-edit-dialog`.
  *
  * FY-2 (K3scaE0W): superadmin uchun yuqorida «Rol» bo'limi (`features/user/change-role`; faqat admin ⇄ menejer ⇄
  * ro'yxatchi ⇄ logist, o'zini emas). Saqlash: tasdiq «Rolni o'zgartirasizmi?» → avval `PATCH /users/:id/role`, keyin
@@ -278,9 +319,14 @@ export const UpdateUserModal = memo(({
   const passwordValue = watch("password") ?? "";
   // Rolga bog'liq maydonlar (menejer tariflari) tanlangan rol bo'yicha.
   const effectiveRole = canChangeRole && isChangeableUserRole(selectedRole) ? selectedRole : role;
-  // Maosh va to'lov kuni: admin, menejer, ro'yxatchi va logist (FY-1, `POST /logists` ham maosh oladi).
-  const isAdmin =
-    !isOwnProfile && (role === "admin" || role === "manager" || role === "registrator" || role === "logist");
+  // Maosh shartlari (maosh, to'lov kuni, ishga kirgan sana, «Maoshni kim to'laydi») — ega 2026-12-07: faqat superadmin,
+  // barcha xodim rollarida (kuryer ham), o'z profilida va o'zida emas. Admin/menejer ko'rmaydi va yubormaydi (o'zgargan
+  // qiymat — 403). To'lov kuni tahrirda o'zi o'zgarmaydi (ishga kirgan sana o'zgarsa ham).
+  const canEditSalaryTerms = authRole === "superadmin" && !isOwnProfile && !isSelf && isSalaryStaffRole(role);
+  // «Maoshni kim to'laydi» — faqat filialda ishlay oladigan rollarda (tanlangan rol bo'yicha; admin/logist — doim HQ).
+  const canEditSalaryPayer = canEditSalaryTerms && isSalaryPayerRole(effectiveRole);
+  const initialHiredAt = normalizeISODay(userData?.hired_at);
+  const hiredAtLimits = hiredAtBounds();
   const isSuperAdmin = role === "superadmin";
   const isCourier = !isOwnProfile && role === "courier";
   const isMarket = !isOwnProfile && (role === "market" || role === "marketing");
@@ -328,6 +374,9 @@ export const UpdateUserModal = memo(({
       username: userData.username ?? "",
       salary: userData.salary != null ? toDigits(userData.salary) : "",
       payment_day: userData.payment_day != null ? String(userData.payment_day) : "",
+      hired_at: normalizeISODay(userData.hired_at),
+      salary_payer: toSalaryPayerOption(userData.salary_payer),
+      salary_change_reason: "",
       tariff_home: userData.tariff_home != null ? toDigits(userData.tariff_home) : "",
       tariff_center: userData.tariff_center != null ? toDigits(userData.tariff_center) : "",
       default_tariff: toTariffOption(userData.default_tariff),
@@ -396,11 +445,23 @@ export const UpdateUserModal = memo(({
       }
     }
 
-    if (isAdmin && values.payment_day) {
+    if (canEditSalaryTerms && values.payment_day) {
       const day = Number(values.payment_day);
       if (day < 1 || day > 30) {
         fail("payment_day", t("paymentDayValidation"));
       }
+    }
+
+    // Ishga kirgan sana — faqat o'zgargan bo'lsa tekshiriladi (backend chegaralari: 2000-01-01 … bugun + 62 kun).
+    if (canEditSalaryTerms && values.hired_at && values.hired_at !== initialHiredAt && !isHiredAtInRange(values.hired_at)) {
+      fail(
+        "hired_at",
+        t("v2.salaryTerms.hiredAtRange", { min: formatDay(hiredAtLimits.min), max: formatDay(hiredAtLimits.max) }),
+      );
+    }
+
+    if (canEditSalaryTerms && values.salary_change_reason.trim().length > SALARY_CHANGE_REASON_MAX) {
+      fail("salary_change_reason", t("v2.salaryTerms.reasonTooLong", { max: SALARY_CHANGE_REASON_MAX }));
     }
 
     if (canEditManagerFinancial) {
@@ -579,7 +640,8 @@ export const UpdateUserModal = memo(({
       payload.status = values.status as UpdateUserRequest["status"];
     }
 
-    if (isAdmin) {
+    // Maosh shartlari — faqat superadmin va faqat o'zgarganlari; sabab — kamida bittasi o'zgargan bo'lsa.
+    if (canEditSalaryTerms) {
       if (values.salary.trim()) {
         const salary = parseAmount(values.salary);
         if (salary !== Number(userData.salary ?? 0)) {
@@ -592,6 +654,24 @@ export const UpdateUserModal = memo(({
         if (paymentDay !== Number(userData.payment_day)) {
           payload.payment_day = paymentDay;
         }
+      }
+
+      if (values.hired_at && values.hired_at !== initialHiredAt) {
+        payload.hired_at = values.hired_at;
+      }
+
+      if (canEditSalaryPayer && values.salary_payer !== toSalaryPayerOption(userData.salary_payer)) {
+        payload.salary_payer = fromSalaryPayerOption(values.salary_payer);
+      }
+
+      const salaryTermsChanged =
+        payload.salary !== undefined ||
+        payload.payment_day !== undefined ||
+        payload.hired_at !== undefined ||
+        payload.salary_payer !== undefined;
+      const reason = values.salary_change_reason.trim();
+      if (salaryTermsChanged && reason) {
+        payload.salary_change_reason = reason;
       }
     }
 
@@ -727,6 +807,10 @@ export const UpdateUserModal = memo(({
   const statusOptions: SelectOption[] = STATUS_OPTION_VALUES.map((value) => ({
     value,
     label: t(`v2.common.status.${value}`),
+  }));
+  const salaryPayerOptions: SelectOption[] = SALARY_PAYER_OPTION_VALUES.map((value) => ({
+    value,
+    label: t(SALARY_PAYER_LABEL_KEYS[value]),
   }));
   const tariffOptions: SelectOption[] = [
     { value: "address", label: t("v2.create.fields.tariffHome") },
@@ -921,28 +1005,113 @@ export const UpdateUserModal = memo(({
             ) : null}
           </FormSection>
 
-          {isAdmin ? (
-            <FormSection title={t(canEditManagerFinancial ? "v2.create.sections.salaryTariff" : "v2.edit.salaryTitle")}>
-              {renderMoneyField("salary", t("v2.edit.salary"))}
-              <Controller
-                control={control}
-                name="payment_day"
-                render={({ field, fieldState }) => (
-                  <Field label={t("paymentDayRange")} labelAs="span" error={fieldState.error?.message}>
-                    {/*
-                      Ega qarori 2026-10-16: oylik kalendar o'rniga 1–30 kunlar. Saqlangan 31 yoki noto'g'ri
-                      qiymat — maydon bo'sh, forma qiymati o'zgarmaydi (saqlashda «1-30» xatosi).
-                    */}
-                    <Select
-                      options={PAYMENT_DAY_OPTIONS}
-                      value={toPaymentDayOption(field.value)}
-                      onChange={(next) => field.onChange(next ?? "")}
-                      onBlur={field.onBlur}
-                      placeholder={t("paymentDayPlaceholder")}
+          {canEditSalaryTerms || canEditManagerFinancial ? (
+            <FormSection
+              title={t(
+                canEditManagerFinancial
+                  ? canEditSalaryTerms
+                    ? "v2.create.sections.salaryTariff"
+                    : "v2.salaryTerms.tariffSection"
+                  : "v2.edit.salaryTitle",
+              )}
+            >
+              {canEditSalaryTerms ? (
+                <>
+                  {renderMoneyField("salary", t("v2.edit.salary"))}
+                  <Controller
+                    control={control}
+                    name="payment_day"
+                    render={({ field, fieldState }) => (
+                      <Field label={t("paymentDayRange")} labelAs="span" error={fieldState.error?.message}>
+                        {/*
+                          Ega qarori 2026-10-16: oylik kalendar o'rniga 1–30 kunlar. Saqlangan 31 yoki noto'g'ri
+                          qiymat — maydon bo'sh, forma qiymati o'zgarmaydi (saqlashda «1-30» xatosi).
+                        */}
+                        <Select
+                          options={PAYMENT_DAY_OPTIONS}
+                          value={toPaymentDayOption(field.value)}
+                          onChange={(next) => field.onChange(next ?? "")}
+                          onBlur={field.onBlur}
+                          placeholder={t("paymentDayPlaceholder")}
+                        />
+                      </Field>
+                    )}
+                  />
+                  {/* 2026-12-07: kalendar; saqlanmagan (eski xodim) bo'lsa bo'sh — tanlanmasa yuborilmaydi. */}
+                  <Controller
+                    control={control}
+                    name="hired_at"
+                    render={({ field, fieldState }) => (
+                      <Field
+                        label={t("v2.salaryTerms.hiredAt")}
+                        labelAs="span"
+                        hint={t("v2.salaryTerms.hiredAtHintEdit")}
+                        error={fieldState.error?.message}
+                      >
+                        <DateInput
+                          value={field.value}
+                          onChange={field.onChange}
+                          min={hiredAtLimits.min}
+                          max={hiredAtLimits.max}
+                          clearable={!initialHiredAt}
+                          invalid={Boolean(fieldState.error)}
+                          aria-label={t("v2.salaryTerms.hiredAt")}
+                        />
+                      </Field>
+                    )}
+                  />
+                  {canEditSalaryPayer ? (
+                    <Controller
+                      control={control}
+                      name="salary_payer"
+                      render={({ field }) => (
+                        <Field label={t("v2.salaryTerms.payer")} labelAs="span" hint={t("v2.salaryTerms.payerHint")}>
+                          <Select
+                            options={salaryPayerOptions}
+                            value={field.value}
+                            onChange={(next) => field.onChange(toSalaryPayerOption(next))}
+                            onBlur={field.onBlur}
+                          />
+                        </Field>
+                      )}
                     />
-                  </Field>
-                )}
-              />
+                  ) : null}
+                </>
+              ) : null}
+              {canEditSalaryTerms ? (
+                <Controller
+                  control={control}
+                  name="salary_change_reason"
+                  render={({ field, fieldState }) => (
+                    <Field
+                      className="col-span-full"
+                      label={t("v2.salaryTerms.reason")}
+                      optional
+                      hint={t("v2.salaryTerms.reasonHint")}
+                      error={fieldState.error?.message}
+                      hintAside={
+                        <span className="whitespace-nowrap">
+                          {t("v2.salaryTerms.reasonCounter", {
+                            length: field.value.length,
+                            max: SALARY_CHANGE_REASON_MAX,
+                          })}
+                        </span>
+                      }
+                    >
+                      <TextInput
+                        multiline
+                        maxLength={SALARY_CHANGE_REASON_MAX}
+                        name={field.name}
+                        ref={field.ref}
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        onBlur={field.onBlur}
+                        placeholder={t("v2.salaryTerms.reasonPlaceholder")}
+                      />
+                    </Field>
+                  )}
+                />
+              ) : null}
               {canEditManagerFinancial ? (
                 <>
                   {renderMoneyField("tariff_home", t("v2.edit.homeTariff"))}

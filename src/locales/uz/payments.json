@@ -83,8 +83,6 @@
   "filters": "Filtrlar",
   "selectPlaceholder": "Tanlang",
   "selectCourierDescription": "Kuryerni tanlang",
-  "selectEmployee": "Xodimni tanlang",
-  "forSalaryPayment": "Maosh to'lash uchun",
   "selectMarket": "Market tanlang",
   "searchPlaceholder": "Qidirish...",
   "selectLabel": "Tanlash",
@@ -168,16 +166,8 @@
   "currency": "so'm"
   ,"userFallback": "Foydalanuvchi"
   ,"payToMarket": "Marketga to'lov"
-  ,"paySalary": "Maosh to'lash"
-  ,"monthlySalary": "Oylik maosh"
-  ,"salaryUnpaidBalance": "To'lanmagan qoldiq"
-  ,"salaryPaidTotal": "Jami to'langan: {{amount}} so'm"
-  ,"salaryHistoryEmpty": "Maosh to'lovlari hali yo'q"
-  ,"salaryPaymentSuccess": "Maosh muvaffaqiyatli to'landi"
-  ,"salaryPaymentError": "Maosh to'lovida xatolik yuz berdi"
   ,"mainCard": "Asosiy karta"
   ,"selectCard": "Kartani tanlang"
-  ,"cardRequired": "Kartani tanlang"
   ,"excel": "Excel"
   ,"sell": "Sotuv"
   ,"cancelOperation": "Bekor qilish"
@@ -224,8 +214,6 @@
   ,"financialEntryCommentRequired": "Sababini yozing (kamida 3 belgi)"
   ,"financialEntryCreated": "Yozuv qo'shildi"
   ,"financialEntryFailed": "Yozuvni saqlab bo'lmadi"
-  ,"salaryConfirmTitle": "Maosh to'lovini tasdiqlang"
-  ,"salaryConfirmDescription": "Tekshirib chiqing — tasdiqlangach, summa kassadan darhol chiqariladi va bekor qilib bo'lmaydi."
   ,"v2MainCashbox": {
     "back": "To'lovlar",
     "title": "Asosiy kassa",
@@ -283,6 +271,8 @@
       "spendHint": "Chiqim operatsiyasi",
       "fill": "Kassani to'ldirish",
       "fillHint": "Kirim operatsiyasi",
+      "paySalary": "Maosh to'lash",
+      "paySalaryHint": "Xodimni tanlab, maosh hisobidan",
       "shiftOpen": "Smena ochiq · {{time}} dan",
       "shiftOpenNoTime": "Smena ochiq",
       "shiftOpenedBy": "Ochgan xodim: {{name}}",
@@ -364,6 +354,9 @@
       "categoryLoadError": "Kategoriyalarni yuklab bo'lmadi — xarajat kategoriyasiz saqlanmaydi",
       "categoryRetry": "Qayta urinish",
       "categoryIncludes": "Nimalar kiradi: {{text}}",
+      "salaryCategoryTitle": "Maosh bu oynada to'lanmaydi",
+      "salaryCategoryText": "Maosh «Maosh to'lash» orqali to'lanadi: xodimni tanlang — summa uning maosh hisobidan ayriladi.",
+      "salaryCategoryAction": "Maosh to'lash",
       "fillSubmit": "Kirimni saqlash",
       "spendSubmit": "Xarajatni saqlash",
       "cancel": "Bekor qilish",
@@ -835,6 +828,89 @@
     "close": "Yopish",
     "loading": "Tafsilot yuklanmoqda",
     "loadError": "Tafsilotni yuklab bo'lmadi"
+  }
+  ,"v2SalaryPay": {
+    "title": "Maosh to'lash",
+    "subtitle": "{{cashbox}} · summa xodimning maosh hisobidan ayriladi",
+    "employee": "Xodim",
+    "employeePlaceholder": "Xodimni tanlang",
+    "employeeListLabel": "Xodimlar",
+    "employeeLoading": "Xodimlar yuklanmoqda…",
+    "employeeNotFound": "Xodim topilmadi",
+    "employeeNoneMain": "Asosiy kassadan maosh to'lanadigan xodim yo'q",
+    "employeeNoneBranch": "Filial kassasidan maosh to'lanadigan xodim yo'q",
+    "employeeLoadError": "Xodimlar ro'yxatini yuklab bo'lmadi",
+    "employeeRetry": "Qayta urinish",
+    "employeeRequired": "Xodimni tanlang",
+    "balance": {
+      "debt": "Qarz: {{amount}}",
+      "advance": "Avans: {{amount}}",
+      "settled": "Qarz yo'q"
+    },
+    "roles": {
+      "superadmin": "Superadmin",
+      "admin": "Admin",
+      "manager": "Menejer",
+      "registrator": "Registrator",
+      "logist": "Logist",
+      "courier": "Kuryer"
+    },
+    "summary": {
+      "label": "{{name}} maosh hisobi",
+      "balance": "Qoldiq",
+      "balanceDebt": "Elchi xodimga qarz",
+      "balanceAdvance": "Avans — ortiqcha to'langan",
+      "balanceSettled": "Qarz yo'q",
+      "salary": "Oylik maosh",
+      "paymentDay": "Har oyning {{day}}-kuni",
+      "nextPayment": "Keyingi maosh kuni",
+      "lastPayment": "Oxirgi to'lov",
+      "lastPaymentNone": "Hali to'lanmagan",
+      "empty": "—"
+    },
+    "amount": "Summa",
+    "amountHint": "Sukut — qolgan qarz",
+    "amountRequired": "Summani kiriting",
+    "amountPositive": "Summa 0 dan katta bo'lishi kerak",
+    "advance": {
+      "title": "Ortiqcha to'lov — avans",
+      "text": "Qarzdan {{excess}} ortiq. Ortig'i avans sifatida yoziladi va keyingi maoshdan ayriladi.",
+      "textNoDebt": "Xodimda qarz yo'q — butun summa ({{excess}}) avans sifatida yoziladi va keyingi maoshdan ayriladi.",
+      "match": "Summani {{amount}}ga tenglash"
+    },
+    "method": "To'lov usuli",
+    "methods": {
+      "cash": "Naqd",
+      "click": "Karta (Click)",
+      "bank": "Bank"
+    },
+    "bankHint": "Bank (kassasiz): pul kassadan chiqmaydi — to'lov maosh hisobiga va daftarga yoziladi",
+    "comment": "Izoh",
+    "commentPlaceholder": "Masalan: dekabr avansi",
+    "commentHint": "Ixtiyoriy · 500 belgigacha",
+    "commentTooLong": "Izoh 500 belgidan oshmasin",
+    "cancel": "Bekor qilish",
+    "submit": "To'lash",
+    "saving": "To'lanmoqda…",
+    "confirm": {
+      "title": "To'lovni tasdiqlang",
+      "description": "Tekshirib chiqing — tasdiqlangach, summa kassadan darhol chiqariladi.",
+      "descriptionBank": "Tekshirib chiqing — pul kassadan chiqmaydi: to'lov xodimning maosh hisobiga va daftarga yoziladi.",
+      "bankSource": "Bank (kassasiz)",
+      "comment": "Izoh",
+      "balanceChange": "Qoldiq: {{from}} → {{to}}",
+      "advance": "{{excess}} ortiqcha — avans sifatida yoziladi va keyingi maoshdan ayriladi",
+      "submit": "Tasdiqlash"
+    },
+    "notify": {
+      "success": "Maosh to'landi",
+      "debt": "{{name}}: qolgan qarz {{amount}}",
+      "advance": "{{name}}: avans {{amount}} — keyingi maoshdan ayriladi",
+      "settled": "{{name}}: maosh hisobi yopildi",
+      "replay": "Bu to'lov allaqachon yozilgan — pul ikkinchi marta chiqmadi. {{balance}}",
+      "error": "Maoshni to'lab bo'lmadi",
+      "outcomeUnknown": "Server javob bermadi — to'lov o'tgan bo'lishi mumkin. Kassa yangilandi, summani tekshiring: aynan shu to'lovni qayta yuborsangiz, u ikki marta yozilmaydi"
+    }
   }
   ,"v2ExpenseCategories": {
     "manage": "Xarajat kategoriyalari"

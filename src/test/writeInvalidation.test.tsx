@@ -14,7 +14,7 @@ import { useOrders as useOrderActions } from "../entities/orders";
 import { useOrders as useOrderApi } from "../entities/order/api/orderApi";
 import { useAiConfirm } from "../entities/ai-order/api";
 import { useReceiveByScan } from "../entities/incoming-orders";
-import { useFinanceCoverage } from "../entities/payments/financeCoverage";
+import { usePaySalary } from "../entities/salary";
 import { receiptKey, useReceipt } from "../entities/payments/receipt";
 import { useUser } from "../entities/user/api/userApi";
 import { useProducts } from "../entities/product";
@@ -237,9 +237,12 @@ describe("amaldan keyin boshqa ekranlar ham yangilanadi", () => {
     expectKeys(keys, [["orders"], ["dashboard"]]);
   });
 
-  it("maosh to'lash — kassa, bosh sahifa «Kassa balansi», KPI", async () => {
-    const keys = await run(useFinanceCoverage, (m) => m.createSalary.mutateAsync({}));
+  it("maosh to'lash — maosh hisobi, kassa, bosh sahifa «Kassa balansi», KPI", async () => {
+    const keys = await run(usePaySalary, (m) =>
+      m.mutateAsync({ body: { user_id: "5", amount: 1000, method: "cash" }, idempotencyKey: "k1" }),
+    );
     expectKeys(keys, [
+      ["salaries"],
       ["cashbox"],
       ["finance-cov"],
       ["dashboard"],

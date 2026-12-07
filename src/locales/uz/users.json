@@ -617,6 +617,26 @@
         "manualSuggestion": "SMS yetib bormasa, foydalanuvchini tahrirlab parolni o'zingiz o'rnating va unga yetkazing.",
         "error": "Parolni tiklab bo'lmadi"
       }
+    },
+    "salaryTerms": {
+      "hiredAt": "Ishga kirgan sana",
+      "hiredAtHint": "To'lov kuni shu kundan olinadi (31 → 30)",
+      "hiredAtHintNoSalary": "Maosh va to'lov kunini superadmin belgilaydi",
+      "hiredAtHintEdit": "Birinchi oy maoshi shu kundan hisoblanadi",
+      "hiredAtRequired": "Ishga kirgan sanani tanlang",
+      "hiredAtRange": "{{min}} dan {{max}} gacha bo'lgan sanani tanlang",
+      "payer": "Maoshni kim to'laydi",
+      "payerHint": "Avtomatik: hamkor filial xodimiga filial, qolganlarga HQ to'laydi",
+      "payerAuto": "Avtomatik",
+      "payerHq": "HQ",
+      "payerBranch": "Filial",
+      "reason": "O'zgarish sababi",
+      "reasonHint": "Maosh tarixiga yoziladi",
+      "reasonPlaceholder": "Masalan: lavozimi oshdi",
+      "reasonCounter": "{{length}} / {{max}}",
+      "reasonTooLong": "Ko'pi bilan {{max}} ta belgi yozing",
+      "tariffSection": "Tarif",
+      "courierTariffNote": "Kuryer har bir buyurtmadan tarif bo'yicha oladi — ikkala tarif ham majburiy. Maoshni superadmin belgilaydi."
     }
   },
   "tgGroup": {

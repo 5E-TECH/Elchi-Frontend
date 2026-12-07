@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../../../test/test-utils";
 import { CreateUserForm } from "./CreateUserForm";
 
@@ -8,6 +8,13 @@ beforeAll(() => {
   // jsdom da yo'q — ro'yxat ochilganda tanlangan bandga aylantiradi.
   Element.prototype.scrollIntoView = vi.fn();
 });
+
+/**
+ * «Bugun» qotirilgan (Toshkent 2026-12-07, 15:00): «Ishga kirgan sana» sukuti va undan to'lov kuni (7) har kuni bir xil
+ * bo'lsin. Faqat `Date` soxta — userEvent / waitFor taymerlari haqiqiy.
+ */
+const NOW = new Date("2026-12-07T10:00:00Z");
+const TODAY = "2026-12-07";
 
 const mocks = vi.hoisted(() => {
   const base = {
@@ -128,6 +135,8 @@ const fill = async (user: User, container: HTMLElement, name: string, value: str
 const save = (user: User) => user.click(screen.getByRole("button", { name: "Saqlash" }));
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(NOW);
   for (const fn of [
     mocks.createAdmin,
     mocks.createManager,
@@ -142,6 +151,10 @@ beforeEach(() => {
   }
   mocks.navigate.mockReset();
   mocks.useBranches.mockReset().mockReturnValue({ data: { data: mocks.branches }, isLoading: false });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("CreateUserForm — sahifa (maket `superadmin-users-create`)", () => {
@@ -200,13 +213,14 @@ describe("CreateUserForm — filial ro'yxati rolga qarab", () => {
 });
 
 describe("CreateUserForm — «To'lov kuni» 1–30 ro'yxati (ega qarori 2026-10-16)", () => {
-  it("kalendar emas — «1» … «30» (31 yo'q); tanlangan kun API'ga avvalgidek son bo'lib ketadi", async () => {
+  it("kalendar emas — «1» … «30» (31 yo'q); sukut — ishga kirgan kundan (bugun → 7); tanlangan kun API'ga son bo'lib ketadi", async () => {
     const user = userEvent.setup();
     const { container } = renderWithProviders(<CreateUserForm />, { preloadedState: superadminState });
 
     const day = screen.getByRole("combobox", { name: "To'lov kuni" });
     expect(day).toHaveAttribute("aria-haspopup", "listbox");
-    expect(day).toHaveTextContent("To'lov kunini tanlang");
+    // 2026-12-07: to'lov kuni sukut bo'yicha ishga kirgan sanadan (bugun, 07.12.2026).
+    expect(day).toHaveTextContent("7");
     await user.click(day);
     const list = screen.getByRole("listbox", { name: "To'lov kuni" });
     const labels = within(list).getAllByRole("option").map((option) => option.textContent);
@@ -230,6 +244,7 @@ describe("CreateUserForm — «To'lov kuni» 1–30 ro'yxati (ega qarori 2026-10
       password: "Secret-2026x",
       password_mode: "manual",
       must_change_password: true,
+      hired_at: TODAY,
       salary: 5000000,
       payment_day: 15,
     });
@@ -237,7 +252,7 @@ describe("CreateUserForm — «To'lov kuni» 1–30 ro'yxati (ega qarori 2026-10
     expect(mocks.navigate).toHaveBeenCalledWith(-1);
   });
 
-  it("kun tanlanmasa — xato, so'rov yuborilmaydi", async () => {
+  it("kun tanlanmasa — ishga kirgan kundan olinadi (2026-12-07 → 7), xatosiz yuboriladi", async () => {
     const user = userEvent.setup();
     const { container } = renderWithProviders(<CreateUserForm />, { preloadedState: superadminState });
     await fill(user, container, "fullName", "Yangi Admin");
@@ -246,9 +261,11 @@ describe("CreateUserForm — «To'lov kuni» 1–30 ro'yxati (ega qarori 2026-10
     await fill(user, container, "salary", "5000000");
     await save(user);
 
-    expect(await screen.findByText("Sana kiritilmadi")).toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: "To'lov kuni" })).toHaveAttribute("aria-invalid", "true");
-    expect(mocks.createAdmin).not.toHaveBeenCalled();
+    await waitFor(() => expect(mocks.createAdmin).toHaveBeenCalledTimes(1));
+    expect(mocks.createAdmin).toHaveBeenCalledWith(
+      expect.objectContaining({ hired_at: TODAY, salary: 5000000, payment_day: 7 }),
+    );
+    expect(screen.queryByText("Sana kiritilmadi")).not.toBeInTheDocument();
   });
 });
 
@@ -273,6 +290,9 @@ describe("CreateUserForm — har rol payload'i", () => {
       password: "Secret-2026x",
       password_mode: "manual",
       must_change_password: true,
+      hired_at: TODAY,
+      // Superadmin: «Maoshni kim to'laydi» — sukut «Avtomatik» (`null`).
+      salary_payer: null,
       branch_id: "15",
       tariff_home: 10000,
       tariff_center: 8000,
@@ -313,6 +333,8 @@ describe("CreateUserForm — har rol payload'i", () => {
       password: "Secret-2026x",
       password_mode: "manual",
       must_change_password: true,
+      hired_at: TODAY,
+      salary_payer: null,
       salary: 3000000,
       payment_day: 5,
       branch_id: "1",
@@ -412,6 +434,8 @@ describe("CreateUserForm — menejer (maketlar `manager-users-create-courier`, `
       password: "Urgut-2026x",
       password_mode: "manual",
       must_change_password: true,
+      // Ega 2026-12-07: menejer maosh qo'ymaydi (maydonlar yo'q, `salary` / `payment_day` / `salary_payer` yuborilmaydi).
+      hired_at: TODAY,
       branch_id: "44",
       tariff_home: 20000,
       tariff_center: 15000,
@@ -432,16 +456,20 @@ describe("CreateUserForm — menejer (maketlar `manager-users-create-courier`, `
 
     await pickRole(user, "Ro'yxatchi");
     expect(screen.queryByRole("combobox", { name: "Filial" })).not.toBeInTheDocument();
+    // Ega 2026-12-07: maosh va to'lov kunini faqat superadmin belgilaydi — menejerda maydonlar yo'q.
+    expect(container.querySelector('input[name="salary"]')).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "To'lov kuni" })).not.toBeInTheDocument();
     await fill(user, container, "fullName", "Kamola Rustamova");
     await fill(user, container, "phone", "938061952");
     await fill(user, container, "password", "Secret-2026x");
-    await fill(user, container, "salary", "4200000");
-    await user.click(screen.getByRole("combobox", { name: "To'lov kuni" }));
-    await user.click(screen.getByRole("option", { name: "25" }));
     await save(user);
 
     await waitFor(() => expect(mocks.createRegistrator).toHaveBeenCalledTimes(1));
-    expect(mocks.createRegistrator).toHaveBeenCalledWith(expect.objectContaining({ branch_id: "44", payment_day: 25 }));
+    const payload = mocks.createRegistrator.mock.calls[0][0] as Record<string, unknown>;
+    expect(payload).toMatchObject({ branch_id: "44", hired_at: TODAY });
+    expect(payload).not.toHaveProperty("salary");
+    expect(payload).not.toHaveProperty("payment_day");
+    expect(payload).not.toHaveProperty("salary_payer");
   });
 
   it("2026-11-12: PICKUP («Qabul punkti») — 2 rol (Kuryer, Market), HYBRID izohisiz; ro'yxatchi yo'q", () => {
@@ -532,6 +560,8 @@ describe("CreateUserForm — kuryer «Ish hududi» (DtKKY0V8, maketlar `*-users-
       password_mode: "manual",
       password: "Kuryer2026",
       must_change_password: true,
+      hired_at: TODAY,
+      salary_payer: null,
       branch_id: "15",
       district_id: "201",
       tariff_home: 20000,
@@ -616,6 +646,7 @@ describe("CreateUserForm — «Logist» (LG-2, maket `superadmin-users-create-lo
       password: "Logist2026",
       password_mode: "manual",
       must_change_password: true,
+      hired_at: TODAY,
       salary: 6000000,
       payment_day: 10,
     });
@@ -624,7 +655,7 @@ describe("CreateUserForm — «Logist» (LG-2, maket `superadmin-users-create-lo
     expect(mocks.navigate).toHaveBeenCalledWith("/regions/logist-assignment?logist=57");
   });
 
-  it("to'lov kunisiz yuboriladi; 409 — telefon ostida «Bu telefon raqam allaqachon mavjud», server matni yo'q", async () => {
+  it("to'lov kuni tanlanmasa — ishga kirgan kundan (7); 409 — telefon ostida «Bu telefon raqam allaqachon mavjud», server matni yo'q", async () => {
     mocks.createLogist.mockRejectedValue({
       response: { status: 409, data: { message: "Conflict: phone_number duplicate key" } },
     });
@@ -646,7 +677,9 @@ describe("CreateUserForm — «Logist» (LG-2, maket `superadmin-users-create-lo
       password: "Logist2026",
       password_mode: "manual",
       must_change_password: true,
+      hired_at: TODAY,
       salary: 6000000,
+      payment_day: 7,
     });
     expect(await screen.findByText("Bu telefon raqam allaqachon mavjud")).toBeInTheDocument();
     expect(screen.queryByText(/duplicate key/)).not.toBeInTheDocument();
@@ -660,11 +693,14 @@ describe("CreateUserForm — «Logist» (LG-2, maket `superadmin-users-create-lo
       preloadedState: { role: { id: "2", role: "admin", region: null, name: "Admin" } } as never,
       route: "/all-users/create-user?role=logist",
     });
+    // Admin maosh qo'ymaydi (ega 2026-12-07) — «Maosh» bo'limi yo'q, «Viloyatlar» izohi qoladi.
+    expect(container.querySelector('input[name="salary"]')).toBeNull();
+    expect(screen.getByRole("heading", { level: 3, name: "Viloyatlar" })).toBeInTheDocument();
     await fillLogist(user, container);
-    await fill(user, container, "salary", "6000000");
     await save(user);
 
     expect(await screen.findByText("Logistni yaratib bo'lmadi")).toBeInTheDocument();
+    expect(mocks.createLogist.mock.calls[0][0]).not.toHaveProperty("salary");
     expect(screen.getByText("Ma'lumotlarni tekshirib, qayta urining.")).toBeInTheDocument();
     expect(screen.queryByText("identity timeout")).not.toBeInTheDocument();
     expect(mocks.navigate).not.toHaveBeenCalled();
@@ -887,5 +923,166 @@ describe("CreateUserForm — «Investor» (BeePost naqshi; maket yo'q — eng ya
     await waitFor(() => expect(mocks.createInvestorUser).toHaveBeenCalledTimes(1));
     expect(mocks.createInvestment).not.toHaveBeenCalled();
     expect(mocks.navigate).not.toHaveBeenCalled();
+  });
+});
+
+describe("CreateUserForm — maosh shartlari (ega 2026-12-07: maoshni faqat superadmin belgilaydi)", () => {
+  const adminState = { role: { id: "2", role: "admin", region: null, name: "Admin" } } as never;
+
+  const hireDate = () => screen.getByRole("button", { name: /^Ishga kirgan sana/ });
+  const paymentDay = () => screen.getByRole("combobox", { name: "To'lov kuni" });
+
+  /** Kalendardan kun tanlash (joriy oy — dekabr 2026). */
+  const pickHireDay = async (user: User, day: RegExp) => {
+    await user.click(hireDate());
+    await user.click(within(screen.getByRole("dialog", { name: "Sanani tanlash" })).getByRole("gridcell", { name: day }));
+  };
+
+  const fillAdmin = async (user: User, container: HTMLElement) => {
+    await fill(user, container, "fullName", "Yangi Admin");
+    await fill(user, container, "phone", "901234567");
+    await fill(user, container, "password", "Secret-2026x");
+  };
+
+  it("superadmin: «Ishga kirgan sana» (bugun), maosh va to'lov kuni; «Maoshni kim to'laydi» faqat kuryer/menejer/ro'yxatchida", async () => {
+    const user = userEvent.setup();
+    const { container } = renderWithProviders(<CreateUserForm />, { preloadedState: superadminState });
+
+    expect(hireDate()).toHaveTextContent("07.12.2026");
+    expect(hireDate()).toHaveAccessibleDescription(expect.stringContaining("To'lov kuni shu kundan olinadi (31 → 30)"));
+    expect(container.querySelector('input[name="salary"]')).not.toBeNull();
+    expect(paymentDay()).toHaveTextContent("7");
+    // Admin va logist — doim HQ: to'lovchi tanlovi yo'q.
+    expect(screen.queryByRole("combobox", { name: "Maoshni kim to'laydi" })).not.toBeInTheDocument();
+    await pickRole(user, "Logist");
+    expect(hireDate()).toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Maoshni kim to'laydi" })).not.toBeInTheDocument();
+
+    for (const role of ["Kuryer", "Menejer", "Ro'yxatchi"]) {
+      await pickRole(user, role);
+      const payer = screen.getByRole("combobox", { name: "Maoshni kim to'laydi" });
+      expect(payer).toHaveTextContent("Avtomatik");
+      expect(payer).toHaveAccessibleDescription(
+        expect.stringContaining("Avtomatik: hamkor filial xodimiga filial, qolganlarga HQ to'laydi"),
+      );
+    }
+
+    // Market va investor — xodim emas: ishga kirgan sana ham yo'q.
+    await pickRole(user, "Market");
+    expect(screen.queryByRole("button", { name: /^Ishga kirgan sana/ })).not.toBeInTheDocument();
+    await pickRole(user, "Investor");
+    expect(screen.queryByRole("button", { name: /^Ishga kirgan sana/ })).not.toBeInTheDocument();
+  });
+
+  it("superadmin kuryer: to'lovchi «Filial» → `salary_payer: branch`, maosh va to'lov kuni bilan", async () => {
+    const user = userEvent.setup();
+    const { container } = renderWithProviders(<CreateUserForm />, { preloadedState: superadminState });
+    await pickRole(user, "Kuryer");
+    await user.click(screen.getByRole("combobox", { name: "Maoshni kim to'laydi" }));
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Avtomatik", "HQ", "Filial"]);
+    await user.click(screen.getByRole("option", { name: "Filial" }));
+    await fill(user, container, "fullName", "Sardor Qodirov");
+    await fill(user, container, "phone", "931184625");
+    await fill(user, container, "password", "Kuryer2026");
+    await fill(user, container, "salary", "3000000");
+    await save(user);
+
+    await waitFor(() => expect(mocks.createCourier).toHaveBeenCalledTimes(1));
+    expect(mocks.createCourier.mock.calls[0][0]).toMatchObject({
+      hired_at: TODAY,
+      salary: 3000000,
+      payment_day: 7,
+      salary_payer: "branch",
+    });
+  });
+
+  it("ishga kirgan sana 31-dekabr → to'lov kuni 30 (ro'yxatda 31 yo'q)", async () => {
+    const user = userEvent.setup();
+    const { container } = renderWithProviders(<CreateUserForm />, { preloadedState: superadminState });
+
+    await pickHireDay(user, /^31-dekabr/);
+    expect(hireDate()).toHaveTextContent("31.12.2026");
+    expect(paymentDay()).toHaveTextContent("30");
+
+    await fillAdmin(user, container);
+    await fill(user, container, "salary", "5000000");
+    await save(user);
+    await waitFor(() => expect(mocks.createAdmin).toHaveBeenCalledTimes(1));
+    expect(mocks.createAdmin.mock.calls[0][0]).toMatchObject({ hired_at: "2026-12-31", payment_day: 30 });
+  });
+
+  it("qo'lda tanlangan to'lov kuni ishga kirgan sana keyin o'zgarsa ham saqlanadi", async () => {
+    const user = userEvent.setup();
+    const { container } = renderWithProviders(<CreateUserForm />, { preloadedState: superadminState });
+
+    await pickHireDay(user, /^20-dekabr/);
+    expect(paymentDay()).toHaveTextContent("20");
+    await user.click(paymentDay());
+    await user.click(screen.getByRole("option", { name: "15" }));
+    await pickHireDay(user, /^31-dekabr/);
+    expect(paymentDay()).toHaveTextContent("15");
+
+    await fillAdmin(user, container);
+    await fill(user, container, "salary", "5000000");
+    await save(user);
+    await waitFor(() => expect(mocks.createAdmin).toHaveBeenCalledTimes(1));
+    expect(mocks.createAdmin.mock.calls[0][0]).toMatchObject({ hired_at: "2026-12-31", payment_day: 15 });
+  });
+
+  it("admin: maosh, to'lov kuni va to'lovchi yo'q; so'rovda faqat `hired_at` (403 bo'lmasin)", async () => {
+    const user = userEvent.setup();
+    const { container } = renderWithProviders(<CreateUserForm />, { preloadedState: adminState });
+
+    expect(hireDate()).toHaveTextContent("07.12.2026");
+    expect(hireDate()).toHaveAccessibleDescription(
+      expect.stringContaining("Maosh va to'lov kunini superadmin belgilaydi"),
+    );
+    expect(container.querySelector('input[name="salary"]')).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "To'lov kuni" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 3, name: "Maosh va to'lov kuni" })).not.toBeInTheDocument();
+
+    await pickHireDay(user, /^1-dekabr/);
+    await fillAdmin(user, container);
+    await save(user);
+
+    await waitFor(() => expect(mocks.createAdmin).toHaveBeenCalledTimes(1));
+    expect(mocks.createAdmin).toHaveBeenCalledWith({
+      name: "Yangi Admin",
+      phone_number: "+998901234567",
+      password: "Secret-2026x",
+      password_mode: "manual",
+      must_change_password: true,
+      hired_at: "2026-12-01",
+    });
+  });
+
+  it("admin kuryer yaratsa: «Kuryer tarifi» (maoshsiz — tariflar majburiy), so'rovda maosh maydonlari yo'q", async () => {
+    const user = userEvent.setup();
+    const { container } = renderWithProviders(<CreateUserForm />, { preloadedState: adminState });
+    await pickRole(user, "Kuryer");
+
+    expect(screen.getByRole("heading", { level: 3, name: "Kuryer tarifi" })).toBeInTheDocument();
+    expect(
+      screen.getByText("Kuryer har bir buyurtmadan tarif bo'yicha oladi — ikkala tarif ham majburiy. Maoshni superadmin belgilaydi."),
+    ).toBeInTheDocument();
+    expect(container.querySelector('input[name="salary"]')).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Maoshni kim to'laydi" })).not.toBeInTheDocument();
+
+    await fill(user, container, "fullName", "Sardor Qodirov");
+    await fill(user, container, "phone", "931184625");
+    await fill(user, container, "password", "Kuryer2026");
+    await save(user);
+    expect(await screen.findByText("Maoshsiz kuryerda uy tarifi majburiy")).toBeInTheDocument();
+    expect(mocks.createCourier).not.toHaveBeenCalled();
+
+    await fill(user, container, "homeRate", "20000");
+    await fill(user, container, "centerRate", "15000");
+    await save(user);
+    await waitFor(() => expect(mocks.createCourier).toHaveBeenCalledTimes(1));
+    const payload = mocks.createCourier.mock.calls[0][0] as Record<string, unknown>;
+    expect(payload).toMatchObject({ hired_at: TODAY, tariff_home: 20000, tariff_center: 15000 });
+    expect(payload).not.toHaveProperty("salary");
+    expect(payload).not.toHaveProperty("payment_day");
+    expect(payload).not.toHaveProperty("salary_payer");
   });
 });
