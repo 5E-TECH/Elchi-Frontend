@@ -432,10 +432,17 @@ export const resetSessionRestoreForTests = () => stopSessionRestore(true);
  * kelsa 1 s, 3 s, 7 s (+ tasodifiy 0–0.5 s) kutib, KO'PI BILAN 3 marta qayta
  * so'raladi. Tasodifiy qo'shimcha — bitta NAT ortidagi qurilmalar bir xil
  * soniyada qayta urinmasligi uchun. 429 so'rov cheklovchida, handlerdan OLDIN
- * qaytadi, shuning uchun qayta yuborish xavfsiz. Tarmoq xatosida qayta
- * urinilmaydi (har biri 15 s kutardi) — u baribir vaqtinchalik hisoblanadi.
+ * qaytadi, shuning uchun qayta yuborish xavfsiz.
+ *
+ * Javobsiz xato (uzilish, vaqt tugashi) sukut bo'yicha qayta urinilmaydi — u baribir vaqtinchalik hisoblanadi.
+ * Sessiya ichidagi yangilash (`retryNetwork`, 2026-12-07 sekin tarmoq tahlili 3-sabab) uni ham shu oraliqlar
+ * bilan qayta so'raydi: refresh token aylantirilmaydi, takror POST xavfsiz. Aks holda soatiga bir marta bitta
+ * uzilish ekrandagi hamma so'rovni birga yiqitardi. Vaqt tugashi (har biri 15 s) ko'pi bilan bir marta qayta
+ * urinadi; brauzer oflayn bo'lsa avval `online` `REFRESH_ONLINE_WAIT_MS` gacha kutiladi, oraliqdagi kutish esa
+ * `online` hodisasida darhol tugaydi.
  */
 export const REFRESH_RETRY_DELAYS_MS = [1_000, 3_000, 7_000];
+export const REFRESH_ONLINE_WAIT_MS = 20_000;
 
 /**
  * Sessiya qurilmasi sarlavhalari (Elchi Pochta #3): `X-Device-Id` (shu brauzer) va `X-Device-Name` (aniq nom —
@@ -450,17 +457,59 @@ const isRetryableRefreshError = (error: unknown) => {
   return status === 429 || status >= 500;
 };
 
+/** Javob umuman kelmadi (uzilish yoki vaqt tugashi; bekor qilish emas). */
+const isRefreshNoResponse = (error: unknown) =>
+  axios.isAxiosError(error) && !error.response && error.code !== "ERR_CANCELED";
+
+const isRefreshTimeout = (error: unknown) =>
+  axios.isAxiosError(error) && (error.code === "ECONNABORTED" || error.code === "ETIMEDOUT");
+
+/** Brauzer oflayn bo'lsa — `online` hodisasini (yoki chegarani) kutadi. */
+const waitUntilOnline = (ms: number) =>
+  new Promise<void>((resolve) => {
+    if (typeof window === "undefined" || typeof navigator === "undefined" || navigator.onLine !== false) {
+      return resolve();
+    }
+    const done = () => {
+      clearTimeout(timer);
+      window.removeEventListener("online", done);
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    window.addEventListener("online", done);
+  });
+
+/** `ms` kutadi; shu orada brauzer `online` bo'lsa (aloqa qaytdi) — darhol qaytadi. */
+const waitOrOnline = (ms: number) =>
+  new Promise<void>((resolve) => {
+    if (typeof window === "undefined") {
+      setTimeout(resolve, ms);
+      return;
+    }
+    const done = () => {
+      clearTimeout(timer);
+      window.removeEventListener("online", done);
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    window.addEventListener("online", done);
+  });
+
 type RefreshRequestOptions = {
   /** So'rov vaqti (sukut — `AUTH_TIMEOUT_MS`); faqat berilganda yuboriladi. */
   timeout?: number;
   /** 429 / 5xx dagi ichki qayta urinishlar (sukut — `REFRESH_RETRY_DELAYS_MS`). */
   retryDelays?: readonly number[];
+  /** Javobsiz xato ham shu oraliqlar bilan qayta so'raladi (sessiya ichidagi yangilash; vaqt tugashi — 1 marta). */
+  retryNetwork?: boolean;
 };
 
 const postRefreshWithRetry = async ({
   timeout,
   retryDelays = REFRESH_RETRY_DELAYS_MS,
+  retryNetwork = false,
 }: RefreshRequestOptions = {}) => {
+  let timeoutRetried = false;
   for (let attempt = 0; ; attempt += 1) {
     try {
       // `X-Device-Id` / `X-Device-Name` — sessiya qurilmasi (deploy'dan oldingi sessiya birinchi refresh'da shu
@@ -471,8 +520,17 @@ const postRefreshWithRetry = async ({
         timeout ? { headers: deviceHeaders(), timeout } : { headers: deviceHeaders() },
       );
     } catch (error) {
-      if (!isRetryableRefreshError(error) || attempt >= retryDelays.length) throw error;
-      await wait(retryDelays[attempt] + Math.floor(Math.random() * REFRESH_RETRY_JITTER_MS));
+      const network = retryNetwork && isRefreshNoResponse(error) && !(isRefreshTimeout(error) && timeoutRetried);
+      if (!(isRetryableRefreshError(error) || network) || attempt >= retryDelays.length) throw error;
+      const delay = retryDelays[attempt] + Math.floor(Math.random() * REFRESH_RETRY_JITTER_MS);
+      if (network) {
+        if (isRefreshTimeout(error)) timeoutRetried = true;
+        await waitUntilOnline(REFRESH_ONLINE_WAIT_MS);
+        // Aloqa qaytdi (`online`) — 3–7 s kutib o'tirmasdan darhol qayta so'raladi.
+        await waitOrOnline(delay);
+      } else {
+        await wait(delay);
+      }
     }
   }
 };
