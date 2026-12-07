@@ -1328,5 +1328,44 @@
       "over_48": "48–72 h",
       "over_72": "Over 72 h"
     }
+  },
+  "cashHandover": {
+    "title": "Cash status",
+    "courier": {
+      "open": "Cash with you",
+      "partial": "Partly handed over: {{handed}} / {{amount}}",
+      "covered": "Covered by cash handed over earlier",
+      "handed": "Handed to branch",
+      "nothing_due": "Nothing to hand over"
+    },
+    "courierHq": {
+      "open": "Cash with you",
+      "partial": "Partly handed over: {{handed}} / {{amount}}",
+      "covered": "Covered by cash handed over earlier",
+      "handed": "Handed to HQ",
+      "nothing_due": "Nothing to hand over"
+    },
+    "staffCourier": {
+      "open": "Cash with courier",
+      "partial": "Courier handed over part: {{handed}} / {{amount}}",
+      "covered": "Courier handed over in advance",
+      "handed": "Handed to branch",
+      "nothing_due": "Nothing to hand over"
+    },
+    "staffCourierHq": {
+      "open": "Cash with HQ courier",
+      "partial": "HQ courier handed over part: {{handed}} / {{amount}}",
+      "covered": "HQ courier handed over in advance",
+      "handed": "Handed to HQ",
+      "nothing_due": "Nothing to hand over"
+    },
+    "branch": {
+      "at_courier": "Cash with courier",
+      "open": "At branch — not handed to HQ",
+      "partial": "To HQ in part: {{handed}} / {{amount}}",
+      "covered": "Covered by cash handed to HQ earlier",
+      "handed": "Handed to HQ",
+      "nothing_due": "Nothing to hand over"
+    }
   }
 }

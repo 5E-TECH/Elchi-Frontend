@@ -296,6 +296,10 @@ export const API_ENDPOINTS = {
     PAYMENT_BRANCH_TO_MAIN: "finance/cashbox/payment/branch-to-main",
     PAYMENT_MARKET: "finance/cashbox/payment/market",
     MY_CASHBOX: "finance/cashbox/my-cashbox",
+    // Ega 2026-12-07 — «Kassa tarkibi»: kuryer kassasi qaysi buyurtmalardan iborat (FIFO, qoplash holati bilan).
+    COURIER_BREAKDOWN: "finance/cashbox/courier/breakdown",
+    // Ega 2026-12-07 — filial: kuryerlardan olinishi va HQ'ga berilishi kerak, buyurtmalar bo'yicha.
+    MANAGER_BREAKDOWN: "finance/cashbox/manager/breakdown",
     MAIN: "finance/cashbox/main", // was stale "cashbox/main"
     SPEND: "finance/cashbox/spend",
     FILL: "finance/cashbox/fill",
