@@ -6,6 +6,8 @@ export interface GlobalSearchParams {
   q: string;
   type?: string;
   source?: string;
+  /** Shu manba natijaga kirmaydi — header buyurtmalarni rol ro'yxatidan oladi (`order`, `useOrderSearch`). */
+  excludeSource?: string;
   page?: number;
   limit?: number;
 }
@@ -88,6 +90,7 @@ export const useGlobalSearch = (params: GlobalSearchParams, enabled = true) =>
           q: params.q,
           type: params.type,
           source: params.source,
+          exclude_source: params.excludeSource,
           page: params.page ?? 1,
           limit: params.limit ?? 10,
         },

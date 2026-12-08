@@ -80,7 +80,9 @@ const Header = ({ onMenuClick }: HeaderProps) => {
   const scanTarget = useActiveScanTarget();
 
   const searchId = useId();
-  const search = useHeaderSearch(searchId);
+  const canOpenOrdersShortcut = useSelector(canViewOrders);
+  // Buyurtmalar — rolning o'z ro'yxatidan (EL-raqam, mijoz ismi/telefoni; faqat shu rol ko'ra oladiganlari).
+  const search = useHeaderSearch(searchId, { ordersFromList: canOpenOrdersShortcut });
   const desktopInputRef = useRef<HTMLInputElement>(null);
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
   const [searchScreenOpen, setSearchScreenOpen] = useState(false);
@@ -94,7 +96,6 @@ const Header = ({ onMenuClick }: HeaderProps) => {
   const menuRoleLine = joinRoleAndBranch(roleLabel, branchName);
   const roleLine = TOPBAR_BRANCH_ROLES.has(String(role ?? "").toLowerCase()) ? menuRoleLine : roleLabel;
   const canOpenBatchesShortcut = roleState.role === "manager";
-  const canOpenOrdersShortcut = useSelector(canViewOrders);
   const hasScanner = roleHasScanner(role);
   const hasSearch = roleHasGlobalSearch(role);
 

@@ -23,6 +23,9 @@ const mocks = vi.hoisted(() => ({
   unread: 0,
   inbox: [] as unknown[],
   search: [] as unknown[],
+  /** `GET /orders?search=` — header buyurtmalari rol ro'yxatidan (2026-12-08). */
+  orders: [] as unknown[],
+  ordersFail: false,
   get: vi.fn(),
   patch: vi.fn(async () => ({ data: {} })),
 }));
@@ -133,6 +136,8 @@ beforeEach(() => {
   mocks.unread = 0;
   mocks.inbox = [];
   mocks.search = [];
+  mocks.orders = [];
+  mocks.ordersFail = false;
   mocks.get.mockImplementation(async (url: string) => {
     if (url === "notifications/inbox/unread-count") return envelope({ unread: mocks.unread });
     if (url === "notifications/inbox") {
@@ -143,6 +148,10 @@ beforeEach(() => {
       });
     }
     if (url === "search") return envelope({ items: mocks.search, meta: { page: 1, limit: 10, total: mocks.search.length, totalPages: 1 } });
+    if (url === "orders") {
+      if (mocks.ordersFail) throw Object.assign(new Error("Network Error"), { code: "ERR_NETWORK" });
+      return { data: { data: mocks.orders, total: mocks.orders.length, page: 1, limit: 10 } };
+    }
     return envelope({});
   });
   try {
@@ -540,6 +549,15 @@ describe("Header global search", () => {
   const USERS = [
     { id: "s3", source: "identity", type: "courier", sourceId: "77", title: "Dilnoza Rasulova", content: "", metadata: { role: "courier", phone_number: "+998901234567" } },
   ];
+  /** `GET /orders?search=` qatorlari — rolning o'z ro'yxatidan (EL-raqam, mijoz). */
+  const ORDER_ROWS = [
+    { id: "10241", order_number: "EL-110241", status: "new", customer: { id: "c1", name: "Dilnoza Karimova", phone_number: "+998901112233" } },
+    { id: "10198", order_number: "EL-110198", status: "sold", customer: { id: "c2", name: "Dilnoza Yusupova", phone_number: "+998907778899" } },
+  ];
+  const callsTo = (url: string) =>
+    mocks.get.mock.calls
+      .filter(([called]) => called === url)
+      .map(([, config]) => (config as { params?: Record<string, unknown> } | undefined)?.params ?? {});
 
   it("renders the desktop field as a combobox with the mockup placeholder", () => {
     renderHeader();
@@ -552,6 +570,8 @@ describe("Header global search", () => {
 
   it("groups results, moves with the arrows and opens the chosen order with Enter", async () => {
     const user = userEvent.setup();
+    mocks.orders = ORDER_ROWS;
+    // Eski servis `exclude_source` ni bilmasa ham indeksdagi «Order #…» ikkinchi marta chiqmaydi.
     mocks.search = [...ORDERS, ...USERS];
     renderHeader();
     const field = screen.getByRole("combobox", { name: "Global qidiruv" });
@@ -563,7 +583,7 @@ describe("Header global search", () => {
     expect(within(listbox).getByRole("group", { name: /Buyurtmalar/ })).toBeInTheDocument();
     expect(within(listbox).getByRole("group", { name: /Foydalanuvchilar/ })).toBeInTheDocument();
     expect(within(listbox).getAllByRole("option")).toHaveLength(3);
-    expect(within(listbox).getByText("Buyurtma №10241")).toBeInTheDocument();
+    expect(within(listbox).getByText("Buyurtma №EL-110241")).toBeInTheDocument();
     expect(within(listbox).getByText("Kuryer · +998 90 123 45 67")).toBeInTheDocument();
 
     await user.keyboard("{ArrowDown}");
@@ -579,15 +599,16 @@ describe("Header global search", () => {
 
   it("⭐ yangi matn hali qidirilmagan — Enter OLDINGI natijani ochmaydi; natija kelgach Enter yangisini ochadi", async () => {
     const user = userEvent.setup();
-    mocks.search = ORDERS;
+    mocks.orders = ORDER_ROWS;
     renderHeader();
     const field = screen.getByRole("combobox", { name: "Global qidiruv" });
     await user.click(field);
     await user.keyboard("Dilnoza");
-    expect(await screen.findByText("Buyurtma №10241")).toBeInTheDocument();
+    expect(await screen.findByText("Buyurtma №EL-110241")).toBeInTheDocument();
     const before = screen.getByTestId("path").textContent;
 
     // Skaner / qo'yilgan matn: yangi qiymat va darhol Enter (400 ms kechikish tugamagan, ro'yxatda eski natijalar).
+    mocks.orders = [];
     mocks.search = USERS;
     await user.keyboard(" Rasulova{Enter}");
     expect(screen.getByTestId("path").textContent).toBe(before);
@@ -641,7 +662,7 @@ describe("Header global search", () => {
 
   it.each(["tablet", "phone"] as const)("opens the full-screen search on %s and closes it with «Yopish»", async (device) => {
     const user = userEvent.setup();
-    mocks.search = ORDERS;
+    mocks.orders = ORDER_ROWS;
     renderHeader({ device });
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
     const open = screen.getByRole("button", { name: "Qidiruvni ochish" });
@@ -662,13 +683,77 @@ describe("Header global search", () => {
 
   it("closes the search screen after choosing a result", async () => {
     const user = userEvent.setup();
-    mocks.search = ORDERS;
+    mocks.orders = ORDER_ROWS;
     renderHeader({ device: "phone" });
     await user.click(screen.getByRole("button", { name: "Qidiruvni ochish" }));
     await user.keyboard("Dil");
     await user.click((await screen.findAllByRole("option"))[1]);
     expect(screen.getByTestId("path")).toHaveTextContent("/orders/edit/10198");
     expect(screen.queryByRole("dialog", { name: "Global qidiruv" })).not.toBeInTheDocument();
+  });
+
+  /**
+   * 2026-12-08 shikoyati: «kuryerlarda global qidiruv ishlamaydi». Indeksdagi buyurtma yozuvida EL-raqam, mijoz ismi
+   * va telefoni yo'q edi, imtiyozsiz rolga esa faqat `courier_id` = o'zi — natija deyarli doim bo'sh. Endi buyurtmalar
+   * rolning o'z ro'yxatidan (`GET /orders?search=`, gateway rolga qarab cheklaydi).
+   */
+  it("⭐ kuryer: buyurtma EL-raqam bilan o'z ro'yxatidan topiladi; indeks buyurtmasiz so'raladi", async () => {
+    const user = userEvent.setup();
+    mocks.orders = [ORDER_ROWS[0]];
+    renderHeader({ role: "courier" });
+    const field = screen.getByRole("combobox", { name: "Global qidiruv" });
+    await user.click(field);
+    await user.keyboard("#EL-110241");
+
+    const option = await screen.findByRole("option", { name: /Buyurtma №EL-110241/ });
+    expect(option).toHaveTextContent("Dilnoza Karimova · +998 90 111 22 33");
+    expect(callsTo("orders").at(-1)).toMatchObject({ search: "EL-110241", page: 1, limit: 10 });
+    expect(callsTo("search").at(-1)).toMatchObject({ q: "#EL-110241", exclude_source: "order" });
+
+    await user.click(option);
+    expect(screen.getByTestId("path")).toHaveTextContent("/orders/edit/10241");
+  });
+
+  it("menejer / market / operator ham buyurtmani o'z ro'yxatidan qidiradi", async () => {
+    for (const role of ["manager", "registrator", "market", "market_operator"]) {
+      const user = userEvent.setup();
+      mocks.get.mockClear();
+      mocks.orders = ORDER_ROWS;
+      const { unmount } = renderHeader({ role });
+      await user.type(screen.getByRole("combobox", { name: "Global qidiruv" }), "Dilnoza");
+      expect(await screen.findAllByRole("option")).toHaveLength(2);
+      expect(callsTo("orders").at(-1)).toMatchObject({ search: "Dilnoza" });
+      unmount();
+    }
+  });
+
+  it("logist (`/orders` sahifasi yo'q) — avvalgidek indeksdan, ro'yxat so'ralmaydi", async () => {
+    const user = userEvent.setup();
+    mocks.search = ORDERS;
+    renderHeader({ role: "logist" });
+    await user.type(screen.getByRole("combobox", { name: "Global qidiruv" }), "Dil");
+    expect(await screen.findAllByRole("option")).toHaveLength(2);
+    expect(screen.getByText("Buyurtma №10241")).toBeInTheDocument();
+    expect(callsTo("orders")).toHaveLength(0);
+    expect(callsTo("search").at(-1)).not.toHaveProperty("exclude_source", "order");
+  });
+
+  it("bitta belgi — buyurtmalar ro'yxati so'ralmaydi (butun mijozlar bazasi bo'ylab qidirmaslik uchun)", async () => {
+    const user = userEvent.setup();
+    renderHeader({ role: "courier" });
+    await user.type(screen.getByRole("combobox", { name: "Global qidiruv" }), "D");
+    expect(await screen.findByText("Natija topilmadi")).toBeInTheDocument();
+    expect(callsTo("search").length).toBeGreaterThan(0);
+    expect(callsTo("orders")).toHaveLength(0);
+  });
+
+  it("buyurtmalar so'rovi yiqilsa va boshqa natija yo'q — «Natija topilmadi» emas, xato ko'rsatiladi", async () => {
+    const user = userEvent.setup();
+    mocks.ordersFail = true;
+    renderHeader({ role: "courier" });
+    await user.type(screen.getByRole("combobox", { name: "Global qidiruv" }), "Dilnoza");
+    expect(await screen.findByText("Qidirib bo'lmadi. Birozdan keyin qayta urinib ko'ring.")).toBeInTheDocument();
+    expect(screen.queryByText("Natija topilmadi")).not.toBeInTheDocument();
   });
 
   it("opens the search screen with Ctrl+K below 1024px", async () => {
