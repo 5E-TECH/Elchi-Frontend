@@ -45,6 +45,8 @@ const state: {
   isLoading: boolean;
   /** Shu parametrlar uchun javob hali kelmagan (masalan 2-sahifa yuklanmoqda). */
   loadingWhen?: (params: Record<string, unknown>) => boolean;
+  /** Javobdagi `page` — so'rovdagi sahifa (sukut 1). */
+  echoPage?: boolean;
   calls: Array<Record<string, unknown>>;
 } = { rows: [], isLoading: false, calls: [] };
 
@@ -58,7 +60,12 @@ vi.mock("../../../../entities/orders", () => ({
       return state.isLoading || state.loadingWhen?.(params)
         ? { data: undefined, isLoading: true, isFetching: true, isPending: true }
         : {
-            data: { data: state.rows, total: state.total ?? state.rows.length, page: 1, limit: 10 },
+            data: {
+              data: state.rows,
+              total: state.total ?? state.rows.length,
+              page: state.echoPage ? params.page : 1,
+              limit: 10,
+            },
             isLoading: false,
           };
     },
@@ -114,6 +121,7 @@ beforeEach(() => {
   state.total = undefined;
   state.isLoading = false;
   state.loadingWhen = undefined;
+  state.echoPage = false;
   state.calls = [];
   sendToPost.mockReset();
 });
@@ -144,7 +152,7 @@ describe("Kuryer buyurtmalari — sarlavha, tablar va so'rov (v2)", () => {
 
     await user.click(screen.getByRole("tab", { name: "Barchasi" }));
     expect(lastCall()).not.toHaveProperty("status");
-    expect(search().get("status")).toBeNull();
+    expect(search().get("status")).toBe("all");
 
     await user.click(screen.getByRole("tab", { name: "Bekor qilingan" }));
     expect(lastCall()).toMatchObject({ status: "cancelled" });
@@ -835,6 +843,61 @@ describe("Kuryer buyurtmalari — COURIER-SCAN: kuryer skani = qabul, «Qabul qi
       expect(within(list).getByRole("button", { name: "Skan bilan olingan: sotish" })).toBeInTheDocument();
       expect(within(list).queryByRole("button", { name: /qabul qilish/i })).toBeNull();
       expect(patchSpy).not.toHaveBeenCalled();
+    } finally {
+      restore();
+    }
+  });
+});
+
+describe("kuryer filtrlari — «ishlamay qoladi» shikoyati (2026-12-08)", () => {
+  it("⭐ tab almashsa sahifa 1 ga qaytadi (ilgari `page=3` qolib, bo'sh sahifa chiqardi)", async () => {
+    const user = userEvent.setup();
+    state.rows = [order("1001", "Laylo Hasanova")];
+    renderPage("/orders?status=all&page=3");
+    expect(lastCall()).toMatchObject({ page: 3 });
+
+    await user.click(screen.getByRole("tab", { name: "Kutilayotgan" }));
+    expect(search().get("page")).toBeNull();
+    expect(search().get("status")).toBe("waiting");
+    expect(lastCall()).toMatchObject({ status: "waiting", page: 1 });
+  });
+
+  it("⭐ «Barchasi» URL'da saqlanadi — qayta ochilganda (orqaga qaytish, yangilash) o'sha tab, qidiruvi bilan", () => {
+    state.rows = [order("1001", "Laylo Hasanova")];
+    renderPage("/orders?status=all&orderSearch=Laylo");
+    expect(screen.getByRole("tab", { name: "Barchasi" })).toHaveAttribute("aria-selected", "true");
+    expect(lastCall()).not.toHaveProperty("status");
+    expect(lastCall()).toMatchObject({ search: "Laylo" });
+  });
+
+  it("sahifa oxirgisidan tashqarida (oxirgi qatorlar sotildi) — oxirgi sahifaga o'tadi", async () => {
+    state.echoPage = true;
+    state.rows = [];
+    state.total = 12;
+    renderPage("/orders?status=waiting&page=3");
+    await waitFor(() => expect(search().get("page")).toBe("2"));
+  });
+
+  it("eski `search` kaliti (bot havolasi) — `orderSearch` ga ko'chadi va «Filtrlarni tozalash» uni ham o'chiradi", async () => {
+    state.rows = [];
+    renderPage("/orders?status=waiting&search=Dilnoza");
+    await waitFor(() => expect(search().get("search")).toBeNull());
+    expect(search().get("orderSearch")).toBe("Dilnoza");
+    expect(lastCall()).toMatchObject({ search: "Dilnoza" });
+  });
+
+  it("telefon: ko'rinmaydigan sana/yetkazish filtri yoqilgan — ogohlantirish va tozalash tugmasi", async () => {
+    const restore = mockPhone(true);
+    try {
+      const user = userEvent.setup();
+      state.rows = [order("1001", "Laylo Hasanova")];
+      renderPage("/orders?status=waiting&startDay=2026-12-01&endDay=2026-12-01");
+      const note = screen.getByRole("note", { name: "" });
+      expect(note).toHaveTextContent("Sana yoki yetkazish filtri yoqilgan");
+      await user.click(within(note).getByRole("button", { name: "Filtrlarni tozalash" }));
+      expect(search().get("startDay")).toBeNull();
+      expect(search().get("endDay")).toBeNull();
+      expect(screen.queryByText(/Sana yoki yetkazish filtri yoqilgan/)).not.toBeInTheDocument();
     } finally {
       restore();
     }

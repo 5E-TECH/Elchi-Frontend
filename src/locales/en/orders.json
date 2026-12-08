@@ -418,6 +418,7 @@
     "selectAllPage": "Select all cancelled orders on this page",
     "selectAll": "Select all",
     "selectRow": "Select №{{id}}",
+    "hiddenFiltersActive": "A date or delivery filter is on — the list may be narrowed.",
     "notFound": "No orders found",
     "clearFilters": "Clear filters",
     "cameraTitle": "Send to mail",
@@ -577,6 +578,7 @@
       "returnedToWaiting": "{{actor}} returned the order to waiting",
       "cancelledByActor": "{{actor}} cancelled the order",
       "soldByActor": "{{actor}} sold the order",
+      "partlySoldByActor": "{{actor}} partly sold the order",
       "cancelledPostCreated": "{{actor}} added the cancelled order to the return post and sent it",
       "cancelledPostReceivedAtBranch": "{{actor}} received the cancelled order from the courier",
       "cancelledPostReceivedAtHq": "{{actor}} received the cancelled order at HQ for market handover",
@@ -722,7 +724,11 @@
         "product_quantity": "Product quantity",
         "items": "Items",
         "sold_at": "Sold at",
-        "return_reason": "Return reason"
+        "return_reason": "Return reason",
+        "customer_id": "Customer",
+        "home_branch_id": "Home branch",
+        "canceled_post_id": "Cancelled post",
+        "market_handover_branch_id": "Handover branch"
       },
       "sentence": {
         "updated": "{{actor}} edited the order",
@@ -738,6 +744,44 @@
         "extraCostApproved": "{{actor}} approved the extra cost",
         "extraCostAutoApproved": "{{actor}} — extra cost approved automatically",
         "returnRequested": "{{actor}} requested a return"
+      },
+      "ref": {
+        "postTitle": "Post #{{id}}",
+        "kind": {
+          "market": "Market",
+          "customer": "Customer",
+          "courier": "Courier",
+          "user": "Staff",
+          "branch": "Branch",
+          "post": "Post",
+          "district": "District",
+          "region": "Region"
+        },
+        "field": {
+          "role": "Role",
+          "phone": "Phone",
+          "extraPhone": "Extra number",
+          "username": "Login",
+          "address": "Address",
+          "location": "Location",
+          "status": "Status",
+          "code": "Code",
+          "orders": "Orders",
+          "total": "Amount",
+          "courier": "Courier",
+          "courierPhone": "Courier phone",
+          "region": "Region",
+          "createdAt": "Created"
+        },
+        "status": {
+          "active": "Active",
+          "inactive": "Inactive",
+          "new": "New",
+          "sent": "Sent",
+          "received": "Received",
+          "canceled": "Cancelled",
+          "canceled_received": "Cancellation received"
+        }
       }
     }
   },

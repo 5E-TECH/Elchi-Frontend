@@ -300,8 +300,20 @@ describe("MobileMenu — planshet paneli (768–1023)", () => {
     renderMenu(<MobileMenu isOpen onClose={onClose} />, "admin", { route: "/" });
 
     await user.type(screen.getByRole("searchbox", { name: "Qidiruv" }), "  Dilnoza {Enter}");
-    expect(screen.getByTestId("path")).toHaveTextContent("/orders?search=Dilnoza");
+    expect(screen.getByTestId("path")).toHaveTextContent("/orders?orderSearch=Dilnoza");
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it("kuryer — «Barchasi» tabida qidiradi; skaner havolasi — skan sahifasiga (2026-12-08)", async () => {
+    const user = userEvent.setup();
+    const first = renderMenu(<MobileMenu isOpen onClose={vi.fn()} />, "courier", { route: "/" });
+    await user.type(screen.getByRole("searchbox", { name: "Qidiruv" }), "998901234567{Enter}");
+    expect(screen.getByTestId("path")).toHaveTextContent("/orders?orderSearch=998901234567&status=all");
+    first.unmount();
+
+    renderMenu(<MobileMenu isOpen onClose={vi.fn()} />, "admin", { route: "/" });
+    await user.type(screen.getByRole("searchbox", { name: "Qidiruv" }), `${window.location.origin}/scan/AbC123xyz{Enter}`);
+    expect(screen.getByTestId("path")).toHaveTextContent("/scan/AbC123xyz");
   });
 
   it("menejerga filial turi biriktirilmagan — ogohlantirish", () => {

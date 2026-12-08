@@ -126,8 +126,6 @@
   "filters": "Filters",
   "selectPlaceholder": "Select",
   "selectCourierDescription": "Select a courier",
-  "selectEmployee": "Select employee",
-  "forSalaryPayment": "For salary payment",
   "selectMarket": "Select market",
   "searchPlaceholder": "Search...",
   "selectLabel": "Select",
@@ -211,16 +209,8 @@
   "currency": "UZS"
   ,"userFallback": "User"
   ,"payToMarket": "Pay to market"
-  ,"paySalary": "Pay salary"
-  ,"monthlySalary": "Monthly salary"
-  ,"salaryUnpaidBalance": "Outstanding balance"
-  ,"salaryPaidTotal": "Total paid: {{amount}} UZS"
-  ,"salaryHistoryEmpty": "No salary payments yet"
-  ,"salaryPaymentSuccess": "Salary paid successfully"
-  ,"salaryPaymentError": "Could not pay salary"
   ,"mainCard": "Main card"
   ,"selectCard": "Select a card"
-  ,"cardRequired": "Please select a card"
   ,"excel": "Excel"
   ,"sell": "Sale"
   ,"cancelOperation": "Cancel"
@@ -267,8 +257,6 @@
   ,"financialEntryCommentRequired": "Write the reason (at least 3 characters)"
   ,"financialEntryCreated": "Entry added"
   ,"financialEntryFailed": "Could not save the entry"
-  ,"salaryConfirmTitle": "Confirm the salary payment"
-  ,"salaryConfirmDescription": "Check the details — once confirmed, the amount leaves the cashbox immediately and cannot be undone."
   ,"v2MainCashbox": {
     "back": "Payments",
     "title": "Main cashbox",
@@ -326,6 +314,8 @@
       "spendHint": "Expense operation",
       "fill": "Fill the cashbox",
       "fillHint": "Income operation",
+      "paySalary": "Pay salary",
+      "paySalaryHint": "Choose an employee, from their salary account",
       "shiftOpen": "Shift open · since {{time}}",
       "shiftOpenNoTime": "Shift open",
       "shiftOpenedBy": "Opened by: {{name}}",
@@ -407,6 +397,9 @@
       "categoryLoadError": "Couldn't load the categories — an expense can't be saved without one",
       "categoryRetry": "Try again",
       "categoryIncludes": "Includes: {{text}}",
+      "salaryCategoryTitle": "Salary is not paid in this window",
+      "salaryCategoryText": "Salary is paid via «Pay salary»: choose the employee — the amount comes off their salary account.",
+      "salaryCategoryAction": "Pay salary",
       "fillSubmit": "Save income",
       "spendSubmit": "Save expense",
       "cancel": "Cancel",
@@ -884,6 +877,89 @@
     "close": "Close",
     "loading": "Loading details",
     "loadError": "Could not load the details"
+  }
+  ,"v2SalaryPay": {
+    "title": "Pay salary",
+    "subtitle": "{{cashbox}} · the amount comes off the employee's salary account",
+    "employee": "Employee",
+    "employeePlaceholder": "Choose an employee",
+    "employeeListLabel": "Employees",
+    "employeeLoading": "Loading employees…",
+    "employeeNotFound": "No employee found",
+    "employeeNoneMain": "No employees are paid from the main cashbox",
+    "employeeNoneBranch": "No employees are paid from the branch cashbox",
+    "employeeLoadError": "Could not load the employee list",
+    "employeeRetry": "Try again",
+    "employeeRequired": "Choose an employee",
+    "balance": {
+      "debt": "Owed: {{amount}}",
+      "advance": "Advance: {{amount}}",
+      "settled": "Nothing owed"
+    },
+    "roles": {
+      "superadmin": "Superadmin",
+      "admin": "Admin",
+      "manager": "Manager",
+      "registrator": "Registrar",
+      "logist": "Logistician",
+      "courier": "Courier"
+    },
+    "summary": {
+      "label": "{{name}} salary account",
+      "balance": "Balance",
+      "balanceDebt": "Elchi owes the employee",
+      "balanceAdvance": "Advance — overpaid",
+      "balanceSettled": "Nothing owed",
+      "salary": "Monthly salary",
+      "paymentDay": "Day {{day}} of each month",
+      "nextPayment": "Next payday",
+      "lastPayment": "Last payment",
+      "lastPaymentNone": "Not paid yet",
+      "empty": "—"
+    },
+    "amount": "Amount",
+    "amountHint": "Default — the amount still owed",
+    "amountRequired": "Enter the amount",
+    "amountPositive": "The amount must be greater than 0",
+    "advance": {
+      "title": "Overpayment — advance",
+      "text": "{{excess}} more than owed. The excess is recorded as an advance and deducted from the next salary.",
+      "textNoDebt": "Nothing is owed to the employee — the whole amount ({{excess}}) is recorded as an advance and deducted from the next salary.",
+      "match": "Set the amount to {{amount}}"
+    },
+    "method": "Payment method",
+    "methods": {
+      "cash": "Cash",
+      "click": "Card (Click)",
+      "bank": "Bank"
+    },
+    "bankHint": "Bank (no cashbox): the money does not leave the cashbox — the payment is recorded to the salary account and the ledger",
+    "comment": "Comment",
+    "commentPlaceholder": "For example: December advance",
+    "commentHint": "Optional · up to 500 characters",
+    "commentTooLong": "The comment must be at most 500 characters",
+    "cancel": "Cancel",
+    "submit": "Pay",
+    "saving": "Paying…",
+    "confirm": {
+      "title": "Confirm the payment",
+      "description": "Check the details — once confirmed, the amount leaves the cashbox immediately.",
+      "descriptionBank": "Check the details — the money does not leave the cashbox: the payment is recorded to the employee's salary account and the ledger.",
+      "bankSource": "Bank (no cashbox)",
+      "comment": "Comment",
+      "balanceChange": "Balance: {{from}} → {{to}}",
+      "advance": "{{excess}} over the debt — recorded as an advance and deducted from the next salary",
+      "submit": "Confirm"
+    },
+    "notify": {
+      "success": "Salary paid",
+      "debt": "{{name}}: still owed {{amount}}",
+      "advance": "{{name}}: advance {{amount}} — deducted from the next salary",
+      "settled": "{{name}}: salary account settled",
+      "replay": "This payment has already been recorded — the money was not paid twice. {{balance}}",
+      "error": "Could not pay the salary",
+      "outcomeUnknown": "The server did not respond — the payment may have gone through. The cashbox was refreshed, please check the amount: resending this same payment will not record it twice"
+    }
   }
   ,"v2ExpenseCategories": {
     "manage": "Expense categories"

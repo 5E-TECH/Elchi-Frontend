@@ -383,9 +383,24 @@ export const API_ENDPOINTS = {
     FINANCIAL_BALANCE_DAILY: "finance/financial-balance/daily",
     // Tizim P&L (ega 2026-11-28): oylik daromad / xarajat / sof foyda, bo'sh oy — 0 (superadmin/admin).
     FINANCE_PNL: "finance/pnl",
-    // Salary
-    SALARY: "finance/salary", // POST create / PATCH update
-    SALARY_BY_USER: (userId: string | number) => `finance/salary/${userId}`,
+    // Maosh (ega 2026-12-07, Bepost oqimi — `entities/salary`). Eski `POST/PATCH finance/salary` backendda olib
+    // tashlandi (hisobni tarixsiz istalgan qiymatga qo'yardi). Javoblar `{ statusCode, message, data }`.
+    //   GET ?scope=main|branch&branch_id → { scope, branch_id, rows[], totals } (SUPERADMIN, ADMIN — main;
+    //   MANAGER — o'z filiali, branch). Qator: user_id, name, role, salary, payment_day, hired_at, payer, branch,
+    //   balance (+ — kompaniya qarz, − — avans), next_payment_date, last_payment.
+    SALARIES: "finance/salaries",
+    SALARIES_ME: "finance/salaries/me",
+    // POST { user_id, amount, method: cash|click|bank, card_id?, comment? } + `Idempotency-Key` (MAJBURIY) →
+    // { entry, balance_after, advance, idempotent } (201 yangi / 200 takroriy). bank — faqat SUPERADMIN.
+    SALARY_PAY: "finance/salaries/pay",
+    // POST { user_id, amount (±), comment } + `Idempotency-Key` — superadmin tuzatishi (pul harakatisiz).
+    SALARY_ADJUST: "finance/salaries/adjust",
+    // POST { comment } — to'lovni qaytarish (SUPERADMIN).
+    SALARY_REVERSE: (entryId: string | number) => `finance/salaries/entries/${entryId}/reverse`,
+    // GET ?limit → { user, balance, last_accrued_period, next_payment_date, entries[] }.
+    SALARY_ACCOUNT: (userId: string | number) => `finance/salaries/${userId}`,
+    // GET → maosh shartlari o'zgarishi tarixi (yangisi tepada).
+    SALARY_CHANGES: (userId: string | number) => `finance/salaries/${userId}/changes`,
     // Operators (commission) — read by admins; operator reads own (`OPERATORS_ME_*`)
     // F2qp6FtE — market o'z operatoriga O'ZI to'laydi, Elchi kassasiga ta'sir qilmaydi (faqat MARKET):
     //   GET  ?operator_id&page&limit → { items, pagination } · POST { operator_id, amount, paid_at?, note? }

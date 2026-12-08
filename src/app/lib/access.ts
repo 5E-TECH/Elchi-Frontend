@@ -467,3 +467,14 @@ export const canMoveCashboxCardMoney: Predicate = hasRole("superadmin", "admin")
  * `correctable` kelsa ham tugma chizilmaydi (ega qarori 2026-11-03).
  */
 export const canCorrectPayments: Predicate = hasRole("superadmin");
+
+/**
+ * «Maosh to'lash» (ega 2026-12-07, Bepost oqimi) — kassa sahifasidagi tezkor amal va `SalaryPayDialog`. Backend
+ * `GET finance/salaries` va `POST finance/salaries/pay` — `@Roles(SUPERADMIN, ADMIN, MANAGER)` bilan AYNAN bir xil:
+ * superadmin/admin — Asosiy kassadan (maoshini HQ to'laydigan xodimlar, admin o'ziga ham), menejer — o'z filiali
+ * kassasidan (maoshini filial to'laydigan o'z filiali xodimlari; doira tokendan, filial turidan qat'i nazar).
+ */
+export const canPaySalary: Predicate = hasRole("superadmin", "admin", "manager");
+
+/** «Bank (kassasiz)» maosh to'lovi — faqat superadmin (backend `method: "bank"` boshqa rolga 403). */
+export const canPaySalaryByBank: Predicate = hasRole("superadmin");

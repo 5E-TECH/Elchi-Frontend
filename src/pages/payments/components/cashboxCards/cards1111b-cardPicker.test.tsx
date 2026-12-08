@@ -23,9 +23,11 @@ vi.mock("../../../../shared/api/api", () => ({
   API_TIMEOUT_MS: 20_000,
   LONG_REQUEST_TIMEOUT_MS: 120_000,
 }));
-vi.mock("../../../../entities/expense-category", () => ({
+// Haqiqiy eksportlar (`SALARY_LEDGER_CATEGORY` …) saqlanadi — faqat ro'yxat almashtiriladi.
+vi.mock("../../../../entities/expense-category", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../../entities/expense-category")>()),
   useExpenseCategories: () => ({
-    data: [{ id: "5", name: "Yoqilg'i", description: null }],
+    data: [{ id: "5", name: "Yoqilg'i", description: null, ledgerCategory: "fuel" }],
     isSuccess: true,
     isError: false,
     isLoading: false,

@@ -221,8 +221,7 @@ export const V2_SCOPES = Object.freeze([
 /** Scope ichida hali v1 qolgan fayllar — baseline'dagi rang ruxsati saqlanadi. FAQAT QISQARADI (sabab bilan;
  *  paletteGuard.test.ts: fayl bor, scope ichida, hali rang buzilishi bor, o'lcham ≤ MAX_PENDING). */
 export const V2_SCOPE_PENDING = Object.freeze({
-  "src/pages/payments/components/SalaryPaymentPopup.tsx":
-    "yetib bo'lmaydigan v1 — «Maosh to'lash» yashirin (Moliya spec §9)",
+  // 2026-12-07: oxirgi yozuv (v1 `SalaryPaymentPopup`) o'chirildi — «Maosh to'lash» v2 `SalaryPayDialog` da.
 });
 
 /** Ilova mavzusidan tashqari chiqish formatlari (chop etish, termal yorliq, Excel): rang qoidalari qo'llanmaydi —

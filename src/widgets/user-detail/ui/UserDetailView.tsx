@@ -46,9 +46,11 @@ import {
   type DataTableColumn,
   type Tone,
 } from "../../../shared/ui/primitives";
+import { canViewSalaryAccount, SALARIED_ROLES } from "../model/salaryAccount";
 import { CourierRegionsCard } from "./CourierRegionsCard";
 import { MarketTelegramGroupsCard } from "./MarketTelegramGroupsCard";
 import { OperatorAccountSection } from "./OperatorAccountSection";
+import { SalaryAccountSection } from "./SalaryAccountSection";
 
 const STATUS_TONE: Record<UserStatus, Tone> = { active: "success", inactive: "neutral", blocked: "danger" };
 
@@ -303,12 +305,14 @@ export interface UserDetailViewProps {
  * B1te60bD (ega 2026-11-18): market operatori tafsilotida superadmin va admin uchun «Hisob» bo'limi
  * (`OperatorAccountSection`: Ishlab topdi · To'landi · Qoldiq, «To'lovlar», «Daromadlar») — FAQAT O'QISH, market
  * o'zi to'laydi va yozadi (F2qp6FtE). Maket yo'q — eng yaqini `market_operator-earnings`, `superadmin-users-detail`.
+ * Ega 2026-12-07: maoshli xodimda (adminlar ham) «Maosh hisobi» bo'limi (`SalaryAccountSection`: qoldiq, yozuvlar,
+ * maosh shartlari o'zgarishi; superadmin — «Tuzatish», «Qaytarish»), «Profil ma'lumotlari»da «Ishga kirgan sana».
  * Bot kassir yordamchisi (ega 2026-12-07): admin/superadmin tafsilotida FAQAT superadmin uchun «Ruxsatlar» da
  * «Telegram kassir yordamchisi» kaliti (`bot_cashier_enabled`, darhol saqlanadi); xodim Telegram'i ulanmagan bo'lsa
  * (`telegram_linked: false`) kalit ostida eslatma. Maket yo'q — eng yaqini `superadmin-users-detail` («Ruxsatlar»).
  */
 export const UserDetailView = memo(({ user, back = "/all-users" }: UserDetailViewProps) => {
-  const { t, i18n } = useTranslation(["users", "common"]);
+  const { t, i18n } = useTranslation(["users", "common", "salary"]);
   const language = i18n.resolvedLanguage ?? i18n.language;
   const navigate = useNavigate();
   const [showEdit, setShowEdit] = useState(false);
@@ -359,6 +363,9 @@ export const UserDetailView = memo(({ user, back = "/all-users" }: UserDetailVie
   // B1te60bD: operator hisobi (`GET finance/operators/:id/*` — SUPERADMIN, ADMIN, MANAGER) — ko'rish faqat superadmin
   // va admin uchun (ega 2026-11-18), yozish amali yo'q.
   const showOperatorAccount = user.role === "market_operator" && canManagePrivilegedToggles;
+  // Ega 2026-12-07: har maoshli xodimning (adminlar ham) maosh hisobi — superadmin, admin, menejer (o'z filiali;
+  // boshqasida 403 — bo'lim jim yashiriladi) va xodimning o'zi ko'radi. Amallar (tuzatish, qaytarish) — faqat superadmin.
+  const showSalaryAccount = canViewSalaryAccount({ userRole: user.role, viewerRole: currentRole, isSelf: isSelfView });
   const proofConditions = useMemo(
     () => (Array.isArray(user.expense_proof_conditions) ? user.expense_proof_conditions : []),
     [user.expense_proof_conditions],
@@ -717,18 +724,24 @@ export const UserDetailView = memo(({ user, back = "/all-users" }: UserDetailVie
   const hasSalary = Number(user.salary ?? 0) > 0;
   const isStaff =
     user.role === "admin" || user.role === "manager" || user.role === "registrator" || user.role === "logist";
+  // Kuryer (va boshqa maoshli rol) — maoshi > 0 bo'lsa maosh va to'lov kuni (maoshsiz kuryer — faqat tarif).
+  const showSalaryRows = isStaff || hasSalary;
+  // «Ishga kirgan sana» (`hired_at`, ega 2026-12-07) — maoshli xodimda, maydon kelgan bo'lsa.
+  const hiredAt = SALARIED_ROLES.has(user.role) ? (user.hired_at ?? null) : null;
+  const showPaymentDay = hasPaymentDay && showSalaryRows;
   const profileCard =
-    !isCustomer && !isMarket && (isStaff || hasSalary || hasPaymentDay || branchName) ? (
+    !isCustomer && !isMarket && (showSalaryRows || branchName || hiredAt) ? (
       <Card key="profile" as="section" title={t("v2.detail.profile")} divided>
         <dl className="m-0 flex flex-col">
           {branchName ? <InfoRow label={t("v2.detail.branch")} value={branchName} /> : null}
-          {isStaff || hasSalary ? <InfoRow label={t("v2.detail.salary")} value={money(user.salary)} /> : null}
-          {hasPaymentDay ? (
+          {showSalaryRows ? <InfoRow label={t("v2.detail.salary")} value={money(user.salary)} /> : null}
+          {showPaymentDay ? (
             <InfoRow
               label={t("v2.detail.paymentDay")}
               value={t("v2.detail.paymentDayValue", { day: formatNumberLocalized(paymentDay, { language }) })}
             />
           ) : null}
+          {hiredAt ? <InfoRow label={t("salary:profile.hiredAt")} value={date(hiredAt)} /> : null}
         </dl>
       </Card>
     ) : null;
@@ -795,6 +808,18 @@ export const UserDetailView = memo(({ user, back = "/all-users" }: UserDetailVie
             </div>
           ) : null}
         </div>
+      ) : null}
+
+      {showSalaryAccount ? (
+        // `key`: boshqa xodimga o'tilsa (sahifa qayta o'rnatilmaydi) oyna va sahifalash holati qolmaydi.
+        <SalaryAccountSection
+          key={`salary-account-${user.id}`}
+          userId={String(user.id)}
+          userName={user.name}
+          userRole={user.role}
+          viewerRole={currentRole}
+          isSelf={isSelfView}
+        />
       ) : null}
 
       {showOperatorAccount ? (

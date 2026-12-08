@@ -23,8 +23,8 @@
 /**
  * Saqlash kaliti nomi o'zgarmaydi (avval faqat kuryer to'lovlari uchun edi):
  * yangi versiya chiqqanda javobsiz qolgan kuryer to'lovining kaliti yo'qolmasin.
- * Barmoq izlari to'qnashmaydi — kuryer izi ID bilan, market/filial izi
- * "market"/"branch" so'zi bilan boshlanadi.
+ * Barmoq izlari to'qnashmaydi — kuryer izi ID bilan, market/filial/maosh izi
+ * "market"/"branch"/"salary" so'zi bilan boshlanadi.
  */
 const PENDING_PAYMENT_KEYS = "elchi:pending-courier-payment-keys";
 const MAX_PENDING_PAYMENT_KEYS = 50;
@@ -124,6 +124,14 @@ export const branchToMainPaymentFingerprint = (payment: {
       ? ["branch", payment.branch_id, payment.amount, payment.payment_method, payment.market_id]
       : ["branch", payment.branch_id, payment.amount, payment.payment_method],
   );
+
+/**
+ * Maosh to'lovi (ega 2026-12-07): xodim + summa + usul. Karta (`card_id`) va izoh KIRMAYDI: backend takroriyni faqat
+ * kalit bo'yicha taniydi (`payment:<to'lovchi>:<kalit>`, tanadan qat'i nazar) — javobsiz qolgan to'lovni boshqa kartani
+ * tanlab qayta yuborish o'sha kalitni olsin va pul IKKINCHI marta chiqmasin.
+ */
+export const salaryPaymentFingerprint = (payment: { user_id: string; amount: number; method: string }) =>
+  JSON.stringify(["salary", payment.user_id, payment.amount, payment.method]);
 
 /**
  * Takroriy `Idempotency-Key`: pul avvalgi (javobi yo'qolgan) urinishda

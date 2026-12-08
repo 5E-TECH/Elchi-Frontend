@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useGlobalSearch } from "../../../features/search/api/useGlobalSearch";
+import { ORDER_SEARCH_MIN_LENGTH, useOrderSearch } from "../../../features/search/api/useOrderSearch";
 import { extractScannerToken } from "../../../shared/lib/scanToken";
 import { clearRecentSearches, readRecentSearches, rememberSearch } from "./recentSearches";
-import { groupSearchEntries, toSearchEntry, type SearchEntry, type SearchGroup } from "./searchEntry";
+import { groupSearchEntries, orderToSearchEntry, toSearchEntry, type SearchEntry, type SearchGroup } from "./searchEntry";
 
 /**
  * GLOBAL QIDIRUV HOLATI — desktopdagi maydon va planshet/telefondagi qidiruv ekrani bitta holatdan o'qiydi
@@ -14,10 +15,20 @@ import { groupSearchEntries, toSearchEntry, type SearchEntry, type SearchGroup }
  *   - maydon bo'sh va fokusda — «So'nggi qidiruvlar» (5 ta, shu brauzerda);
  *   - klaviatura: ↑ ↓ tanlash, Enter ochish, Esc yopish (`aria-activedescendant`).
  *   - QR havolasi (`…/scan/<token>`) qo'yilsa — token qidiriladi (eski `GlobalSearchInput` xulqi).
+ *   - buyurtmalar (2026-12-08, `ordersFromList`) — rolning o'z ro'yxatidan (`GET /orders?search=`, `useOrderSearch`):
+ *     EL-raqam, mijoz ismi va telefoni bo'yicha, faqat shu rol buyurtmalar sahifasida ko'ra oladiganlari. Indeksdan
+ *     faqat boshqa turlar (`exclude_source=order`). `/orders` sahifasi yo'q rol (logist) — avvalgidek indeksdan.
  */
 
 export const SEARCH_DEBOUNCE_MS = 400;
 const PAGE_SIZE = 10;
+/** Qidiruv servisi bitta so'rovda 50 tadan ko'p bermaydi — undan katta `limit` bir xil javobni qayta so'rardi. */
+const MAX_LIMIT = 50;
+
+export type HeaderSearchOptions = {
+  /** Buyurtmalar rolning o'z ro'yxatidan (`GET /orders?search=`) — `/orders` sahifasi ochiq rollar (`canViewOrders`). */
+  ordersFromList?: boolean;
+};
 
 export type SearchOption =
   | { type: "recent"; id: string; query: string }
@@ -31,7 +42,7 @@ const normalizeQuery = (value: string) => {
   return token && token.length >= 6 ? token : value;
 };
 
-export const useHeaderSearch = (idPrefix: string) => {
+export const useHeaderSearch = (idPrefix: string, { ordersFromList = false }: HeaderSearchOptions = {}) => {
   const navigate = useNavigate();
   const [query, setQueryState] = useState("");
   const [debounced, setDebounced] = useState("");
@@ -46,12 +57,28 @@ export const useHeaderSearch = (idPrefix: string) => {
   }, [query]);
 
   const enabled = debounced.length > 0;
-  const { data, isFetching, isError, isPlaceholderData } = useGlobalSearch({ q: debounced, page: 1, limit }, enabled);
+  const indexQuery = useGlobalSearch(
+    { q: debounced, page: 1, limit, ...(ordersFromList ? { excludeSource: "order" } : {}) },
+    enabled,
+  );
+  const ordersActive = ordersFromList && debounced.length >= ORDER_SEARCH_MIN_LENGTH;
+  const orderQuery = useOrderSearch({ q: debounced, limit }, ordersActive);
 
-  const items = useMemo(() => (enabled ? (data?.items ?? []) : []), [data?.items, enabled]);
-  const total = data?.meta.total ?? 0;
-  const hasMore = enabled && items.length < total;
-  const entries = useMemo(() => items.map(toSearchEntry), [items]);
+  const indexItems = useMemo(() => (enabled ? (indexQuery.data?.items ?? []) : []), [indexQuery.data?.items, enabled]);
+  const indexTotal = enabled ? (indexQuery.data?.meta.total ?? 0) : 0;
+  const orderItems = useMemo(() => (ordersActive ? (orderQuery.data?.items ?? []) : []), [orderQuery.data?.items, ordersActive]);
+  const orderTotal = ordersActive ? (orderQuery.data?.total ?? 0) : 0;
+  const total = indexTotal + orderTotal;
+  const hasMore = enabled && limit < MAX_LIMIT && (indexItems.length < indexTotal || orderItems.length < orderTotal);
+  const isFetching = indexQuery.isFetching || (ordersActive && orderQuery.isFetching);
+  const isError = indexQuery.isError || (ordersActive && orderQuery.isError);
+  const isPlaceholderData = indexQuery.isPlaceholderData || (ordersActive && orderQuery.isPlaceholderData);
+  const entries = useMemo(() => {
+    const fromIndex = indexItems.map(toSearchEntry);
+    if (!ordersFromList) return fromIndex;
+    // Servis `exclude_source` ni hali bilmasa ham indeksdagi buyurtma ikkinchi marta (EL-raqamsiz) chiqmasin.
+    return [...orderItems.map(orderToSearchEntry), ...fromIndex.filter((entry) => entry.kind !== "orders")];
+  }, [indexItems, orderItems, ordersFromList]);
   const groups: SearchGroup[] = useMemo(() => groupSearchEntries(entries), [entries]);
 
   const trimmed = query.trim();
@@ -112,8 +139,8 @@ export const useHeaderSearch = (idPrefix: string) => {
 
   const loadMore = useCallback(() => {
     if (!hasMore || isFetching) return;
-    setLimit((previous) => Math.min(previous + PAGE_SIZE, Math.max(total, previous + PAGE_SIZE)));
-  }, [hasMore, isFetching, total]);
+    setLimit((previous) => Math.min(previous + PAGE_SIZE, MAX_LIMIT));
+  }, [hasMore, isFetching]);
 
   const clearRecent = useCallback(() => {
     clearRecentSearches();

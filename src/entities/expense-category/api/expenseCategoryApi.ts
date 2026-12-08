@@ -20,8 +20,9 @@ const idOf = (value: unknown): string | null => {
 const textOf = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
 
 /**
- * API qatori (`{ id, name, description, sort_order, is_deleted, is_default, … }`) → `ExpenseCategory`; ID siz / nomsiz —
- * `null`. `is_default` faqat aniq `true` bo'lsa standart (eski backendda maydon yo'q — tahrirlanadigan).
+ * API qatori (`{ id, name, description, sort_order, is_deleted, is_default, ledger_category, … }`) → `ExpenseCategory`;
+ * ID siz / nomsiz — `null`. `is_default` faqat aniq `true` bo'lsa standart (eski backendda maydon yo'q —
+ * tahrirlanadigan); `ledger_category` bo'sh / yo'q — `null`.
  */
 export const normalizeExpenseCategory = (value: unknown): ExpenseCategory | null => {
   const item = asRecord(value);
@@ -36,6 +37,7 @@ export const normalizeExpenseCategory = (value: unknown): ExpenseCategory | null
     sortOrder: Number.isFinite(sortOrder) ? sortOrder : 0,
     isDeleted: item.is_deleted === true,
     isDefault: item.is_default === true,
+    ledgerCategory: textOf(item.ledger_category) || null,
   };
 };
 

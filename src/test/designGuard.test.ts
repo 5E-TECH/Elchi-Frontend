@@ -612,9 +612,10 @@ describe("design guard engine", () => {
   });
 
   describe("V2_SCOPES: migratsiya qilingan papkadagi har fayl rang qoidalarida 0", () => {
-    // Haqiqiy scope ichidagi belgisiz yordamchi va haqiqiy V2_SCOPE_PENDING fayli.
+    // Haqiqiy scope ichidagi belgisiz yordamchi va sobiq V2_SCOPE_PENDING fayli (ro'yxat 2026-12-07 dan bo'sh: oxirgi
+    // yozuv — v1 `SalaryPaymentPopup` — o'chirildi, «Maosh to'lash» v2 `SalaryPayDialog` da).
     const scopedFile = "src/pages/orders/list/orderFilterModel.ts";
-    const pendingFile = "src/pages/payments/components/SalaryPaymentPopup.tsx";
+    const formerPendingFile = "src/pages/payments/components/SalaryPaymentPopup.tsx";
     const dirty = `const cls = "text-gray-400"; const s = n.toLocaleString("uz-UZ");`;
 
     it("isInV2Scope / scanSource().scoped: scope, pending, v2, boshqa", () => {
@@ -625,8 +626,10 @@ describe("design guard engine", () => {
       expect(isInV2Scope("src/shared/ui/BackButton.tsx")).toBe(true); // TOZ-2: shared/ui butunligicha
       expect(isInV2Scope("src/shared/lib/downscaleImage.ts")).toBe(false); // shared/lib — scope emas
       expect(scanSource(scopedFile, "export {};").scoped).toBe(true);
-      expect(scanSource(pendingFile, "export {};").scoped).toBe(false);
-      expect(pendingFile in V2_SCOPE_PENDING).toBe(true);
+      // V2_SCOPE_PENDING bo'sh — payments papkasidagi har fayl (sobiq pending yo'li ham) rangda 0.
+      expect(Object.keys(V2_SCOPE_PENDING)).toEqual([]);
+      expect(formerPendingFile in V2_SCOPE_PENDING).toBe(false);
+      expect(scanSource(formerPendingFile, "export {};").scoped).toBe(true);
       expect(scanSource("src/pages/demo/Demo.tsx", "export {};").scoped).toBe(false);
       expect(scanSource("src/pages/demo/Demo.tsx", "// dizayn-v2: demo\nexport {};").scoped).toBe(true);
     });
@@ -678,12 +681,13 @@ describe("design guard engine", () => {
       expect(buildBaseline(scan, previous).files).toEqual({});
     });
 
-    it("V2_SCOPE_PENDING fayli baseline ruxsatini saqlaydi (rangda ham)", () => {
-      const src = `<p className="bg-main text-gray-400" />`;
-      const scan = scanOf({ [pendingFile]: src });
-      const previous = base({ [pendingFile]: { palette: 1, legacy: 1 } });
-      expect(compareToBaseline(scan, previous).regressions).toEqual([]);
-      expect(buildBaseline(scan, previous).files).toEqual({ [pendingFile]: { palette: 1, legacy: 1 } });
+    it("sobiq V2_SCOPE_PENDING fayli (ro'yxatdan chiqqan) — rangda ruxsat 0, money baseline bo'yicha", () => {
+      const scan = scanOf({ [formerPendingFile]: dirty });
+      const previous = base({ [formerPendingFile]: { palette: 23, "dark-pair": 17, money: 1 } });
+      expect(
+        compareToBaseline(scan, previous).regressions.map((r) => [r.rule, r.count, r.baseline, r.scopeFile]),
+      ).toEqual([["palette", 1, 0, true]]);
+      expect(buildBaseline(scan, previous).files).toEqual({ [formerPendingFile]: { money: 1 } });
     });
 
     it("haqiqiy fayl: scope yordamchisiga text-gray-400 qo'shilsa joriy baseline bilan yiqiladi", () => {

@@ -31,6 +31,7 @@ const category = (id: string, name: string, sortOrder: number): ExpenseCategory 
   sortOrder,
   isDeleted: false,
   isDefault: false,
+  ledgerCategory: null,
 });
 
 const setup = () => {

@@ -1,4 +1,7 @@
 import type { GlobalSearchItem } from "../../../features/search/api/useGlobalSearch";
+import { orderNumberOf } from "../../../entities/order";
+import type { OrderListItem } from "../../../entities/order/types/order";
+import { formatPhone } from "../../../shared/lib/formatPhone";
 
 /**
  * Global qidiruv natijasini ko'rinishga tayyorlash: qaysi guruh (maket: «Buyurtmalar», «Foydalanuvchilar»),
@@ -91,6 +94,37 @@ export const toSearchEntry = (item: GlobalSearchItem): SearchEntry => {
     role: null,
     phone: null,
     item,
+  };
+};
+
+/**
+ * Rol ro'yxatidan (`GET /orders?search=`, `useOrderSearch`) kelgan buyurtma: sarlavha — ko'rinadigan raqam
+ * («Buyurtma №EL-100081», yorliqdagi), ostida mijoz ismi va telefoni, yonida holat. Ochish — `/orders/edit/:id`.
+ */
+export const orderToSearchEntry = (order: OrderListItem): SearchEntry => {
+  const id = String(order.id);
+  const number = orderNumberOf(order);
+  const customer = order.customer;
+  const phone = text(customer?.phone_number);
+  const subtitle = [text(customer?.name), phone ? formatPhone(phone) : null].filter(Boolean).join(" · ");
+  return {
+    key: `order:${id}`,
+    kind: "orders",
+    href: `/orders/edit/${id}`,
+    title: number,
+    orderId: number,
+    subtitle: subtitle || null,
+    status: text(order.status),
+    role: null,
+    phone: null,
+    item: {
+      id: `order:${id}`,
+      sourceId: id,
+      title: number,
+      source: "order",
+      type: "order",
+      raw: order as unknown as Record<string, unknown>,
+    },
   };
 };
 

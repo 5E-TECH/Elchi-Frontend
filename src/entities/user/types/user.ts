@@ -17,6 +17,21 @@ export type UserRole =
 
 export type UserStatus = "active" | "inactive" | "blocked";
 
+/** (2026-12-07) Maoshni kim to'laydi; `null` (alohida) — avtomatik. */
+export type SalaryPayer = "hq" | "branch";
+
+/**
+ * (2026-12-07) Yaratishdagi maosh shartlari. Ega qarori: maosh, to'lov kuni va «Maoshni kim to'laydi» — faqat
+ * superadmin (admin/menejer `salary > 0` yoki `salary_payer` yuborsa — 403). `hired_at` — har yaratuvchi (bo'lmasa
+ * bugun, Toshkent); superadmin bo'lmaganda to'lov kuni backend'da `hired_at` kunidan olinadi.
+ */
+export interface CreateUserSalaryTermsFields {
+  /** Ishga kirgan sana `YYYY-MM-DD` (2000-01-01 … bugun + 62 kun). */
+  hired_at?: string;
+  /** Faqat superadmin, faqat filialda ishlay oladigan rollar (kuryer, menejer, ro'yxatchi); `null` — avtomatik. */
+  salary_payer?: SalaryPayer | null;
+}
+
 export type ExpenseProofCondition =
   | "sell_any"
   | "sell_extra_cost"
@@ -73,6 +88,16 @@ export interface User {
   status: UserStatus;
   salary: number;
   payment_day: string | null;
+  /**
+   * (2026-12-07) Ishga kirgan sana `YYYY-MM-DD` (migratsiya 279). Eski xodimlarda `null`; maosh maydonlari yashirin
+   * rollarda (kuryer o'z buyurtmasida va h.k.) kalit kelmaydi.
+   */
+  hired_at?: string | null;
+  /**
+   * (2026-12-07) Maoshni kim to'laydi: `hq` | `branch`; `null` — avtomatik (hamkor filial xodimi → filial, qolgani →
+   * HQ). Faqat superadmin o'zgartiradi.
+   */
+  salary_payer?: SalaryPayer | null;
   createdAt: string;
   updatedAt: string;
   is_deleted: boolean;
@@ -233,19 +258,20 @@ export interface PasswordSms {
 
 // ==================== CREATE ADMIN ====================
 
-// Admin yaratish uchun request body
-export interface CreateAdminRequest extends CreateUserPasswordFields {
+// Admin yaratish uchun request body. (2026-12-07) Maosh va to'lov kuni — faqat superadmin yuboradi (boshqasi
+// yubormaydi — maoshni keyin superadmin belgilaydi); «Maoshni kim to'laydi» adminda yo'q (doim HQ).
+export interface CreateAdminRequest extends CreateUserPasswordFields, Pick<CreateUserSalaryTermsFields, "hired_at"> {
   name: string; // Admin ismi
   phone_number: string; // Telefon raqam (+998...)
-  salary: number; // Maosh (so'm)
-  payment_day: number; // To'lov kuni (1-31)
+  salary?: number; // Maosh (so'm), faqat superadmin
+  payment_day?: number; // To'lov kuni (1-30), faqat superadmin
 }
 
-export interface CreateRegistratorRequest extends CreateAdminRequest {
+export interface CreateRegistratorRequest extends CreateAdminRequest, CreateUserSalaryTermsFields {
   branch_id: string;
 }
 
-export interface CreateManagerRequest extends CreateUserPasswordFields {
+export interface CreateManagerRequest extends CreateUserPasswordFields, CreateUserSalaryTermsFields {
   name: string;
   phone_number: string;
   salary?: number;
@@ -283,7 +309,7 @@ export interface CreateMarketResponse {
 
 // `region_id` yo'q: gateway `CreateCourierRequestDto` da bu maydon yo'q (400 «should not exist») — kuryer hududi
 // filial biriktiruvidan keladi (LG-2 tozalash).
-export interface CreateCourierRequest extends CreateUserPasswordFields {
+export interface CreateCourierRequest extends CreateUserPasswordFields, CreateUserSalaryTermsFields {
   branch_id?: string;
   name: string; // Kuryer ismi
   phone_number: string; // Telefon (+998...)
@@ -298,13 +324,14 @@ export interface CreateCourierRequest extends CreateUserPasswordFields {
 // ==================== CREATE LOGIST ====================
 
 /**
- * `POST /logists` (superadmin, admin; dzyVftBx) — admin naqshi: ism, telefon, parol, maosh (majburiy), to'lov kuni
- * (ixtiyoriy). `branch_id` yo'q — logist filialga biriktirilmaydi, viloyatlar `POST /region/logist/bulk` bilan.
+ * `POST /logists` (superadmin, admin; dzyVftBx) — admin naqshi: ism, telefon, parol, ishga kirgan sana; maosh va
+ * to'lov kuni — faqat superadmin (2026-12-07). `branch_id` yo'q — logist filialga biriktirilmaydi, viloyatlar
+ * `POST /region/logist/bulk` bilan; «Maoshni kim to'laydi» ham yo'q (doim HQ).
  */
-export interface CreateLogistRequest extends CreateUserPasswordFields {
+export interface CreateLogistRequest extends CreateUserPasswordFields, Pick<CreateUserSalaryTermsFields, "hired_at"> {
   name: string;
   phone_number: string;
-  salary: number;
+  salary?: number;
   payment_day?: number;
 }
 
@@ -351,8 +378,18 @@ export interface UpdateUserRequest {
    */
   old_password?: string;
   status?: UserStatus;
+  /**
+   * (2026-12-07) Maosh shartlari — `salary`, `payment_day`, `hired_at`, `salary_payer`: QIYMATI o'zgarsa faqat
+   * superadmin (boshqasiga 403; o'zgarmagan qiymatni qayta yuborish mumkin). Forma faqat o'zgarganini yuboradi.
+   */
   salary?: number;
   payment_day?: number;
+  /** Ishga kirgan sana `YYYY-MM-DD` (2000-01-01 … bugun + 62 kun); tozalab bo'lmaydi. */
+  hired_at?: string;
+  /** `null` — avtomatik. */
+  salary_payer?: SalaryPayer | null;
+  /** Maosh o'zgarishi sababi (≤ 500) — maosh tarixiga yoziladi; faqat maosh sharti o'zgarganda yuboriladi. */
+  salary_change_reason?: string;
   tariff_home?: number;
   tariff_center?: number;
   add_order?: boolean;

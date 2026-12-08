@@ -1,4 +1,4 @@
-// dizayn-v2: superadmin-payments-main-cashbox-fill-dialog, admin-payments-cashbox-form-dialog, manager-payments-cashbox-form-dialog, superadmin-payments-main-cashbox-expense-receipt-dialog, superadmin-payments-main-cashbox-expense-receipt-confirm, admin-payments-cashbox-form-dialog-receipt, manager-payments-cashbox-form-dialog-receipt
+// dizayn-v2: superadmin-payments-main-cashbox-fill-dialog, admin-payments-cashbox-form-dialog, manager-payments-cashbox-form-dialog, superadmin-payments-main-cashbox-expense-receipt-dialog, superadmin-payments-main-cashbox-expense-receipt-confirm, admin-payments-cashbox-form-dialog-receipt, manager-payments-cashbox-form-dialog-receipt, superadmin-balance-entry-dialog-salary
 import { memo, useEffect, useId, useMemo, useRef, type ReactNode } from "react";
 import { Controller, useForm, type Resolver } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
@@ -7,7 +7,7 @@ import { Banknote, Check, CreditCard, Minus, Plus, type LucideIcon } from "lucid
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import i18n from "../../../i18n";
-import { useExpenseCategories } from "../../../entities/expense-category";
+import { SALARY_LEDGER_CATEGORY, useExpenseCategories } from "../../../entities/expense-category";
 import { CURRENCY_LABEL, resolveMoneyLanguage } from "../../../shared/lib/formatMoney";
 import {
     Badge,
@@ -23,6 +23,7 @@ import {
 } from "../../../shared/ui/primitives";
 import { parseAmountInput } from "./lib/amountInput";
 import { CashboxCardSelectField } from "./cashboxCards/CashboxCardPicker";
+import InlineAlert from "./InlineAlert";
 import { useCashboxCardPicker } from "./cashboxCards/useCashboxCardPicker";
 import ReceiptField, { ReceiptAttachedValue } from "./receipt/ReceiptField";
 import { useReceiptField } from "./receipt/useReceiptField";
@@ -66,6 +67,11 @@ import { useReceiptField } from "./receipt/useReceiptField";
  * «Qaysi kartaga / kartadan» (cards1111b, `withCards`) — «Karta (Click)» tanlanganda, kassada nomli faol karta bo'lsa
  * (`cashboxCards/CashboxCardPicker`): sukut — Asosiy karta; nomli karta tanlansa payload'ga `card_id` (Asosiy —
  * yuborilmaydi), tasdiqda «Karta» qatori. Naqdga qaytilsa tanlov yuborilmaydi.
+ *
+ * «Maosh» kategoriyasi (ega 2026-12-07, maket `superadmin-balance-entry-dialog-salary`): tanlangan kategoriyaning
+ * `ledgerCategory` si `salary` bo'lsa — maydon ostida «Maosh bu oynada to'lanmaydi» va «Maosh to'lash» tugmasi
+ * (`onSalaryCategory`: bu oyna yopiladi, «Maosh to'lash» oynasi ochiladi); «Xarajatni saqlash» bloklanadi (backend
+ * ham maosh kategoriyasidagi xarajatni 400 bilan rad etadi — maosh xodim hisobidan ayrilishi kerak).
  */
 
 interface CashboxFormValues {
@@ -136,6 +142,11 @@ interface CashboxFormPopupProps {
     withCards?: boolean;
     /** Kartalar qoldig'i ko'rinadimi (kassa sahifasidagi «yashirish»). */
     balanceVisible?: boolean;
+    /**
+     * Faqat `spend`: «Maosh» kategoriyasi (`ledgerCategory === "salary"`) tanlanganda ogohlantirishdagi «Maosh to'lash»
+     * tugmasi — oyna yopiladi va chaqiruvchi maosh oynasini ochadi. Berilmasa tugma chizilmaydi (saqlash baribir bloklanadi).
+     */
+    onSalaryCategory?: () => void;
 }
 
 const TYPE_ICON: Record<string, LucideIcon> = { cash: Banknote, click: CreditCard };
@@ -162,6 +173,7 @@ const CashboxFormPopup = ({
     confirm: confirmCopy,
     withCards = false,
     balanceVisible = true,
+    onSalaryCategory,
 }: CashboxFormPopupProps) => {
     const { t, i18n: i18nInstance } = useTranslation("payments");
     const language = resolveMoneyLanguage(i18nInstance.resolvedLanguage ?? i18nInstance.language);
@@ -253,6 +265,9 @@ const CashboxFormPopup = ({
     const categoriesFailed = withCategory && categoriesQuery.isError && categories.length === 0;
     const categoriesEmpty = withCategory && categoriesLoaded && categories.length === 0;
     const categoriesUnavailable = categoriesFailed || categoriesEmpty;
+    // «Maosh» kategoriyasi — xarajat sifatida yozilmaydi: maosh «Maosh to'lash» oynasidan (xodim hisobidan).
+    const salaryCategory = withCategory && selectedCategory?.ledgerCategory === SALARY_LEDGER_CATEGORY;
+    const salaryNoticeId = `${fieldId}-salary`;
     // Tanlangan kategoriya yangilangan ro'yxatda yo'q (boshqa superadmin o'chirgan, «Kassadan xarajat» 400 dan
     // keyin ro'yxat qayta o'qildi) — eskirgan ID qayta yuborilmasin.
     useEffect(() => {
@@ -280,6 +295,7 @@ const CashboxFormPopup = ({
 
     const submitForm = async (values: CashboxFormValues) => {
         if (submittingRef.current || busy || receiptBusy) return;
+        if (salaryCategory) return;
         if (!receipt.validate()) return;
         // Chiqim nomli kartadan, kartada yetmaydi — xato maydon ostida turibdi: tasdiq ochilmaydi (cards1111b).
         if (
@@ -400,7 +416,8 @@ const CashboxFormPopup = ({
                     <Button
                         type="submit"
                         leftIcon={Icon}
-                        disabled={categoriesUnavailable || receiptBusy}
+                        disabled={categoriesUnavailable || receiptBusy || salaryCategory}
+                        aria-describedby={salaryCategory ? salaryNoticeId : undefined}
                         loading={busy}
                         loadingText={t("v2MainCashbox.form.saving")}
                     >
@@ -510,6 +527,32 @@ const CashboxFormPopup = ({
                         )}
                     />
                 </Field>
+            ) : null}
+
+            {salaryCategory ? (
+                <InlineAlert
+                    id={salaryNoticeId}
+                    tone="info"
+                    title={t("v2MainCashbox.form.salaryCategoryTitle")}
+                    action={
+                        onSalaryCategory ? (
+                            <Button
+                                variant="secondary"
+                                size="sm"
+                                leftIcon={Banknote}
+                                onClick={() => {
+                                    if (busy) return;
+                                    handleClose();
+                                    onSalaryCategory();
+                                }}
+                            >
+                                {t("v2MainCashbox.form.salaryCategoryAction")}
+                            </Button>
+                        ) : undefined
+                    }
+                >
+                    {t("v2MainCashbox.form.salaryCategoryText")}
+                </InlineAlert>
             ) : null}
 
             {withCategory ? <ReceiptField receipt={receipt} viewerDescription={title} /> : null}

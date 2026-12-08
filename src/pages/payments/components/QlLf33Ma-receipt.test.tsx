@@ -43,7 +43,7 @@ vi.mock("../../../entities/markets", () => ({
 vi.mock("../../../entities/branch/api/useBranches", () => ({
   useBranches: () => ({ data: undefined, isLoading: false }),
 }));
-vi.mock("./SalaryPaymentPopup", () => ({ default: () => null }));
+vi.mock("./SalaryPayDialog", () => ({ default: () => null }));
 vi.mock("./MainCashboxBalanceChart", () => ({ default: () => null }));
 
 const SPEND_URL = "finance/cashbox/spend";
