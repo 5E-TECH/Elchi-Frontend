@@ -1,7 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
-import { api } from "../../../shared/api/api";
-import { API_ENDPOINTS } from "../../../shared/api";
+import { useMemo } from "react";
 import { toOrderSearchTerm } from "../../../entities/order";
+import { useOrders } from "../../../entities/order/api/orderApi";
 import type { OrderListItem } from "../../../entities/order/types/order";
 
 export interface OrderSearchParams {
@@ -42,23 +41,26 @@ const readOrderList = (payload: unknown): OrderSearchResult => {
  * qarab o'zi cheklaydi (kuryer — o'ziga biriktirilgan / qo'lidagi, menejer — filiali, market — o'zi, operator —
  * marketlari) — ya'ni natija aynan buyurtmalar sahifasida ko'ra oladigani.
  *
+ * Kesh — buyurtmalar ro'yxatining O'ZI (`useGetOrders`, `[orders, params]` ildizi; sUjPxTzJ «bitta endpoint — bitta
+ * ildiz»): buyurtma sotilsa / bekor qilinsa `[orders]` ni yangilaydigan mutatsiyalar qidiruv natijasini ham yangilaydi.
+ *
  * Sekin tarmoq: `signal` (yangi harf — eski so'rov bekor), xato qidiruv ro'yxatida («Qidiruvda xato») — global
- * xabar ochilmaydi (`silentNetworkError`, `meta.silentError`).
+ * xabar ochilmaydi (`silentNetworkError`, `silentError`).
  */
 export const useOrderSearch = (params: OrderSearchParams, enabled = true) => {
   const q = params.q.trim();
-  return useQuery({
-    queryKey: ["global-search", "orders", { q, limit: params.limit }],
-    queryFn: async ({ signal }) => {
-      const response = await api.get(API_ENDPOINTS.ORDERS.BASE, {
-        params: { search: toOrderSearchTerm(q), page: 1, limit: params.limit },
-        signal,
-        silentNetworkError: true,
-      });
-      return readOrderList(response.data);
-    },
-    enabled: enabled && q.length >= ORDER_SEARCH_MIN_LENGTH,
-    placeholderData: (prev) => prev,
-    meta: { silentError: true },
-  });
+  const { useGetOrders } = useOrders();
+  const query = useGetOrders(
+    { search: toOrderSearchTerm(q), page: 1, limit: params.limit },
+    enabled && q.length >= ORDER_SEARCH_MIN_LENGTH,
+    undefined,
+    { silentError: true, silentNetworkError: true },
+  );
+  const data = useMemo(() => (query.data === undefined ? undefined : readOrderList(query.data)), [query.data]);
+  return {
+    data,
+    isFetching: query.isFetching,
+    isError: query.isError,
+    isPlaceholderData: query.isPlaceholderData,
+  };
 };
