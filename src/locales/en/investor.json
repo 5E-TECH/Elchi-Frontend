@@ -8,8 +8,27 @@
     "back": "Investors",
     "badge": "Oversight",
     "description": "The figures the investor sees in their own cabinet",
-    "listsNote": "The investments and profit history lists are only visible in the investor's own cabinet.",
-    "notFound": "Investor not found"
+    "notFound": "Investor not found",
+    "investments": {
+      "title": "Investments",
+      "description": "Capital put in by the investor",
+      "total": "Total: {{amount}}",
+      "add": "Add investment",
+      "emptyTitle": "No investments yet",
+      "emptyText": "Record the investor's money here — «My investment» and the percent-of-capital payment are based on it.",
+      "dialog": {
+        "title": "Add investment",
+        "subtitle": "Recorded on the investor's account only — not added to the cashbox",
+        "amount": "Amount",
+        "amountPlaceholder": "For example: 100 000 000",
+        "amountRequired": "Enter the amount",
+        "date": "Date invested",
+        "dateHint": "The day the investor handed over the money",
+        "comment": "Comment",
+        "saved": "Investment added",
+        "saveError": "Investment was not added"
+      }
+    }
   },
   "allLink": "View all",
   "kpi": {

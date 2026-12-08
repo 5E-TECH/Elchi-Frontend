@@ -8,8 +8,27 @@
     "back": "Investorlar",
     "badge": "Nazorat",
     "description": "Investor o'z kabinetida ko'radigan ko'rsatkichlar",
-    "listsNote": "Investitsiyalar va foyda tarixi ro'yxati faqat investorning o'z kabinetida ko'rinadi.",
-    "notFound": "Investor topilmadi"
+    "notFound": "Investor topilmadi",
+    "investments": {
+      "title": "Investitsiyalar",
+      "description": "Investor kiritgan kapital",
+      "total": "Jami: {{amount}}",
+      "add": "Investitsiya qo'shish",
+      "emptyTitle": "Hali investitsiya yo'q",
+      "emptyText": "Investor kiritgan pulni shu yerda yozing — «Mening investitsiyam» va kapital foizidagi oylik to'lov shundan hisoblanadi.",
+      "dialog": {
+        "title": "Investitsiya qo'shish",
+        "subtitle": "Faqat investor hisobiga yoziladi — kassaga kirim qilinmaydi",
+        "amount": "Summa",
+        "amountPlaceholder": "Masalan: 100 000 000",
+        "amountRequired": "Summani kiriting",
+        "date": "Kiritilgan sana",
+        "dateHint": "Investor pulni bergan kun",
+        "comment": "Izoh",
+        "saved": "Investitsiya qo'shildi",
+        "saveError": "Investitsiya qo'shilmadi"
+      }
+    }
   },
   "allLink": "Barchasi",
   "kpi": {
