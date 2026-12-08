@@ -204,7 +204,8 @@ describe("ScanPage — universal skaner (desktop)", () => {
     hidScan("PARCEL-A");
     hidScan("PARCEL-B");
 
-    expect(feedbackMock).not.toHaveBeenCalledWith("error", expect.anything(), "keyboard");
+    // Ibora (`voice`) 4-argumentda — shu tur va manbadagi hech qanday chaqiruv yo'q.
+    expect(feedbackMock.mock.calls.filter(([type, , source]) => type === "error" && source === "keyboard")).toEqual([]);
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(fetchMock).toHaveBeenLastCalledWith("PARCEL-B");
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith("/scan/PARCEL-B"));
@@ -234,7 +235,7 @@ describe("ScanPage — universal skaner (desktop)", () => {
     const card = await screen.findByRole("region", { name: "Natija" });
     expect(within(card).getByText("Buyurtma topilmadi")).toBeInTheDocument();
     expect(within(card).getByText("PARCEL-404")).toBeInTheDocument();
-    expect(feedbackMock).toHaveBeenCalledWith("missing", "Buyurtma topilmadi", "keyboard");
+    expect(feedbackMock).toHaveBeenCalledWith("missing", "Buyurtma topilmadi", "keyboard", { voice: "notFound" });
     expect(navigateMock).not.toHaveBeenCalled();
   });
 
@@ -311,7 +312,7 @@ describe("ScanPage — universal skaner (desktop)", () => {
     expect(within(card).getByText("Bu QR kod skaner uchun yaroqsiz")).toBeInTheDocument();
     expect(within(card).getByText("https://barakashop.uz/mahsulot/48213")).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(feedbackMock).toHaveBeenCalledWith("error", "Bu QR kod skaner uchun yaroqsiz", "manual");
+    expect(feedbackMock).toHaveBeenCalledWith("error", "Bu QR kod skaner uchun yaroqsiz", "manual", { voice: "invalid" });
   });
 
   it("never peeks a market QR (MCR-): it is single-use — points to the Cancelled page instead", async () => {
@@ -322,7 +323,7 @@ describe("ScanPage — universal skaner (desktop)", () => {
     const card = await screen.findByRole("region", { name: "Natija" });
     expect(within(card).getByText("Bu market QR kodi")).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(feedbackMock).toHaveBeenCalledWith("error", "Bu market QR kodi", "keyboard");
+    expect(feedbackMock).toHaveBeenCalledWith("error", "Bu market QR kodi", "keyboard", { voice: "invalid" });
   });
 
   it("skan auditi #30/#53: «topilmadi»dan keyin darhol qayta skan — «Allaqachon» emas, qayta so'raladi", async () => {
@@ -371,9 +372,11 @@ describe("ScanPage — universal skaner (desktop)", () => {
         "error",
         "Juda tez skanerlanmoqda — bir soniya kuting va qayta skanerlang",
         "keyboard",
+        { voice: "wait" },
       ),
     );
-    expect(feedbackMock).not.toHaveBeenCalledWith("missing", expect.anything(), "keyboard");
+    // Ibora (`voice`) 4-argumentda — shu tur va manbadagi hech qanday chaqiruv yo'q.
+    expect(feedbackMock.mock.calls.filter(([type, , source]) => type === "missing" && source === "keyboard")).toEqual([]);
   });
 
   it("muvaffaqiyatli ochilgan kodning qo'shaloq o'qishi (ochilish oldidan) — takror so'rov yo'q", async () => {
@@ -620,6 +623,7 @@ describe("ScanPage — rejimlar (3-bosqich)", () => {
       "error",
       "Bu buyurtma QR kodi emas — savatga faqat buyurtma qo'shiladi",
       "keyboard",
+      { voice: "invalid" },
     );
   });
 
@@ -768,12 +772,15 @@ describe("ScanPage — «Pochtani jo'natish», «Rad etilgan pochta», «Marketg
       "error",
       "Bu pochta QR kodi emas — pochta QR kodini o'qing yoki ro'yxatdan tanlang",
       "keyboard",
+      { voice: "invalid" },
     );
     expect(fetchMock).not.toHaveBeenCalled();
 
     fetchMock.mockRejectedValue(notFound());
     hidScan(MAIL_TOKEN);
-    await waitFor(() => expect(feedbackMock).toHaveBeenCalledWith("missing", "Pochta topilmadi", "keyboard"));
+    await waitFor(() =>
+      expect(feedbackMock).toHaveBeenCalledWith("missing", "Pochta topilmadi", "keyboard", { voice: "notFound" }),
+    );
     expect(navigateMock).not.toHaveBeenCalled();
 
     // Skan auditi #30: topilmagan pochtaning darhol qayta skani — «takror» emas, qayta so'raladi.
@@ -998,7 +1005,7 @@ describe("ScanPage — kuryer «O'zimga olish» (telefon)", () => {
     expect((await screen.findAllByText("Buyurtma paketga joylangan")).length).toBeGreaterThan(0);
 
     await enterManual(user, "BTB-00042", "Olish");
-    expect(feedbackMock).toHaveBeenCalledWith("error", "Bu buyurtma QR kodi emas — uni «Ma'lumot» rejimida oching", "manual");
+    expect(feedbackMock).toHaveBeenCalledWith("error", "Bu buyurtma QR kodi emas — uni «Ma'lumot» rejimida oching", "manual", { voice: "invalid" });
     expect(assignMock).toHaveBeenCalledTimes(1);
   });
 
@@ -1332,7 +1339,8 @@ describe("ScanPage — skan-qabul sikli («Pochtadan qabul», telefon)", () => {
     expect(await screen.findByText("Qabul qilindi · Yunusobod tumani")).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(feedbackMock).toHaveBeenCalledWith("success", "№10191 qabul qilindi", "manual", { voice: "received" });
-    expect(feedbackMock).not.toHaveBeenCalledWith("error", expect.anything(), "manual");
+    // Ibora (`voice`) 4-argumentda — shu tur va manbadagi hech qanday chaqiruv yo'q.
+    expect(feedbackMock.mock.calls.filter(([type, , source]) => type === "error" && source === "manual")).toEqual([]);
   });
 
   it("qabul so'rovi 5xx va buyurtma hali yo'lda — xato (qabul bo'lmagan)", async () => {
@@ -1361,6 +1369,7 @@ describe("ScanPage — skan-qabul sikli («Pochtadan qabul», telefon)", () => {
       "error",
       "Bu buyurtma QR kodi emas — uni «Ma'lumot» rejimida oching",
       "manual",
+      { voice: "invalid" },
     );
     expect(fetchMock).not.toHaveBeenCalled();
   });

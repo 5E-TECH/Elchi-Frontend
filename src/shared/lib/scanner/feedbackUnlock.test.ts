@@ -170,7 +170,7 @@ describe("kYa7c3sh — ovoz qulfi birinchi USB skanni buzmaydi", () => {
   it("USB skan: dekodlash Enter ishlovchisida emas — qulf ochilgach bo'sh paytda; keyin tinglovchi yo'q", async () => {
     const feedback = await load();
     feedback.preloadScanFeedbackAudio();
-    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(10));
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(14));
     await flush();
     const scans: string[] = [];
     renderHook(() => useKeyboardScanner({ onScan: (value) => void scans.push(value) }));
@@ -189,7 +189,7 @@ describe("kYa7c3sh — ovoz qulfi birinchi USB skanni buzmaydi", () => {
     expect(idleTasks.length).toBeGreaterThan(0);
     runIdle();
     await flush();
-    expect(calls.decoded).toBe(10);
+    expect(calls.decoded).toBe(14);
 
     // Qulf ochiq — keyingi skanlarda tinglovchi yo'q (qayta `resume()` yo'q, kechikkan taymer ham yo'q).
     usbScan("tok-10235");
@@ -229,7 +229,7 @@ describe("kYa7c3sh — ovoz qulfi birinchi USB skanni buzmaydi", () => {
   it("bosish / teginish (iOS/Safari): kontekst va `resume()` ishlovchining o'zida, dekodlash — bo'sh paytda", async () => {
     const feedback = await load();
     feedback.preloadScanFeedbackAudio();
-    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(10));
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(14));
     await flush();
 
     tap("touchstart");
@@ -240,7 +240,7 @@ describe("kYa7c3sh — ovoz qulfi birinchi USB skanni buzmaydi", () => {
     expect(calls.decoded).toBe(0);
     runIdle();
     await flush();
-    expect(calls.decoded).toBe(10);
+    expect(calls.decoded).toBe(14);
   });
 
   it("kontekst skan natijasidan bor (qulf hali yopiq) — keyingi tugmada `resume()` darhol, taymersiz", async () => {
