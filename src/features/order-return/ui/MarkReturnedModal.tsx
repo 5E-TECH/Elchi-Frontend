@@ -13,7 +13,11 @@ import { extractHandoverPin, readHandoverPinError } from "../../../entities/orde
 import { getBackendErrorMessage } from "../../../shared/lib/backendError";
 import { formatNumberLocalized } from "../../../shared/lib/formatMoney";
 import { latinizeKeyboardLayout } from "../../../shared/lib/scanToken";
-import { extractMarketQrToken, readHandoverAuthorization } from "../model/orderReturnRules";
+import {
+  extractMarketQrToken,
+  readHandoverAuthorization,
+  readHandoverAuthorizationTtlMs,
+} from "../model/orderReturnRules";
 import { notify } from "../../../shared/lib/notify";
 
 interface Props {
@@ -35,9 +39,6 @@ interface Props {
   onDone?: () => void;
 }
 
-// Backend ruxsati 5 daqiqa; chegarada yiqilmasligi uchun 10 s oldin eskiradi.
-const AUTHORIZATION_TTL_MS = 5 * 60 * 1000 - 10_000;
-
 /**
  * Backend `markReturnedToMarket`: buyurtma allaqachon marketga qaytarilgan (`Order allaqachon RETURNED_TO_MARKET
  * holatida`) — takror yuborish, oldingi urinish o'tgan. Sabab kodi yo'q, matn bo'yicha.
@@ -48,7 +49,7 @@ const isAlreadyReturnedError = (message: string | undefined) =>
 /**
  * Filial: qaytarilgan buyurtmani marketga topshirish. Backend market QR
  * ruxsatini MAJBURIY talab qiladi — market QR (`MCR-...`) skan qilinadi,
- * 5 daqiqalik `authorization_token` olinadi va topshirish tasdiqlanadi. QR o'qilmasa — market QR oynasidagi
+ * `authorization_token` olinadi (muddati buyurtma soniga qarab, kamida 10 daqiqa — `remaining_seconds`) va topshirish tasdiqlanadi. QR o'qilmasa — market QR oynasidagi
  * 6 xonali kod (zkRab9M2, BG6) shu maydonga yoziladi: xuddi shu ruxsat, backend usulni `pin` deb yozadi.
  *
  * Dizayn v2: `Dialog` (telefonda pastki varaqa). Maket yo'q — eng yaqini
@@ -78,7 +79,9 @@ const MarkReturnedModal = ({ open, orderId, marketId, qrRequired = true, onClose
   // Kamerani shu oyna ochgan (oyna yopilsa yoki ruxsat olinsa — yopiladi).
   const cameraRequestedRef = useRef(false);
   // QR bir martalik: topshirish yiqilsa, ruxsat saqlanadi va qayta skan shart emas.
-  const [authorization, setAuthorization] = useState<{ token: string; method: "qr" | "pin" } | null>(null);
+  const [authorization, setAuthorization] = useState<{ token: string; method: "qr" | "pin"; ttlMs: number } | null>(
+    null,
+  );
   // So'rov yo'lda (sinxron): `isPending` keyingi renderda yangilanadi — skanerning ikkinchi Enter'i shu oraliqda
   // ikkinchi so'rovni yuborib, bir martalik QR uchun yolg'on xato olardi (#51).
   const inFlightRef = useRef(false);
@@ -91,10 +94,10 @@ const MarkReturnedModal = ({ open, orderId, marketId, qrRequired = true, onClose
     inFlightRef.current = false;
   }, [open]);
 
-  // Ruxsat muddati tugaganda — qayta QR skan talab qilinadi.
+  // Ruxsat muddati (backend `remaining_seconds` − 10 s) tugaganda — qayta QR skan talab qilinadi.
   useEffect(() => {
     if (!authorization) return;
-    const timer = window.setTimeout(() => setAuthorization(null), AUTHORIZATION_TTL_MS);
+    const timer = window.setTimeout(() => setAuthorization(null), authorization.ttlMs);
     return () => window.clearTimeout(timer);
   }, [authorization]);
 
@@ -154,7 +157,7 @@ const MarkReturnedModal = ({ open, orderId, marketId, qrRequired = true, onClose
       undefined,
       { voice: "received" },
     );
-    setAuthorization({ token, method });
+    setAuthorization({ token, method, ttlMs: readHandoverAuthorizationTtlMs(response) });
     // Ruxsat so'rovi hali «yo'lda» (`onSettled` keyin keladi) — topshirish uning davomi.
     inFlightRef.current = false;
     markReturned(token);
