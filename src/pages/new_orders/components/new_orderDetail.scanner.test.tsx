@@ -308,7 +308,7 @@ describe("Market yangi buyurtmalari — kamera maqsadi", () => {
     });
 
     await waitFor(() => expect(statsOf()).toEqual({ received: 0, left: 2, missing: 1 }));
-    expect(mocks.playScanFeedback).toHaveBeenCalledWith("missing", "Topilmadi: ccccccccccccccccccccccc0");
+    expect(mocks.playScanFeedback).toHaveBeenCalledWith("missing", "Topilmadi: ccccccccccccccccccccccc0", undefined, { voice: "notFound" });
     expect(target().list?.[0]).toMatchObject({ title: "ccccccccccccccccccccccc0", subtitle: "Topilmadi", tone: "danger" });
     expect(mocks.receiveMutateAsync).not.toHaveBeenCalled();
   });
@@ -321,7 +321,7 @@ describe("Market yangi buyurtmalari — kamera maqsadi", () => {
       await target().onScan("aaaaaaaaaaa1", "manual");
     });
 
-    expect(mocks.playScanFeedback).toHaveBeenCalledWith("error", "№o1 kodi to'liq o'qilmadi — qayta skanerlang");
+    expect(mocks.playScanFeedback).toHaveBeenCalledWith("error", "№o1 kodi to'liq o'qilmadi — qayta skanerlang", undefined, { voice: "invalid" });
     expect(mocks.fetchScanDetail).not.toHaveBeenCalled();
     expect(mocks.receiveMutateAsync).not.toHaveBeenCalled();
     expect(statsOf()).toEqual({ received: 0, left: 2, missing: 0 });
@@ -499,7 +499,8 @@ describe("Market yangi buyurtmalari — kamera maqsadi", () => {
       retryTransient: true,
     });
     expect(mocks.receiveMutateAsync).toHaveBeenCalledTimes(1);
-    expect(mocks.playScanFeedback).not.toHaveBeenCalledWith("error", expect.anything());
+    // Ibora (`voice`) 4-argumentda — shu turdagi hech qanday chaqiruv yo'q.
+    expect(mocks.playScanFeedback.mock.calls.filter(([type]) => type === "error")).toEqual([]);
     expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("success", "Qabul qilindi №o1", undefined, { voice: "received" });
   });
 
@@ -520,7 +521,8 @@ describe("Market yangi buyurtmalari — kamera maqsadi", () => {
 
     await waitFor(() => expect(statsOf()).toEqual({ received: 1, left: 1, missing: 0 }));
     expect(mocks.receiveMutateAsync).toHaveBeenCalledTimes(2);
-    expect(mocks.playScanFeedback).not.toHaveBeenCalledWith("error", expect.anything());
+    // Ibora (`voice`) 4-argumentda — shu turdagi hech qanday chaqiruv yo'q.
+    expect(mocks.playScanFeedback.mock.calls.filter(([type]) => type === "error")).toEqual([]);
   });
 
   it("qabul 504, tekshiruv ham, qayta yuborish ham yiqilsa — xato (operator qayta skanerlaydi)", async () => {
@@ -597,6 +599,8 @@ describe("Market yangi buyurtmalari — kamera maqsadi", () => {
     expect(mocks.playScanFeedback).toHaveBeenLastCalledWith(
       "error",
       "Ommaviy qabul tugashini kuting — keyin qayta skanerlang",
+      undefined,
+      { voice: "wait" },
     );
   });
 

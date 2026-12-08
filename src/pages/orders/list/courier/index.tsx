@@ -33,7 +33,7 @@ import { scrollShellContentToTop, usePagination } from "../../../../shared/lib/u
 import { useDebounce } from "../../../../shared/lib/useDebounce";
 import { useOrderQrScanner } from "../../../../shared/lib/useOrderQrScanner";
 import { fetchScanDetail } from "../../../scan/lib/scanResource";
-import { playScanFeedback } from "../../../../shared/lib/scanner/feedback";
+import { playScanFeedback, type ScanVoicePhrase } from "../../../../shared/lib/scanner/feedback";
 import { readQrScopeText } from "../../../../shared/lib/coverageReasons";
 import { orderByRecent, scanNotify, useRecentScans } from "../../../../shared/lib/scanner/scanSession";
 import type { ScanTargetListItem } from "../../../../shared/lib/scanner/scanTargets";
@@ -571,12 +571,13 @@ const CourierOrders = () => {
   const [rejectedScans, setRejectedScans] = useState<{ code: string; reason: string }[]>([]);
 
   /** Rad etilgan kod — kamera ro'yxatida «<kod> · Rad etildi · <sabab>» (tanlovga kirmaydi). */
-  const rejectScannedCode = useCallback((code: string, reason: string, message: string) => {
+  /** `voice` — «Ovozli xabar» iborasi; berilmasa — «Bu ro'yxatda yo'q» (kod bor, lekin ro'yxatga mos emas). */
+  const rejectScannedCode = useCallback((code: string, reason: string, message: string, voice?: ScanVoicePhrase) => {
     if (code) {
       setRejectedScans((prev) => [...prev.filter((item) => item.code !== code), { code, reason }]);
       touchRecentScan(`missing:${code}`);
     }
-    void playScanFeedback("missing", message);
+    void playScanFeedback("missing", message, undefined, voice ? { voice } : {});
   }, [touchRecentScan]);
 
   /** Holat yorlig'i (`status` nomlar fazosi); noma'lum holat — xom qiymat. */
@@ -664,7 +665,7 @@ const CourierOrders = () => {
       if (!scannedId) {
         // Skaner oqimi: xato qisqa turadi (v1 dagidek 3 s) — keyingi skanerlashda ekran to'silib qolmasin.
         scanNotify.error(t("scanNotFoundTitle"), { description: t("scanUnknownDescription"), duration: 3000 });
-        rejectScannedCode(code, t("courierList.cameraReasonUnknown"), t("scanUnknownDescription"));
+        rejectScannedCode(code, t("courierList.cameraReasonUnknown"), t("scanUnknownDescription"), "notFound");
         return;
       }
 
@@ -700,7 +701,7 @@ const CourierOrders = () => {
     } catch (error) {
       if (isScanLookupNotFound(error)) {
         scanNotify.error(t("scanNotFoundTitle"), { description: t("scanUnknownDescription"), duration: 3000 });
-        rejectScannedCode(code, t("courierList.cameraReasonUnknown"), t("scanUnknownDescription"));
+        rejectScannedCode(code, t("courierList.cameraReasonUnknown"), t("scanUnknownDescription"), "notFound");
         return;
       }
       // Begona QR (#620, anKpzwxk): boshqa filial buyurtmasi — lokal uz/ru/en sabab, «Buyurtma topilmadi» emas.

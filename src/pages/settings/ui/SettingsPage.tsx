@@ -24,6 +24,7 @@ import {
   type DashboardWidgetId,
   type Language,
   type ScannerSoundId,
+  type ScannerVoiceId,
   type ThemeMode,
 } from "../../../entities/settings";
 import { changeAppLanguage, normalizeLanguage } from "../../../i18n";
@@ -161,9 +162,16 @@ const SettingsPage = () => {
       { preview: true, sound },
     );
   };
-  /** «Ovozli xabar»ni eshitib ko'rish: tanlangan muvaffaqiyat ovozi va «Qabul qilindi» (kalitlarga qaramay). */
-  const previewScannerVoice = () => {
-    void playScanFeedback("success", t("scanner.success_preview"), undefined, { preview: true, voice: "received" });
+  /**
+   * «Ovozli xabar»ni eshitib ko'rish: tanlangan muvaffaqiyat ovozi va shu ovozda «Qabul qilindi» (kalitlarga qaramay,
+   * tanlov o'zgarmaydi).
+   */
+  const previewScannerVoice = (voiceId: ScannerVoiceId) => {
+    void playScanFeedback("success", t("scanner.success_preview"), undefined, {
+      preview: true,
+      voice: "received",
+      voiceId,
+    });
   };
 
   // Menejerning bosh sahifasi — `/branch-dashboard` (`routes.tsx` → `DashboardEntry`).

@@ -148,6 +148,10 @@ export const isScanLookupNotFound = (error: unknown) => getErrorStatus(error) ==
  * qayta skanerlang»). Matnlar `ui` nomlar fazosidagi xato holatlaridan; `tooMany` (429, so'rov cheklovi) — sahifadan.
  * Qidiruv `failFast` (jim qayta urinishsiz), shuning uchun bitta uzilish ham shu yerga tushadi.
  */
+/** «Ovozli xabar» skan qidiruvi bajarilmaganda: 429 (juda tez skan) — «Biroz kuting», qolgani — xato. */
+export const scanLookupFailureVoice = (error: unknown): "wait" | "error" =>
+  getErrorStatus(error) === 429 ? "wait" : "error";
+
 export const scanLookupFailureReason = (t: TFunction, error: unknown, texts: { tooMany: string }): string => {
   const status = getErrorStatus(error);
   if (status === 429) return texts.tooMany;

@@ -1,10 +1,13 @@
 import {
   DEFAULT_SCANNER_SOUND,
+  DEFAULT_SCANNER_VOICE,
   readStoredScannerErrorSound,
   readStoredScannerFeedbackPrefs,
   readStoredScannerSuccessSound,
   STORED_SCANNER_SOUNDS,
+  STORED_SCANNER_VOICES,
   type StoredScannerSound,
+  type StoredScannerVoice,
 } from "../preferencesStorage";
 import { SCANNER_ENTER_GAP_MS } from "../useKeyboardScanner";
 
@@ -17,7 +20,7 @@ import { SCANNER_ENTER_GAP_MS } from "../useKeyboardScanner";
  * kamera (`ScannerCamera`) natija qatorini shundan oladi, global `ScanFeedbackOverlay` ham shuni tinglaydi.
  *
  * Ovoz ikki xil: sintez ohanglar (`Tone[]`, osilator) va mp3 fayllar — BeePost skaneri ovozlari (`beepost`, sukut)
- * va o'zbekcha «Ovozli xabar» iboralari (`public/sound`). Fayllar o'sha `AudioContext` da dekodlanib chalinadi:
+ * va o'zbekcha «Ovozli xabar» iboralari (`public/sound`; ovozi Sozlamalarda tanlanadi — `SCANNER_VOICE_IDS`). Fayllar o'sha `AudioContext` da dekodlanib chalinadi:
  * kechikish yo'q, iOS'da ham (kamera skani foydalanuvchi bosishisiz keladi — `HTMLAudioElement` u yerda jim qolardi),
  * va har yangi signal oldingisini (ibora ham) to'xtatadi — tez ketma-ket skanda ovozlar ustma-ust tushmaydi.
  */
@@ -213,23 +216,51 @@ export const BEEPOST_SOUNDS = {
 } as const satisfies Record<"success" | "error", ScanSoundFile>;
 
 /**
- * «OVOZLI XABAR» iboralari (o'zbekcha, Microsoft uz-UZ-MadinaNeural, `public/sound/voice/uz/<ibora>.mp3`):
- * received «Qabul qilindi» · selected «Tanlandi» · assigned «Biriktirildi» · added «Qo'shildi» · done «Bajarildi» ·
- * duplicate «Allaqachon skanerlangan» · missing «Bu ro'yxatda yo'q» · error «Xatolik bo'ldi».
+ * «OVOZLI XABAR» iboralari (o'zbekcha; har ovozda — `public/sound/voice/<papka>/<ibora>.mp3`,
+ * `scripts/generate-scan-voice.mjs` yozadi). Har chaqiruv joyi o'z holatiga mos iborani beradi:
+ *  - received «Qabul qilindi» — qabul (pochta, filial, HQ, market QR/PIN ruxsati);
+ *  - selected «Tanlandi» — ro'yxatga tanlash; assigned «Biriktirildi» — kuryerga biriktirish;
+ *  - added «Qo'shildi» — ro'yxatga qo'shish; handed «Topshirildi» — bekor buyurtma marketga topshirildi;
+ *  - done «Bajarildi» — boshqa muvaffaqiyat (tur bo'yicha sukut);
+ *  - duplicate «Allaqachon skanerlangan» — takror; missing «Bu ro'yxatda yo'q» — kod bor, lekin shu ro'yxatda emas;
+ *  - notFound «Topilmadi» — kod bo'yicha hech narsa yo'q; invalid «Kod noto'g'ri» — yaroqsiz yoki boshqa turdagi kod;
+ *  - wait «Biroz kuting» — ro'yxat yuklanmoqda, oldingi skan tugamagan, juda tez skanerlanmoqda;
+ *  - error «Xatolik bo'ldi» — so'rov o'tmadi yoki rad etildi.
  */
 export const SCAN_VOICE_PHRASES = [
   "received",
   "selected",
   "assigned",
   "added",
+  "handed",
   "done",
   "duplicate",
   "missing",
+  "notFound",
+  "invalid",
+  "wait",
   "error",
 ] as const;
 export type ScanVoicePhrase = (typeof SCAN_VOICE_PHRASES)[number];
 
-export const scanVoiceUrl = (phrase: ScanVoicePhrase) => publicFile(`sound/voice/uz/${phrase}.mp3`);
+/** «Ovozli xabar» ovozi — Sozlamalar → Skaner (sukut `madina`). */
+export type ScannerVoiceId = StoredScannerVoice;
+export const SCANNER_VOICE_IDS: ScannerVoiceId[] = [...STORED_SCANNER_VOICES];
+
+/**
+ * Ovoz → iboralar papkasi va balandligi. `madina` — Microsoft `uz-UZ-MadinaNeural` (avvalgi fayllar o'z joyida — kesh
+ * buzilmaydi); «Akmal» (`agoC45V78njTIxYzwmSb`) va «Dilzoda» (`dQR1p9Ft6NUixxE7xn1l`) — ElevenLabs `eleven_v4`.
+ * Har papkada hamma iboralar bor. `volume` — nutq balandligini Madina'nikiga (~−20 dBFS) tenglashtiradi: Akmal
+ * ~−18, Dilzoda ~−24 dBFS yozilgan (cho'qqisi ≤ 0,5 — 1,6 baravarda ham kesilmaydi).
+ */
+const SCAN_VOICES: Record<ScannerVoiceId, { dir: string; volume: number }> = {
+  madina: { dir: "uz", volume: 1 },
+  akmal: { dir: "uz-akmal", volume: 0.8 },
+  dilzoda: { dir: "uz-dilzoda", volume: 1.6 },
+};
+
+export const scanVoiceUrl = (phrase: ScanVoicePhrase, voiceId: ScannerVoiceId = DEFAULT_SCANNER_VOICE) =>
+  publicFile(`sound/voice/${SCAN_VOICES[voiceId].dir}/${phrase}.mp3`);
 
 /** Chaqiruvchi ibora bermasa — natija turi bo'yicha. */
 const DEFAULT_VOICE: Record<ScanFeedbackType, ScanVoicePhrase> = {
@@ -590,7 +621,7 @@ export const preloadScanFeedbackAudio = () => {
     const sound = getScanFeedbackSound(type);
     if (sound.kind === "file") urls.add(sound.file.url);
   });
-  if (prefs.voice) SCAN_VOICE_PHRASES.forEach((phrase) => urls.add(scanVoiceUrl(phrase)));
+  if (prefs.voice) SCAN_VOICE_PHRASES.forEach((phrase) => urls.add(scanVoiceUrl(phrase, prefs.voiceId)));
   urls.forEach((url) => {
     if (!brokenFiles.has(url)) void fetchFile(url);
   });
@@ -614,7 +645,6 @@ const playFile = (context: AudioContext, buffer: AudioBuffer, startAt: number, v
 
 /** «Ovozli xabar»: signal so'ngach shuncha (s) jimlik — ibora faylining o'zida ham ~0,1 s jimlik bor. */
 const VOICE_GAP_S = 0.04;
-const VOICE_VOLUME = 1;
 /** Yuklanib shuncha (s) kechikkan signal yoki ibora endi chalinmaydi — natija allaqachon eskirgan. */
 const STALE_S = 1.5;
 /** Dekodlanmagan signal fayli shuncha (ms) kutiladi — keyin zaxira ohang (sekin tarmoqda skan jim qolmasin). */
@@ -624,6 +654,7 @@ type FeedbackPlan = {
   type: ScanFeedbackType;
   sound: ScanFeedbackSound;
   voice: ScanVoicePhrase | null;
+  voiceId: ScannerVoiceId;
   preview: boolean;
 };
 
@@ -662,11 +693,12 @@ const runFeedback = async (context: AudioContext, plan: FeedbackPlan, gen: numbe
   }
 
   if (!plan.voice) return;
-  const url = scanVoiceUrl(plan.voice);
+  const url = scanVoiceUrl(plan.voice, plan.voiceId);
   const voice = decodedFiles.get(url) ?? (await loadFile(context, url));
   if (!voice || gen !== generation) return;
   if (!plan.preview && context.currentTime - soundEnd > STALE_S) return;
-  playFile(context, voice, Math.max(soundEnd + VOICE_GAP_S, context.currentTime + 0.002), VOICE_VOLUME);
+  const startAt = Math.max(soundEnd + VOICE_GAP_S, context.currentTime + 0.002);
+  playFile(context, voice, startAt, SCAN_VOICES[plan.voiceId].volume);
 };
 
 export type ScanSignalOptions = {
@@ -681,14 +713,15 @@ export type ScanSignalOptions = {
    */
   vibrate?: boolean;
   /**
-   * «Ovozli xabar» iborasi (signaldan keyin aytiladi): qabul — `received`, ro'yxatga tanlash — `selected`, kuryerga
-   * biriktirish — `assigned`, ro'yxatga qo'shish — `added`. Berilmasa — tur bo'yicha (success → `done`, duplicate,
-   * missing, error); `false` — aytilmaydi. Sozlamalarda «Ovozli xabar» yoki «Ovoz» o'chiq bo'lsa — aytilmaydi;
+   * «Ovozli xabar» iborasi (signaldan keyin aytiladi; ro'yxati — `SCAN_VOICE_PHRASES`). Berilmasa — tur bo'yicha
+   * (success → `done`, duplicate, missing, error); `false` — aytilmaydi. Sozlamalarda «Ovozli xabar» yoki «Ovoz» o'chiq bo'lsa — aytilmaydi;
    * «Eshitib ko'rish» (`preview`) da faqat aniq berilgan ibora aytiladi.
    */
   voice?: ScanVoicePhrase | false;
   /** Saqlangan tanlov o'rniga shu ovoz — faqat «Eshitib ko'rish» (Sozlamalar), tanlov o'zgarmaydi. */
   sound?: ScannerSoundId;
+  /** Saqlangan «Ovozli xabar» ovozi o'rniga — faqat «Eshitib ko'rish» (Sozlamalar), tanlov o'zgarmaydi. */
+  voiceId?: ScannerVoiceId;
 };
 
 /** `playScanFeedback` qo'shimchalari: izoh qatori, oraliq qadam, ovozsiz yangilash. */
@@ -722,6 +755,7 @@ export const playScanSignal = (type: ScanFeedbackType, options: ScanSignalOption
     type,
     sound: getScanFeedbackSound(type, options.sound),
     voice: options.preview ? options.voice || null : prefs.voice ? resolveScanVoice(type, options.voice) : null,
+    voiceId: (options.preview ? options.voiceId : undefined) ?? prefs.voiceId,
     preview: Boolean(options.preview),
   };
   const gen = ++generation;

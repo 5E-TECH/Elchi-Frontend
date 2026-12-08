@@ -49,12 +49,14 @@ export {
   SCAN_FEEDBACK_EVENT,
   SCAN_VOICE_PHRASES,
   SCANNER_SOUND_IDS,
+  SCANNER_VOICE_IDS,
 } from "./feedback";
 export type {
   ScanFeedbackDetail,
   ScanFeedbackOptions,
   ScanFeedbackType,
   ScannerSoundId,
+  ScannerVoiceId,
   ScanVoicePhrase,
 } from "./feedback";
 export { orderByRecent, scanNotify, useRecentScans } from "./scanSession";

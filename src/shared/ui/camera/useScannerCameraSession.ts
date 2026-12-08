@@ -187,7 +187,7 @@ export const useScannerCameraSession = ({
         const key = raw.trim().toLowerCase();
         if (tooFastTokenRef.current === key) return;
         tooFastTokenRef.current = key;
-        playScanSignal("error");
+        playScanSignal("error", { voice: "wait" });
         showResult("tooFast");
         return;
       }

@@ -152,7 +152,7 @@ describe("scanner.camera / scanner.feedback — Sozlamalar → Skaner → «Kame
     expect(merged.scanner).toEqual({
       sounds: { success: "bell", error: "soft" },
       camera: { facing: "environment", frame: "md", torchAuto: true, continuous: true },
-      feedback: { sound: true, vibration: true, voice: true },
+      feedback: { sound: true, vibration: true, voice: true, voiceId: "madina" },
     });
   });
 
@@ -164,7 +164,7 @@ describe("scanner.camera / scanner.feedback — Sozlamalar → Skaner → «Kame
       },
     });
     expect(merged.scanner.camera).toEqual({ facing: "user", frame: "md", torchAuto: true, continuous: false });
-    expect(merged.scanner.feedback).toEqual({ sound: false, vibration: true, voice: true });
+    expect(merged.scanner.feedback).toEqual({ sound: false, vibration: true, voice: true, voiceId: "madina" });
   });
 
   it("patch bitta qiymatni o'zgartiradi, qolganlari (ovozlar ham) tegilmaydi", () => {
@@ -173,7 +173,7 @@ describe("scanner.camera / scanner.feedback — Sozlamalar → Skaner → «Kame
     expect(step2.scanner).toEqual({
       sounds: DEFAULT_SETTINGS.scanner.sounds,
       camera: { ...DEFAULT_SETTINGS.scanner.camera, frame: "lg" },
-      feedback: { sound: true, vibration: false, voice: true },
+      feedback: { sound: true, vibration: false, voice: true, voiceId: "madina" },
     });
   });
 });
@@ -183,7 +183,12 @@ describe("preferencesStorage — kamera ko'zgusi", () => {
     const storage = await import("../../shared/lib/preferencesStorage");
     window.localStorage.clear();
     expect(storage.readStoredScannerCameraPrefs()).toEqual(storage.DEFAULT_SCANNER_CAMERA_PREFS);
-    expect(storage.readStoredScannerFeedbackPrefs()).toEqual({ sound: true, vibration: true, voice: true });
+    expect(storage.readStoredScannerFeedbackPrefs()).toEqual({
+      sound: true,
+      vibration: true,
+      voice: true,
+      voiceId: "madina",
+    });
 
     window.localStorage.setItem("scanner-frame-size", "huge");
     expect(storage.readStoredScannerCameraPrefs().frame).toBe("md");
@@ -196,7 +201,12 @@ describe("preferencesStorage — kamera ko'zgusi", () => {
       torchAuto: true,
       continuous: false,
     });
-    expect(storage.readStoredScannerFeedbackPrefs()).toEqual({ sound: true, vibration: false, voice: true });
+    expect(storage.readStoredScannerFeedbackPrefs()).toEqual({
+      sound: true,
+      vibration: false,
+      voice: true,
+      voiceId: "madina",
+    });
 
     storage.clearStoredUiPreferences();
     expect(storage.readStoredScannerCameraPrefs()).toEqual(storage.DEFAULT_SCANNER_CAMERA_PREFS);
@@ -241,7 +251,7 @@ describe("scanner.sounds — BeePost sukut ovozi va «Ovozli xabar» (2026-11-04
   it("yangi foydalanuvchi (sozlamasiz) — BeePost ovozi, «Ovozli xabar» yoqiq", () => {
     const { scanner } = mergeSettings(undefined);
     expect(scanner.sounds).toEqual({ success: "beepost", error: "beepost" });
-    expect(scanner.feedback).toEqual({ sound: true, vibration: true, voice: true });
+    expect(scanner.feedback).toEqual({ sound: true, vibration: true, voice: true, voiceId: "madina" });
     expect(DEFAULT_SETTINGS.scanner.sounds).toEqual({ success: "beepost", error: "beepost" });
   });
 
@@ -273,9 +283,19 @@ describe("scanner.sounds — BeePost sukut ovozi va «Ovozli xabar» (2026-11-04
       sound: true,
       vibration: true,
       voice: false,
+      voiceId: "madina",
     });
     const next = applySettingsPatch(DEFAULT_SETTINGS, { scanner: { feedback: { voice: false } } });
-    expect(next.scanner.feedback).toEqual({ sound: true, vibration: true, voice: false });
+    expect(next.scanner.feedback).toEqual({ sound: true, vibration: true, voice: false, voiceId: "madina" });
     expect(next.scanner.sounds).toEqual(DEFAULT_SETTINGS.scanner.sounds);
+  });
+
+  it("«Ovozli xabar» ovozi: sukut Madina, tanlangani o'qiladi, noma'lumi sukutga tushadi", () => {
+    expect(DEFAULT_SETTINGS.scanner.feedback.voiceId).toBe("madina");
+    expect(mergeSettings({ scanner: { feedback: { voiceId: "dilzoda" } } }).scanner.feedback.voiceId).toBe("dilzoda");
+    expect(mergeSettings({ scanner: { feedback: { voiceId: "akmal" } } }).scanner.feedback.voiceId).toBe("akmal");
+    expect(mergeSettings({ scanner: { feedback: { voiceId: "robot" } } }).scanner.feedback.voiceId).toBe("madina");
+    const next = applySettingsPatch(DEFAULT_SETTINGS, { scanner: { feedback: { voiceId: "akmal" } } });
+    expect(next.scanner.feedback).toEqual({ sound: true, vibration: true, voice: true, voiceId: "akmal" });
   });
 });

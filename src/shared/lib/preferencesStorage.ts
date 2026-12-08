@@ -29,6 +29,14 @@ export const DEFAULT_SCANNER_SOUND: StoredScannerSound = "beepost";
  * hurmat qilinadi, aks holda — yangi sukut. Boshqa ovozlar (ular faqat tanlab qo'yiladi) har doim hurmat qilinadi.
  */
 const LEGACY_DEFAULT_SCANNER_SOUND: StoredScannerSound = "classic";
+/**
+ * «Ovozli xabar» ovozi (iboralar to'plami, `public/sound/voice/<papka>`): `madina` — Microsoft `uz-UZ-MadinaNeural`
+ * (sukut, avvalgi ovoz), `akmal` va `dilzoda` — ElevenLabs'ning tabiiyroq o'zbekcha ovozlari (ega 2026-12-08:
+ * uchalasi tanlanadi, sukut — Madina). Ro'yxatda yo'q qiymat — sukut (`DEFAULT_SCANNER_VOICE`).
+ */
+export const STORED_SCANNER_VOICES = ["madina", "akmal", "dilzoda"] as const;
+export type StoredScannerVoice = (typeof STORED_SCANNER_VOICES)[number];
+export const DEFAULT_SCANNER_VOICE: StoredScannerVoice = "madina";
 /** Asosiy kamera: orqa (`environment`, tavsiya) yoki old (`user`). */
 export type StoredCameraFacing = "environment" | "user";
 /** Skaner ramkasi o'lchami: kichik · o'rta · katta. */
@@ -49,6 +57,7 @@ export const PREFERENCE_STORAGE_KEYS = {
   scannerSoundEnabled: "scanner-sound-enabled",
   scannerVibration: "scanner-vibration",
   scannerVoice: "scanner-voice-enabled",
+  scannerVoiceId: "scanner-voice-id",
   dashboardComparison: "dashboard-comparison",
   /**
    * Global qidiruvning «So'nggi qidiruvlar» (`widgets/header`) — mijoz ismi / telefoni bo'lishi mumkin: chiqishda
@@ -176,6 +185,8 @@ export type StoredScannerFeedbackPrefs = {
   vibration: boolean;
   /** «Ovozli xabar»: signaldan keyin natija o'zbekcha aytiladi («Qabul qilindi», «Xatolik bo'ldi»). */
   voice: boolean;
+  /** «Ovozli xabar» qaysi ovozda aytiladi. */
+  voiceId: StoredScannerVoice;
 };
 
 export const DEFAULT_SCANNER_CAMERA_PREFS: StoredScannerCameraPrefs = {
@@ -189,6 +200,7 @@ export const DEFAULT_SCANNER_FEEDBACK_PREFS: StoredScannerFeedbackPrefs = {
   sound: true,
   vibration: true,
   voice: true,
+  voiceId: DEFAULT_SCANNER_VOICE,
 };
 
 const readStoredBool = (key: string, fallback: boolean) => {
@@ -217,16 +229,26 @@ export const writeStoredScannerCameraPrefs = (prefs: Partial<StoredScannerCamera
   if (prefs.continuous !== undefined) write(PREFERENCE_STORAGE_KEYS.scannerContinuous, String(prefs.continuous));
 };
 
+export const isScannerVoice = (value: unknown): value is StoredScannerVoice =>
+  typeof value === "string" && (STORED_SCANNER_VOICES as readonly string[]).includes(value);
+
+const readStoredScannerVoice = (): StoredScannerVoice => {
+  const value = read(PREFERENCE_STORAGE_KEYS.scannerVoiceId);
+  return isScannerVoice(value) ? value : DEFAULT_SCANNER_VOICE;
+};
+
 export const readStoredScannerFeedbackPrefs = (): StoredScannerFeedbackPrefs => ({
   sound: readStoredBool(PREFERENCE_STORAGE_KEYS.scannerSoundEnabled, DEFAULT_SCANNER_FEEDBACK_PREFS.sound),
   vibration: readStoredBool(PREFERENCE_STORAGE_KEYS.scannerVibration, DEFAULT_SCANNER_FEEDBACK_PREFS.vibration),
   voice: readStoredBool(PREFERENCE_STORAGE_KEYS.scannerVoice, DEFAULT_SCANNER_FEEDBACK_PREFS.voice),
+  voiceId: readStoredScannerVoice(),
 });
 
 export const writeStoredScannerFeedbackPrefs = (prefs: Partial<StoredScannerFeedbackPrefs>) => {
   if (prefs.sound !== undefined) write(PREFERENCE_STORAGE_KEYS.scannerSoundEnabled, String(prefs.sound));
   if (prefs.vibration !== undefined) write(PREFERENCE_STORAGE_KEYS.scannerVibration, String(prefs.vibration));
   if (prefs.voice !== undefined) write(PREFERENCE_STORAGE_KEYS.scannerVoice, String(prefs.voice));
+  if (prefs.voiceId !== undefined) write(PREFERENCE_STORAGE_KEYS.scannerVoiceId, prefs.voiceId);
 };
 
 export const clearStoredUiPreferences = () => {

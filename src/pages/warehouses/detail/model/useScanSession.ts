@@ -53,7 +53,7 @@ export const useScanSession = ({ open, warehouseId, marketId, camera, messages }
     (item: WarehouseLookupItem, options: { resolves?: string; badge?: "linked" } = {}) => {
       const isNew = !itemLines(linesRef.current).some((line) => line.key === item.product.id);
       if (isNew && itemLines(linesRef.current).length >= MAX_LINES) {
-        void playScanFeedback("error", messages.tooMany);
+        void playScanFeedback("error", messages.tooMany, undefined, { voice: "wait" });
         return;
       }
       dispatch({ type: "item", item, ...options });
@@ -80,10 +80,10 @@ export const useScanSession = ({ open, warehouseId, marketId, camera, messages }
           void playScanFeedback("missing", messages.ambiguous(code), undefined, { voice: false });
         } else if (classifyScanCode(code) === "barcode") {
           dispatch({ type: "issue", kind: "unlinked", code });
-          void playScanFeedback("missing", messages.unlinked(code));
+          void playScanFeedback("missing", messages.unlinked(code), undefined, { voice: "notFound" });
         } else {
           dispatch({ type: "issue", kind: "notFound", code });
-          void playScanFeedback("missing", messages.notFound(code));
+          void playScanFeedback("missing", messages.notFound(code), undefined, { voice: "notFound" });
         }
       } catch {
         if (session !== sessionRef.current) return;
