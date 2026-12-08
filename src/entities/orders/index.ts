@@ -38,6 +38,12 @@ export type ListRefreshQueryOptions = {
   refetchOnWindowFocus?: boolean;
   /** Keshda ma'lumot bo'lsa xato global xabar bermaydi — sahifa «Ro'yxat yangilanmadi» ni o'zi chizadi. */
   silentErrorWhenCached?: boolean;
+  /**
+   * Javobsiz / vaqt tugagan xato global «Internet aloqasi yo'q» xabarini ochmaydi — sahifa uni o'zida ko'rsatadi
+   * (`QueryBoundary`: oldingi qatorlar + «Yangi ma'lumot yuklanmadi» yoki `ErrorState`; 2026-12-07, sekin tarmoq).
+   * Server xatosi (5xx) xabari bunga bog'liq emas — `silentErrorWhenCached`.
+   */
+  silentNetworkError?: boolean;
 };
 
 /** Kuryer tablari soni — `GET orders/courier/orders/counts` (0d11ewk7; ro'yxat `total` i bilan aynan bir xil). */
@@ -483,13 +489,20 @@ export const useOrders = () => {
   ) => {
     const queryKey = [orders, "courier", params];
     const silentError = Boolean(options?.silentErrorWhenCached) && client.getQueryData(queryKey) !== undefined;
+    const silentNetwork = silentError || Boolean(options?.silentNetworkError);
     return useQuery({
       queryKey,
       // `entities/order` `useGetOrders` dagidek (2026-11-20): keshdagi ro'yxatning har daqiqalik yangilanishi
       // javobsizlikda global tarmoq xabarini ochmaydi — sahifa eskirgan ro'yxatni o'zi ko'rsatadi.
-      queryFn: () =>
+      // `signal` (2026-12-07): qidiruv/sahifa almashsa eskirgan so'rov bekor qilinadi — sekin liniyada navbatda
+      // turmaydi va kech kelgan xatosi ko'rinmaydi.
+      queryFn: ({ signal }) =>
         api
-          .get(API_ENDPOINTS.ORDERS.COURIER_ORDERS, { params, ...(silentError ? { silentNetworkError: true } : {}) })
+          .get(API_ENDPOINTS.ORDERS.COURIER_ORDERS, {
+            params,
+            signal,
+            ...(silentNetwork ? { silentNetworkError: true } : {}),
+          })
           .then((res) => res.data),
       refetchInterval: refetchInterval ? (query) => refetchInterval(query.state.data) : undefined,
       // Berilgan bo'lsa aniq (to'xtatilganda `false`) — global sukutga tayanmaydi.

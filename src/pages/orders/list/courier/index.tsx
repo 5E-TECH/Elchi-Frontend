@@ -51,6 +51,7 @@ import { api } from "../../../../shared/api/api";
 import { API_ENDPOINTS } from "../../../../shared/api";
 import { formatMoneyLocalized, formatNumberLocalized } from "../../../../shared/lib/formatMoney";
 import { getActionErrorMessage } from "../../../../shared/lib/actionError";
+import { isNetworkKindError } from "../../../../shared/lib/errorKind";
 import { canCourierRestoreCancelledOrder } from "../../../../entities/orders/custody";
 import { getRollbackWarning } from "../../../../entities/orders/rollbackResult";
 import {
@@ -442,7 +443,7 @@ const CourierOrders = () => {
         // Ochiq oyna — faqat shu qurilma yuborgan so'rov natijasi kutiladi (GykuOz8f).
         pollWhileApprovalPending(extractOrderRows(current), { onlyHinted: refreshPaused }),
       ),
-    { refetchOnWindowFocus: !refreshPaused, silentErrorWhenCached: true },
+    { refetchOnWindowFocus: !refreshPaused, silentErrorWhenCached: true, silentNetworkError: true },
   );
   const countsQuery = useGetCourierOrderCounts({
     refetchInterval: refreshPaused ? false : ORDERS_REFRESH_INTERVAL_MS,
@@ -492,9 +493,10 @@ const CourierOrders = () => {
   ) {
     setKnownList({ tab: activeTab, total: freshTotal, hasRows: freshHasRows });
   }
+  // Yangi qidiruv/sahifa tarmoq sababli yiqilsa `QueryBoundary` oldingi qatorlarni qoldiradi — «Jami» ham oldingisi.
   const shownList = isFresh
     ? { total: freshTotal, hasRows: freshHasRows }
-    : !ordersQuery.isError && knownList?.tab === activeTab
+    : (!ordersQuery.isError || isNetworkKindError(ordersQuery.error)) && knownList?.tab === activeTab
       ? knownList
       : null;
   const totalItems = shownList?.total ?? 0;

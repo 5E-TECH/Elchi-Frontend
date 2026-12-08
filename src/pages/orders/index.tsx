@@ -445,7 +445,7 @@ const Orders = () => {
         // qurilma yuborgan so'rov (GykuOz8f).
         pollWhileApprovalPending(current?.data ?? [], { onlyHinted: refreshPaused || role !== "manager" }),
       ),
-    { refetchOnWindowFocus: !refreshPaused, silentErrorWhenCached: true },
+    { refetchOnWindowFocus: !refreshPaused, silentErrorWhenCached: true, silentNetworkError: true },
   );
   const { data, isLoading, isError: isOrdersError, error: ordersError, refetch: refetchOrders } = ordersQuery;
   // FCdwcvEv: jadvalga barqaror funksiyalar — inline bo'lsa har renderda `memo(OrdersTable)` / `memo(DataTable)` buziladi.

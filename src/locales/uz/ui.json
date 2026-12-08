@@ -889,6 +889,8 @@
     "appLoading": "Ilova yuklanmoqda",
     "slow": "Kutish uzoq davom etmoqda — internet sekin bo'lishi mumkin",
     "refreshing": "Yangilanmoqda…",
+    "staleTitle": "Yangi ma'lumot yuklanmadi",
+    "staleDescription": "Internet sekin yoki uzildi. Quyida oldingi natija ko'rsatilgan.",
     "retry": "Qayta urinish",
     "details": "Xato tafsilotlari",
     "error": {

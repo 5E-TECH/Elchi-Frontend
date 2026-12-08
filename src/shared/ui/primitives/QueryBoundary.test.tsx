@@ -148,6 +148,63 @@ describe("QueryBoundary", () => {
     expect(state(container)).toHaveAttribute("data-query-state", "loading");
   });
 
+  describe("sekin tarmoq (2026-12-07): kalit almashib yangi so'rov tarmoq sababli yiqildi", () => {
+    const failed = (error: unknown, extra: Partial<QueryLike<Rows>> = {}): QueryLike<Rows> => ({
+      data: undefined,
+      isLoading: false,
+      isFetching: false,
+      isError: true,
+      error,
+      ...extra,
+    });
+    const networkError = { isAxiosError: true, code: "ERR_NETWORK", message: "Network Error" };
+    const timeoutError = { isAxiosError: true, code: "ECONNABORTED", message: "So'rov vaqti tugadi" };
+
+    it.each([
+      ["javob kelmadi", networkError],
+      ["vaqt tugadi", timeoutError],
+    ])("⭐ %s — oldingi qatorlar qoladi, tepada «Yangi ma'lumot yuklanmadi» + «Qayta urinish»", async (_, error) => {
+      const refetch = vi.fn();
+      const { container, rerender } = render(<List query={ready(["eski"])} />);
+      rerender(<List query={failed(error, { refetch })} />);
+
+      expect(state(container)).toHaveAttribute("data-query-state", "ready");
+      expect(screen.getByText("eski")).toBeInTheDocument();
+      expect(container.querySelector("ul")).toHaveAttribute("data-previous");
+      const notice = container.querySelector("[data-stale-notice]");
+      expect(notice).toHaveTextContent("Yangi ma'lumot yuklanmadi");
+      expect(notice).toHaveAttribute("role", "status");
+
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      await user.click(screen.getByRole("button", { name: "Qayta urinish" }));
+      expect(refetch).toHaveBeenCalledTimes(1);
+
+      // Yangi javob keldi — ogohlantirish yo'qoladi.
+      rerender(<List query={ready(["yangi"])} />);
+      expect(screen.getByText("yangi")).toBeInTheDocument();
+      expect(container.querySelector("[data-stale-notice]")).not.toBeInTheDocument();
+    });
+
+    it("server xatosi (5xx) — avvalgidek ErrorState, eski qatorlar ko'rsatilmaydi", () => {
+      const serverError = { isAxiosError: true, response: { status: 500 } };
+      const { container, rerender } = render(<List query={ready(["eski"])} />);
+      rerender(<List query={failed(serverError)} />);
+      expect(state(container)).toHaveAttribute("data-query-state", "error");
+      expect(screen.queryByText("eski")).not.toBeInTheDocument();
+      expect(container.querySelector("[data-stale-notice]")).not.toBeInTheDocument();
+    });
+
+    it("oldingi ma'lumot yo'q yoki `keepPreviousData={false}` — ErrorState", () => {
+      const first = render(<List query={failed(networkError)} />);
+      expect(state(first.container)).toHaveAttribute("data-query-state", "error");
+      first.unmount();
+
+      const { container, rerender } = render(<List query={ready(["eski"])} keepPreviousData={false} />);
+      rerender(<List query={failed(networkError)} keepPreviousData={false} />);
+      expect(state(container)).toHaveAttribute("data-query-state", "error");
+    });
+  });
+
   it("ma'lumot bor paytda yiqilgan qayta so'rov ro'yxatni almashtirmaydi", () => {
     const { container } = render(<List query={ready(["a"], { isError: true, error: new Error("x") })} />);
     expect(state(container)).toHaveAttribute("data-query-state", "ready");
