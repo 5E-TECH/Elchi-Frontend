@@ -4,6 +4,7 @@ export type {
   TrackingAudit,
   TrackingAuditChange,
   TrackingAuditClient,
+  TrackingAuditRef,
   TrackingEvent,
   TrackingEventOldNew,
 } from "./model/types";
