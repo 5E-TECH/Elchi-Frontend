@@ -418,6 +418,7 @@
     "selectAllPage": "Select all cancelled orders on this page",
     "selectAll": "Select all",
     "selectRow": "Select №{{id}}",
+    "hiddenFiltersActive": "A date or delivery filter is on — the list may be narrowed.",
     "notFound": "No orders found",
     "clearFilters": "Clear filters",
     "cameraTitle": "Send to mail",
