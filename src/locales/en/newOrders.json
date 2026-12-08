@@ -714,6 +714,47 @@
         "time": "Time",
         "amount": "Amount"
       }
+    },
+    "bulk": {
+      "region": "Selected",
+      "none": "No orders selected yet",
+      "selected_one": "{{value}} selected · {{sum}}",
+      "selected_other": "{{value}} selected · {{sum}}",
+      "hint": {
+        "token": "Selected orders are handed over with the market QR authorization",
+        "noQr": "This market needs no QR — selected orders are handed over right away",
+        "admin": "No market QR. A superadmin can hand over without QR by giving a reason",
+        "blocked": "To hand over, first scan the market QR or enter the PIN code"
+      },
+      "selectAll": "Select all ({{value}})",
+      "clear": "Clear selection",
+      "submit": "Hand over ({{value}})",
+      "submitAdmin": "Hand over without QR ({{value}})",
+      "progress": "Handing over… {{done}}/{{total}}",
+      "selectAllLabel": "Select all orders",
+      "selectRowLabel": "Select №{{id}}",
+      "handingRowLabel": "№{{id}} is being handed over, cannot be selected",
+      "success_one": "{{value}} order handed over to the market",
+      "success_other": "{{value}} orders handed over to the market",
+      "successAlready_one": "{{value}} of them had already been handed over",
+      "successAlready_other": "{{value}} of them had already been handed over",
+      "error_one": "{{value}} order was not handed over",
+      "error_other": "{{value}} orders were not handed over"
+    },
+    "admin": {
+      "title": "Hand over without QR",
+      "description": "Selected orders are handed over to the market without its QR or PIN code. Superadmin only.",
+      "summary_one": "{{value}} order · {{sum}}",
+      "summary_other": "{{value}} orders · {{sum}}",
+      "reasonLabel": "Reason",
+      "commentLabel": "Comment",
+      "commentHint": "For example: the act number or who picked them up",
+      "commentHintRequired": "Required for «Other reason» — at least {{min}} characters",
+      "commentPlaceholder": "Short comment",
+      "commentTooLong": "Comment must be at most {{max}} characters",
+      "warning": "This cannot be undone. The reason, comment and your name are written to each order's history.",
+      "confirm": "Hand over without QR ({{value}})",
+      "cancel": "Cancel"
     }
   },
   "deleteIntegration": "Delete integration",

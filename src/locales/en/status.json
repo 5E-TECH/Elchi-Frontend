@@ -36,13 +36,21 @@
       "manual": "Manual confirmation — {{reason}}",
       "manualNoReason": "Manual confirmation",
       "no_qr": "Without QR (market setting)",
-      "pin": "Via password"
+      "pin": "Via password",
+      "admin": "Superadmin, without QR — {{reason}}",
+      "adminNoReason": "Superadmin, without QR"
     },
     "manualReason": {
       "torn": "QR torn",
       "unreadable": "QR unreadable",
       "missing": "Label missing",
       "wet": "QR wet or faded"
+    },
+    "adminReason": {
+      "backfill": "Returned earlier, not recorded in the system",
+      "picked_up_no_qr": "Market representative picked up, no QR/PIN",
+      "agreement": "Agreement with the market (signed act)",
+      "other": "Other reason"
     }
   }
 }

@@ -35,13 +35,21 @@
       "manual": "Qo'lda tasdiq — {{reason}}",
       "manualNoReason": "Qo'lda tasdiq",
       "no_qr": "QR'siz (market sozlamasi)",
-      "pin": "Parol orqali"
+      "pin": "Parol orqali",
+      "admin": "Superadmin, QR'siz — {{reason}}",
+      "adminNoReason": "Superadmin, QR'siz"
     },
     "manualReason": {
       "torn": "QR yirtilgan",
       "unreadable": "QR o'qilmayapti",
       "missing": "Yorliq yo'qolgan",
       "wet": "QR namlangan yoki xiralashgan"
+    },
+    "adminReason": {
+      "backfill": "Avval qaytarilgan, tizimga yozilmagan",
+      "picked_up_no_qr": "Market vakili olib ketdi, QR/PIN yo'q",
+      "agreement": "Market bilan kelishuv (dalolatnoma)",
+      "other": "Boshqa sabab"
     }
   }
 }

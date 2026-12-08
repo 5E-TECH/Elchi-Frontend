@@ -37,6 +37,9 @@ export {
 export type { OrderStatusKey, OrderStatusMeta } from "./model/statusRegistry";
 export {
   CANCEL_HANDOVER_MANUAL_REASON_KEYS,
+  ADMIN_HANDOVER_COMMENT_MAX,
+  ADMIN_HANDOVER_OTHER_COMMENT_MIN,
+  ADMIN_HANDOVER_REASONS,
   CANCEL_RETURN_STAGES,
   CANCEL_RETURN_STAGE_ORDER,
   cancelStageMetaFor,
@@ -50,6 +53,7 @@ export {
   resolveCancelReturnStage,
 } from "./model/cancelReturnStage";
 export type {
+  AdminHandoverReason,
   CancelHandoverInfo,
   CancelHandoverMethod,
   CancelReturnPlace,

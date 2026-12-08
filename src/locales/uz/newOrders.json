@@ -692,6 +692,42 @@
         "time": "Vaqt",
         "amount": "Summa"
       }
+    },
+    "bulk": {
+      "region": "Tanlanganlar",
+      "none": "Hali buyurtma tanlanmagan",
+      "selected": "{{value}} ta tanlandi · {{sum}}",
+      "hint": {
+        "token": "Belgilanganlar market QR ruxsati bilan topshiriladi",
+        "noQr": "Market QR talab qilmaydi — belgilanganlar darhol topshiriladi",
+        "admin": "Market QR'i yo'q. Superadmin sabab ko'rsatib QR'siz topshira oladi",
+        "blocked": "Topshirish uchun avval market QR'ini skanerlang yoki PIN kodni kiriting"
+      },
+      "selectAll": "Barchasini tanlash ({{value}})",
+      "clear": "Tanlovni tozalash",
+      "submit": "Topshirish ({{value}})",
+      "submitAdmin": "QR'siz topshirish ({{value}})",
+      "progress": "Topshirilmoqda… {{done}}/{{total}}",
+      "selectAllLabel": "Barcha buyurtmalarni tanlash",
+      "selectRowLabel": "№{{id}} ni tanlash",
+      "handingRowLabel": "№{{id}} topshirilmoqda, tanlab bo'lmaydi",
+      "success": "{{value}} ta buyurtma marketga topshirildi",
+      "successAlready": "{{value}} tasi avvalroq topshirilgan edi",
+      "error": "{{value}} ta buyurtma topshirilmadi"
+    },
+    "admin": {
+      "title": "QR'siz topshirish",
+      "description": "Belgilangan buyurtmalar market QR yoki PIN kodisiz marketga topshiriladi. Faqat superadmin uchun.",
+      "summary": "{{value}} ta buyurtma · {{sum}}",
+      "reasonLabel": "Sabab",
+      "commentLabel": "Izoh",
+      "commentHint": "Masalan: dalolatnoma raqami yoki kim olib ketgani",
+      "commentHintRequired": "«Boshqa sabab» uchun majburiy — kamida {{min}} belgi",
+      "commentPlaceholder": "Qisqacha izoh",
+      "commentTooLong": "Izoh {{max}} belgidan oshmasin",
+      "warning": "Bu amalni qaytarib bo'lmaydi. Har bir buyurtma tarixiga sabab, izoh va ismingiz yoziladi.",
+      "confirm": "QR'siz topshirish ({{value}})",
+      "cancel": "Bekor qilish"
     }
   },
   "deleteIntegration": "Integratsiyani o'chirish",

@@ -54,7 +54,7 @@ export interface OrderCustomer {
 }
 
 export type OrderCancelReturnStage = "courier" | "in_transit" | "branch" | "hq" | "market";
-export type OrderCancelHandoverMethod = "qr" | "manual" | "no_qr" | "pin";
+export type OrderCancelHandoverMethod = "qr" | "manual" | "no_qr" | "pin" | "admin";
 
 /** BG1 `cancel_return` (backend `GET /orders`, `/orders/:id`, `markets/:id/cancelled` …). */
 export interface OrderCancelReturn {

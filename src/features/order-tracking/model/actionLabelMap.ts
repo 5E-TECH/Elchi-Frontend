@@ -18,6 +18,8 @@ export const actionLabelMap: Record<string, string> = {
   waiting: "tracking.action.waiting",
   returned_to_market: "tracking.action.returnedToMarket",
   cancelled_market_handover_manual: "tracking.action.returnedToMarket",
+  // 2026-12-08: superadmin market QR/PIN'isiz, sabab bilan topshirdi.
+  cancelled_market_handover_admin: "tracking.action.returnedToMarket",
   // 6kHnNH9j: ombor buyurtmasi bekor — posilka ombor filialida qabul qilinib, mahsulot o'sha omborga qaytdi.
   warehouse_returned: "tracking.action.warehouseReturned",
   // Jo'natilgan, hali qabul qilinmagan pochta boshqa filialga o'tkazildi (holat o'zgarmaydi — yo'lda).

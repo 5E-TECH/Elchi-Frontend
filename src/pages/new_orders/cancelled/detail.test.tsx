@@ -245,7 +245,8 @@ describe("Bekor qilinganlarni topshirish — market QR (biznes qoida)", () => {
     ).toBeInTheDocument();
     // Skan = topshirish: «Marketga jo'natish — N ta», tanlov belgilari va «Tanlangan buyurtmalar» qatori yo'q.
     expect(screen.queryByRole("button", { name: /Marketga jo'natish/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    // Belgilab topshirish (2026-12-08) — tanlov bor, lekin admin market QR'isiz topshira olmaydi (`detail.bulk.test.tsx`).
+    expect(within(screen.getByRole("region", { name: "Tanlanganlar" })).getByRole("button", { name: "Topshirish (0)" })).toBeDisabled();
     expect(screen.queryByRole("region", { name: "Tanlangan buyurtmalar" })).not.toBeInTheDocument();
     // Sahifada skan tugmasi yo'q — kamera faqat markaziy «Skaner» orqali (tizim-scanner §09).
     expect(screen.queryByRole("button", { name: "Market QR skanerlash" })).not.toBeInTheDocument();

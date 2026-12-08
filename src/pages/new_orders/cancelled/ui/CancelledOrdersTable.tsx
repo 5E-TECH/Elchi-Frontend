@@ -12,6 +12,7 @@ import {
   Button,
   DataTable,
   type DataTableColumn,
+  type DataTableSelection,
   type DataTableSort,
 } from "../../../../shared/ui/primitives";
 import { getDeliveryLabelKey } from "../../../orders/list/courier/list/orderActionModel";
@@ -28,8 +29,10 @@ import {
  *  - `handover` — xodim (superadmin/admin/HQ registratori), maket `*-cancelled-handover|detail`:
  *    Buyurtma (№ → tafsilot, sana) · Mijoz · Manzil · Mahsulotlar · Yetkazish · Summa · «Amal» («QR buzilgan» →
  *    «QR buzilganini tasdiqlash» oynasi; so'rov ketayotganida «Topshirilmoqda…»).
- *    ⚠️ SKAN = TOPSHIRISH (ega qarori 2026-11-15, BeePost naqshi): tanlov belgisi va qatorni bosib tanlash YO'Q —
- *    jadvalda faqat hali topshirilmaganlar; skanerlangani darhol marketga topshiriladi va ro'yxatdan chiqadi.
+ *    SKAN = TOPSHIRISH (ega qarori 2026-11-15, BeePost naqshi): jadvalda faqat hali topshirilmaganlar; skanerlangani
+ *    darhol marketga topshiriladi va ro'yxatdan chiqadi. BELGILAB TOPSHIRISH (ega qarori 2026-12-08): `selection`
+ *    berilsa — chapda tanlov belgisi (sarlavhada «hammasi»), so'rovi ketayotgan qator tanlanmaydi; topshirishni
+ *    sahifadagi «Tanlanganlar» paneli qiladi (`BulkHandoverBar`).
  *    Planshetda (< 1024) Manzil, Mahsulotlar va Yetkazish yashirin.
  *  - `market` — market roli (maket `market-new-orders-cancelled`): tanlovsiz, «Buyurtma» sana bo'yicha
  *    saralanadi; planshetda «Tuman / viloyat» va «Yetkazish» yashirin.
@@ -47,6 +50,8 @@ type HandoverProps = {
   manualDisabledHint?: string;
   /** «QR buzilgan» tugmasi → «QR buzilganini tasdiqlash» oynasi. */
   onManualSelect: (order: MarketOrder) => void;
+  /** Belgilab topshirish (2026-12-08) — berilmasa tanlov ustuni yo'q. */
+  selection?: DataTableSelection<MarketOrder>;
   busy?: boolean;
   className?: string;
 };
@@ -281,6 +286,7 @@ export const CancelledOrdersTable = (props: CancelledOrdersTableProps) => {
       sort={props.variant === "market" ? props.sort : undefined}
       onSortChange={props.variant === "market" ? props.onSortChange : undefined}
       rowClassName={handover ? (order) => cx(handover.isHanding(order) && "bg-action-soft") : undefined}
+      selection={handover?.selection}
       renderCard={renderCard}
       busy={props.busy}
       // Chiziqni o'ram (`QueryBoundary`) beradi — ikkala variantda.
