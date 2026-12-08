@@ -701,17 +701,32 @@ export const useOrders = () => {
       orderIds,
       authorizationToken,
       manualOverrides,
+      selected,
+      adminOverride,
     }: {
       marketId: string | number;
       orderIds: string[];
       authorizationToken?: string;
       manualOverrides?: Array<{ order_id: string; reason: string }>;
+      /** Ro'yxatdan belgilab topshirildi (skan emas) — faqat iz (2026-12-08). */
+      selected?: boolean;
+      /** Faqat superadmin: market QR/PIN'isiz, yopiq ro'yxatdagi sabab bilan (2026-12-08). */
+      adminOverride?: { reason: string; comment?: string };
     }) =>
       api
         .post(API_ENDPOINTS.ORDERS.MARKET_CANCELLED_HANDOVER(marketId), {
           order_ids: orderIds,
           ...(authorizationToken ? { authorization_token: authorizationToken } : {}),
           ...(manualOverrides?.length ? { manual_overrides: manualOverrides } : {}),
+          ...(selected ? { selected: true } : {}),
+          ...(adminOverride
+            ? {
+                admin_override: {
+                  reason: adminOverride.reason,
+                  ...(adminOverride.comment?.trim() ? { comment: adminOverride.comment.trim() } : {}),
+                },
+              }
+            : {}),
         })
         .then((res) => res.data),
     onSuccess: () => {

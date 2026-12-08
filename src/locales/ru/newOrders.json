@@ -760,6 +760,57 @@
         "time": "Время",
         "amount": "Сумма"
       }
+    },
+    "bulk": {
+      "region": "Выбранные",
+      "none": "Заказы ещё не выбраны",
+      "selected_one": "Выбран {{value}} заказ · {{sum}}",
+      "selected_few": "Выбрано {{value}} заказа · {{sum}}",
+      "selected_many": "Выбрано {{value}} заказов · {{sum}}",
+      "selected_other": "Выбрано {{value}} заказа · {{sum}}",
+      "hint": {
+        "token": "Выбранные будут переданы по QR-доступу маркета",
+        "noQr": "Маркету не нужен QR — выбранные передаются сразу",
+        "admin": "QR маркета нет. Суперадмин может передать без QR, указав причину",
+        "blocked": "Чтобы передать, сначала отсканируйте QR маркета или введите PIN-код"
+      },
+      "selectAll": "Выбрать все ({{value}})",
+      "clear": "Сбросить выбор",
+      "submit": "Передать ({{value}})",
+      "submitAdmin": "Передать без QR ({{value}})",
+      "progress": "Передаётся… {{done}}/{{total}}",
+      "selectAllLabel": "Выбрать все заказы",
+      "selectRowLabel": "Выбрать №{{id}}",
+      "handingRowLabel": "№{{id}} передаётся, выбрать нельзя",
+      "success_one": "{{value}} заказ передан маркету",
+      "success_few": "{{value}} заказа переданы маркету",
+      "success_many": "{{value}} заказов передано маркету",
+      "success_other": "{{value}} заказа передано маркету",
+      "successAlready_one": "{{value}} из них уже был передан ранее",
+      "successAlready_few": "{{value}} из них уже были переданы ранее",
+      "successAlready_many": "{{value}} из них уже были переданы ранее",
+      "successAlready_other": "{{value}} из них уже были переданы ранее",
+      "error_one": "{{value}} заказ не передан",
+      "error_few": "{{value}} заказа не переданы",
+      "error_many": "{{value}} заказов не передано",
+      "error_other": "{{value}} заказа не передано"
+    },
+    "admin": {
+      "title": "Передача без QR",
+      "description": "Выбранные заказы будут переданы маркету без его QR или PIN-кода. Только для суперадмина.",
+      "summary_one": "{{value}} заказ · {{sum}}",
+      "summary_few": "{{value}} заказа · {{sum}}",
+      "summary_many": "{{value}} заказов · {{sum}}",
+      "summary_other": "{{value}} заказа · {{sum}}",
+      "reasonLabel": "Причина",
+      "commentLabel": "Комментарий",
+      "commentHint": "Например: номер акта или кто забрал",
+      "commentHintRequired": "Обязателен для «Другая причина» — минимум {{min}} символов",
+      "commentPlaceholder": "Краткий комментарий",
+      "commentTooLong": "Комментарий — не длиннее {{max}} символов",
+      "warning": "Это действие нельзя отменить. В историю каждого заказа запишутся причина, комментарий и ваше имя.",
+      "confirm": "Передать без QR ({{value}})",
+      "cancel": "Отмена"
     }
   },
   "batchStatus": {

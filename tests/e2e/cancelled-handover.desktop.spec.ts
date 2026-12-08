@@ -26,7 +26,8 @@ test.describe("Bekor qilinganlar — market QR bilan topshirish, 1440px", () => 
 
     await expect(page.getByText("Market QR kerak")).toBeVisible();
     await expect(page.getByRole("button", { name: /Marketga jo'natish/ })).toHaveCount(0);
-    await expect(page.getByRole("checkbox")).toHaveCount(0);
+    // Belgilab topshirish (ega qarori 2026-12-08): tanlov bor, lekin hech narsa o'zi tanlanmaydi va yuborilmaydi.
+    await expect(page.getByRole("region", { name: "Tanlanganlar" })).toContainText("Hali buyurtma tanlanmagan");
 
     // QR'dan oldingi buyurtma skani — hech narsa yuborilmaydi, qator joyida.
     await usbScan(page, "tok-10235");
@@ -99,6 +100,56 @@ test.describe("Bekor qilinganlar — market QR bilan topshirish, 1440px", () => 
       CANCELLED_ORDERS.map((order) => ({ order_ids: [order.id], authorization_token: "auth-pin-e2e" })),
     );
     await expect(page.getByTestId("handed-over-card").getByText("Parol orqali").first()).toBeVisible();
+    await expect(page.getByText("Hammasi topshirildi")).toBeVisible();
+    expect(leaked).toEqual([]);
+  });
+
+  // Ega qarori 2026-12-08 (BeePost naqshi): ro'yxatdan belgilab topshirish — ruxsat ichida sabab so'ralmaydi.
+  test("⭐ belgilab topshirish: QR'dan keyin ikkitasini belgilash → bitta so'rov (token, selected)", async ({ page }) => {
+    const { leaked, handovers } = await mockCancelledApi(page);
+    await openHandover(page);
+    await usbScan(page, MARKET_QR);
+    await expect(page.getByText("Market QR skanerlandi")).toBeVisible();
+
+    const bar = page.getByRole("region", { name: "Tanlanganlar" });
+    await page.getByRole("checkbox", { name: "№10235 ni tanlash" }).check();
+    await page.getByRole("checkbox", { name: "№10213 ni tanlash" }).check();
+    await expect(bar).toContainText("2 ta tanlandi");
+    await bar.getByRole("button", { name: "Topshirish (2)" }).click();
+
+    await expect(page.getByText("2 ta buyurtma marketga topshirildi").first()).toBeVisible();
+    expect(handovers).toEqual([{ order_ids: ["10235", "10213"], authorization_token: "auth-e2e", selected: true }]);
+    await expect(pendingOrder(page, "10220")).toBeVisible();
+    await expect(page.getByTestId("handed-over-card").getByText("QR orqali")).toHaveCount(2);
+    expect(leaked).toEqual([]);
+  });
+
+  test("⭐ superadmin QR'siz: «Barchasini tanlash» → sabab oynasi → admin_override, tokensiz", async ({ page }) => {
+    const { leaked, handovers } = await mockCancelledApi(page);
+    await openHandover(page);
+    await expect(page.getByText("Market QR kerak")).toBeVisible();
+
+    const bar = page.getByRole("region", { name: "Tanlanganlar" });
+    await bar.getByRole("button", { name: "Barchasini tanlash (3)" }).click();
+    await bar.getByRole("button", { name: "QR'siz topshirish (3)" }).click();
+
+    const dialog = page.getByRole("dialog", { name: "QR'siz topshirish" });
+    await expect(dialog).toBeVisible();
+    const confirm = dialog.getByRole("button", { name: "QR'siz topshirish (3)" });
+    await expect(confirm).toBeDisabled();
+    await dialog.getByRole("radio", { name: "Market bilan kelishuv (dalolatnoma)" }).check();
+    await dialog.getByRole("textbox").fill("Akt №12");
+    await confirm.click();
+
+    await expect(dialog).toBeHidden();
+    await expect(page.getByText("3 ta buyurtma marketga topshirildi").first()).toBeVisible();
+    expect(handovers).toEqual([
+      {
+        order_ids: CANCELLED_ORDERS.map((order) => order.id),
+        selected: true,
+        admin_override: { reason: "agreement", comment: "Akt №12" },
+      },
+    ]);
     await expect(page.getByText("Hammasi topshirildi")).toBeVisible();
     expect(leaked).toEqual([]);
   });
