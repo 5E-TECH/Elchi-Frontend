@@ -115,7 +115,7 @@ export const useCourierTake = ({ enabled }: { enabled: boolean }) => {
         sessionEntriesRef.current.push(feedback.entry);
       }
       if (feedback.kind === "invalid") {
-        void playScanFeedback("error", t("scanner.invalid.title"));
+        void playScanFeedback("error", t("scanner.invalid.title"), undefined, { voice: "invalid" });
         return;
       }
       if (feedback.kind === "pending") {
@@ -183,7 +183,7 @@ export const useCourierTake = ({ enabled }: { enabled: boolean }) => {
       const token = extracted ? normalizeScanToken(extracted) : null;
       if (token && getScanResourceType(token) !== "order") {
         lastOtherRef.current = null;
-        void playScanFeedback("error", t("scanner.take.notOrder"), source);
+        void playScanFeedback("error", t("scanner.take.notOrder"), source, { voice: "invalid" });
         return;
       }
       handleFlowScan(token ?? raw, source === "camera" ? "camera" : "keyboard");

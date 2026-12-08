@@ -719,8 +719,8 @@ describe("DispatchPage — kamera (markaziy «Skaner» tugmasi)", () => {
 
     expect(await screen.findByText("№10285")).toBeInTheDocument();
     expect(mocks.fetchScanDetail).toHaveBeenCalledWith("tok-10285");
-    // «Ovozli xabar»: dispatch — tanlov ro'yxati, «Tanlandi».
-    expect(mocks.feedback).toHaveBeenLastCalledWith("success", "Qo'shildi №10285", undefined, { voice: "selected" });
+    // «Ovozli xabar»: savatga qo'shildi — ekrandagi «Qo'shildi» bilan bir xil (2026-12-08).
+    expect(mocks.feedback).toHaveBeenLastCalledWith("success", "Qo'shildi №10285", undefined, { voice: "added" });
     await waitFor(() => expect(target().progress).toMatchObject({ done: 1, label: "ta skanerlandi · 1 tasi tanlangan" }));
     expect(target().context).toBe("Savatda 1 ta");
     expect(target().list?.[0]).toMatchObject({
@@ -745,6 +745,8 @@ describe("DispatchPage — kamera (markaziy «Skaner» tugmasi)", () => {
     expect(mocks.feedback).toHaveBeenLastCalledWith(
       "error",
       "Noto'g'ri QR turi — buyurtma yorlig'idagi QR kodni skanerlang",
+      undefined,
+      { voice: "invalid" },
     );
     await waitFor(() =>
       expect(target().list?.[0]).toMatchObject({

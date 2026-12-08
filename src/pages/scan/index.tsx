@@ -240,7 +240,9 @@ const UniversalScanner = () => {
         const extracted = extractScannerToken(raw, window.location.origin);
         const token = extracted ? normalizeScanToken(extracted) : null;
         if (!token || getScanResourceType(token) !== "order") {
-          void playScanFeedback("error", t(token ? "scanner.dispatch.notOrder" : "scanner.invalid.title"), source);
+          void playScanFeedback("error", t(token ? "scanner.dispatch.notOrder" : "scanner.invalid.title"), source, {
+            voice: "invalid",
+          });
           return;
         }
         openDispatch({ raw: token, source });

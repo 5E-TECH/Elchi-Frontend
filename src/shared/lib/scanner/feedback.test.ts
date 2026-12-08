@@ -8,6 +8,7 @@ import {
   resolveScanVoice,
   SCAN_FEEDBACK_EVENT,
   SCAN_VOICE_PHRASES,
+  SCANNER_VOICE_IDS,
   SCANNER_SOUND_IDS,
   scanVoiceUrl,
   type ScanFeedbackDetail,
@@ -198,16 +199,34 @@ describe("BeePost ovozi va «Ovozli xabar» — mapping (2026-11-04)", () => {
   it("fayllar `public/sound` da, ilova bazasi bilan (Mini App `/tg/scan` da ham ildizdan)", () => {
     expect(BEEPOST_SOUNDS.success.url).toBe("/sound/scanner/beepost-success.mp3");
     expect(BEEPOST_SOUNDS.error.url).toBe("/sound/scanner/beepost-error.mp3");
-    expect(SCAN_VOICE_PHRASES.map(scanVoiceUrl)).toEqual([
+    expect(SCAN_VOICE_PHRASES.map((phrase) => scanVoiceUrl(phrase))).toEqual([
       "/sound/voice/uz/received.mp3",
       "/sound/voice/uz/selected.mp3",
       "/sound/voice/uz/assigned.mp3",
       "/sound/voice/uz/added.mp3",
+      "/sound/voice/uz/handed.mp3",
       "/sound/voice/uz/done.mp3",
       "/sound/voice/uz/duplicate.mp3",
       "/sound/voice/uz/missing.mp3",
+      "/sound/voice/uz/notFound.mp3",
+      "/sound/voice/uz/invalid.mp3",
+      "/sound/voice/uz/wait.mp3",
       "/sound/voice/uz/error.mp3",
     ]);
+    // Sukut — Madina (avvalgi fayllar o'z joyida); Akmal va Dilzoda — alohida papkalar.
+    expect(scanVoiceUrl("received", "madina")).toBe("/sound/voice/uz/received.mp3");
+    expect(scanVoiceUrl("received", "akmal")).toBe("/sound/voice/uz-akmal/received.mp3");
+    expect(scanVoiceUrl("received", "dilzoda")).toBe("/sound/voice/uz-dilzoda/received.mp3");
+  });
+
+  it("har ovozda har ibora uchun fayl bor (`public/sound/voice/<papka>`)", async () => {
+    const { existsSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    SCANNER_VOICE_IDS.forEach((voiceId) => {
+      SCAN_VOICE_PHRASES.forEach((phrase) => {
+        expect(existsSync(join(process.cwd(), "public", scanVoiceUrl(phrase, voiceId)))).toBe(true);
+      });
+    });
   });
 
   it("yangi foydalanuvchi — BeePost: muvaffaqiyat va «takror» — signal fayli, xato va «ro'yxatda yo'q» — xato fayli", () => {
@@ -509,10 +528,10 @@ describe("BeePost fayllari va «Ovozli xabar» — WebAudio ijrosi", () => {
     expect(started.filter((item) => item.kind === "tone").map((item) => item.frequency)).toEqual([784, 1175]);
   });
 
-  it("oldindan yuklash: BeePost fayllari va 8 ibora tarmoqdan olinadi, AudioContext yaratilmaydi", async () => {
+  it("oldindan yuklash: BeePost fayllari va tanlangan ovozning 12 iborasi olinadi, AudioContext yaratilmaydi", async () => {
     const feedback = await load();
     feedback.preloadScanFeedbackAudio();
-    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(10));
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(14));
     expect(new Set(fetchMock.mock.calls.map(([url]) => url))).toEqual(
       new Set([BEEP, BEEP_ERROR, ...SCAN_VOICE_PHRASES.map(voiceUrl)]),
     );
@@ -521,7 +540,37 @@ describe("BeePost fayllari va «Ovozli xabar» — WebAudio ijrosi", () => {
     feedback.preloadScanFeedbackAudio();
     feedback.playScanFeedback("success");
     await vi.waitFor(() => expect(files().map((item) => item.url)).toEqual([BEEP, voiceUrl("done")]));
-    expect(fetchMock).toHaveBeenCalledTimes(10);
+    expect(fetchMock).toHaveBeenCalledTimes(14);
+  });
+
+  it("«Ovozli xabar» ovozi: tanlangan ovoz chalinadi va oldindan yuklanadi; «Eshitib ko'rish» boshqasini ham chaladi", async () => {
+    window.localStorage.setItem("scanner-voice-id", "dilzoda");
+    const feedback = await load();
+    feedback.preloadScanFeedbackAudio();
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(14));
+    const dilzoda = (phrase: string) => `/sound/voice/uz-dilzoda/${phrase}.mp3`;
+    expect(new Set(fetchMock.mock.calls.map(([url]) => url))).toEqual(
+      new Set([BEEP, BEEP_ERROR, ...SCAN_VOICE_PHRASES.map(dilzoda)]),
+    );
+
+    feedback.playScanFeedback("missing", "Topilmadi", undefined, { voice: "notFound" });
+    await vi.waitFor(() => expect(files().map((item) => item.url)).toEqual([BEEP_ERROR, dilzoda("notFound")]));
+
+    started.length = 0;
+    feedback.playScanFeedback("success", "Qabul qilindi", undefined, {
+      preview: true,
+      voice: "received",
+      voiceId: "madina",
+    });
+    await vi.waitFor(() => expect(files().map((item) => item.url)).toEqual([BEEP, voiceUrl("received")]));
+    // Tanlov o'zgarmagan.
+    expect(window.localStorage.getItem("scanner-voice-id")).toBe("dilzoda");
+
+    // Noma'lum qiymat — sukut (Madina).
+    window.localStorage.setItem("scanner-voice-id", "robot");
+    started.length = 0;
+    feedback.playScanFeedback("error");
+    await vi.waitFor(() => expect(files().map((item) => item.url)).toEqual([BEEP_ERROR, voiceUrl("error")]));
   });
 
   it("oldindan yuklash sozlamaga qarab: ibora o'chiq — faqat BeePost; tanlov classic — hech narsa; ovoz o'chiq — hech narsa", async () => {

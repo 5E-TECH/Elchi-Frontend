@@ -9,7 +9,7 @@ import type { RootState } from "../../app/config/store";
 import { readBackendRejection } from "../../shared/lib/backendReason";
 import { coverageRejectionText, readQrScopeText } from "../../shared/lib/coverageReasons";
 import { getErrorStatus } from "../../shared/lib/errorKind";
-import { scanLookupFailureReason } from "../../shared/lib/scanner/exactScanMatch";
+import { scanLookupFailureReason, scanLookupFailureVoice } from "../../shared/lib/scanner/exactScanMatch";
 import { useKeyboardScanner } from "../../shared/lib/useKeyboardScanner";
 import { QueryBoundary } from "../../shared/ui/primitives";
 import { normalizeOrderDetail, type OrderDetail } from "../new_orders/components/detail/orderDetailModel";
@@ -135,7 +135,7 @@ const ScanDetailPage = () => {
       const extracted = extractScannerToken(rawValue, window.location.origin);
       const nextToken = extracted ? normalizeScanToken(extracted) : null;
       if (!nextToken) {
-        void playScanFeedback("error", t("invalidQrTitle"));
+        void playScanFeedback("error", t("invalidQrTitle"), undefined, { voice: "invalid" });
         setInvalidScan(true);
         return true;
       }
@@ -154,7 +154,7 @@ const ScanDetailPage = () => {
       if (pendingMutations > 0) {
         // «O'zimga olish» yoki paketni qabul qilish so'rovi tugamasdan sahifadan ketilsa, natijasi
         // operatorga ko'rinmay qolardi.
-        void playScanFeedback("error", t("waitForAction"));
+        void playScanFeedback("error", t("waitForAction"), undefined, { voice: "wait" });
         return true;
       }
       // Keyingi skan faqat ochadi — «Bajarildi» aytilmaydi.
@@ -176,8 +176,12 @@ const ScanDetailPage = () => {
     // Begona QR (#620): signal matnida sabab («Bu buyurtma sizning filialingizda emas»), umumiy «Xatolik» emas.
     const scope = readQrScopeText(t, queryError);
     if (scope) void playScanFeedback("error", scope.title);
-    else if (getErrorStatus(queryError) === 404) void playScanFeedback("missing", t(`${textKey}.notFoundTitle`));
-    else void playScanFeedback("error", scanLookupFailureReason(t, queryError, { tooMany: t("scanner.tooMany") }));
+    else if (getErrorStatus(queryError) === 404) {
+      void playScanFeedback("missing", t(`${textKey}.notFoundTitle`), undefined, { voice: "notFound" });
+    } else {
+      const reason = scanLookupFailureReason(t, queryError, { tooMany: t("scanner.tooMany") });
+      void playScanFeedback("error", reason, undefined, { voice: scanLookupFailureVoice(queryError) });
+    }
   }, [errorUpdatedAt, queryError, scanFailed, t, textKey]);
 
   const refetch = useCallback(() => {

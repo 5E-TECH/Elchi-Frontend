@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { readQrScopeText } from "../../../shared/lib/coverageReasons";
 import { getErrorStatus } from "../../../shared/lib/errorKind";
 import { playScanFeedback, type ScanSource } from "../../../shared/lib/scanner";
-import { scanLookupFailureReason } from "../../../shared/lib/scanner/exactScanMatch";
+import { scanLookupFailureReason, scanLookupFailureVoice } from "../../../shared/lib/scanner/exactScanMatch";
 import { extractScannerToken, isForeignScanUrl } from "../../../shared/lib/scanToken";
 import { useScannerGate } from "../../../shared/lib/useScannerGate";
 import {
@@ -64,7 +64,9 @@ export const useMailModeScan = ({ onOpen }: { onOpen: (mail: ScannedMail, kind: 
         if (token === openingRef.current) return;
         // Pochta kodi bo'lmagan skan ochilayotgan pochtani to'xtatmaydi — faqat signal.
         if (!isMail) {
-          void playScanFeedback("error", t(token ? "scanner.mail.notMail" : "scanner.invalid.title"), source);
+          void playScanFeedback("error", t(token ? "scanner.mail.notMail" : "scanner.invalid.title"), source, {
+            voice: "invalid",
+          });
           return;
         }
         // skan auditi #97: boshqa pochta kodi — oxirgi skan ustun.
@@ -81,12 +83,12 @@ export const useMailModeScan = ({ onOpen }: { onOpen: (mail: ScannedMail, kind: 
       }
       if (!token) {
         releaseScan(raw);
-        void playScanFeedback("error", t("scanner.invalid.title"), source);
+        void playScanFeedback("error", t("scanner.invalid.title"), source, { voice: "invalid" });
         return;
       }
       if (!isMail) {
         releaseScan(raw);
-        void playScanFeedback("error", t("scanner.mail.notMail"), source);
+        void playScanFeedback("error", t("scanner.mail.notMail"), source, { voice: "invalid" });
         return;
       }
 
@@ -114,7 +116,7 @@ export const useMailModeScan = ({ onOpen }: { onOpen: (mail: ScannedMail, kind: 
         const mail = response.type === "post" ? readScannedMail(response.data) : null;
         if (!mail) {
           fail();
-          void playScanFeedback("missing", t("post.notFoundTitle"), source);
+          void playScanFeedback("missing", t("post.notFoundTitle"), source, { voice: "notFound" });
           return;
         }
         if (!isMailReadyFor(kind, mail.status)) {
@@ -135,7 +137,7 @@ export const useMailModeScan = ({ onOpen }: { onOpen: (mail: ScannedMail, kind: 
         if (!isCurrent()) return;
         fail();
         if (getErrorStatus(error) === 404) {
-          void playScanFeedback("missing", t("post.notFoundTitle"), source);
+          void playScanFeedback("missing", t("post.notFoundTitle"), source, { voice: "notFound" });
           return;
         }
         // Begona pochta QR'i (#620: kuryerga 403 `post_not_visible_to_courier` …) — lokal matn; 5xx / 429 / tarmoq —
@@ -144,6 +146,7 @@ export const useMailModeScan = ({ onOpen }: { onOpen: (mail: ScannedMail, kind: 
           "error",
           readQrScopeText(t, error)?.line ?? scanLookupFailureReason(t, error, { tooMany: t("scanner.tooMany") }),
           source,
+          { voice: scanLookupFailureVoice(error) },
         );
       }
     },

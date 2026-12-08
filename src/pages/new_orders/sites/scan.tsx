@@ -151,7 +151,7 @@ const SiteScanPage = () => {
       const previews = unwrapSiteOrders(payload, siteMapping).map((raw) => toSitePreview(raw, siteMapping, qr));
       if (!previews.length) {
         const text = t("sites.notFound");
-        void playScanFeedback("missing", text);
+        void playScanFeedback("missing", text, undefined, { voice: "notFound" });
         setMessage({ tone: "error", text, detail: qr });
         return;
       }
@@ -174,7 +174,7 @@ const SiteScanPage = () => {
       if (broken) {
         const [problem] = siteProblems(broken, districtsRef.current);
         const text = t("sites.addedProblem", { order: siteOrderLabel(broken) });
-        void playScanFeedback("error", text);
+        void playScanFeedback("error", text, undefined, { voice: "added" });
         setMessage({ tone: "warn", text, detail: t(`sites.reason.${problem}`), undoIds: fresh.map((row) => row.key) });
         return;
       }
@@ -190,8 +190,11 @@ const SiteScanPage = () => {
         undoIds: fresh.map((row) => row.key),
       });
     } catch (error) {
-      const text = httpStatus(error) === 404 ? t("sites.notFound") : t("sites.searchError");
-      void playScanFeedback(httpStatus(error) === 404 ? "missing" : "error", text);
+      const notFound = httpStatus(error) === 404;
+      const text = notFound ? t("sites.notFound") : t("sites.searchError");
+      void playScanFeedback(notFound ? "missing" : "error", text, undefined, {
+        voice: notFound ? "notFound" : "error",
+      });
       setMessage({ tone: "error", text, detail: getBackendErrorMessage(error) ?? qr });
     }
   };
@@ -218,7 +221,7 @@ const SiteScanPage = () => {
     if (!qr) return;
     if (!integration) {
       const text = t("sites.notReady");
-      void playScanFeedback("error", text);
+      void playScanFeedback("error", text, undefined, { voice: "wait" });
       setMessage({ tone: "error", text });
       return;
     }

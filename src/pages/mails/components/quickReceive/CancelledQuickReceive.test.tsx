@@ -76,7 +76,7 @@ describe("CancelledQuickReceive", () => {
     await waitFor(() => expect(rows()[0]).toHaveAttribute("data-status", "received"));
     expect(rows()[0]).toHaveTextContent("EL-100081 · Ali Valiyev");
     expect(rows()[0]).toHaveTextContent("Samarqand filialidan qabul qilindi");
-    expect(feedback).toHaveBeenLastCalledWith("success", "EL-100081 · Ali Valiyev — HQ ga qabul qilindi", "manual");
+    expect(feedback).toHaveBeenLastCalledWith("success", "EL-100081 · Ali Valiyev — HQ ga qabul qilindi", "manual", { voice: "received" });
     // Maydon tozalandi — keyingi kod uchun tayyor.
     expect(screen.getByRole("textbox", { name: "Buyurtma raqami yoki QR kod" })).toHaveValue("");
   });
@@ -119,7 +119,7 @@ describe("CancelledQuickReceive", () => {
     await waitFor(() => expect(rows()[0]).toHaveTextContent("Backend matni"));
     await typeManual("82");
     await waitFor(() => expect(rows()[0]).toHaveTextContent("Buyurtma topilmadi"));
-    expect(feedback).toHaveBeenLastCalledWith("missing", "EL-100082 — buyurtma topilmadi", "manual");
+    expect(feedback).toHaveBeenLastCalledWith("missing", "EL-100082 — buyurtma topilmadi", "manual", { voice: "notFound" });
     expect(rows()).toHaveLength(2);
   });
 
@@ -141,7 +141,7 @@ describe("CancelledQuickReceive", () => {
     await typeManual("81");
     await typeManual("EL-100081");
     expect(http.post).toHaveBeenCalledTimes(1);
-    expect(feedback).toHaveBeenLastCalledWith("duplicate", "EL-100081 — qabul qilinmoqda, kuting", "manual");
+    expect(feedback).toHaveBeenLastCalledWith("duplicate", "EL-100081 — qabul qilinmoqda, kuting", "manual", { voice: "wait" });
 
     resolve(received());
     await waitFor(() => expect(rows()[0]).toHaveAttribute("data-status", "received"));
@@ -162,7 +162,7 @@ describe("CancelledQuickReceive", () => {
 
     void getActiveScanTarget()?.onScan("https://shop.example.com/product/48213", "camera");
     expect(http.post).toHaveBeenCalledTimes(1);
-    expect(feedback).toHaveBeenLastCalledWith("missing", "Kod o'qilmadi — Elchi yorlig'ini skanerlang", "camera");
+    expect(feedback).toHaveBeenLastCalledWith("missing", "Kod o'qilmadi — Elchi yorlig'ini skanerlang", "camera", { voice: "invalid" });
   });
 
   it("noto'g'ri qo'lda qiymat — maydon xatosi, so'rov yo'q", async () => {

@@ -5,7 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { readQrScopeText } from "../../../shared/lib/coverageReasons";
 import { getErrorStatus } from "../../../shared/lib/errorKind";
 import { playScanFeedback, type ScanSource } from "../../../shared/lib/scanner";
-import { scanLookupFailureReason } from "../../../shared/lib/scanner/exactScanMatch";
+import { scanLookupFailureReason, scanLookupFailureVoice } from "../../../shared/lib/scanner/exactScanMatch";
 import { extractScannerToken, isForeignScanUrl } from "../../../shared/lib/scanToken";
 import { useScannerGate } from "../../../shared/lib/useScannerGate";
 import {
@@ -94,7 +94,9 @@ export const useUniversalScan = () => {
         if (token === openingRef.current) return;
         // Yaroqsiz yoki market QR ochilayotgan kodni to'xtatmaydi — faqat signal.
         if (!token || resource === "market-qr") {
-          void playScanFeedback("error", t(token ? "scanner.marketQr.title" : "scanner.invalid.title"), source);
+          void playScanFeedback("error", t(token ? "scanner.marketQr.title" : "scanner.invalid.title"), source, {
+            voice: "invalid",
+          });
           return;
         }
         // skan auditi #97: boshqa kod rad etilmaydi — oxirgi skan ustun (oldingisi faqat ochilayotgan edi).
@@ -116,14 +118,14 @@ export const useUniversalScan = () => {
       if (!token || !resource) {
         releaseScan(raw);
         setOutcome({ kind: "invalid", raw, at });
-        void playScanFeedback("error", t("scanner.invalid.title"), source);
+        void playScanFeedback("error", t("scanner.invalid.title"), source, { voice: "invalid" });
         return;
       }
 
       if (resource === "market-qr") {
         releaseScan(raw);
         setOutcome({ kind: "market-qr", raw: token, at });
-        void playScanFeedback("error", t("scanner.marketQr.title"), source);
+        void playScanFeedback("error", t("scanner.marketQr.title"), source, { voice: "invalid" });
         return;
       }
 
@@ -150,7 +152,9 @@ export const useUniversalScan = () => {
         if (!entry) {
           settleFailed();
           setOutcome({ kind: "not-found", raw: token, at, resource });
-          void playScanFeedback("missing", t(`${notFoundTextKey(resource)}.notFoundTitle`), source);
+          void playScanFeedback("missing", t(`${notFoundTextKey(resource)}.notFoundTitle`), source, {
+            voice: "notFound",
+          });
           return;
         }
         const title = scanHistoryTitle(t, entry, language);
@@ -167,7 +171,9 @@ export const useUniversalScan = () => {
         // Faqat 404 — «topilmadi»; 5xx / 504 / 429 / tarmoq — «Kodni tekshirib bo'lmadi» va sababi (#55).
         if (getErrorStatus(error) === 404) {
           setOutcome({ kind: "not-found", raw: token, at, resource });
-          void playScanFeedback("missing", t(`${notFoundTextKey(resource)}.notFoundTitle`), source);
+          void playScanFeedback("missing", t(`${notFoundTextKey(resource)}.notFoundTitle`), source, {
+            voice: "notFound",
+          });
           return;
         }
         const scope = readQrScopeText(t, error);
@@ -185,7 +191,7 @@ export const useUniversalScan = () => {
         }
         const message = scanLookupFailureReason(t, error, { tooMany: t("scanner.tooMany") });
         setOutcome({ kind: "error", raw: token, at, message });
-        void playScanFeedback("error", message, source);
+        void playScanFeedback("error", message, source, { voice: scanLookupFailureVoice(error) });
       }
     },
     [evaluateScan, language, navigate, queryClient, releaseScan, t],

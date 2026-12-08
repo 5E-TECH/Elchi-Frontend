@@ -413,7 +413,7 @@ const IncomingOrdersPage = () => {
     // Ro'yxat yuklanmagan bo'lsa "ro'yxatda yo'q" deyish yolg'on bo'lardi —
     // posilkani hali hech narsa bilan solishtirib bo'lmaydi.
     if (query.isLoading || listFailed) {
-      void playScanFeedback("error", t("incoming.cameraListNotReady"));
+      void playScanFeedback("error", t("incoming.cameraListNotReady"), undefined, { voice: "wait" });
       setMessage({ tone: "error", text: t("incomingScanListNotReady") });
       return;
     }
