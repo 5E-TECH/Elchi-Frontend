@@ -30,7 +30,10 @@
     "unpaidNone": "Hisoblangan ulush yo'q",
     "shareTerms": "{{basis}} · {{date}} dan",
     "unpaidOverpaid": "Hisoblangandan ko'p to'langan",
-    "unpaidLoss": "Zarar ulushi: {{amount}} — keyingi foydadan qoplanadi"
+    "unpaidLoss": "Zarar ulushi: {{amount}} — keyingi foydadan qoplanadi",
+    "monthly": "Oylik to'lov",
+    "monthlyTerms": "Har oy · {{date}} dan",
+    "monthlyPercentTerms": "Kapitaldan, har oy · {{date}} dan"
   },
   "monthly": {
     "title": "Oylik foyda",
@@ -77,7 +80,12 @@
     "colBasis": "{{basis}}",
     "colShare": "Ulush",
     "basisLine": "{{basis}}: {{value}} · {{share}}",
-    "lossLine": "Zarar oyi: ulush kamaydi"
+    "lossLine": "Zarar oyi: ulush kamaydi",
+    "basisNoun": {
+      "net": "Sof foyda",
+      "gross": "Daromad",
+      "fixed": "Foyda asosi"
+    }
   },
   "investments": {
     "title": "So'nggi investitsiyalar",
@@ -168,23 +176,23 @@
     }
   },
   "terms": {
-    "title": "Ulush shartlari",
-    "description": "Ulush shu shartlar bo'yicha har kuni hisoblanadi",
+    "title": "Investor shartlari",
+    "description": "Investor haqqi shu shartlar bo'yicha hisoblanadi",
     "current": "Joriy ulush",
-    "basis": "Ulush nimadan olinadi",
-    "basisNet": "Sof foyda",
-    "basisGross": "Daromad",
+    "basis": "Investor turi",
+    "basisNet": "Sof foydadan",
+    "basisGross": "Daromaddan",
     "basisFromNet": "Sof foydadan",
     "basisFromGross": "Daromaddan",
-    "basisNetHint": "Daromad − xarajatlar",
+    "basisNetHint": "Daromad − toifali xarajatlar («Boshqa» chiqim ayrilmaydi)",
     "basisGrossHint": "Xarajat ayrilmaydi",
     "startedAt": "Investorlik sanasi",
     "accrued": "Hisoblangan · {{date}} gacha",
     "accruedNoDate": "Hisoblangan",
     "change": "Shartni o'zgartirish",
-    "set": "Ulush belgilash",
+    "set": "Shart belgilash",
     "fixDate": "Sanani tuzatish",
-    "none": "Ulush kiritilmagan — hisob hali boshlanmagan",
+    "none": "Shart kiritilmagan — hisob hali boshlanmagan",
     "history": "Shartlar tarixi",
     "colPeriod": "Davr",
     "colShare": "Ulush",
@@ -192,8 +200,8 @@
     "periodOpen": "{{from}} dan hozirgacha",
     "periodClosed": "{{from}} – {{to}}",
     "dialog": {
-      "title": "Ulush shartini o'zgartirish",
-      "setTitle": "Ulush belgilash",
+      "title": "Shartni o'zgartirish",
+      "setTitle": "Shart belgilash",
       "subtitle": "Yangi shart tanlangan kundan boshlab amal qiladi",
       "share": "Ulush (%)",
       "sharePlaceholder": "Masalan: 10",
@@ -208,7 +216,22 @@
       "save": "Saqlash",
       "saving": "Saqlanmoqda…",
       "saved": "Ulush sharti saqlandi",
-      "saveError": "Ulush sharti saqlanmadi"
+      "saveError": "Ulush sharti saqlanmadi",
+      "fixedMode": "Oylik to'lov",
+      "fixedModeAmount": "Summa",
+      "fixedModePercent": "Kapital foizi",
+      "monthlyAmount": "Oyiga summa",
+      "monthlyAmountPlaceholder": "Masalan: 5 000 000",
+      "monthlyAmountHint": "Har to'liq oy o'tgach to'lanishi kerak bo'ladi",
+      "monthlyAmountRequired": "Oylik summani kiriting",
+      "monthlyPercent": "Oyiga kapitalning foizi",
+      "monthlyPercentPlaceholder": "Masalan: 3",
+      "monthlyPercentHint": "Kiritilgan investitsiyalar yig'indisidan, har oy",
+      "monthlyPercentInvalid": "Foiz 0 dan katta, 100 gacha, ko'pi bilan 2 kasr xonali son bo'lsin",
+      "ends": "Tugash sanasi",
+      "endsHint": "Ixtiyoriy: shu kundan keyin haq hisoblanmaydi. Bo'sh — muddatsiz",
+      "endsPlaceholder": "Muddatsiz",
+      "endsBeforeStart": "Tugash sanasi boshlanish sanasidan oldin bo'lmasin"
     },
     "startDialog": {
       "title": "Investorlik sanasini tuzatish",
@@ -216,6 +239,35 @@
       "field": "Investorlik sanasi",
       "saved": "Investorlik sanasi saqlandi",
       "saveError": "Investorlik sanasi saqlanmadi"
+    },
+    "basisFixed": "Oylik to'lov",
+    "basisFixedHint": "Har to'liq oy o'tgach — foydaga bog'liq emas",
+    "monthly": "Oylik to'lov",
+    "perMonth": "{{value}} / oy",
+    "percentOfCapital": "Kapitalning {{value}} / oy",
+    "endsAt": "Tugaydi: {{date}}",
+    "noEnd": "Muddatsiz",
+    "toPay": "To'lanishi kerak: {{amount}}",
+    "payouts": "So'nggi to'lovlar",
+    "colPaidAt": "To'langan sana",
+    "colAmount": "Summa",
+    "payout": {
+      "open": "To'lov qilish",
+      "title": "Investorga to'lov",
+      "subtitle": "Summa Asosiy kassadan chiqim bo'ladi va «To'langan»ga qo'shiladi",
+      "amount": "Summa",
+      "amountPlaceholder": "Masalan: 5 000 000",
+      "amountHint": "Sukut — hozir to'lanishi kerak bo'lgan summa",
+      "amountRequired": "Summani kiriting",
+      "comment": "Izoh",
+      "commentPlaceholder": "Masalan: Noyabr oyi uchun",
+      "submit": "To'lash",
+      "paying": "To'lanmoqda…",
+      "confirmTitle": "To'lovni tasdiqlang",
+      "confirmText": "Asosiy kassadan {{amount}} chiqim bo'ladi va investorga to'langan deb yoziladi.",
+      "confirmLabel": "To'lash",
+      "paid": "To'lov yozildi",
+      "payError": "To'lov amalga oshmadi"
     }
   }
 }

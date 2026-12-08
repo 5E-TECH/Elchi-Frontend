@@ -311,7 +311,7 @@ const asPhone = () => {
   };
 };
 
-describe("UserListTable — investor «Kabinetni ko'rish» (LIuf0DcD)", () => {
+describe("UserListTable — investor «Kabinet va shartlar» (LIuf0DcD)", () => {
   const investorRows = [
     { id: "4", name: "Karim Investov", phone_number: "+998904445566", role: "investor", status: "active" },
     { id: "5", name: "Login'siz bog'lanmagan", phone_number: "+998904445577", role: "investor", status: "active" },
@@ -332,8 +332,8 @@ describe("UserListTable — investor «Kabinetni ko'rish» (LIuf0DcD)", () => {
 
     const menu = await openMenu(user, "Karim Investov");
     const items = within(menu).getAllByRole("menuitem").map((item) => item.textContent);
-    expect(items[0]).toBe("Kabinetni ko'rish");
-    await user.click(within(menu).getByRole("menuitem", { name: "Kabinetni ko'rish" }));
+    expect(items[0]).toBe("Kabinet va shartlar");
+    await user.click(within(menu).getByRole("menuitem", { name: "Kabinet va shartlar" }));
     expect(navigateMock).toHaveBeenCalledWith("/investor/77");
   });
 
@@ -342,17 +342,17 @@ describe("UserListTable — investor «Kabinetni ko'rish» (LIuf0DcD)", () => {
     renderWithProviders(<UserListTable users={investorRows as never} canManage investorIds={investorIds} />);
 
     const noLink = await openMenu(user, "Login'siz bog'lanmagan");
-    expect(within(noLink).queryByRole("menuitem", { name: "Kabinetni ko'rish" })).not.toBeInTheDocument();
+    expect(within(noLink).queryByRole("menuitem", { name: "Kabinet va shartlar" })).not.toBeInTheDocument();
     await user.keyboard("{Escape}");
     const courier = await openMenu(user, "Ali Valiyev");
-    expect(within(courier).queryByRole("menuitem", { name: "Kabinetni ko'rish" })).not.toBeInTheDocument();
+    expect(within(courier).queryByRole("menuitem", { name: "Kabinet va shartlar" })).not.toBeInTheDocument();
   });
 
   it("xarita berilmasa (admin, menejer) — band yo'q", async () => {
     const user = userEvent.setup();
     renderWithProviders(<UserListTable users={investorRows as never} canManage />);
     const menu = await openMenu(user, "Karim Investov");
-    expect(within(menu).queryByRole("menuitem", { name: "Kabinetni ko'rish" })).not.toBeInTheDocument();
+    expect(within(menu).queryByRole("menuitem", { name: "Kabinet va shartlar" })).not.toBeInTheDocument();
   });
 });
 

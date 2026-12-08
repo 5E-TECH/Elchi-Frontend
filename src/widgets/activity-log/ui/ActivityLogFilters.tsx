@@ -77,6 +77,26 @@ const ActivityLogFilters = ({ values, onChange, onClear, catalog, catalogLoading
     timer.current = setTimeout(() => onChange({ search: text.trim() }), delay);
   };
 
+  // ─── Buyurtma ID yoki telefon (ega 2026-12-07) — qidiruv kabi kechikish bilan ───
+  const [orderRefText, setOrderRefText] = useState(values.orderRef);
+  const [prevOrderRef, setPrevOrderRef] = useState(values.orderRef);
+  if (prevOrderRef !== values.orderRef) {
+    setPrevOrderRef(values.orderRef);
+    setOrderRefText(values.orderRef);
+  }
+  const orderRefTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (orderRefTimer.current) clearTimeout(orderRefTimer.current);
+  }, []);
+  const commitOrderRef = (text: string, delay = 0) => {
+    if (orderRefTimer.current) clearTimeout(orderRefTimer.current);
+    if (delay === 0) {
+      onChange({ orderRef: text.trim() });
+      return;
+    }
+    orderRefTimer.current = setTimeout(() => onChange({ orderRef: text.trim() }), delay);
+  };
+
   // ─── Telefon varaqasi (qoralama) ───────────────────────────────────────
   const [sheetOpen, setSheetOpen] = useState(false);
   const [draft, setDraft] = useState<SheetValues>(values);
@@ -130,6 +150,19 @@ const ActivityLogFilters = ({ values, onChange, onClear, catalog, catalogLoading
           }}
           onSearch={(text) => commitSearch(text)}
           onClear={() => commitSearch("")}
+        />
+        <TextInput
+          mode="search"
+          value={orderRefText}
+          placeholder={t("filters.orderRef")}
+          aria-label={t("filters.orderRef")}
+          data-activity-order-ref=""
+          onValueChange={(text) => {
+            setOrderRefText(text);
+            commitOrderRef(text, SEARCH_DEBOUNCE_MS);
+          }}
+          onSearch={(text) => commitOrderRef(text)}
+          onClear={() => commitOrderRef("")}
         />
         {isPhone ? null : (
           <>

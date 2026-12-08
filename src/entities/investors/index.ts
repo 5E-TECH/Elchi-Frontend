@@ -200,6 +200,8 @@ export {
   useInvestorInvestments,
   useInvestorMe,
   useInvestorProfits,
+  useInvestorPayouts,
+  usePayInvestor,
   useSetInvestorShareTerms,
   useSetInvestorStartDate,
 } from "./api/me";
@@ -207,6 +209,7 @@ export type {
   InvestorListParams,
   InvestorMonthsWindow,
   InvestorProfitParams,
+  InvestorPayoutInput,
   InvestorShareTermsInput,
 } from "./api/me";
 export {

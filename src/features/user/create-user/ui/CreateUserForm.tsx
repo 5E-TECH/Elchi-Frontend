@@ -141,8 +141,17 @@ interface CreateUserFormValues {
   investedAt: string;
   /** Investor: «Ulush (%)» — 0..100, ko'pi bilan 2 kasr (ixtiyoriy, BeePost formasi). */
   sharePercent: string;
-  /** Investor: foyda asosi — «Sof foyda» (`net`, sukut) yoki «Daromad» (`gross`), BeePost kabi. */
-  profitBasis: "net" | "gross";
+  /**
+   * Investor turi (ega 2026-11-28 / 2026-12-07): «Sof foydadan» (`net`, sukut), «Daromaddan» (`gross`) yoki
+   * «Oylik to'lov» (`fixed` — belgilangan summa yoki kapital foizi, har to'liq oy o'tgach).
+   */
+  profitBasis: "net" | "gross" | "fixed";
+  /** `fixed`: oylik to'lov summa bilanmi yoki kiritilgan kapital foizi bilanmi. */
+  fixedMode: "amount" | "percent";
+  /** `fixed` + summa: oyiga so'm. */
+  monthlyAmount: string;
+  /** `fixed` + foiz: oyiga kapitalning foizi. */
+  monthlyPercent: string;
 }
 
 const INITIAL_FORM: CreateUserFormValues = {
@@ -167,6 +176,9 @@ const INITIAL_FORM: CreateUserFormValues = {
   investedAt: "",
   sharePercent: "",
   profitBasis: "net",
+  fixedMode: "amount",
+  monthlyAmount: "",
+  monthlyPercent: "",
 };
 
 /**
@@ -233,6 +245,8 @@ const SERVER_FIELD_NAME_MAP: Record<string, Path<CreateUserFormValues>> = {
   share_percent: "sharePercent",
   share_started_at: "investedAt",
   profit_basis: "profitBasis",
+  monthly_amount: "monthlyAmount",
+  monthly_percent: "monthlyPercent",
 };
 
 const getBranchOptionLabel = (branch: Branch) => {
@@ -381,6 +395,9 @@ export const CreateUserForm = memo(() => {
   // DtKKY0V8: kuryer «Ish hududi» — tanlangan filial (superadmin/admin) va uning viloyati.
   const watchedBranchId = useWatch({ control, name: "branchId" }) ?? "";
   const passwordMode = useWatch({ control, name: "passwordMode" }) ?? "generate_sms";
+  // Investor turi va oylik to'lov usuli (ega 2026-12-07) — tegishli maydonlar ko'rinadi.
+  const profitBasis = useWatch({ control, name: "profitBasis" }) ?? "net";
+  const fixedMode = useWatch({ control, name: "fixedMode" }) ?? "amount";
   const mustChangePassword = useWatch({ control, name: "mustChangePassword" }) ?? true;
   const phoneValue = useWatch({ control, name: "phone" }) ?? "";
   const isSmsMode = passwordMode === "generate_sms";
@@ -579,9 +596,29 @@ export const CreateUserForm = memo(() => {
       valid = false;
     }
 
-    if (role === "investor" && values.sharePercent.trim() && parseSharePercent(values.sharePercent) === null) {
+    if (
+      role === "investor" &&
+      values.profitBasis !== "fixed" &&
+      values.sharePercent.trim() &&
+      parseSharePercent(values.sharePercent) === null
+    ) {
       setError("sharePercent", { message: t("v2.create.investor.sharePercentInvalid") });
       valid = false;
+    }
+
+    // «Oylik to'lov» turi: summa yoki kapital foizi majburiy.
+    if (role === "investor" && values.profitBasis === "fixed") {
+      if (values.fixedMode === "amount" && !(parseAmount(values.monthlyAmount) > 0)) {
+        setError("monthlyAmount", { message: t("v2.create.investor.monthlyAmountRequired") });
+        valid = false;
+      }
+      if (values.fixedMode === "percent") {
+        const percent = parseSharePercent(values.monthlyPercent);
+        if (percent === null || percent <= 0) {
+          setError("monthlyPercent", { message: t("v2.create.investor.monthlyPercentInvalid") });
+          valid = false;
+        }
+      }
     }
 
     if (role === "marketing") {
@@ -823,12 +860,20 @@ export const CreateUserForm = memo(() => {
     }
 
     if (role === "investor") {
-      const sharePercent = values.sharePercent.trim() ? parseSharePercent(values.sharePercent) : null;
+      const isFixed = values.profitBasis === "fixed";
+      const sharePercent =
+        !isFixed && values.sharePercent.trim() ? parseSharePercent(values.sharePercent) : null;
+      const monthly = !isFixed
+        ? {}
+        : values.fixedMode === "amount"
+          ? { monthly_amount: parseAmount(values.monthlyAmount) }
+          : { monthly_percent: parseSharePercent(values.monthlyPercent) ?? 0 };
       const payload: CreateInvestorUserRequest = {
         name: values.fullName,
         phone_number: rawPhone,
         ...passwordPayload(values),
         ...(sharePercent === null ? {} : { share_percent: sharePercent }),
+        ...monthly,
         profit_basis: values.profitBasis,
         // Ulush shu kundan hisoblanadi (ega 2026-11-28); bo'sh — bugun.
         share_started_at: values.investedAt || todayISODay(),
@@ -890,7 +935,7 @@ export const CreateUserForm = memo(() => {
   );
 
   const renderMoneyField = (
-    name: "salary" | "homeRate" | "centerRate" | "capital",
+    name: "salary" | "homeRate" | "centerRate" | "capital" | "monthlyAmount",
     label: string,
     placeholder: string,
     { required, hint }: { required: boolean; hint?: string },
@@ -1519,51 +1564,111 @@ export const CreateUserForm = memo(() => {
                   )}
                   <Controller
                     control={control}
-                    name="sharePercent"
-                    render={({ field, fieldState }) => (
-                      <Field
-                        label={t("v2.create.investor.sharePercent")}
-                        hint={t("v2.create.investor.sharePercentHint")}
-                        error={fieldState.error?.message}
-                      >
-                        <TextInput
-                          name={field.name}
-                          value={field.value}
-                          onValueChange={field.onChange}
-                          onBlur={field.onBlur}
-                          inputMode="decimal"
-                          suffix="%"
-                          placeholder={t("v2.create.investor.sharePercentPlaceholder")}
-                        />
-                      </Field>
-                    )}
-                  />
-                  <Controller
-                    control={control}
                     name="profitBasis"
                     render={({ field }) => (
                       <Field
                         label={t("v2.create.investor.profitBasis")}
                         labelAs="span"
                         hint={
-                          field.value === "gross"
-                            ? t("v2.create.investor.profitBasisGrossHint")
-                            : t("v2.create.investor.profitBasisNetHint")
+                          field.value === "fixed"
+                            ? t("v2.create.investor.profitBasisFixedHint")
+                            : field.value === "gross"
+                              ? t("v2.create.investor.profitBasisGrossHint")
+                              : t("v2.create.investor.profitBasisNetHint")
                         }
+                        className="col-span-full"
                       >
                         <SegmentedControl
                           ariaLabel={t("v2.create.investor.profitBasis")}
                           value={field.value}
-                          onValueChange={(next) => field.onChange(next === "gross" ? "gross" : "net")}
+                          onValueChange={(next) =>
+                            field.onChange(next === "gross" || next === "fixed" ? next : "net")
+                          }
                           options={[
                             { value: "net", label: t("v2.create.investor.profitBasisNet") },
                             { value: "gross", label: t("v2.create.investor.profitBasisGross") },
+                            { value: "fixed", label: t("v2.create.investor.profitBasisFixed") },
                           ]}
                           className="self-start max-md:self-stretch"
                         />
                       </Field>
                     )}
                   />
+                  {profitBasis === "fixed" ? (
+                    <>
+                      <Controller
+                        control={control}
+                        name="fixedMode"
+                        render={({ field }) => (
+                          <Field label={t("v2.create.investor.fixedMode")} labelAs="span">
+                            <SegmentedControl
+                              ariaLabel={t("v2.create.investor.fixedMode")}
+                              value={field.value}
+                              onValueChange={(next) => field.onChange(next === "percent" ? "percent" : "amount")}
+                              options={[
+                                { value: "amount", label: t("v2.create.investor.fixedModeAmount") },
+                                { value: "percent", label: t("v2.create.investor.fixedModePercent") },
+                              ]}
+                              className="self-start max-md:self-stretch"
+                            />
+                          </Field>
+                        )}
+                      />
+                      {fixedMode === "amount" ? (
+                        renderMoneyField(
+                          "monthlyAmount",
+                          t("v2.create.investor.monthlyAmount"),
+                          t("v2.create.investor.monthlyAmountPlaceholder"),
+                          { required: true, hint: t("v2.create.investor.monthlyAmountHint") },
+                        )
+                      ) : (
+                        <Controller
+                          control={control}
+                          name="monthlyPercent"
+                          render={({ field, fieldState }) => (
+                            <Field
+                              label={t("v2.create.investor.monthlyPercent")}
+                              required
+                              hint={t("v2.create.investor.monthlyPercentHint")}
+                              error={fieldState.error?.message}
+                            >
+                              <TextInput
+                                name={field.name}
+                                value={field.value}
+                                onValueChange={field.onChange}
+                                onBlur={field.onBlur}
+                                inputMode="decimal"
+                                suffix="%"
+                                placeholder={t("v2.create.investor.monthlyPercentPlaceholder")}
+                              />
+                            </Field>
+                          )}
+                        />
+                      )}
+                    </>
+                  ) : (
+                    <Controller
+                      control={control}
+                      name="sharePercent"
+                      render={({ field, fieldState }) => (
+                        <Field
+                          label={t("v2.create.investor.sharePercent")}
+                          hint={t("v2.create.investor.sharePercentHint")}
+                          error={fieldState.error?.message}
+                        >
+                          <TextInput
+                            name={field.name}
+                            value={field.value}
+                            onValueChange={field.onChange}
+                            onBlur={field.onBlur}
+                            inputMode="decimal"
+                            suffix="%"
+                            placeholder={t("v2.create.investor.sharePercentPlaceholder")}
+                          />
+                        </Field>
+                      )}
+                    />
+                  )}
                   <Controller
                     control={control}
                     name="investedAt"

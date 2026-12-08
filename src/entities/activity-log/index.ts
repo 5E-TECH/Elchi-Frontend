@@ -6,6 +6,7 @@ export type {
   ActivityActionsCatalog,
   ActivityLogParams,
   ActivityLogListResult,
+  ActivityLogRelated,
   ActivityService,
 } from "./model/types";
 export { ACTIVITY_SERVICES } from "./model/types";

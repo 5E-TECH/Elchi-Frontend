@@ -13,6 +13,7 @@ import {
   useInvestorProfits,
   type InvestorDashboard,
   type InvestorMonthsWindow,
+  type InvestorSelfProfile,
   type InvestorSummary,
 } from "../../entities/investors";
 import { formatDateLocalized } from "../../shared/lib/formatDateTime";
@@ -123,11 +124,17 @@ const InvestorDashboardPage = ({ now, investorId }: { now?: Date; investorId?: s
           <InvestorKpis
             summary={data?.summary}
             agreedShare={data?.investor?.sharePercent ?? null}
+            investor={data?.investor ?? null}
             loading={loading}
             language={language}
           />
           {control && data ? (
-            <ShareTermsCard investorId={investorId ?? ""} terms={data.shareTerms} summary={data.summary} />
+            <ShareTermsCard
+              investorId={investorId ?? ""}
+              terms={data.shareTerms}
+              summary={data.summary}
+              investor={data.investor}
+            />
           ) : null}
           <MonthlyProfitCard
             months={months}
@@ -172,11 +179,13 @@ const InvestorDashboardPage = ({ now, investorId }: { now?: Date; investorId?: s
 const InvestorKpis = ({
   summary,
   agreedShare,
+  investor,
   loading,
   language,
 }: {
   summary: InvestorSummary | undefined;
   agreedShare: number | null;
+  investor: InvestorSelfProfile | null;
   loading: boolean;
   language: string;
 }) => {
@@ -190,6 +199,25 @@ const InvestorKpis = ({
   const count = summary?.investmentsCount ?? 0;
   const share = agreedShare ?? summary?.currentPercentage ?? null;
   // Ega 2026-11-28: ulush investorlik sanasidan, sof foyda yoki daromaddan — izohda asos va sana.
+  // Ega 2026-12-07: «Oylik to'lov» turidagi investor — KPI'da oylik summa yoki kapital foizi.
+  const isFixed = (investor?.profitBasis ?? summary?.profitBasis) === "fixed";
+  const monthlyAmount = investor?.monthlyAmount ?? null;
+  const monthlyPercent = investor?.monthlyPercent ?? null;
+  const monthlyMoney = monthlyAmount !== null ? money(monthlyAmount) : null;
+  const shareCard = isFixed
+    ? {
+        label: t("kpi.monthly"),
+        value:
+          monthlyMoney?.value ??
+          (monthlyPercent !== null ? formatNumberLocalized(monthlyPercent, { language, fractionDigits: 2 }) : "—"),
+        unit: monthlyMoney?.unit ?? (monthlyPercent !== null ? "%" : undefined),
+        hint: summary?.shareStartedAt
+          ? t(monthlyPercent !== null ? "kpi.monthlyPercentTerms" : "kpi.monthlyTerms", {
+              date: date(summary.shareStartedAt),
+            })
+          : t("kpi.shareNone"),
+      }
+    : null;
   const shareHint = summary?.shareStartedAt
     ? t("kpi.shareTerms", {
         basis: summary.profitBasis === "gross" ? t("terms.basisFromGross") : t("terms.basisFromNet"),
@@ -235,12 +263,12 @@ const InvestorKpis = ({
         hint={loading ? undefined : investedHint}
       />
       <StatCard
-        label={t("kpi.share")}
+        label={shareCard?.label ?? t("kpi.share")}
         icon={Percent}
         loading={loading}
-        value={share == null ? "—" : formatNumberLocalized(share, { language, fractionDigits: 2 })}
-        unit={share == null ? undefined : "%"}
-        hint={loading ? undefined : shareHint}
+        value={shareCard ? shareCard.value : share == null ? "—" : formatNumberLocalized(share, { language, fractionDigits: 2 })}
+        unit={shareCard ? shareCard.unit : share == null ? undefined : "%"}
+        hint={loading ? undefined : (shareCard?.hint ?? shareHint)}
       />
       <StatCard
         label={t("kpi.paid")}

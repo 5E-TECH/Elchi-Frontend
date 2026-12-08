@@ -296,6 +296,10 @@ export const API_ENDPOINTS = {
     PAYMENT_BRANCH_TO_MAIN: "finance/cashbox/payment/branch-to-main",
     PAYMENT_MARKET: "finance/cashbox/payment/market",
     MY_CASHBOX: "finance/cashbox/my-cashbox",
+    // Ega 2026-12-07 — «Kassa tarkibi»: kuryer kassasi qaysi buyurtmalardan iborat (FIFO, qoplash holati bilan).
+    COURIER_BREAKDOWN: "finance/cashbox/courier/breakdown",
+    // Ega 2026-12-07 — filial: kuryerlardan olinishi va HQ'ga berilishi kerak, buyurtmalar bo'yicha.
+    MANAGER_BREAKDOWN: "finance/cashbox/manager/breakdown",
     MAIN: "finance/cashbox/main", // was stale "cashbox/main"
     SPEND: "finance/cashbox/spend",
     FILL: "finance/cashbox/fill",
@@ -604,6 +608,8 @@ export const API_ENDPOINTS = {
     DASHBOARD: (investorId: string | number) => `investors/${investorId}/dashboard`,
     // Ega 2026-11-28: ulush sharti — PUT { share_percent, profit_basis: net|gross, effective_from: YYYY-MM-DD }.
     SHARE_TERMS: (investorId: string | number) => `investors/${investorId}/share-terms`,
+    // Ega 2026-12-07: investorga to'lov — POST { amount, comment? }, Asosiy kassadan chiqim.
+    PAYOUTS: (investorId: string | number) => `investors/${investorId}/payouts`,
     INVESTMENTS: (investorId: string | number) => `investors/${investorId}/investments`,
     PROFITS: (investorId: string | number) => `investors/${investorId}/profits`,
   },

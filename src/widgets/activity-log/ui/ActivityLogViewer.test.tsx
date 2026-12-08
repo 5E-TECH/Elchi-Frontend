@@ -142,6 +142,55 @@ describe("ActivityLogViewer — dizayn v2 (y8CxCtcK, `superadmin-activity-logs-l
     expect(screen.getByRole("textbox", { name: "Obyekt turi" })).toHaveValue("");
   });
 
+  it("⭐ ega 2026-12-07: «Buyurtma ID yoki telefon» — `order_ref` so'raladi, bog'liq buyurtmalar izohi chiqadi", async () => {
+    const user = userEvent.setup();
+    mocks.logs.mockReturnValue({
+      ...listResult([log()]),
+      data: {
+        ...listResult([log()]).data,
+        related: { kind: "phone", order_ids: ["7175", "7180"], order_count: 2, truncated: false },
+      },
+    });
+    renderWithProviders(<ActivityLogViewer />);
+    // Filtr bo'sh — izoh yo'q (avvalgi javobda `related` bo'lsa ham).
+    expect(document.querySelector("[data-activity-related]")).toBeNull();
+
+    await user.type(screen.getByRole("searchbox", { name: "Buyurtma ID yoki telefon" }), "+998901234567{Enter}");
+    await waitFor(() => expect(lastParams()).toMatchObject({ order_ref: "+998901234567" }));
+    const hint = document.querySelector("[data-activity-related]") as HTMLElement;
+    expect(hint).toHaveAttribute("data-activity-related", "phone");
+    expect(hint).toHaveTextContent("#7175, #7180");
+  });
+
+  it("buyurtma sahifasidan `?order_ref=7175` — boshlang'ich filtr", async () => {
+    window.history.pushState({}, "", "/activity-logs?order_ref=7175");
+    try {
+      mocks.logs.mockReturnValue(listResult([log()]));
+      renderWithProviders(<ActivityLogViewer />);
+      await waitFor(() => expect(lastParams()).toMatchObject({ order_ref: "7175" }));
+      expect(screen.getByRole("searchbox", { name: "Buyurtma ID yoki telefon" })).toHaveValue("7175");
+    } finally {
+      window.history.pushState({}, "", "/");
+    }
+  });
+
+  it("qatorda qurilma va IP (BeePost kabi): «Windows · Chrome · 188.113.215.57»", () => {
+    mocks.logs.mockReturnValue(
+      listResult([
+        log({
+          metadata: {
+            ip: "188.113.215.57",
+            user_agent:
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+          },
+        }),
+      ]),
+    );
+    renderWithProviders(<ActivityLogViewer />);
+    const client = document.querySelector("[data-activity-client]") as HTMLElement;
+    expect(client).toHaveTextContent("Windows · Chrome · 188.113.215.57");
+  });
+
   it("qidiruv yozilayotganda (400 ms ichida) «Filtrlarni tozalash» — kechikkan qidiruv tozalashni qaytarmaydi", async () => {
     const user = userEvent.setup();
     mocks.logs.mockReturnValue(listResult([log()]));

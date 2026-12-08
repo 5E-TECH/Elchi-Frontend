@@ -1,4 +1,5 @@
 import axios from "axios";
+import i18n from "../../i18n";
 import { getBackendErrorMessage } from "./backendError";
 
 /**
@@ -13,6 +14,9 @@ import { getBackendErrorMessage } from "./backendError";
  * - `null` — javob umuman kelmadi (tarmoq uzildi / vaqt tugadi). Uni
  *   interceptor "Tarmoq xatosi" bildirishnomasi bilan allaqachon ko'rsatgan —
  *   ikkinchi bildirishnoma shovqin.
+ * - Idempotent amal (`retryIdempotent`: kuryer sotish / bekor / qisman, 2026-12-07) javobsiz qolsa — «Javob
+ *   kelmadi — amal bajarilgan bo'lishi mumkin. Qayta yuborsangiz, ikki marta yozilmaydi.» Bu so'rov global
+ *   xabarni ochmaydi (`silentNetworkError`), matn oynaning o'zida chiqadi.
  * - Server javob bergan bo'lsa — backend matni, bo'lmasa `fallback`.
  * - Axios bo'lmagan xato (masalan isbot fayli yuklanmadi) — `fallback`:
  *   ichki inglizcha matn foydalanuvchiga chiqmasin.
@@ -23,7 +27,8 @@ export const getActionErrorMessage = (error: unknown, fallback: string): string 
   if (!error.response) {
     // Foydalanuvchi o'zi bekor qilgan so'rov tarmoq xatosi emas — u uchun
     // global bildirishnoma chiqmaydi, shuning uchun bu yerda ko'rsatiladi.
-    return error.code === "ERR_CANCELED" ? fallback : null;
+    if (error.code === "ERR_CANCELED") return fallback;
+    return error.config?.retryIdempotent === true ? i18n.t("common:actionOutcomeUnknown") : null;
   }
 
   return getBackendErrorMessage({ response: error.response }) ?? fallback;

@@ -3,6 +3,7 @@ import { BASE_URL } from "../const";
 import { setupAuthInterceptors } from "../../auth/setupInterceptors";
 import { getLoginEpoch } from "../../auth/loginEpoch";
 import { withReadTimeoutRetry } from "./readRetry";
+import { withIdempotentActionRetry } from "./actionRetry";
 
 /**
  * VAQT CHEGARASI (qJjLP109). Ilgari yo'q edi — server osilib qolsa so'rov
@@ -56,9 +57,13 @@ export const api = axios.create({
 });
 
 // O'qish so'rovlari: 60 s + vaqt tugasa 1 jim qayta urinish (`readRetry.ts`); amallar — 20 s, avvalgidek.
-api.defaults.adapter = withReadTimeoutRetry(axios.getAdapter(api.defaults.adapter), {
-  defaultTimeout: API_TIMEOUT_MS,
-  getLoginEpoch,
-});
+// `retryIdempotent` amallar (kuryer sotish/bekor/qisman) javobsizlikda o'sha kalit bilan jim qayta yuboriladi.
+api.defaults.adapter = withIdempotentActionRetry(
+  withReadTimeoutRetry(axios.getAdapter(api.defaults.adapter), {
+    defaultTimeout: API_TIMEOUT_MS,
+    getLoginEpoch,
+  }),
+  { getLoginEpoch },
+);
 
 setupAuthInterceptors(api);

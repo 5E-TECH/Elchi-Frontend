@@ -62,6 +62,9 @@ describe("toInvestorDashboard", () => {
       status: "active",
       sharePercent: null,
       profitBasis: "net",
+      monthlyAmount: null,
+      monthlyPercent: null,
+      shareEndsAt: null,
     });
     expect(dashboard.summary).toEqual({
       totalInvested: 450_000_000,
@@ -177,8 +180,22 @@ describe("toInvestorDashboard — ulush investorlik sanasidan (ega 2026-11-28)",
 
   it("ulush shartlari: eski → yangi, noto'g'ri sana yoki foizsiz qator tashlanadi", () => {
     expect(toInvestorDashboard(payload).shareTerms).toEqual([
-      { sharePercent: 10, profitBasis: "net", effectiveFrom: "2026-11-01", effectiveTo: "2026-11-25" },
-      { sharePercent: 15, profitBasis: "gross", effectiveFrom: "2026-11-25", effectiveTo: null },
+      {
+        sharePercent: 10,
+        profitBasis: "net",
+        monthlyAmount: null,
+        monthlyPercent: null,
+        effectiveFrom: "2026-11-01",
+        effectiveTo: "2026-11-25",
+      },
+      {
+        sharePercent: 15,
+        profitBasis: "gross",
+        monthlyAmount: null,
+        monthlyPercent: null,
+        effectiveFrom: "2026-11-25",
+        effectiveTo: null,
+      },
     ]);
   });
 });
@@ -199,6 +216,9 @@ describe("toInvestorMe", () => {
       status: "active",
       sharePercent: null,
       profitBasis: "net",
+      monthlyAmount: null,
+      monthlyPercent: null,
+      shareEndsAt: null,
     });
     expect(me.summary.totalInvested).toBe(450_000_000);
     expect(me.summary.investmentsCount).toBe(5);

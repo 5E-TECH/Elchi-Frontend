@@ -218,7 +218,7 @@
       "phoneBranch": "{{phone}} · {{branch}}",
       "menu": {
         "edit": "Редактировать",
-        "cabinet": "Открыть кабинет",
+        "cabinet": "Кабинет и условия",
         "deactivate": "Деактивировать",
         "activate": "Активировать",
         "delete": "Удалить"
@@ -337,7 +337,7 @@
         "sampleSender": "Отправитель"
       },
       "investor": {
-        "sectionNote": "Доля начисляется ежедневно от прибыли компании, начиная с даты инвестора",
+        "sectionNote": "Вознаграждение начисляется с даты начала: доля от прибыли или фиксированная ежемесячная выплата",
         "capital": "Начальный капитал",
         "capitalPlaceholder": "Например: 100 000 000",
         "capitalHint": "Если пусто, инвестиция не записывается",
@@ -351,11 +351,24 @@
         "created": "Инвестор создан",
         "capitalFailedTitle": "Капитал не записан",
         "capitalFailedText": "Инвестор и его логин созданы, но начальный капитал не сохранён",
-        "profitBasis": "База для доли",
-        "profitBasisNet": "Чистая прибыль",
-        "profitBasisGross": "Доход",
-        "profitBasisNetHint": "Доля × (доход − расходы)",
-        "profitBasisGrossHint": "Доля × доход (прибыль с продаж), расходы не вычитаются"
+        "profitBasis": "Тип инвестора",
+        "profitBasisNet": "От чистой прибыли",
+        "profitBasisGross": "От дохода",
+        "profitBasisNetHint": "Доля × (доход − расходы по категориям)",
+        "profitBasisGrossHint": "Доля × доход (прибыль с продаж), расходы не вычитаются",
+        "profitBasisFixed": "Ежемесячная выплата",
+        "profitBasisFixedHint": "Каждый полный месяц — фиксированная сумма или процент от вложенного капитала, не зависит от прибыли",
+        "fixedMode": "Ежемесячная выплата",
+        "fixedModeAmount": "Сумма",
+        "fixedModePercent": "Процент капитала",
+        "monthlyAmount": "Сумма в месяц",
+        "monthlyAmountPlaceholder": "Например: 5 000 000",
+        "monthlyAmountHint": "Причитается каждый месяц в день начала инвестирования",
+        "monthlyAmountRequired": "Укажите сумму в месяц",
+        "monthlyPercent": "Процент капитала в месяц",
+        "monthlyPercentPlaceholder": "Например: 3",
+        "monthlyPercentHint": "От суммы внесённых инвестиций, каждый месяц",
+        "monthlyPercentInvalid": "Процент — число больше 0 и до 100, не более 2 знаков после запятой"
       }
     },
     "detail": {
@@ -401,6 +414,13 @@
       "extraCost": "Дополнительный расход",
       "extraCostHint": "Курьер может указывать дополнительный расход по заказу",
       "sellCancel": "Продажа / отмена",
+      "botCashier": "Telegram-помощник кассира",
+      "botCashierHint": "Если сотрудник напишет боту о расходе/оплате или отправит фото чека, ИИ распознает его и покажет на подтверждение; в кассу запись попадёт только после подтверждения.",
+      "botCashierTelegramMissing": "Telegram не подключён — сотрудник должен подключить его в своём профиле",
+      "botCashierEnabled": "Telegram-помощник кассира включён",
+      "botCashierDisabled": "Telegram-помощник кассира выключен",
+      "botCashierForbidden": "Включать и выключать Telegram-помощника кассира может только суперадмин",
+      "botCashierRoleError": "Telegram-помощник кассира доступен только админу или суперадмину",
       "tariff": "Тариф",
       "defaultTariff": "Основной тариф",
       "tariffHome": "До дома",

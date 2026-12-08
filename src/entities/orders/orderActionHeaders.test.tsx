@@ -4,21 +4,24 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useOrders } from "./index";
 import { resetRollbackKeys } from "./rollbackIdempotency";
+import { COURIER_ACTION_TIMEOUT_MS, resetCourierActionKeys } from "./courierActionIdempotency";
 
 /**
  * j9KFyqlS — sotish/bekor qilish so'roviga qo'shimcha sarlavha (ommaviy yopish
- * `X-Request-Source: courier-bulk`, backend audit). Sarlavhasiz chaqiruv avvalgidek
- * `api.post(url, body)` — boshqa chaqiruvchilar o'zgarmaydi.
+ * `X-Request-Source: courier-bulk`, backend audit).
+ *
+ * 2026-12-07 (sekin tarmoq tahlili 2-sabab): sotish, bekor qilish va qisman sotish har doim barqaror
+ * `Idempotency-Key`, 65 s kutish, javobsizlikda jim qayta yuborish (`retryIdempotent`) va oynadagi xabar
+ * (`silentNetworkError`) bilan ketadi. Chaqiruvchining o'z kaliti (kunni yakunlash) o'zgarmaydi.
  */
 
 const apiMock = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 
 vi.mock("../../shared/api/api", () => ({ api: apiMock, LONG_REQUEST_TIMEOUT_MS: 120000 }));
 
-const createWrapper = () => {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
+const createWrapper = (client = new QueryClient({
+  defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+})) => {
   const Wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
@@ -27,15 +30,28 @@ const createWrapper = () => {
 
 const BULK_HEADERS = { "X-Request-Source": "courier-bulk" };
 
-describe("useOrders — sotish/bekor qilish sarlavhalari (j9KFyqlS)", () => {
+type ActionConfig = {
+  headers: Record<string, string>;
+  timeout: number;
+  retryIdempotent: boolean;
+  silentNetworkError: boolean;
+};
+const configOf = (call: unknown[]) => call[2] as ActionConfig;
+const actionKeyOf = (call: unknown[]) => configOf(call).headers["Idempotency-Key"];
+const axiosHttpError = (status: number, data: Record<string, unknown> = {}) =>
+  Object.assign(new Error(`HTTP ${status}`), { isAxiosError: true, response: { status, data } });
+const noResponse = () => Object.assign(new Error("Network Error"), { isAxiosError: true, code: "ERR_NETWORK" });
+
+describe("useOrders — sotish/bekor qilish sarlavhalari (j9KFyqlS) va kuryer amali kaliti", () => {
   beforeEach(() => {
+    resetCourierActionKeys();
     apiMock.post.mockReset();
     apiMock.post.mockImplementation(async (url: string) =>
       url === "files/upload" ? { data: { data: { key: "proof/abc.jpg" } } } : { data: { statusCode: 200 } },
     );
   });
 
-  it("SellOrder: sarlavha berilsa — so'rovda; isbot avval yuklanadi (sarlavhasiz), so'ng proofFileKeys", async () => {
+  it("SellOrder: sarlavha berilsa — so'rovda (kalit bilan); isbot avval yuklanadi (sarlavhasiz), so'ng proofFileKeys", async () => {
     const { result } = renderHook(() => useOrders(), { wrapper: createWrapper() });
     const proof = new File(["x"], "isbot.jpg", { type: "image/jpeg" });
 
@@ -51,14 +67,17 @@ describe("useOrders — sotish/bekor qilish sarlavhalari (j9KFyqlS)", () => {
     const [uploadUrl, , uploadConfig] = apiMock.post.mock.calls[0];
     expect(uploadUrl).toBe("files/upload");
     expect(uploadConfig).not.toHaveProperty("headers");
-    expect(apiMock.post.mock.calls[1]).toEqual([
-      "orders/sell/10",
-      { comment: "izoh", extraCost: 0, proofFileKeys: ["proof/abc.jpg"] },
-      { headers: BULK_HEADERS },
-    ]);
+    const [url, body, config] = apiMock.post.mock.calls[1];
+    expect([url, body]).toEqual(["orders/sell/10", { comment: "izoh", extraCost: 0, proofFileKeys: ["proof/abc.jpg"] }]);
+    expect(config).toEqual({
+      headers: { ...BULK_HEADERS, "Idempotency-Key": expect.any(String) },
+      timeout: COURIER_ACTION_TIMEOUT_MS,
+      retryIdempotent: true,
+      silentNetworkError: true,
+    });
   });
 
-  it("CancelOrder: sarlavha so'rovda", async () => {
+  it("CancelOrder va PartlySellOrder: kalit, 65 s, jim qayta yuborish belgisi", async () => {
     const { result } = renderHook(() => useOrders(), { wrapper: createWrapper() });
 
     await act(() =>
@@ -68,24 +87,115 @@ describe("useOrders — sotish/bekor qilish sarlavhalari (j9KFyqlS)", () => {
         headers: BULK_HEADERS,
       }),
     );
-
-    expect(apiMock.post.mock.calls[0]).toEqual([
-      "orders/cancel/11",
-      { comment: "izoh", extraCost: 0 },
-      { headers: BULK_HEADERS },
-    ]);
-  });
-
-  it("sarlavhasiz chaqiruv o'zgarmagan: api.post(url, body)", async () => {
-    const { result } = renderHook(() => useOrders(), { wrapper: createWrapper() });
-
-    await act(() => result.current.SellOrder.mutateAsync({ orderId: "12", data: { comment: "", extraCost: 0 } }));
     await act(() =>
-      result.current.CancelOrder.mutateAsync({ orderId: "13", data: { reason: "OTHER", comment: "x", extraCost: 0 } }),
+      result.current.PartlySellOrder.mutateAsync({
+        orderId: "14",
+        data: { order_item_info: [{ order_item_id: "1", quantity: 1 }], totalPrice: 1000, extraCost: 0, comment: "" },
+      }),
     );
 
-    expect(apiMock.post.mock.calls[0]).toEqual(["orders/sell/12", { comment: "", extraCost: 0 }]);
-    expect(apiMock.post.mock.calls[1]).toEqual(["orders/cancel/13", { reason: "OTHER", comment: "x", extraCost: 0 }]);
+    expect(apiMock.post.mock.calls[0].slice(0, 2)).toEqual(["orders/cancel/11", { comment: "izoh", extraCost: 0 }]);
+    expect(configOf(apiMock.post.mock.calls[0])).toMatchObject({
+      headers: { ...BULK_HEADERS, "Idempotency-Key": expect.any(String) },
+      timeout: COURIER_ACTION_TIMEOUT_MS,
+      retryIdempotent: true,
+    });
+    expect(apiMock.post.mock.calls[1][0]).toBe("orders/partly-sell/14");
+    expect(configOf(apiMock.post.mock.calls[1])).toMatchObject({
+      headers: { "Idempotency-Key": expect.any(String) },
+      timeout: COURIER_ACTION_TIMEOUT_MS,
+      retryIdempotent: true,
+      silentNetworkError: true,
+    });
+  });
+
+  it("chaqiruvchining o'z kaliti (kunni yakunlash) o'zgarmaydi", async () => {
+    const { result } = renderHook(() => useOrders(), { wrapper: createWrapper() });
+    const headers = { ...BULK_HEADERS, "Idempotency-Key": "courier-bulk:run-1:sold:12" };
+
+    await act(() => result.current.SellOrder.mutateAsync({ orderId: "12", data: { comment: "", extraCost: 0 }, headers }));
+
+    expect(configOf(apiMock.post.mock.calls[0]).headers).toEqual(headers);
+  });
+
+  it("⭐ javob kelmadi / vaqt tugadi / 409 / 5xx — qayta bosishda AYNI kalit; muvaffaqiyatdan keyin — yangi", async () => {
+    const { result } = renderHook(() => useOrders(), { wrapper: createWrapper() });
+    const errors = [
+      noResponse(),
+      Object.assign(new Error("timeout of 65000ms exceeded"), { isAxiosError: true, code: "ECONNABORTED" }),
+      axiosHttpError(409, { code: "IDEMPOTENCY_IN_PROGRESS" }),
+      axiosHttpError(504),
+    ];
+    for (const error of errors) {
+      apiMock.post.mockRejectedValueOnce(error);
+      await act(() =>
+        result.current.SellOrder.mutateAsync({ orderId: "20", data: { comment: "", extraCost: 0 } }).catch(() => undefined),
+      );
+    }
+    await act(() => result.current.SellOrder.mutateAsync({ orderId: "20", data: { comment: "", extraCost: 0 } }));
+    await act(() => result.current.SellOrder.mutateAsync({ orderId: "20", data: { comment: "", extraCost: 0 } }));
+
+    const sent = apiMock.post.mock.calls.map(actionKeyOf);
+    expect(sent).toHaveLength(6);
+    expect(new Set(sent.slice(0, 5)).size).toBe(1);
+    expect(sent[5]).not.toBe(sent[0]);
+  });
+
+  it("server aniq rad etsa (400, 422) — kalit tashlanadi; boshqa amal yoki buyurtma — boshqa kalit", async () => {
+    const { result } = renderHook(() => useOrders(), { wrapper: createWrapper() });
+    apiMock.post.mockRejectedValueOnce(axiosHttpError(400, { message: "Buyurtma kutilmoqda holatida emas" }));
+    await act(() =>
+      result.current.SellOrder.mutateAsync({ orderId: "21", data: { comment: "", extraCost: 0 } }).catch(() => undefined),
+    );
+    apiMock.post.mockRejectedValueOnce(axiosHttpError(422, { code: "IDEMPOTENCY_KEY_MISMATCH" }));
+    await act(() =>
+      result.current.SellOrder.mutateAsync({ orderId: "21", data: { comment: "", extraCost: 0 } }).catch(() => undefined),
+    );
+    await act(() => result.current.SellOrder.mutateAsync({ orderId: "21", data: { comment: "", extraCost: 0 } }));
+    await act(() => result.current.CancelOrder.mutateAsync({ orderId: "22", data: { comment: "", extraCost: 0 } }));
+
+    const [first, second, third, other] = apiMock.post.mock.calls.map(actionKeyOf);
+    expect(second).not.toBe(first);
+    expect(third).not.toBe(second);
+    expect(other).not.toBe(third);
+  });
+
+  it("javobsiz qayta bosishda isbot QAYTA yuklanmaydi — tana va kalit o'sha", async () => {
+    const { result } = renderHook(() => useOrders(), { wrapper: createWrapper() });
+    const proof = new File(["x"], "isbot.jpg", { type: "image/jpeg" });
+    apiMock.post.mockImplementationOnce(async () => ({ data: { data: { key: "proof/once.jpg" } } }));
+    apiMock.post.mockRejectedValueOnce(noResponse());
+
+    await act(() =>
+      result.current.CancelOrder.mutateAsync({ orderId: "23", data: { comment: "", extraCost: 0, proof } }).catch(
+        () => undefined,
+      ),
+    );
+    await act(() => result.current.CancelOrder.mutateAsync({ orderId: "23", data: { comment: "", extraCost: 0, proof } }));
+
+    const urls = apiMock.post.mock.calls.map(([url]) => url);
+    expect(urls).toEqual(["files/upload", "orders/cancel/23", "orders/cancel/23"]);
+    expect(apiMock.post.mock.calls[1][1]).toEqual(apiMock.post.mock.calls[2][1]);
+    expect(apiMock.post.mock.calls[2][1]).toMatchObject({ proofFileKeys: ["proof/once.jpg"] });
+    expect(actionKeyOf(apiMock.post.mock.calls[1])).toBe(actionKeyOf(apiMock.post.mock.calls[2]));
+  });
+
+  it("natija noma'lum (javob kelmadi) — buyurtmalar keshi eskiradi; aniq rad javobida — yo'q", async () => {
+    const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    const { result } = renderHook(() => useOrders(), { wrapper: createWrapper(client) });
+
+    apiMock.post.mockRejectedValueOnce(axiosHttpError(400, { message: "rad" }));
+    await act(() =>
+      result.current.SellOrder.mutateAsync({ orderId: "24", data: { comment: "", extraCost: 0 } }).catch(() => undefined),
+    );
+    expect(invalidate).not.toHaveBeenCalled();
+
+    apiMock.post.mockRejectedValueOnce(noResponse());
+    await act(() =>
+      result.current.SellOrder.mutateAsync({ orderId: "24", data: { comment: "", extraCost: 0 } }).catch(() => undefined),
+    );
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["orders"] });
   });
 });
 

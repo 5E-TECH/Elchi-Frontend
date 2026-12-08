@@ -1,5 +1,48 @@
 {
   "v2MyCashbox": {
+    "breakdown": {
+      "title": "Kassa tarkibi",
+      "subtitleCourier": "Kassangizdagi summa qaysi buyurtmalardan iborat — hali filialga (yoki HQ'ga) topshirilmagan pul",
+      "subtitleManager": "Kuryerlardan olinishi va HQ'ga berilishi kerak bo'lgan summa — buyurtmalar bo'yicha",
+      "fifoNote": "Topshirilgan pul eng eski buyurtmadan boshlab yopiladi. Yetmagan qism keyingi buyurtmaga o'tadi.",
+      "loading": "Kassa tarkibi yuklanmoqda",
+      "loadError": "Kassa tarkibini yuklab bo'lmadi",
+      "columns": {
+        "order": "Buyurtma",
+        "amount": "Summa",
+        "stage": "Holat",
+        "open": "Topshirilishi kerak"
+      },
+      "stage": {
+        "open": "Topshirilmagan",
+        "partial": "Qisman: {{handed}} topshirilgan",
+        "covered": "Oldindan topshirilgan puldan yopiladi",
+        "handed": "Topshirilgan",
+        "nothing_due": "Topshiriladigan pul yo'q",
+        "credit": "Kamaytiradi (kredit)"
+      },
+      "kind": {
+        "extraCost": "Qo'shimcha xarajat",
+        "other": "Boshqa yozuv"
+      },
+      "carry": "Oldindan topshirilgan pul",
+      "debt": "Qarz (qaytarilgan to'lov)",
+      "totalCourier": "Jami topshirilishi kerak",
+      "totalCourierOf": "Shu kuryerdan olinishi kerak",
+      "difference": "Kassadagi summa ({{balance}}) buyurtmalar bo'yicha hisobdan {{difference}} farq qiladi — buyurtmaga bog'lanmagan yozuv bor. Superadminga murojaat qiling.",
+      "emptyCourier": "Topshirilmagan buyurtma yo'q",
+      "emptyCouriers": "Kuryerlarda topshirilmagan pul yo'q",
+      "emptyAtCourier": "Kuryerlarda turgan buyurtma yo'q",
+      "emptyAtBranch": "Filialda HQ'ga topshirilmagan buyurtma yo'q",
+      "truncated": "Ro'yxat juda uzun — dastlabki 2 000 ta qator ko'rsatildi; jami summa barcha qatorlar bo'yicha.",
+      "fromCouriers": "Kuryerlardan olinishi kerak",
+      "toHq": "HQ'ga berilishi kerak",
+      "hqOwes": "HQ'dan olinishi kerak",
+      "atCourier": "Pul hali kuryerda",
+      "atBranch": "Pul filialda (HQ'ga topshirilmagan)",
+      "totalAtBranch": "Filialdagi pul bo'yicha",
+      "branchMarketPrepaid": "Filial marketga oldindan to'lagan"
+    },
     "title": {
       "market": "To'lovlar",
       "courier": "Kassa",
@@ -815,6 +858,12 @@
     "paymentAckNone": "Javob yo'q",
     "comment": "Izoh",
     "linkedOrder": "Bog'langan buyurtma",
+    "rollbackOfTitle": "Bekor qilingan sotuv",
+    "rollbackOfText": "Bu yozuv {{date}} dagi {{amount}}lik sotuvni bekor qildi.",
+    "reversedByTitle": "Sotuv qaytarilgan",
+    "reversedByText": "Bu sotuv {{date}} da qaytarilgan ({{amount}}).",
+    "openLinkedEntry": "#{{id}} yozuvini ochish",
+    "linkedOrderCurrent": "Buyurtmaning hozirgi holati — amal paytidagi summa boshqacha bo'lishi mumkin",
     "orderNumber": "№{{id}}",
     "openOrder": "Buyurtma №{{id}} ni ochish",
     "market": "Market",

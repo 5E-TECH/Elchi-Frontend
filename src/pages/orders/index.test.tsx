@@ -259,6 +259,19 @@ describe("Orders list — sarlavha, tablar, sahifalash", () => {
     expect(screen.getByRole("tab", { name: "To'langan" })).toHaveAttribute("title", "To'langan va qisman to'langan buyurtmalar");
   });
 
+  it("⭐ ega 2026-12-07: menejer va registrator — «To'langan» tabi yo'q (to'langanlar «Sotilgan» da)", () => {
+    for (const role of ["manager", "registrator"]) {
+      const { unmount } = renderWithProviders(<Orders />, {
+        route: "/orders",
+        preloadedState: { role: { id: "5", role, region: null, name: role } } as never,
+      });
+      const labels = screen.getAllByRole("tab").map((tab) => tab.textContent);
+      expect(labels).toContain("Sotilgan");
+      expect(labels).not.toContain("To'langan");
+      unmount();
+    }
+  });
+
   it("tab bosilsa holat va 1-sahifa bitta URL yangilanishida yoziladi", async () => {
     const user = userEvent.setup();
     open("/orders?page=3");

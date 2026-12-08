@@ -88,6 +88,7 @@ import {
   isDailyAvailable,
   type DailyQueryState,
 } from "./MyCashboxDaily";
+import { BranchCashBreakdownCard, CourierCashBreakdownCard } from "./CashBreakdownCard";
 
 /**
  * O'Z KASSAM — `/cash-box` (dizayn v2): market («To'lovlar»), kuryer («Kassa») va menejer (filial kassasi).
@@ -1153,6 +1154,10 @@ const MyCashboxPage = () => {
                 daily={dailyQuery}
                 rows={rows}
               />
+
+              {/* Ega 2026-12-07: «Kassa tarkibi» — summa qaysi buyurtmalardan iborat (market kassasida yo'q). */}
+              {role === "courier" ? <CourierCashBreakdownCard /> : null}
+              {role === "manager" ? <BranchCashBreakdownCard /> : null}
 
               <Card
                 ref={historyCardRef}

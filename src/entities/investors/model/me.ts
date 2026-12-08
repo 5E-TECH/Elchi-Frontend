@@ -9,22 +9,34 @@
  * Normalizator har qanday shaklga chidamli: maydon yo'q yoki noto'g'ri bo'lsa — 0 / `null`, sahifa yiqilmaydi.
  */
 
-/** Foyda asosi (ega 2026-11-28, BeePost kabi): `net` — sof foydadan, `gross` — daromaddan. */
-export type InvestorProfitBasis = "net" | "gross";
+/**
+ * Investor turi (ega 2026-11-28 / 2026-12-07): `net` — sof foydadan ulush, `gross` — daromaddan ulush, `fixed` —
+ * belgilangan oylik to'lov (summa yoki kiritilgan kapital foizi, har to'liq oy o'tgach).
+ */
+export type InvestorProfitBasis = "net" | "gross" | "fixed";
 
 export type InvestorSelfProfile = {
   id: string;
   name: string;
   status: string;
-  /** «Ulush (%)» — joriy (ochiq) shart; kiritilmagan bo'lsa `null`. */
+  /** «Ulush (%)» — joriy (ochiq) shart; kiritilmagan bo'lsa yoki `fixed` turida `null`. */
   sharePercent: number | null;
   profitBasis: InvestorProfitBasis;
+  /** `fixed`: oyiga summa (so'm). */
+  monthlyAmount: number | null;
+  /** `fixed`: oyiga kiritilgan kapitalning foizi. */
+  monthlyPercent: number | null;
+  /** Kelishuv tugash kuni (`YYYY-MM-DD`, inklyuziv); `null` — muddatsiz. */
+  shareEndsAt: string | null;
 };
 
 /** Ulush sharti versiyasi: `[effectiveFrom, effectiveTo)` kunlarida amal qiladi; `effectiveTo` `null` — hozirgi. */
 export type InvestorShareTerm = {
-  sharePercent: number;
+  /** `net` / `gross`: ulush foizi; `fixed` da `null`. */
+  sharePercent: number | null;
   profitBasis: InvestorProfitBasis;
+  monthlyAmount: number | null;
+  monthlyPercent: number | null;
   /** `YYYY-MM-DD`. */
   effectiveFrom: string;
   /** `YYYY-MM-DD` (eksklyuziv) yoki `null`. */
@@ -167,7 +179,7 @@ const toMeta = (value: unknown, count: number): InvestorPageMeta => {
 };
 
 const toProfitBasis = (value: unknown): InvestorProfitBasis | null =>
-  value === "net" || value === "gross" ? value : null;
+  value === "net" || value === "gross" || value === "fixed" ? value : null;
 
 const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
 const toDayOrNull = (value: unknown): string | null => {
@@ -185,6 +197,9 @@ const toProfile = (value: unknown): InvestorSelfProfile | null => {
     status: toText(record.status),
     sharePercent: toNumberOrNull(record.share_percent),
     profitBasis: toProfitBasis(record.profit_basis) ?? "net",
+    monthlyAmount: toNumberOrNull(record.monthly_amount),
+    monthlyPercent: toNumberOrNull(record.monthly_percent),
+    shareEndsAt: toDayOrNull(record.share_ends_at),
   };
 };
 
@@ -228,11 +243,18 @@ const toMonthlyPoint = (value: unknown): InvestorMonthlyPoint | null => {
 const toShareTerm = (value: unknown): InvestorShareTerm | null => {
   const record = asRecord(value);
   const effectiveFrom = toDayOrNull(record.effective_from);
+  const profitBasis = toProfitBasis(record.profit_basis) ?? "net";
   const sharePercent = toNumberOrNull(record.share_percent);
-  if (!effectiveFrom || sharePercent === null) return null;
+  const monthlyAmount = toNumberOrNull(record.monthly_amount);
+  const monthlyPercent = toNumberOrNull(record.monthly_percent);
+  if (!effectiveFrom) return null;
+  // Turiga mos qiymatsiz qator — tashlanadi (`fixed` — summa yoki foiz, qolganlari — ulush foizi).
+  if (profitBasis === "fixed" ? monthlyAmount === null && monthlyPercent === null : sharePercent === null) return null;
   return {
-    sharePercent,
-    profitBasis: toProfitBasis(record.profit_basis) ?? "net",
+    sharePercent: profitBasis === "fixed" ? null : sharePercent,
+    profitBasis,
+    monthlyAmount: profitBasis === "fixed" ? monthlyAmount : null,
+    monthlyPercent: profitBasis === "fixed" ? monthlyPercent : null,
     effectiveFrom,
     effectiveTo: toDayOrNull(record.effective_to),
   };

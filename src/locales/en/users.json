@@ -218,7 +218,7 @@
       "phoneBranch": "{{phone}} · {{branch}}",
       "menu": {
         "edit": "Edit",
-        "cabinet": "View cabinet",
+        "cabinet": "Cabinet and terms",
         "deactivate": "Deactivate",
         "activate": "Activate",
         "delete": "Delete"
@@ -337,7 +337,7 @@
         "sampleSender": "Sender"
       },
       "investor": {
-        "sectionNote": "The share accrues daily from company profit starting on the investor date",
+        "sectionNote": "The investor's return accrues from the investor date: a profit share or a fixed monthly payment",
         "capital": "Initial capital",
         "capitalPlaceholder": "For example: 100 000 000",
         "capitalHint": "Leave empty to skip the investment",
@@ -351,11 +351,24 @@
         "created": "Investor created",
         "capitalFailedTitle": "Capital not recorded",
         "capitalFailedText": "The investor and their login were created, but the initial capital was not saved",
-        "profitBasis": "Share is taken from",
-        "profitBasisNet": "Net profit",
-        "profitBasisGross": "Revenue",
-        "profitBasisNetHint": "Share × (revenue − expenses)",
-        "profitBasisGrossHint": "Share × revenue (sales profit), expenses not deducted"
+        "profitBasis": "Investor type",
+        "profitBasisNet": "From net profit",
+        "profitBasisGross": "From revenue",
+        "profitBasisNetHint": "Share × (revenue − categorized expenses)",
+        "profitBasisGrossHint": "Share × revenue (sales profit), expenses not deducted",
+        "profitBasisFixed": "Monthly payment",
+        "profitBasisFixedHint": "Each full month — a fixed amount or a percent of invested capital, independent of profit",
+        "fixedMode": "Monthly payment",
+        "fixedModeAmount": "Amount",
+        "fixedModePercent": "Percent of capital",
+        "monthlyAmount": "Amount per month",
+        "monthlyAmountPlaceholder": "For example: 5 000 000",
+        "monthlyAmountHint": "Due every month on the investor-since day",
+        "monthlyAmountRequired": "Enter the monthly amount",
+        "monthlyPercent": "Percent of capital per month",
+        "monthlyPercentPlaceholder": "e.g. 3",
+        "monthlyPercentHint": "Of the total invested, every month",
+        "monthlyPercentInvalid": "Percent must be above 0 and up to 100 with at most 2 decimals"
       }
     },
     "detail": {
@@ -401,6 +414,13 @@
       "extraCost": "Extra cost",
       "extraCostHint": "The courier can add an extra cost to an order",
       "sellCancel": "Sell / cancel",
+      "botCashier": "Telegram cashier assistant",
+      "botCashierHint": "When they send the bot an expense/payment or a receipt photo, AI reads it and shows it for confirmation; nothing is written to the cashbox until it is confirmed.",
+      "botCashierTelegramMissing": "Telegram is not connected — the employee needs to connect it from their profile",
+      "botCashierEnabled": "Telegram cashier assistant turned on",
+      "botCashierDisabled": "Telegram cashier assistant turned off",
+      "botCashierForbidden": "Only a superadmin can turn the Telegram cashier assistant on or off",
+      "botCashierRoleError": "The Telegram cashier assistant is only for admins and superadmins",
       "tariff": "Tariff",
       "defaultTariff": "Main tariff",
       "tariffHome": "To the door",

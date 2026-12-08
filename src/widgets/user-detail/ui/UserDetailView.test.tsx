@@ -894,3 +894,131 @@ describe("UserDetailView — CS-C: market yorliqlari «Uyga / Markazga standart 
     }
   });
 });
+
+describe("UserDetailView — «Telegram kassir yordamchisi» (`bot_cashier_enabled`, ega 2026-12-07)", () => {
+  const SWITCH = "Telegram kassir yordamchisi";
+  const NOTE = "Telegram ulanmagan — xodim profilidan ulashi kerak";
+
+  beforeEach(() => {
+    Object.values(mocks).forEach((fn) => fn.mockReset().mockResolvedValue({ statusCode: 200 }));
+  });
+
+  it("superadmin → admin: «Ruxsatlar» da kalit, izoh bilan; maydon kelmasa o'chiq; bosilsa `true` saqlanadi", async () => {
+    const user = userEvent.setup();
+    renderView(makeUser("admin", { name: "Aziz Admin" }), "superadmin");
+
+    const permissions = screen.getByRole("region", { name: "Ruxsatlar" });
+    const toggle = within(permissions).getByRole("switch", { name: SWITCH });
+    expect(toggle).toHaveAttribute("aria-checked", "false");
+    expect(toggle).toHaveAccessibleDescription(
+      "Botga xarajat/to'lov yozsa yoki chek rasmini tashlasa, AI tushunib tasdiqlashga ko'rsatadi; kassaga faqat tasdiqdan keyin yoziladi.",
+    );
+
+    await user.click(toggle);
+
+    await waitFor(() =>
+      expect(mocks.updateUser).toHaveBeenCalledWith({ id: "201", data: { bot_cashier_enabled: true } }),
+    );
+    expect(mocks.updateUser).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText("Telegram kassir yordamchisi yoqildi")).toBeInTheDocument();
+  });
+
+  it("superadmin → superadmin (yoqiq): kalit yoqiq, bosilsa `false` saqlanadi", async () => {
+    const user = userEvent.setup();
+    renderView(makeUser("superadmin", { bot_cashier_enabled: true }), "superadmin");
+
+    const toggle = screen.getByRole("switch", { name: SWITCH });
+    expect(toggle).toHaveAttribute("aria-checked", "true");
+    await user.click(toggle);
+
+    await waitFor(() =>
+      expect(mocks.updateUser).toHaveBeenCalledWith({ id: "201", data: { bot_cashier_enabled: false } }),
+    );
+    expect(await screen.findByText("Telegram kassir yordamchisi o'chirildi")).toBeInTheDocument();
+  });
+
+  it.each(["admin", "manager", "registrator"])("%s ko'ruvchi admin tafsilotida kalitni ko'rmaydi (faqat superadmin)", (role) => {
+    renderView(makeUser("admin", { bot_cashier_enabled: true }), role);
+    expect(screen.queryByRole("switch", { name: SWITCH })).not.toBeInTheDocument();
+  });
+
+  it.each<UserRole>(["manager", "courier", "market", "registrator", "logist", "market_operator", "customer"])(
+    "superadmin %s tafsilotida kalitni ko'rmaydi (faqat admin/superadmin xodim)",
+    (role) => {
+      renderView(makeUser(role), "superadmin");
+      expect(screen.queryByRole("switch", { name: SWITCH })).not.toBeInTheDocument();
+    },
+  );
+
+  it("admin xodimda boshqa kalitlar yo'q — «Ruxsatlar» da faqat shu kalit", () => {
+    renderView(makeUser("admin"), "superadmin");
+    const permissions = screen.getByRole("region", { name: "Ruxsatlar" });
+    expect(within(permissions).getAllByRole("switch")).toHaveLength(1);
+  });
+
+  it("Telegram ulanmagan (`telegram_linked: false`) — kalit ostida eslatma, kalit ishlayveradi", async () => {
+    const user = userEvent.setup();
+    renderView(makeUser("admin", { telegram_linked: false }), "superadmin");
+
+    const note = screen.getByRole("note");
+    expect(note).toHaveTextContent(NOTE);
+    expect(note).toHaveClass("text-warning-fg");
+    const toggle = screen.getByRole("switch", { name: SWITCH });
+    expect(toggle.getAttribute("aria-describedby")?.split(" ")).toContain(note.id);
+    expect(toggle).toBeEnabled();
+
+    await user.click(toggle);
+    await waitFor(() =>
+      expect(mocks.updateUser).toHaveBeenCalledWith({ id: "201", data: { bot_cashier_enabled: true } }),
+    );
+  });
+
+  it.each([
+    ["ulangan", { telegram_linked: true }],
+    ["maydon kelmagan", {}],
+  ] as const)("Telegram %s — eslatma yo'q", (_label, overrides) => {
+    renderView(makeUser("admin", overrides), "superadmin");
+    expect(screen.getByRole("switch", { name: SWITCH })).toBeInTheDocument();
+    expect(screen.queryByText(NOTE)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [403, "Bot kassir yordamchisini faqat superadmin yoqa yoki o'chira oladi", "Telegram kassir yordamchisini faqat superadmin yoqa yoki o'chira oladi"],
+    [400, "Bot kassir yordamchisi faqat admin yoki superadmin uchun", "Telegram kassir yordamchisi faqat admin yoki superadmin uchun"],
+  ])("%i — tushunarli xato xabari, kalit holati o'zgarmaydi", async (status, backendMessage, shown) => {
+    mocks.updateUser.mockRejectedValue({ response: { status, data: { message: backendMessage } } });
+    const user = userEvent.setup();
+    renderView(makeUser("admin"), "superadmin");
+
+    const toggle = screen.getByRole("switch", { name: SWITCH });
+    await user.click(toggle);
+
+    expect(await screen.findByText(shown)).toBeInTheDocument();
+    expect(screen.queryByText("Telegram kassir yordamchisi yoqildi")).not.toBeInTheDocument();
+    expect(toggle).toHaveAttribute("aria-checked", "false");
+  });
+
+  it("boshqa xato — backend matni (odatiy tartib)", async () => {
+    mocks.updateUser.mockRejectedValue({ response: { status: 500, data: { message: "Server band" } } });
+    const user = userEvent.setup();
+    renderView(makeUser("admin"), "superadmin");
+
+    await user.click(screen.getByRole("switch", { name: SWITCH }));
+
+    expect(await screen.findByText("Server band")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["ru", "Telegram-помощник кассира", "Telegram не подключён — сотрудник должен подключить его в своём профиле"],
+    ["en", "Telegram cashier assistant", "Telegram is not connected — the employee needs to connect it from their profile"],
+  ])("%s: kalit va eslatma tarjima qilingan", async (language, label, note) => {
+    await i18n.changeLanguage(language);
+    try {
+      renderView(makeUser("admin", { telegram_linked: false }), "superadmin");
+      expect(screen.getByRole("switch", { name: label })).toBeInTheDocument();
+      expect(screen.getByRole("note")).toHaveTextContent(note);
+    } finally {
+      await i18n.changeLanguage("uz");
+    }
+  });
+});

@@ -1,5 +1,48 @@
 {
   "v2MyCashbox": {
+    "breakdown": {
+      "title": "Cashbox breakdown",
+      "subtitleCourier": "Which orders make up the amount in your cashbox — cash not yet handed to the branch (or HQ)",
+      "subtitleManager": "What to collect from couriers and hand to HQ — by order",
+      "fifoNote": "Handed-over cash closes orders starting from the oldest. Any shortfall carries over to the next order.",
+      "loading": "Loading cashbox breakdown",
+      "loadError": "Could not load the cashbox breakdown",
+      "columns": {
+        "order": "Order",
+        "amount": "Amount",
+        "stage": "Status",
+        "open": "Left to hand over"
+      },
+      "stage": {
+        "open": "Not handed over",
+        "partial": "Partly: {{handed}} handed over",
+        "covered": "Covered by cash handed over earlier",
+        "handed": "Handed over",
+        "nothing_due": "Nothing to hand over",
+        "credit": "Reduces (credit)"
+      },
+      "kind": {
+        "extraCost": "Extra cost",
+        "other": "Other entry"
+      },
+      "carry": "Handed over in advance",
+      "debt": "Debt (reversed payment)",
+      "totalCourier": "Total to hand over",
+      "totalCourierOf": "To collect from this courier",
+      "difference": "The cashbox amount ({{balance}}) differs from the order-based total by {{difference}} — there is an entry not linked to an order. Contact a superadmin.",
+      "emptyCourier": "No orders left to hand over",
+      "emptyCouriers": "Couriers hold no unhanded cash",
+      "emptyAtCourier": "No orders with cash at couriers",
+      "emptyAtBranch": "No orders at the branch waiting to be handed to HQ",
+      "truncated": "The list is very long — the first 2,000 rows are shown; the total covers all rows.",
+      "fromCouriers": "To collect from couriers",
+      "toHq": "To hand to HQ",
+      "hqOwes": "To receive from HQ",
+      "atCourier": "Cash still with couriers",
+      "atBranch": "Cash at the branch (not handed to HQ)",
+      "totalAtBranch": "Cash at the branch",
+      "branchMarketPrepaid": "Branch prepaid the market"
+    },
     "title": {
       "market": "Payments",
       "courier": "Cashbox",
@@ -815,6 +858,12 @@
     "paymentAckNone": "No answer",
     "comment": "Comment",
     "linkedOrder": "Linked order",
+    "rollbackOfTitle": "Reversed sale",
+    "rollbackOfText": "This entry reversed the {{amount}} sale from {{date}}.",
+    "reversedByTitle": "Sale reversed",
+    "reversedByText": "This sale was reversed on {{date}} ({{amount}}).",
+    "openLinkedEntry": "Open entry #{{id}}",
+    "linkedOrderCurrent": "Current order state — the amount may have differed at the time of this operation",
     "orderNumber": "№{{id}}",
     "openOrder": "Open order №{{id}}",
     "market": "Market",

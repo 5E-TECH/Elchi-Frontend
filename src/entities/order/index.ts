@@ -1,5 +1,12 @@
 export { orderActivityLogApi } from "./api/orderActivityLogApi";
-export type { ActivityLogResponse, TrackingEvent, TrackingEventOldNew } from "./model/types";
+export type {
+  ActivityLogResponse,
+  TrackingAudit,
+  TrackingAuditChange,
+  TrackingAuditClient,
+  TrackingEvent,
+  TrackingEventOldNew,
+} from "./model/types";
 export {
   proofKind,
   proofFileName,

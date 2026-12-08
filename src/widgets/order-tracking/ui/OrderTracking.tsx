@@ -1,14 +1,16 @@
 // dizayn-v2: superadmin-orders-detail, admin-orders-detail, manager-orders-detail, registrator-orders-detail, courier-orders-detail
 import { useId, useState } from "react";
-import { ChevronDown, ChevronUp, History } from "lucide-react";
+import { ChevronDown, ChevronUp, History, ScrollText } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
+import { Link } from "react-router-dom";
 import type { RootState } from "../../../app/config/store";
 import type { TrackingEvent } from "../../../entities/order";
 import { TrackingTimeline, useOrderTracking, type TrackingContext } from "../../../features/order-tracking";
 import { cx } from "../../../shared/lib/cx";
 import {
   Button,
+  buttonClasses,
   Card,
   EmptyState,
   ErrorState,
@@ -58,6 +60,13 @@ const canRoleViewTracking = (role: string | null | undefined) =>
     normalize(role).toLowerCase(),
   );
 
+/**
+ * Ega 2026-12-07: «Faoliyat jurnalida ko'rish» — shu buyurtmaga bog'liq barcha amallar (kassa, tahrir, IP/qurilma).
+ * Jurnal sahifasi faqat admin/superadmin uchun (`canViewOps`).
+ */
+const canRoleOpenJournal = (role: string | null | undefined) =>
+  ["admin", "superadmin"].includes(normalize(role).toLowerCase());
+
 /** Yuklanish skeleti — vaqt chizig'i shaklida (doira + ikki qator). */
 const TrackingSkeleton = () => (
   <div className="flex flex-col gap-5">
@@ -90,6 +99,7 @@ export const OrderTracking = ({
   const currentUser = useSelector((state: RootState) => state.user.user);
   const currentRole = useSelector((state: RootState) => state.role.role);
   const canViewTracking = canRoleViewTracking(currentRole);
+  const canOpenJournal = canRoleOpenJournal(currentRole);
   const { events, isLoading, isError, errorMessage, errorStatus, hasMore, loadMore, total, retry } = useOrderTracking(
     orderId,
     canViewTracking,
@@ -200,6 +210,18 @@ export const OrderTracking = ({
             <Button variant="ghost" size="sm" leftIcon={ChevronDown} loading={isLoading} onClick={loadMore}>
               {t("tracking.loadMore")}
             </Button>
+          </div>
+        ) : null}
+        {canOpenJournal && normalize(orderId) ? (
+          <div className="flex justify-end border-t border-border px-5 py-2">
+            <Link
+              to={`/activity-logs?order_ref=${encodeURIComponent(normalize(orderId))}`}
+              data-tracking-journal-link=""
+              className={buttonClasses({ variant: "link", size: "sm", className: "max-md:min-h-11" })}
+            >
+              <ScrollText size={16} aria-hidden="true" />
+              {t("tracking.audit.openJournal")}
+            </Link>
           </div>
         ) : null}
       </div>
