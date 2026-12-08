@@ -97,12 +97,18 @@ const SEARCH_INPUT =
   "h-11 w-full rounded-[10px] border pl-10 pr-3 text-base md:text-sm [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden " +
   "transition-[background-color,border-color,color,box-shadow,opacity] duration-150 motion-reduce:transition-none";
 
-/** Qidiruv: buyurtmalar ro'yxatiga `?search=` bilan o'tadi (skaner havolasi bo'lsa — uning tokeni). */
+/** Menyu qidiruvi natijasi: matn yoki skaner havolasining tokeni. */
+type MenuSearchValue = { query: string; scanToken: string | null };
+
+/**
+ * Qidiruv: buyurtmalar ro'yxatiga `?orderSearch=` bilan o'tadi; skaner havolasi (`…/scan/<token>`) bo'lsa — skan
+ * sahifasiga (2026-12-08: ilgari token ro'yxat qidiruviga ketardi, backend uni tanimaydi — «topilmadi»).
+ */
 const MenuSearch = ({
   onSearch,
   tone,
 }: {
-  onSearch: (value: string) => void;
+  onSearch: (value: MenuSearchValue) => void;
   tone: "nav" | "surface";
 }) => {
   const { t } = useTranslation(["sidebar"]);
@@ -116,7 +122,7 @@ const MenuSearch = ({
     const token = trimmed.includes("/scan/")
       ? extractScannerToken(trimmed, window.location.origin)
       : null;
-    onSearch(token && token.length >= 6 ? token : trimmed);
+    onSearch({ query: trimmed, scanToken: token && token.length >= 6 ? token : null });
   };
 
   return (
@@ -184,7 +190,7 @@ type VariantProps = {
   /** Band soni (GaBIPi3Z: «Qabul va yaratish» — `new_incoming`); `null` — belgi yo'q. */
   navCount: (item: NavEntry) => { count: string; countLabel: string } | null;
   onClose: () => void;
-  onSearch: (value: string) => void;
+  onSearch: (value: MenuSearchValue) => void;
   onLogout: () => void;
 };
 
@@ -603,9 +609,20 @@ const MobileMenu = ({ isOpen, onClose }: MobileMenuProps) => {
 
   if (!isOpen) return null;
 
-  const onSearch = (value: string) => {
+  /**
+   * `orderSearch` — ro'yxatlarning o'z kaliti (`ORDER_FILTER_KEYS.search`): ilgari eski `search` kaliti ketardi va
+   * ro'yxat ochiq turganda uni maydondan tozalab bo'lmasdi (2026-12-08). Kuryer — «Barchasi» tabida qidiradi
+   * («Kutilmoqda» da sotilgan buyurtma topilmasdi).
+   */
+  const onSearch = ({ query, scanToken }: MenuSearchValue) => {
     onClose();
-    navigate(`/orders?search=${encodeURIComponent(value)}`);
+    if (scanToken) {
+      navigate(`/scan/${encodeURIComponent(scanToken)}`);
+      return;
+    }
+    const params = new URLSearchParams({ orderSearch: query });
+    if ((user?.role || role || roleState.role) === "courier") params.set("status", "all");
+    navigate(`/orders?${params.toString()}`);
   };
 
   const variantProps: VariantProps = {

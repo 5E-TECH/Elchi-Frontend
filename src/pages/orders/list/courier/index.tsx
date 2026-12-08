@@ -236,7 +236,21 @@ const toPositiveNumber = (value: unknown) => {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
 };
 
+/**
+ * «Barchasi» tabi URL'da (`status=all`, 2026-12-08): ilgari `status` o'chirilardi va yangilash / orqaga qaytishda
+ * kuryer «Kutilmoqda» ga tushib qolardi (qidiruvi bilan) — filtr «ishlamay qolgandek» ko'rinardi.
+ */
+const ALL_TAB_STATUS = "all";
+
+/** URL `status` → tab: `all` — «Barchasi», ma'lum holat — o'z tabi, qolgani (bo'sh, `sold` havolasi) — «Kutilmoqda». */
+const tabFromStatusParam = (value: string | null | undefined): CourierOrdersTab => {
+  if (value === ALL_TAB_STATUS) return "all";
+  const normalized = normalizeOrderStatus(value);
+  return normalized ? (STATUS_TAB_MAP[normalized] ?? "pending") : "pending";
+};
+
 const normalizeCourierStatusParam = (value: unknown) => {
+  if (value === ALL_TAB_STATUS) return undefined;
   const normalizedStatus = normalizeOrderStatus(value);
   if (!normalizedStatus) return undefined;
   const mappedTab = STATUS_TAB_MAP[normalizedStatus];
@@ -285,7 +299,7 @@ const CourierOrders = () => {
   const language = i18n.resolvedLanguage ?? i18n.language;
   const navigate = useNavigate();
   const isPhone = useIsPhone();
-  const { getParam, setParam, setMultipleParams, removeParam } = useQueryParams();
+  const { getParam, setMultipleParams } = useQueryParams();
   const currentUserId = useSelector(
     (state: RootState) => state.user.user?.id ?? state.role.id,
   );
@@ -304,12 +318,15 @@ const CourierOrders = () => {
     [currentUserId],
   );
 
-  const initialStatus = normalizeOrderStatus(getParam("status"));
-  const initialTab: CourierOrdersTab = initialStatus
-    ? (STATUS_TAB_MAP[initialStatus] ?? "pending")
-    : "pending";
-
-  const [activeTab, setActiveTab] = useState<CourierOrdersTab>(initialTab);
+  const urlTab = tabFromStatusParam(getParam("status"));
+  const [activeTab, setActiveTab] = useState<CourierOrdersTab>(urlTab);
+  // URL tashqaridan o'zgarsa (orqaga qaytish, menyudagi qidiruv — sahifa qayta ochilmaydi) — tab ham ergashadi.
+  // O'zimiz bosgan tab URL'dan bir bosqich oldin turadi — u qaytarib tashlanmaydi.
+  const [syncedUrlTab, setSyncedUrlTab] = useState<CourierOrdersTab>(urlTab);
+  if (urlTab !== syncedUrlTab) {
+    setSyncedUrlTab(urlTab);
+    if (urlTab !== activeTab) setActiveTab(urlTab);
+  }
   const [sellOrder, setSellOrder] = useState<Order | null>(null);
   const [cancelOrder, setCancelOrder] = useState<Order | null>(null);
   // Market tasdig'iga tushgan amal: modal yopilmaydi, holat ko'rsatiladi.
@@ -322,21 +339,27 @@ const CourierOrders = () => {
   const [hiddenSentCancelledOrderIds, setHiddenSentCancelledOrderIds] =
     useState<Set<string>>(getHiddenSentCancelledOrderIds);
   const scanLookupTokensRef = useRef<Set<string>>(new Set());
-  const { page, limit, setPage, setLimit, resetPagination } = usePagination({
+  const { page, limit, setPage, setLimit } = usePagination({
     key: "orders",
     defaultLimit: 10,
   });
 
+  // Bitta `setMultipleParams` (2026-12-08): ikki alohida `setSearchParams` bir lahzada chaqirilsa, ikkinchisi
+  // birinchisini eski URL'dan qayta quradi (react-router navbatga qo'ymaydi) — biri yo'qolardi.
+  const legacySearch = getParam(LEGACY_SEARCH_PARAM);
   useEffect(() => {
-    if (!getParam("status")) setParam("status", "waiting");
-    const legacySearch = getParam(LEGACY_SEARCH_PARAM);
-    if (legacySearch != null) {
-      setMultipleParams({ [SEARCH_PARAM]: getParam(SEARCH_PARAM) ?? legacySearch, [LEGACY_SEARCH_PARAM]: "" });
-    }
-  }, []);
+    if (getParam("status") && legacySearch == null) return;
+    setMultipleParams({
+      ...(getParam("status") ? {} : { status: "waiting" }),
+      // Eski kalit (bot havolalari) — har safar ko'chiriladi: sahifa ochiq turganda kelgan havola ham.
+      ...(legacySearch != null
+        ? { [SEARCH_PARAM]: getParam(SEARCH_PARAM) ?? legacySearch, [LEGACY_SEARCH_PARAM]: "", page: "" }
+        : {}),
+    });
+  }, [getParam, legacySearch, setMultipleParams]);
 
   // ─── Qidiruv, sana va yetkazish (URL'da; bekor qilingan tabda qo'llanmaydi — u yerda maydonlar yo'q) ─────────
-  const urlSearch = getParam(SEARCH_PARAM) ?? getParam(LEGACY_SEARCH_PARAM) ?? "";
+  const urlSearch = getParam(SEARCH_PARAM) ?? legacySearch ?? "";
   const dateFrom = getParam(DATE_FROM_PARAM) ?? "";
   const dateTo = getParam(DATE_TO_PARAM) ?? "";
   const urlDelivery = getParam(DELIVERY_PARAM) ?? "";
@@ -373,6 +396,7 @@ const CourierOrders = () => {
     setSearchDraft("");
     setMultipleParams({
       [SEARCH_PARAM]: "",
+      [LEGACY_SEARCH_PARAM]: "",
       [DATE_FROM_PARAM]: "",
       [DATE_TO_PARAM]: "",
       [DELIVERY_PARAM]: "",
@@ -384,10 +408,9 @@ const CourierOrders = () => {
     const nextTab = (STATUS_TAB_MAP[tabId] ?? (tabId === "all" ? "all" : "pending")) as CourierOrdersTab;
     setActiveTab(nextTab);
     setSelectedIds(new Set());
-    resetPagination(limit);
-    const status = TAB_STATUS_MAP[nextTab];
-    if (status) setParam("status", status);
-    else removeParam("status");
+    // Holat va 1-sahifa BITTA yangilanishda (2026-12-08): ilgari `resetPagination` va `setParam` alohida edi —
+    // ikkinchisi eski URL'dan qurilib `page=3` ni qaytarardi: 12 ta kutilayotgan buyurtma bo'lsa ham bo'sh sahifa.
+    setMultipleParams({ status: TAB_STATUS_MAP[nextTab] ?? ALL_TAB_STATUS, page: "" });
   };
 
   const {
@@ -504,6 +527,14 @@ const CourierOrders = () => {
   const currentPage = (isFresh ? toPositiveNumber(paginationContainer.page) : undefined) ?? page;
   const itemsPerPage = (isFresh ? toPositiveNumber(paginationContainer.limit) : undefined) ?? limit;
   const totalPages = Math.max(1, Math.ceil(totalItems / Math.max(1, itemsPerPage)));
+  // Sahifa oxirgisidan tashqarida qoldi (oxirgi qatorlar sotildi / bekor qilindi, 60 s yangilanish ro'yxatni
+  // qisqartirdi, eski `?page=N`) — oxirgi sahifaga o'tiladi (2026-12-08). Ilgari «Jami 12 ta» ostida bo'sh ro'yxat va
+  // sahifalashsiz qolardi — kuryer filtr ishlamadi deb o'ylardi.
+  const beyondLastPage =
+    isFresh && freshTotal > 0 && currentPage > totalPages && extractOrderRows(data).length === 0;
+  useEffect(() => {
+    if (beyondLastPage) setPage(totalPages);
+  }, [beyondLastPage, setPage, totalPages]);
   const selectableOrders = orders.filter(isSelectableCancelledOrder);
   const pageOrderIds = new Set(orders.map((order) => order.id));
   /** Tanlangan, lekin shu sahifada yo'q (boshqa sahifada yoki skan bilan topilgan) buyurtmalar. */
@@ -1035,7 +1066,22 @@ const CourierOrders = () => {
         <>
           {tabs}
           {withFilters ? (
-            search
+            <>
+              {search}
+              {/* Telefonda sana va yetkazish maydonlari yo'q, lekin URL'dagi qiymat qo'llanadi (planshet kengligi, havola) —
+                  ro'yxat ko'rinmas filtr bilan qisqarmasin (2026-12-08). */}
+              {dateFrom || dateTo || delivery ? (
+                <div
+                  role="note"
+                  className="flex items-center gap-2.5 rounded-xl bg-warning-soft px-3.5 py-2.5 text-[13px] text-text"
+                >
+                  <p className="m-0 min-w-0 flex-1">{t("courierList.hiddenFiltersActive")}</p>
+                  <Button variant="secondary" size="sm" onClick={clearFilters}>
+                    {t("courierList.clearFilters")}
+                  </Button>
+                </div>
+              ) : null}
+            </>
           ) : (
             <div role="note" className="flex items-start gap-2.5 rounded-xl bg-info-soft px-3.5 py-3 text-[13px] text-text">
               <ScanLine aria-hidden="true" size={18} strokeWidth={2} className="mt-px shrink-0 text-info-fg" />

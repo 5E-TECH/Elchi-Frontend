@@ -418,6 +418,7 @@
     "selectAllPage": "Sahifadagi barcha bekor buyurtmalarni tanlash",
     "selectAll": "Barchasini tanlash",
     "selectRow": "№{{id}} ni tanlash",
+    "hiddenFiltersActive": "Sana yoki yetkazish filtri yoqilgan — ro'yxat qisqargan bo'lishi mumkin.",
     "notFound": "Buyurtmalar topilmadi",
     "clearFilters": "Filtrlarni tozalash",
     "cameraTitle": "Pochtaga yuborish",
