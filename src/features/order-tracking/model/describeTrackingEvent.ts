@@ -385,6 +385,10 @@ const getActorName = (event: TrackingEvent, t: T, currentUser?: User | null) => 
 
   if (actorName && !isSystemName(actorName)) return actorName;
   if (eventUserName && !isSystemName(eventUserName)) return eventUserName;
+  // Ega 2026-12-08: tracking «tizim» deb yozgan, lekin faoliyat jurnalida so'rov kimdan kelgani bor (IP bilan) —
+  // masalan «To'landi» ni Super Admin bosgan. Jurnaldagi ism — taxmin emas, shu amalning o'z qatori.
+  const auditUserName = asCleanString(event.audit?.user_name);
+  if (auditUserName && !isSystemName(auditUserName)) return auditUserName;
   if (isSystemActor) return t("tracking.roleValue.system");
 
   const isCurrentUserAction = Boolean(currentUser?.id) && String(event.changed_by) === String(currentUser?.id);
@@ -400,6 +404,8 @@ const getActorRole = (event: TrackingEvent, currentUser?: User | null) => {
   const isSystemActor = isSystemName(actorRole) || isSystemName(event.changed_by_role);
 
   if (isSystemActor && isCourierReturnToWaitingEvent(event) && getCourierActorName(event)) return "courier";
+  const auditRole = asCleanString(event.audit?.user_role);
+  if (isSystemActor && auditRole && !isSystemName(auditRole) && asCleanString(event.audit?.user_name)) return auditRole;
 
   if (actorRole && !isSystemName(actorRole)) return actorRole;
   if (event.changed_by_role && !isSystemName(event.changed_by_role)) return event.changed_by_role;
@@ -645,7 +651,8 @@ const getSentenceTemplate = (
   if (transition === "waiting->on_the_road") return dynamic("sentToCourier");
   if (transition === "on_the_road->waiting") return dynamic("returnedToWaiting");
   if (newStatus === "cancelled") return dynamic("cancelledByActor");
-  if (newStatus === "sold") return dynamic("soldByActor");
+  // Ega 2026-12-07: qisman sotuv — «qisman sotdi» (narx o'zgarishi audit blokida).
+  if (newStatus === "sold") return dynamic(normalizeKey(event.action) === "partly_sold" ? "partlySoldByActor" : "soldByActor");
   if (oldStatus === "cancelled_sent" && newStatus === "closed") {
     return dynamic("cancelledOrderHandedToMarket", {
       market,

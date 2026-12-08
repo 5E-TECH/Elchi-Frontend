@@ -577,6 +577,7 @@
       "returnedToWaiting": "{{actor}} returned the order to waiting",
       "cancelledByActor": "{{actor}} cancelled the order",
       "soldByActor": "{{actor}} sold the order",
+      "partlySoldByActor": "{{actor}} partly sold the order",
       "cancelledPostCreated": "{{actor}} added the cancelled order to the return post and sent it",
       "cancelledPostReceivedAtBranch": "{{actor}} received the cancelled order from the courier",
       "cancelledPostReceivedAtHq": "{{actor}} received the cancelled order at HQ for market handover",

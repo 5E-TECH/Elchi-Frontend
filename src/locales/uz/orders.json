@@ -577,6 +577,7 @@
       "returnedToWaiting": "{{actor}} buyurtmani kutilmoqda holatiga qaytardi",
       "cancelledByActor": "{{actor}} buyurtmani bekor qildi",
       "soldByActor": "{{actor}} buyurtmani sotdi",
+      "partlySoldByActor": "{{actor}} buyurtmani qisman sotdi",
       "cancelledPostCreated": "{{actor}} bekor qilingan buyurtmani qaytarish pochtasiga qo'shib jo'natdi",
       "cancelledPostReceivedAtBranch": "{{actor}} bekor qilingan buyurtmani kuryerdan qabul qildi",
       "cancelledPostReceivedAtHq": "{{actor}} bekor qilingan buyurtmani marketga topshirish uchun HQ'da qabul qildi",

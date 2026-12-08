@@ -56,6 +56,53 @@ describe("TrackingTimelineItem — audit (ega 2026-12-07, #7175)", () => {
     expect(client).toHaveAttribute("title", ua);
   });
 
+  it("⭐ qisman sotuv jumlasi — «… buyurtmani qisman sotdi» (oddiy sotuv emas)", () => {
+    render({
+      action: "partly_sold",
+      from_status: "waiting",
+      to_status: "sold",
+      old_value: { status: "waiting" },
+      new_value: { status: "sold" },
+      audit: { changes: [{ field: "total_price", old: 1000000, new: 900000 }] },
+    });
+    expect(screen.getByTestId("tracking-event")).toHaveTextContent("Menejer Ilhomjon buyurtmani qisman sotdi");
+  });
+
+  it("⭐ staging #469: tracking «tizim» deydi, jurnalda Super Admin (IP bilan) — ism va rol jurnaldan", () => {
+    render({
+      action: "paid",
+      from_status: "sold",
+      to_status: "paid",
+      old_value: { status: "sold" },
+      new_value: { status: "paid" },
+      changed_by: "system",
+      changed_by_role: "system",
+      actor: { name: "System", role: "system" },
+      note: "Buyurtma to'landi",
+      audit: {
+        user_name: "Super Admin",
+        user_role: "superadmin",
+        changes: [{ field: "paid_amount", old: null, new: 840000 }],
+        client: { ip: "62.164.155.223", device_name: "Kompyuter · Linux · Chrome" },
+      },
+    });
+    const item = screen.getByTestId("tracking-event");
+    expect(item).toHaveTextContent("Superadmin Super Admin");
+    expect(item).not.toHaveTextContent("Tizim");
+  });
+
+  it("tizim hodisasi, jurnalda ham ism yo'q — «Tizim» (avvalgidek)", () => {
+    render({
+      action: "order.extra_cost_auto_approved",
+      event_type: "audit",
+      changed_by: "system",
+      changed_by_role: "system",
+      actor: null,
+      audit: { user_name: null, changes: [] },
+    });
+    expect(screen.getByTestId("tracking-event")).toHaveTextContent("Tizim");
+  });
+
   it("sotuv: eski qiymat yo'q — ustidan chizilmaydi, faqat yangi summa", () => {
     render({
       action: "sold",

@@ -577,6 +577,7 @@
       "returnedToWaiting": "{{actor}} вернул заказ в ожидание",
       "cancelledByActor": "{{actor}} отменил заказ",
       "soldByActor": "{{actor}} продал заказ",
+      "partlySoldByActor": "{{actor}} частично продал(а) заказ",
       "cancelledPostCreated": "{{actor}} добавил отмененный заказ в возвратную почту и отправил",
       "cancelledPostReceivedAtBranch": "{{actor}} принял отмененный заказ от курьера",
       "cancelledPostReceivedAtHq": "{{actor}} принял отмененный заказ в HQ для передачи маркету",
