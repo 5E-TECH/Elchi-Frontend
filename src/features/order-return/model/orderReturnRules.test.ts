@@ -5,6 +5,7 @@ import {
   extractMarketQrToken,
   isCourierHeldNotFoundRequest,
   readHandoverAuthorization,
+  readHandoverAuthorizationTtlMs,
 } from "./orderReturnRules";
 
 describe("canInitiateReturn — POST orders/:id/initiate-return", () => {
@@ -96,5 +97,15 @@ describe("market QR va ruxsat", () => {
     expect(readHandoverAuthorization({ data: { data: { authorization_token: "MHA-y" } } })).toBe("MHA-y");
     expect(readHandoverAuthorization({ data: {} })).toBe("");
     expect(readHandoverAuthorization(null)).toBe("");
+  });
+
+  it("ruxsat muddati javobdagi `remaining_seconds` dan (buyurtma soniga qarab), 10 s zaxira bilan; kelmasa — 10 daqiqa", () => {
+    expect(readHandoverAuthorizationTtlMs({ data: { authorization_token: "MHA-x", remaining_seconds: 1800 } })).toBe(
+      1_790_000,
+    );
+    expect(readHandoverAuthorizationTtlMs({ data: { data: { remaining_seconds: 660 } } })).toBe(650_000);
+    expect(readHandoverAuthorizationTtlMs({ data: { authorization_token: "MHA-x" } })).toBe(590_000);
+    expect(readHandoverAuthorizationTtlMs({ data: { remaining_seconds: 0 } })).toBe(590_000);
+    expect(readHandoverAuthorizationTtlMs(null)).toBe(590_000);
   });
 });

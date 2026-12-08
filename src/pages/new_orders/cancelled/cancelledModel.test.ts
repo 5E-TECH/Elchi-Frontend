@@ -84,7 +84,7 @@ describe("market QR va topshirish tokeni", () => {
     expect(scannerContainsMarketCancelledQr("tok-501", "201")).toBe(false);
   });
 
-  it("avtorizatsiya: token majburiy; muddat `expires_at` dan, bo'lmasa `remaining_seconds` (sukut 300 s)", () => {
+  it("avtorizatsiya: token majburiy; muddat `expires_at` dan, bo'lmasa `remaining_seconds` (sukut 600 s)", () => {
     expect(() => normalizeCancelledAuthorization({ data: {} })).toThrow();
     const fixed = normalizeCancelledAuthorization({
       data: { authorization_token: "tok", expires_at: "2026-10-17T10:00:00.000Z" },
@@ -102,6 +102,16 @@ describe("market QR va topshirish tokeni", () => {
       data: { authorization_token: "tok3", expires_at: new Date(Date.now() - 600_000).toISOString(), remaining_seconds: 300 },
     });
     expect(both.expiresAt).toBeGreaterThanOrEqual(before + 300_000);
+
+    // Ega qarori 2026-12-08: muddat buyurtma soniga qarab (masalan 60 ta → 30 daqiqa) — javobdagi soniya o'qiladi.
+    const long = normalizeCancelledAuthorization({ data: { authorization_token: "tok4", remaining_seconds: 1800 } });
+    expect(long.expiresAt).toBeGreaterThanOrEqual(before + 1_800_000);
+    expect(long.expiresAt).toBeLessThan(Date.now() + 1_801_000);
+
+    // Muddat kelmasa — eng kami 10 daqiqa (ilgari 5).
+    const fallback = normalizeCancelledAuthorization({ data: { authorization_token: "tok5" } });
+    expect(fallback.expiresAt).toBeGreaterThanOrEqual(before + 600_000);
+    expect(fallback.expiresAt).toBeLessThan(Date.now() + 601_000);
   });
 
   it("QR javobi: rasm (URL / base64 / svg), token va matn", () => {
