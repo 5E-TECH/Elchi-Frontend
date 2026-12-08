@@ -16,6 +16,15 @@ export interface OrderSearchResult {
 /** Shundan qisqa matn buyurtmalar ro'yxatidan qidirilmaydi (bitta harf — butun mijozlar bazasi bo'ylab ILIKE). */
 export const ORDER_SEARCH_MIN_LENGTH = 2;
 
+/**
+ * `GET /orders` faqat shu `limit` larni qabul qiladi (gateway `DEFAULT_ALLOWED_LIMITS`, boshqasi — 400; sahifadagi
+ * `ORDER_LIST_LIMITS` bilan bir xil). Header «yana yuklash» 10 tadan oshiradi (20, 30, 40…) — so'rov eng yaqin
+ * yuqori ruxsat etilgan qiymat bilan ketadi (staging 2026-12-08: 20 bilan buyurtmalar 400 bilan yo'qolardi).
+ */
+const ORDER_LIST_LIMITS = [10, 25, 50, 100] as const;
+export const toOrderListLimit = (limit: number): number =>
+  ORDER_LIST_LIMITS.find((allowed) => allowed >= limit) ?? ORDER_LIST_LIMITS[ORDER_LIST_LIMITS.length - 1];
+
 const asRecord = (value: unknown): Record<string, unknown> =>
   typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
 
@@ -51,7 +60,7 @@ export const useOrderSearch = (params: OrderSearchParams, enabled = true) => {
   const q = params.q.trim();
   const { useGetOrders } = useOrders();
   const query = useGetOrders(
-    { search: toOrderSearchTerm(q), page: 1, limit: params.limit },
+    { search: toOrderSearchTerm(q), page: 1, limit: toOrderListLimit(params.limit) },
     enabled && q.length >= ORDER_SEARCH_MIN_LENGTH,
     undefined,
     { silentError: true, silentNetworkError: true },

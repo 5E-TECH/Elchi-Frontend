@@ -727,6 +727,35 @@ describe("Header global search", () => {
     }
   });
 
+  it("«yana yuklash» — buyurtmalar ro'yxati faqat ruxsat etilgan `limit` bilan so'raladi (20 emas, 25)", async () => {
+    const user = userEvent.setup();
+    const rows = Array.from({ length: 10 }, (_, index) => ({
+      id: String(2000 + index),
+      order_number: `EL-10${2000 + index}`,
+      status: "new",
+      customer: { id: `c${index}`, name: `Dilnoza ${index}`, phone_number: "+998901112233" },
+    }));
+    mocks.get.mockImplementation(async (url: string, config?: { params?: Record<string, unknown> }) => {
+      if (url === "orders") {
+        const limit = Number(config?.params?.limit);
+        if (![10, 25, 50, 100].includes(limit)) throw Object.assign(new Error("limit"), { response: { status: 400 } });
+        return { data: { data: rows.slice(0, limit), total: 15, page: 1, limit } };
+      }
+      if (url === "search") return envelope({ items: [], meta: { page: 1, limit: 10, total: 0, totalPages: 1 } });
+      return envelope({});
+    });
+    renderHeader({ role: "courier" });
+    await user.type(screen.getByRole("combobox", { name: "Global qidiruv" }), "Dilnoza");
+    const listbox = await screen.findByRole("listbox", { name: "Qidiruv natijalari" });
+    expect(await within(listbox).findAllByRole("option")).toHaveLength(10);
+
+    fireEvent.scroll(listbox);
+    await waitFor(() => expect(callsTo("orders").at(-1)).toMatchObject({ limit: 25 }));
+    // Buyurtmalar yo'qolmaydi (ilgari 20 → 400 → ro'yxat bo'sh / «Qidirib bo'lmadi»).
+    expect(within(listbox).getAllByRole("option")).toHaveLength(10);
+    expect(callsTo("orders").every((params) => [10, 25, 50, 100].includes(Number(params.limit)))).toBe(true);
+  });
+
   it("logist (`/orders` sahifasi yo'q) — avvalgidek indeksdan, ro'yxat so'ralmaydi", async () => {
     const user = userEvent.setup();
     mocks.search = ORDERS;
