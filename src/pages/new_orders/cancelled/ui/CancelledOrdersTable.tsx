@@ -75,6 +75,8 @@ export const CancelledOrdersTable = (props: CancelledOrdersTableProps) => {
   const language = i18n.resolvedLanguage ?? i18n.language;
   const isHandover = props.variant === "handover";
   const handover = isHandover ? props : null;
+  // Telefonda tanlov belgisi kartaning chap-yuqori burchagida (`DataTable`, 48 px) — matn undan o'ngda boshlanadi.
+  const hasSelection = Boolean(handover?.selection);
   const linkOrders = isHandover || (props.variant === "market" && props.linkOrders === true);
 
   const money = useCallback((value: unknown) => formatMoneyLocalized(value, { language }), [language]);
@@ -267,13 +269,13 @@ export const CancelledOrdersTable = (props: CancelledOrdersTableProps) => {
 
       const action = actionCell(order, "md");
       return (
-        <div className="flex min-w-0 flex-col gap-2 px-4 py-3">
+        <div className={cx("flex min-w-0 flex-col gap-2 py-3 pr-4", hasSelection ? "pl-12" : "pl-4")}>
           {content}
           {action ? <span className="flex">{action}</span> : null}
         </div>
       );
     },
-    [actionCell, dateTime, deliveryBadge, isHandover, linkOrders, money, productLines],
+    [actionCell, dateTime, deliveryBadge, hasSelection, isHandover, linkOrders, money, productLines],
   );
 
   return (
