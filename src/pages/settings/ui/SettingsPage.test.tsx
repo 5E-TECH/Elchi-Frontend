@@ -304,7 +304,7 @@ describe("SettingsPage — Interfeys va Skaner", () => {
       scanner: {
         ...DEFAULT_SETTINGS.scanner,
         camera: { facing: "user", frame: "sm", torchAuto: false, continuous: false },
-        feedback: { sound: true, vibration: false, voice: true },
+        feedback: { sound: true, vibration: false, voice: true, voiceId: "madina" },
       },
     };
     renderPage({ preloadedState: { role: { id: "k1", role: "market", region: null, name: "k" } } as never });
@@ -318,7 +318,7 @@ describe("SettingsPage — Interfeys va Skaner", () => {
     expect(within(card).getByRole("switch", { name: "Ovoz" })).toHaveAttribute("aria-checked", "true");
   });
 
-  it("«Ovozli xabar»: sukut yoqiq, o'chirilsa hisob va qurilmaga yoziladi; «Eshitib ko'rish» — «Qabul qilindi»", async () => {
+  it("«Ovozli xabar»: sukut yoqiq va Madina, o'chirilsa hisob va qurilmaga yoziladi; «Eshitib ko'rish» — «Qabul qilindi»", async () => {
     window.localStorage.clear();
     await openTab(/^Skaner/);
     const voice = screen.getByRole("switch", { name: "Ovozli xabar" });
@@ -330,19 +330,51 @@ describe("SettingsPage — Interfeys va Skaner", () => {
     expect(mocks.mutate).toHaveBeenLastCalledWith({ scanner: { feedback: { voice: false } } });
     expect(window.localStorage.getItem("scanner-voice-enabled")).toBe("false");
 
-    await userEvent.click(screen.getByRole("button", { name: "Ovozli xabarni eshitib ko'rish" }));
+    const voices = screen.getByRole("radiogroup", { name: "Qaysi ovozda" });
+    expect(within(voices).getByRole("radio", { name: /^Madina/ })).toBeChecked();
+    expect(within(voices).getAllByRole("radio").map((radio) => radio.getAttribute("value"))).toEqual([
+      "madina",
+      "akmal",
+      "dilzoda",
+    ]);
+
+    await userEvent.click(screen.getByRole("button", { name: "Dilzoda ovozini eshitib ko'rish" }));
     expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("success", "Qabul qilindi", undefined, {
       preview: true,
       voice: "received",
+      voiceId: "dilzoda",
     });
+    // Eshitib ko'rish tanlovni o'zgartirmaydi.
     expect(mocks.mutate).toHaveBeenCalledTimes(1);
+    window.localStorage.clear();
+  });
+
+  it("«Ovozli xabar» ovozi: tanlansa hisob va qurilmaga yoziladi (kalit o'chiq bo'lsa ham)", async () => {
+    window.localStorage.clear();
+    mocks.settings = {
+      ...DEFAULT_SETTINGS,
+      scanner: {
+        ...DEFAULT_SETTINGS.scanner,
+        feedback: { sound: true, vibration: true, voice: false, voiceId: "akmal" },
+      },
+    };
+    await openTab(/^Skaner/);
+    const voices = screen.getByRole("radiogroup", { name: "Qaysi ovozda" });
+    expect(within(voices).getByRole("radio", { name: /^Akmal/ })).toBeChecked();
+
+    await userEvent.click(within(voices).getByRole("radio", { name: /^Dilzoda/ }));
+    expect(mocks.mutate).toHaveBeenLastCalledWith({ scanner: { feedback: { voiceId: "dilzoda" } } });
+    expect(window.localStorage.getItem("scanner-voice-id")).toBe("dilzoda");
     window.localStorage.clear();
   });
 
   it("«Ovoz» o'chiq — «Ovozli xabar» nofaol va sababi izohda; saqlangan holat ko'rsatiladi", async () => {
     mocks.settings = {
       ...DEFAULT_SETTINGS,
-      scanner: { ...DEFAULT_SETTINGS.scanner, feedback: { sound: false, vibration: true, voice: false } },
+      scanner: {
+        ...DEFAULT_SETTINGS.scanner,
+        feedback: { sound: false, vibration: true, voice: false, voiceId: "madina" },
+      },
     };
     await openTab(/^Skaner/);
     const voice = screen.getByRole("switch", { name: "Ovozli xabar" });
@@ -352,7 +384,7 @@ describe("SettingsPage — Interfeys va Skaner", () => {
       "«Ovoz» o'chiq — ovozli xabar ham jim. Uni yuqoridagi «Kamera» kartasida yoqing.",
     );
     // Eshitib ko'rish baribir ishlaydi (kalitlarga qaramay).
-    expect(screen.getByRole("button", { name: "Ovozli xabarni eshitib ko'rish" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Madina ovozini eshitib ko'rish" })).toBeEnabled();
   });
 });
 

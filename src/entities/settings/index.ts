@@ -5,8 +5,11 @@ import { myProfileQuery } from "../../shared/api/myProfile";
 import { tokenStorage } from "../../auth/tokenStorage";
 import {
   DEFAULT_SCANNER_SOUND,
+  DEFAULT_SCANNER_VOICE,
+  isScannerVoice,
   resolveAccountScannerSound,
   type StoredScannerSound,
+  type StoredScannerVoice,
 } from "../../shared/lib/preferencesStorage";
 import {
   NOTIFICATION_CATEGORIES,
@@ -25,6 +28,8 @@ import {
 export type ThemeMode = "light" | "dark";
 export type Language = "uz" | "ru" | "en";
 export type ScannerSoundId = StoredScannerSound;
+/** «Ovozli xabar» ovozi: Madina (sukut), Akmal, Dilzoda. */
+export type ScannerVoiceId = StoredScannerVoice;
 /** Skaner ochilganda yoqiladigan kamera: orqa (tavsiya) yoki old. */
 export type ScannerCameraFacing = "environment" | "user";
 /** Skaner ramkasi: kichik · o'rta (sukut) · katta. */
@@ -98,6 +103,8 @@ export interface AppSettings {
       vibration: boolean;
       /** Signaldan keyin natija o'zbekcha aytiladi («Qabul qilindi», «Xatolik bo'ldi»); «Ovoz» o'chiq bo'lsa — jim. */
       voice: boolean;
+      /** Qaysi ovozda aytiladi; noma'lum yoki yo'q qiymat — Madina (sukut). */
+      voiceId: ScannerVoiceId;
     };
   };
   notifications: {
@@ -164,7 +171,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
       error: DEFAULT_SCANNER_SOUND,
     },
     camera: { facing: "environment", frame: "md", torchAuto: true, continuous: true },
-    feedback: { sound: true, vibration: true, voice: true },
+    feedback: { sound: true, vibration: true, voice: true, voiceId: DEFAULT_SCANNER_VOICE },
   },
   notifications: {
     push: false,
@@ -187,6 +194,10 @@ const readClock = (value: unknown, fallback: ClockTime): ClockTime =>
  */
 const readSound = (value: unknown, chosen: unknown, fallback: ScannerSoundId): ScannerSoundId =>
   resolveAccountScannerSound(value, chosen) ?? fallback;
+
+/** «Ovozli xabar» ovozi: noma'lum yoki o'chirilgan ovoz — sukut (Madina). */
+const readVoice = (value: unknown): ScannerVoiceId =>
+  isScannerVoice(value) ? value : DEFAULT_SETTINGS.scanner.feedback.voiceId;
 
 const readFacing = (value: unknown): ScannerCameraFacing =>
   value === "environment" || value === "user" ? value : DEFAULT_SETTINGS.scanner.camera.facing;
@@ -276,6 +287,7 @@ export const mergeSettings = (raw: unknown): AppSettings => {
         sound: readBool(s.scanner?.feedback?.sound, DEFAULT_SETTINGS.scanner.feedback.sound),
         vibration: readBool(s.scanner?.feedback?.vibration, DEFAULT_SETTINGS.scanner.feedback.vibration),
         voice: readBool(s.scanner?.feedback?.voice, DEFAULT_SETTINGS.scanner.feedback.voice),
+        voiceId: readVoice(s.scanner?.feedback?.voiceId),
       },
     },
     // ⚠️ mergeSettings OQ RO'YXAT: shu yerda sanalmagan kalit jimgina tashlanadi.

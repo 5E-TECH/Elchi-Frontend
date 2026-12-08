@@ -30,7 +30,10 @@ describe("fetchScannerSoundPrefs — GET auth/my-profile (Mini App tokeni bilan)
     const get = vi
       .spyOn(tgScanHttp, "get")
       .mockResolvedValue(
-        profile({ sounds: { success: "marimba", error: "glass" }, feedback: { sound: false, voice: false } }),
+        profile({
+          sounds: { success: "marimba", error: "glass" },
+          feedback: { sound: false, voice: false, voiceId: "dilzoda" },
+        }),
       );
 
     await expect(fetchScannerSoundPrefs("tg.jwt")).resolves.toEqual({
@@ -38,6 +41,7 @@ describe("fetchScannerSoundPrefs — GET auth/my-profile (Mini App tokeni bilan)
       error: "glass",
       sound: false,
       voice: false,
+      voiceId: "dilzoda",
     });
     expect(get).toHaveBeenCalledWith("auth/my-profile", {
       headers: { Authorization: "Bearer tg.jwt", "X-Request-Source": "tg-scan" },
@@ -45,12 +49,15 @@ describe("fetchScannerSoundPrefs — GET auth/my-profile (Mini App tokeni bilan)
   });
 
   it("noma'lum ID va yo'q maydonlar — null (qurilmadagi qiymat qoladi)", async () => {
-    vi.spyOn(tgScanHttp, "get").mockResolvedValue(profile({ sounds: { success: "eski-ovoz" } }));
+    vi.spyOn(tgScanHttp, "get").mockResolvedValue(
+      profile({ sounds: { success: "eski-ovoz" }, feedback: { voiceId: "robot" } }),
+    );
     await expect(fetchScannerSoundPrefs("tg.jwt")).resolves.toEqual({
       success: null,
       error: null,
       sound: null,
       voice: null,
+      voiceId: null,
     });
   });
 
@@ -69,7 +76,7 @@ describe("useTgScanSound", () => {
     vi.spyOn(tgScanHttp, "get").mockResolvedValue(
       profile({
         sounds: { success: "chime", error: "drop" },
-        feedback: { sound: false, vibration: true, voice: false },
+        feedback: { sound: false, vibration: true, voice: false, voiceId: "akmal" },
       }),
     );
     renderHook(() => useTgScanSound("tg.jwt"));
@@ -78,6 +85,7 @@ describe("useTgScanSound", () => {
     expect(window.localStorage.getItem("scanner-error-sound")).toBe("drop");
     expect(window.localStorage.getItem("scanner-sound-enabled")).toBe("false");
     expect(window.localStorage.getItem("scanner-voice-enabled")).toBe("false");
+    expect(window.localStorage.getItem("scanner-voice-id")).toBe("akmal");
   });
 
   it("so'rov o'tmasa (401/tarmoq) — jim, qurilmadagi qiymatlar tegilmaydi", async () => {
