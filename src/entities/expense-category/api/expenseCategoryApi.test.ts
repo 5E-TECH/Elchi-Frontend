@@ -38,6 +38,7 @@ describe("normalizeExpenseCategory", () => {
       sortOrder: 2,
       isDeleted: false,
       isDefault: false,
+      ledgerCategory: null,
     });
     expect(normalizeExpenseCategory({ id: 5, name: "Ofis", description: "  ", sort_order: "7" })).toEqual({
       id: "5",
@@ -46,6 +47,7 @@ describe("normalizeExpenseCategory", () => {
       sortOrder: 7,
       isDeleted: false,
       isDefault: false,
+      ledgerCategory: null,
     });
   });
 
@@ -54,6 +56,16 @@ describe("normalizeExpenseCategory", () => {
     expect(normalizeExpenseCategory(row("30", "Kofe", 18, { is_default: false }))?.isDefault).toBe(false);
     expect(normalizeExpenseCategory(row("31", "Choy", 19))?.isDefault).toBe(false);
     expect(normalizeExpenseCategory(row("32", "Suv", 20, { is_default: "true" }))?.isDefault).toBe(false);
+  });
+
+  it("2026-12-07: `ledger_category` — daftar toifasi («salary» — maosh); yo'q / bo'sh — null", () => {
+    expect(normalizeExpenseCategory(row("12", "Xodimlar oyligi", 12, { ledger_category: "salary" }))?.ledgerCategory).toBe(
+      "salary",
+    );
+    expect(normalizeExpenseCategory(row("2", "Yoqilg'i", 2, { ledger_category: "fuel" }))?.ledgerCategory).toBe("fuel");
+    expect(normalizeExpenseCategory(row("30", "Kofe", 18, { ledger_category: null }))?.ledgerCategory).toBeNull();
+    expect(normalizeExpenseCategory(row("31", "Choy", 19, { ledger_category: "  " }))?.ledgerCategory).toBeNull();
+    expect(normalizeExpenseCategory(row("32", "Suv", 20))?.ledgerCategory).toBeNull();
   });
 
   it("ID yoki nomsiz qator — null", () => {
@@ -93,7 +105,15 @@ describe("expense category API", () => {
     http.get.mockResolvedValue({ data: { data: { items: [row("1", "Ovqatlanish", 1)] } } });
 
     await expect(getExpenseCategories()).resolves.toEqual([
-      { id: "1", name: "Ovqatlanish", description: null, sortOrder: 1, isDeleted: false, isDefault: false },
+      {
+        id: "1",
+        name: "Ovqatlanish",
+        description: null,
+        sortOrder: 1,
+        isDeleted: false,
+        isDefault: false,
+        ledgerCategory: null,
+      },
     ]);
     expect(http.get).toHaveBeenLastCalledWith("finance/cashbox/expense-categories", { params: undefined });
 

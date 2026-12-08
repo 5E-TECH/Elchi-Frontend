@@ -32,7 +32,7 @@ vi.mock("../../../entities/markets", () => ({
 vi.mock("../../../entities/branch/api/useBranches", () => ({
   useBranches: () => ({ data: undefined, isLoading: false }),
 }));
-vi.mock("./SalaryPaymentPopup", () => ({ default: () => null }));
+vi.mock("./SalaryPayDialog", () => ({ default: () => null }));
 vi.mock("./MainCashboxBalanceChart", () => ({ default: () => null }));
 
 const stateFor = (role: string) => ({ role: { id: "1", role, region: null, name: "Ali Valiyev" } }) as never;

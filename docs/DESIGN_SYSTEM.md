@@ -464,10 +464,9 @@ o'ramlari — ichi v2) va 2-bosqich shell (`src/widgets/layout/**`, `src/widgets
 `tests/`, `scripts/`, `design/` — qamrovdan tashqari.
 
 **Ratchet (faqat qisqaradi).** `RAW_CONTROL_RATCHET` — xom element hali qolgan v1 fayllar, kalit — fayl, qiymat —
-sabab (`scripts/eslint-design-v2.mjs`, hozir 2 ta, `MAX_RAW = 2`; MO-1 da `/market-operators` chiqdi; kamera ishi chiqdi — `src/pages/scan/index.tsx`
+sabab (`scripts/eslint-design-v2.mjs`, hozir 1 ta, `MAX_RAW = 1`; 2026-12-07 da v1 `SalaryPaymentPopup` o'chirildi — «Maosh to'lash» v2 `SalaryPayDialog` da; MO-1 da `/market-operators` chiqdi; kamera ishi chiqdi — `src/pages/scan/index.tsx`
 skaner 1-bosqichida v2 ga o'tdi, v1 `src/shared/components/ScannerCameraModal.tsx` 2-bosqichida o'chirildi):
 
-- yetib bo'lmaydigan `src/pages/payments/components/SalaryPaymentPopup.tsx` («Maosh to'lash» yashirin);
 - v1 o'rami `src/shared/components/PrintModeSelect.tsx` (ichi v2, menyu bandlari; `shared/ui` ga ko'chirilguncha).
 
 Bosqich B integratsiyasida iste'molchisi qolmagan (o'lik) v1 fayllar — `UserInfoCards.tsx`,
@@ -551,7 +550,7 @@ ko'chirilgan slice'larda **har fayl** — `// dizayn-v2:` belgisiz `.ts` yordamc
   `src/entities/market-operator` va `src/shared/components` qo'shildi). Scope faylining
   rang soni `--update` da baseline'ga yozilmaydi; buzilish «(V2_SCOPES: rang qoidalarida ruxsat 0)» deb chiqadi.
 - `V2_SCOPE_PENDING` — scope ichida hali v1 qolgan fayllar (sabab bilan, `≤ MAX_PENDING`): baseline ruxsati saqlanadi.
-  Hozir 1 ta: `SalaryPaymentPopup.tsx` (yetib bo'lmaydigan; `pages/scan/index.tsx` skaner 1-bosqichida chiqdi); v1
+  Hozir bo'sh (`MAX_PENDING = 0`): oxirgisi — v1 `SalaryPaymentPopup.tsx` 2026-12-07 da o'chirildi (`pages/scan/index.tsx` skaner 1-bosqichida chiqdi); v1
   `entities/orders/ui/ExtraCostApproval.tsx` iste'molchisiz qolib o'chirildi.
 - `OUTPUT_FORMAT_FILES` — ilova mavzusidan tashqari chiqish formatlari (chop etish HTML'i, termal yorliq / PDF, Excel
   ARGB): rang qoidalari qo'llanmaydi (oq qog'ozdagi qora matn to'g'ri). Faqat `/lib/` dagi `print|export|pdf|label`
@@ -830,8 +829,8 @@ karta yo'q · kunduzgi / tungi / 390px skrinshot · to'liq `npm test` + `npm run
   - **Kamera ishi yopildi:** v1 kamera kodi qolmadi (`ScannerCameraModal`, v1 «Kamera» tugmalari, `scanShared`
     chiqarilgan). Ochiq (ega qarori): oflayn navbat, buyurtma raqami bo'yicha qo'lda kiritish (API yo'q).
   - Kamera ko'rinishlari vizual sahnalarda yo'q.
-- **Yopiq va yetib bo'lmaydigan v1:** `/market-operators` (ko'chirilmaydi, `V2_SCOPES` da yo'q), `SalaryPaymentPopup`
-  («Maosh to'lash» yashirin) — ratchet va pending'da; o'chirish — alohida qaror.
+- **Yopiq va yetib bo'lmaydigan v1:** `/market-operators` (ko'chirilmaydi, `V2_SCOPES` da yo'q), v1
+  `SalaryPaymentPopup` 2026-12-07 da o'chirildi («Maosh to'lash» — v2 `SalaryPayDialog`).
 - **v1 o'rami:** `PrintModeSelect` (ratchet'da, `shared/ui` ga ko'chirilguncha). Iste'molchisi qolmagan (o'lik) v1
   — 61 fayl, testlari bilan: `UserInfoCards` / `UserStatsCard` / `UserDetailHeader` / `CustomerOrdersTable`,
   `shared/components/{button,Table,pagination,popupConfirm,popupUpdate}`, `shared/ui` dagi v1 o'ramlari (§11,

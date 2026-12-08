@@ -1,4 +1,4 @@
-// dizayn-v2: superadmin-payments-main-cashbox, admin-payments-main-cashbox, manager-payments-main-cashbox, superadmin-payments-main-cashbox-shift-closed, admin-payments-main-cashbox-shift-closed, manager-payments-main-cashbox-shift-closed
+// dizayn-v2: superadmin-payments-main-cashbox, admin-payments-main-cashbox, manager-payments-main-cashbox, superadmin-payments-main-cashbox-shift-closed, admin-payments-main-cashbox-shift-closed, manager-payments-main-cashbox-shift-closed, superadmin-payments-main-cashbox-salaries-entry
 import { Fragment, memo, useCallback, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
@@ -26,7 +26,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import PopupSelect from "../../../shared/components/popupSelect";
 import { cx } from "../../../shared/lib/cx";
 import { getBackendErrorMessage } from "../../../shared/lib/backendError";
 import { getExportErrorMessage } from "../../../shared/lib/exportFile";
@@ -63,7 +62,6 @@ import {
   SkeletonTable,
   type DataTableColumn,
 } from "../../../shared/ui/primitives";
-import { useUser } from "../../../entities/user/api/userApi";
 import {
   getReceiptErrorCode,
   normalizeCashboxShift,
@@ -77,7 +75,11 @@ import { toReceiptRef } from "../../../entities/payments/receipt";
 import { MAIN_CASHBOX_USER_ID } from "../../../entities/payments/shiftHistory";
 import { useRefreshExpenseCategories } from "../../../entities/expense-category";
 import type { RootState } from "../../../app/config/store";
-import { canManageExpenseCategories, canUseManualCashboxOperations } from "../../../app/lib/access";
+import {
+  canManageExpenseCategories,
+  canPaySalary,
+  canUseManualCashboxOperations,
+} from "../../../app/lib/access";
 import { EXPENSE_CATEGORIES_TAB, opsTabPath } from "../../ops/tabs";
 import CashboxFormPopup, { type CashboxFormPayload, type CashboxFormResult } from "./CashboxFormPopup";
 import { CashboxCardsDialog } from "./cashboxCards/CashboxCardsDialog";
@@ -94,7 +96,7 @@ import OpenShiftDialog from "./OpenShiftDialog";
 import ShiftBanner from "./ShiftBanner";
 import ShiftHistoryDialog from "./ShiftHistoryDialog";
 import ShiftResultDialog from "./ShiftResultDialog";
-import SalaryPaymentPopup, { type SalaryCardSource } from "./SalaryPaymentPopup";
+import SalaryPayDialog from "./SalaryPayDialog";
 import SettlementPickerDialog, {
   type SettlementPickerKind,
   type SettlementPickerTarget,
@@ -156,6 +158,10 @@ import { FULL_LIST_LIMIT } from "../../../shared/config/listLimits";
  *    qilish» va «Marketga to'lov» («Kassadan xarajat» / «Kassani to'ldirish» va ularning oynalari yo'q — backend ham
  *    menejerga 403), smena oynalari — bitta «Sanalgan summa» / «Jami», Excel — balans bitta jami. Ega qarori Q2:
  *    to'lov turi menejerga ham ko'rinadi (tarix ustuni, Excel operatsiyalari). Superadmin/admin asosiy kassasi o'zgarmagan.
+ *  - «Maosh to'lash» (ega 2026-12-07, Bepost oqimi; `canPaySalary` — superadmin, admin, menejer): `SalaryPayDialog`
+ *    (`POST finance/salaries/pay`; SA/admin — `scope=main`, menejer — `scope=branch`, o'z filiali). «Kassadan xarajat»
+ *    da «Maosh» kategoriyasi tanlansa — xarajat bloklanadi va o'sha oynadan maosh oynasiga o'tiladi
+ *    (`onSalaryCategory`).
  *  - «Bugun / Bu hafta / Bu oy» (telefonda bitta karta + segment), «Pul qayerdan keldi, qayerga ketdi»
  *    (bu oy, manba turi bo'yicha), «Operatsiyalar tarixi» (sana filtri, jadval → telefonda kartalar, tafsilot).
  *
@@ -188,17 +194,6 @@ const ACTION_ORDER: readonly ActionLabel[] = [
 ];
 
 /**
- * Backend'da hali ishlaydigan yo'li yo'q amallar — ko'rsatilmaydi (har bosishda
- * xato berardi):
- *  - "Maosh to'lash" (FE-PAY-07): POST /finance/salary maosh SOZLAMASINI
- *    yaratadi ({ user_id, salary_amount, have_to_pay?, payment_day? }), pul
- *    to'lamaydi; popup esa { amount, type, comment, source_user_id } yuborib
- *    har doim 400 olardi (menejer — 403). Maosh to'lovi endpoint'i paydo
- *    bo'lguncha vaqtincha "Kassadan chiqim" ishlatiladi.
- */
-const UNAVAILABLE_ACTIONS: ReadonlySet<ActionLabel> = new Set<ActionLabel>(["paySalary"]);
-
-/**
  * P0 63HO6cBU (ega 2026-11-17): qo'lda xarajat va to'ldirish — faqat superadmin/admin (`canUseManualCashboxOperations`;
  * backend PR-B: `PATCH cashbox/spend|fill` menejerga 403). Menejerning filial kassasida faqat «Kuryerdan qabul qilish» va
  * «Marketga to'lov»; xarajat oynasi (kategoriyalar ro'yxati, xarajat cheki) ham chizilmaydi — so'rovlar ketmaydi.
@@ -206,9 +201,6 @@ const UNAVAILABLE_ACTIONS: ReadonlySet<ActionLabel> = new Set<ActionLabel>(["pay
 const MANUAL_ACTIONS: ReadonlySet<ActionLabel> = new Set<ActionLabel>(["spendFromCashbox", "fillCashbox"]);
 
 type ManualOperation = "fill" | "spend";
-
-/** «Maosh to'lash» oqimidagi xodim (`SalaryPaymentPopup` bilan bir xil shakl, qolgan maydonlar saqlanadi). */
-type SalaryEmployee = Record<string, unknown> & { id: string; name?: string; role?: string };
 
 /**
  * Qo'lda kassa operatsiyasining barmoq izi (D3): tur + kassa egasi + summa + to'lov turi. Izoh va xarajat
@@ -237,15 +229,6 @@ const toDataItems = (value: unknown): unknown[] => {
 
   return [];
 };
-
-const getPersonName = (item: Record<string, unknown>, fallback: string) =>
-  String(
-    item.name ??
-      item.full_name ??
-      item.fullName ??
-      [item.first_name, item.last_name].filter(Boolean).join(" ") ??
-      fallback,
-  ).trim() || fallback;
 
 const getText = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim() : "");
 
@@ -401,8 +384,7 @@ const MainCashbox = () => {
   const [balanceVisible, setBalanceVisible] = useState(true);
   const [balanceView, setBalanceView] = useState<BalanceChartView>("chart");
   const [mobilePeriod, setMobilePeriod] = useState<PeriodKey>("today");
-  const [isSalaryPopupOpen, setIsSalaryPopupOpen] = useState(false);
-  const [selectedSalaryEmployee, setSelectedSalaryEmployee] = useState<SalaryEmployee | null>(null);
+  const [isSalaryDialogOpen, setIsSalaryDialogOpen] = useState(false);
   const [pickerKind, setPickerKind] = useState<SettlementPickerKind>("receive");
   const [pickerOpen, setPickerOpen] = useState(false);
   const [isSpendPopupOpen, setIsSpendPopupOpen] = useState(false);
@@ -425,6 +407,8 @@ const MainCashbox = () => {
   const role = useSelector((state: RootState) => state.role.role);
   const canManageCategories = useSelector(canManageExpenseCategories);
   const canManualOps = useSelector(canUseManualCashboxOperations);
+  // «Maosh to'lash» — superadmin, admin, menejer (backend `@Roles(SUPERADMIN, ADMIN, MANAGER)`).
+  const canPay = useSelector(canPaySalary);
   const profile = useSelector((state: RootState) => state.user.user);
   const profileUserId = useSelector((state: RootState) => state.user.user?.id);
   const roleUserId = useSelector((state: RootState) => state.role.id);
@@ -448,7 +432,6 @@ const MainCashbox = () => {
   const ownBranch = asRecord(profileRecord.branch);
   const ownBranchName = getText(asRecord(ownBranch.branch).name) || getText(ownBranch.name) || undefined;
 
-  const { useGetUser } = useUser();
   const refreshExpenseCategories = useRefreshExpenseCategories();
   const {
     cashboxSpand,
@@ -482,7 +465,6 @@ const MainCashbox = () => {
   const [isShiftHistoryOpen, setIsShiftHistoryOpen] = useState(false);
 
   // ── Ma'lumot ────────────────────────────────────────────────────────────────
-  const { data: usersData } = useGetUser({ limit: FULL_LIST_LIMIT }, isSalaryPopupOpen);
   const hasDateFilter = Boolean(draftHistoryFrom && draftHistoryTo);
   const mainCashboxParams = useMemo(
     () => ({
@@ -520,26 +502,6 @@ const MainCashbox = () => {
   const historyFetching = Boolean(historyQuery.isFetching);
   const historyIsError = Boolean(historyQuery.isError);
 
-  const userItems = useMemo(() => {
-    const items = asRecord(asRecord(usersData).data).items;
-    return Array.isArray(items) ? items.map(asRecord) : [];
-  }, [usersData]);
-  const employees = useMemo<SalaryEmployee[]>(
-    () =>
-      userItems
-        .filter((employee) => {
-          const employeeRole = String(employee.role ?? "").toLowerCase();
-          return employeeRole !== "market" && employeeRole !== "courier";
-        })
-        .map((employee) => ({
-          ...employee,
-          id: String(employee.id ?? ""),
-          name: getText(employee.name) || undefined,
-          role: getText(employee.role) || undefined,
-        })),
-    [userItems],
-  );
-
   // ── Kassa balansi ───────────────────────────────────────────────────────────
   const cashboxInfoData = asRecord(cashboxInfoQuery.data?.data);
   const mainCashboxData = useMemo(() => asRecord(mainCashboxQuery.data?.data), [mainCashboxQuery.data?.data]);
@@ -569,35 +531,6 @@ const MainCashbox = () => {
     const parsed = Number(value);
     return value === undefined || value === null || value === "" || !Number.isFinite(parsed) ? undefined : parsed;
   }, [cashboxInfoData, isManagerRole]);
-
-  const salaryCardSources = useMemo<SalaryCardSource[]>(() => {
-    const adminRoles = new Set(["admin", "superadmin", "manager", "registrator"]);
-    const selectedEmployeeId = String(selectedSalaryEmployee?.id ?? "");
-    const sourceMap = new Map<string, SalaryCardSource>();
-
-    sourceMap.set("main", {
-      id: "main",
-      name: t("mainCard"),
-      balance: transferBalance,
-    });
-
-    userItems.forEach((item) => {
-      const id = String(item.id ?? "");
-      const sourceRole = String(item.role ?? "").toLowerCase();
-      if (!id || id === selectedEmployeeId || !adminRoles.has(sourceRole)) return;
-
-      const cashbox = asRecord(item.cashbox ?? item.cashBox ?? item.cash_box ?? item.kassa);
-      sourceMap.set(id, {
-        id,
-        name: getPersonName(item, t("userFallback")),
-        balance: toNumber(
-          cashbox.balance_card ?? item.balance_card ?? cashbox.balance ?? item.balance ?? item.amount,
-        ),
-      });
-    });
-
-    return Array.from(sourceMap.values());
-  }, [selectedSalaryEmployee?.id, t, transferBalance, userItems]);
 
   // ── Tarix ───────────────────────────────────────────────────────────────────
   const historyItems = asRecord(historyQuery.data?.data).items;
@@ -635,7 +568,7 @@ const MainCashbox = () => {
   const handleActionClick = useCallback(
     (label: ActionLabel) => {
       const map: Record<ActionLabel, () => void> = {
-        paySalary: () => setIsSalaryPopupOpen(true),
+        paySalary: () => setIsSalaryDialogOpen(true),
         // Superadmin/admin: filial menejeri yoki HQ kuryeri; menejer: o'z filiali kuryerlari.
         receiveFromBranchManager: () => openPicker(isManagerRole ? "courier" : "receive"),
         payToMarket: () => openPicker("give"),
@@ -649,12 +582,14 @@ const MainCashbox = () => {
 
   // «Marketga to'lov» (POST finance/cashbox/payment/market) menejerda ham — o'z filiali kassasidan (ega 2026-11-11,
   // BeePost kabi). Ilgari menejerga yashirin edi (backend 403) — backend menejerga ochgach ishlaydi.
+  // «Maosh to'lash» (ega 2026-12-07) — `canPaySalary` (superadmin, admin, menejer).
   const visibleActions = useMemo(
     () =>
       ACTION_ORDER.filter(
-        (action) => !UNAVAILABLE_ACTIONS.has(action) && (canManualOps || !MANUAL_ACTIONS.has(action)),
+        (action) =>
+          (canManualOps || !MANUAL_ACTIONS.has(action)) && (action !== "paySalary" || canPay),
       ),
-    [canManualOps],
+    [canManualOps, canPay],
   );
 
   const handlePickerSelect = useCallback(
@@ -1369,7 +1304,7 @@ const MainCashbox = () => {
   );
 
   // ── Tezkor amallar ──────────────────────────────────────────────────────────
-  const actionCopy: Record<Exclude<ActionLabel, "paySalary">, { icon: LucideIcon; title: string; hint: string }> = {
+  const actionCopy: Record<ActionLabel, { icon: LucideIcon; title: string; hint: string }> = {
     receiveFromBranchManager: isManagerRole
       ? {
           icon: Truck,
@@ -1380,6 +1315,11 @@ const MainCashbox = () => {
     payToMarket: { icon: ArrowUpRight, title: t("v2MainCashbox.actions.payMarket"), hint: t("v2MainCashbox.actions.payMarketHint") },
     spendFromCashbox: { icon: Minus, title: t("v2MainCashbox.actions.spend"), hint: t("v2MainCashbox.actions.spendHint") },
     fillCashbox: { icon: Plus, title: t("v2MainCashbox.actions.fill"), hint: t("v2MainCashbox.actions.fillHint") },
+    paySalary: {
+      icon: Banknote,
+      title: t("v2MainCashbox.actions.paySalary"),
+      hint: t("v2MainCashbox.actions.paySalaryHint"),
+    },
   };
 
   const shiftStatus = openShiftRow ? (
@@ -1418,7 +1358,6 @@ const MainCashbox = () => {
     >
       <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))]">
         {visibleActions.map((label) => {
-          if (label === "paySalary") return null;
           const copy = actionCopy[label];
           const Icon = copy.icon;
           return (
@@ -1851,6 +1790,15 @@ const MainCashbox = () => {
             categoryRequiredMessage={t("v2MainCashbox.form.categoryRequired")}
             // Faol kategoriya yo'q — superadminga Ops → «Xarajat kategoriyalari» havolasi (sozlama o'sha yerda).
             manageCategoriesTo={canManageCategories ? opsTabPath(EXPENSE_CATEGORIES_TAB) : undefined}
+            // «Maosh» kategoriyasi — xarajat emas: shu oyna yopiladi, «Maosh to'lash» ochiladi (ega 2026-12-07).
+            onSalaryCategory={
+              canPay
+                ? () => {
+                    setIsSpendPopupOpen(false);
+                    setIsSalaryDialogOpen(true);
+                  }
+                : undefined
+            }
           />
 
           <CashboxFormPopup
@@ -1925,33 +1873,16 @@ const MainCashbox = () => {
         <CashboxCardsDialog open={cardsOpen} onClose={() => setCardsOpen(false)} cashBalance={cashBalance} />
       )}
 
-      {/* «Maosh to'lash» yashirin (UNAVAILABLE_ACTIONS) — oqim o'chirilmagan, endpoint paydo bo'lguncha yetib bo'lmaydi. */}
-      <PopupSelect
-        isOpen={isSalaryPopupOpen}
-        onClose={() => setIsSalaryPopupOpen(false)}
-        data={employees}
-        title={t("selectEmployee")}
-        description={t("forSalaryPayment")}
-        keyExtractor={(emp) => emp.id}
-        searchKeys={["name"]}
-        labelKey="name"
-        secondaryLabelKey="role"
-        onSelect={(employee) => {
-          setSelectedSalaryEmployee(employee);
-          setIsSalaryPopupOpen(false);
-        }}
-        immediateSelection
-        placeholder={t("searchPlaceholder")}
-        selectLabel={t("selectLabel")}
-        cancelLabel={t("cancelShort")}
-      />
-
-      <SalaryPaymentPopup
-        employee={selectedSalaryEmployee}
-        isOpen={Boolean(selectedSalaryEmployee)}
-        onClose={() => setSelectedSalaryEmployee(null)}
-        cardSources={salaryCardSources}
-      />
+      {/* «Maosh to'lash» (ega 2026-12-07): SA/admin — asosiy kassa (`scope=main`), menejer — o'z filiali (`scope=branch`). */}
+      {canPay ? (
+        <SalaryPayDialog
+          open={isSalaryDialogOpen}
+          onClose={() => setIsSalaryDialogOpen(false)}
+          scope={isManagerRole ? "branch" : "main"}
+          cashboxLabel={confirmCashboxLabel}
+          balanceVisible={balanceVisible}
+        />
+      ) : null}
     </div>
   );
 };

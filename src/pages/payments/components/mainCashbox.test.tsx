@@ -83,13 +83,22 @@ vi.mock("../../../widgets/Sidebar/model/menuConfig", () => ({
   getUserBranchType: () => null,
 }));
 
-vi.mock("./SalaryPaymentPopup", () => ({ default: () => null }));
+// «Maosh to'lash» oynasi — o'z testida (SalaryPayDialog.test.tsx); bu yerda faqat ochilishi va doirasi (scope).
+vi.mock("./SalaryPayDialog", () => ({
+  default: ({ open, scope, cashboxLabel }: { open: boolean; scope: string; cashboxLabel: string }) =>
+    open ? (
+      <div role="dialog" aria-label="salary-pay" data-scope={scope}>
+        {cashboxLabel}
+      </div>
+    ) : null,
+}));
 vi.mock("./CashboxFormPopup", () => ({ default: () => null }));
 vi.mock("./CloseShiftPopup", () => ({ default: () => null }));
 vi.mock("./MainCashboxBalanceChart", () => ({ default: () => null }));
 
 const superadmin = { role: { id: "1", role: "superadmin", region: null, name: "Admin" } } as never;
 const manager = { role: { id: "198", role: "manager", region: null, name: "Menejer" } } as never;
+const admin = { role: { id: "7", role: "admin", region: null, name: "Admin" } } as never;
 
 const open = (preloadedState: never) =>
   renderWithProviders(
@@ -203,5 +212,25 @@ describe("MainCashbox — balance visibility", () => {
 
     await user.click(show);
     expect(screen.queryByText("••••••")).not.toBeInTheDocument();
+  });
+});
+
+describe("MainCashbox — «Maosh to'lash» (ega 2026-12-07)", () => {
+  it.each([
+    ["superadmin", superadmin, "main"],
+    ["admin", admin, "main"],
+    ["manager", manager, "branch"],
+  ] as const)("%s: tezkor amal ko'rinadi va oynani %s doirasi bilan ochadi", async (_role, state, scope) => {
+    const user = userEvent.setup();
+    open(state);
+
+    expect(screen.queryByRole("dialog", { name: "salary-pay" })).not.toBeInTheDocument();
+    const action = screen.getByRole("button", { name: /Maosh to'lash/ });
+    expect(action).toHaveTextContent("Xodimni tanlab, maosh hisobidan");
+    await user.click(action);
+
+    const dialog = await screen.findByRole("dialog", { name: "salary-pay" });
+    expect(dialog).toHaveAttribute("data-scope", scope);
+    expect(dialog).toHaveTextContent("Asosiy kassa");
   });
 });

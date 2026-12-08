@@ -110,36 +110,8 @@ export const useFinanceCoverage = () => {
   // Operator balance / earnings / payouts — `entities/operator-payment` (`useOperatorAccount*`, B1te60bD): bitta
   // endpoint — bitta kesh ildizi (`operator-payments`), shuning uchun bu yerdagi eski `finance-cov` hooklari olindi.
 
-  // ── Salary ────────────────────────────────────────────────────────────────
-
-  const createSalary = useMutation({
-    mutationFn: (data: unknown) =>
-      api.post(API_ENDPOINTS.FINANCE.SALARY, data).then((res) => res.data),
-    // Maosh kassadan chiqadi — boshqa kassa amallaridek: kassa, tarix, bosh sahifa «Kassa balansi», KPI.
-    onSuccess: () => refreshCashboxQueries(client),
-  });
-
-  const updateSalary = useMutation({
-    mutationFn: (data: unknown) =>
-      api.patch(API_ENDPOINTS.FINANCE.SALARY, data).then((res) => res.data),
-    onSuccess: () => client.invalidateQueries({ queryKey: ["finance-cov"] }),
-  });
-
-  const useGetSalaryByUser = (userId: string, enabled: boolean = true, params?: any) =>
-    useQuery({
-      queryKey: ["finance-cov", "salary-by-user", userId, params],
-      queryFn: () =>
-        api.get(API_ENDPOINTS.FINANCE.SALARY_BY_USER(userId), { params })
-          .then((res) => res.data)
-          .catch((error) => {
-            if (error?.response?.status === 404) {
-              return { data: [] };
-            }
-            throw error;
-          }),
-      enabled,
-      retry: false,
-    });
+  // Maosh — `entities/salary` (`useSalaryList`, `usePaySalary`, …): eski `finance/salary` (sozlama, pul to'lamas edi)
+  // hooklari olindi (ega 2026-12-07).
 
   return {
     // Cashbox
@@ -155,9 +127,5 @@ export const useFinanceCoverage = () => {
     useGetFinancialBalanceTopImpacts,
     // Health
     useGetFinanceHealth,
-    // Salary
-    createSalary,
-    updateSalary,
-    useGetSalaryByUser,
   };
 };

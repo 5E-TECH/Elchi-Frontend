@@ -3,6 +3,7 @@ export type {
   ExpenseCategory,
   UpdateExpenseCategoryRequest,
 } from "./model/types";
+export { SALARY_LEDGER_CATEGORY } from "./model/types";
 export {
   createExpenseCategory,
   deleteExpenseCategory,

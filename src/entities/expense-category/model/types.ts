@@ -17,7 +17,16 @@ export type ExpenseCategory = {
    * (maydon yo'q) — `false`.
    */
   isDefault: boolean;
+  /**
+   * Daftar toifasi (`ledger_category`: `"salary"`, `"fuel"`, … yoki `null`). `"salary"` — «Xodimlar oyligi»: backend
+   * bunday chiqimni 400 bilan rad etadi (ega 2026-12-07 — maosh «Maosh to'lash» orqali, xodim tanlanadi va summa uning
+   * maosh hisobidan ayriladi). Eski backend (maydon yo'q) — `null`.
+   */
+  ledgerCategory: string | null;
 };
+
+/** Maosh toifasi — «Kassadan xarajat» orqali yozilmaydi (`ledgerCategory`). */
+export const SALARY_LEDGER_CATEGORY = "salary";
 
 /** `POST finance/cashbox/expense-categories` — `name` 1–100, `description` ≤ 500, `sort_order` 0…1 000 000. */
 export type CreateExpenseCategoryRequest = {

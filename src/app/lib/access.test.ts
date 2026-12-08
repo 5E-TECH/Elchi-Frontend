@@ -38,6 +38,8 @@ import { canManageExpenseCategories } from "./access";
 import { canManageDeliveryTariffs } from "./access";
 // T6 N2: to'lovni qaytarish / summasini tuzatish — o'z describe bloki (pastda).
 import { canCorrectPayments } from "./access";
+// 2026-12-07: «Maosh to'lash» — o'z describe bloki (pastda).
+import { canPaySalary, canPaySalaryByBank } from "./access";
 
 /**
  * B0 — kirish huquqi sidebar'dan AJRATILDI.
@@ -400,5 +402,23 @@ describe("canCorrectPayments — to'lovni qaytarish va summasini tuzatish (T6 N2
       expect(canCorrectPayments(s), caseName).toBe(caseName === "superadmin");
     }
     expect(canCorrectPayments(state(null))).toBe(false);
+  });
+});
+
+describe("canPaySalary / canPaySalaryByBank — «Maosh to'lash» (ega 2026-12-07)", () => {
+  it("to'lash: superadmin, admin va menejer (har filial turi) — backend @Roles(SUPERADMIN, ADMIN, MANAGER)", () => {
+    for (const [caseName, s] of CASES) {
+      expect(canPaySalary(s), caseName).toBe(
+        caseName === "superadmin" || caseName === "admin" || caseName.startsWith("manager/"),
+      );
+    }
+    expect(canPaySalary(state(null))).toBe(false);
+  });
+
+  it("bank (kassasiz): faqat superadmin", () => {
+    for (const [caseName, s] of CASES) {
+      expect(canPaySalaryByBank(s), caseName).toBe(caseName === "superadmin");
+    }
+    expect(canPaySalaryByBank(state(null))).toBe(false);
   });
 });

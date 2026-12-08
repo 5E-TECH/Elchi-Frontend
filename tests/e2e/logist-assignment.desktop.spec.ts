@@ -134,6 +134,9 @@ test("«Logist yaratish» → «Logist» roli → POST /logists → shu sahifa y
       password: "Lola2026ok",
       must_change_password: true,
       salary: 6000000,
+      // 2026-12-07: ishga kirgan sana (sukut — bugun, Toshkent) va to'lov kuni shu sanadan.
+      hired_at: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      payment_day: expect.any(Number),
     },
   ]);
   expect(mock.leaked).toEqual([]);

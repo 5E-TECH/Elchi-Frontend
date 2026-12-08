@@ -1,5 +1,5 @@
 // dizayn-v2: superadmin-users-create, admin-users-create, manager-users-create-courier, manager-users-create-hybrid, superadmin-users-create-logist, admin-users-create-logist, superadmin-users-create-courier-district, superadmin-users-create-password-sms, superadmin-users-create-password-result-dialog
-import { memo, useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { memo, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { Controller, useForm, useWatch, type Path } from "react-hook-form";
 import { useSelector } from "react-redux";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -43,7 +43,7 @@ import { cx } from "../../../../shared/lib/cx";
 import { notify } from "../../../../shared/lib/notify";
 import { isPersonNameRole, normalizePersonName } from "../../../../shared/lib/personName";
 import { getUzbekistanPhoneDigits, toUzbekistanPhoneValue } from "../../../../shared/lib/phone";
-import { todayISODay } from "../../../../shared/ui/primitives/date/calendarMath";
+import { formatDay, todayISODay } from "../../../../shared/ui/primitives/date/calendarMath";
 import { formatPhone } from "../../../../shared/lib/formatPhone";
 import {
   Button,
@@ -64,7 +64,20 @@ import {
   getPasswordPolicyServerMessage,
   PASSWORD_MIN_LENGTH,
 } from "../../../../shared/lib/passwordPolicy";
-import { PAYMENT_DAY_OPTIONS, toPaymentDayOption } from "../../lib/paymentDay";
+import {
+  fromSalaryPayerOption,
+  hiredAtBounds,
+  isHiredAtInRange,
+  isSalaryPayerRole,
+  isSalaryStaffRole,
+  PAYMENT_DAY_OPTIONS,
+  paymentDayFromHireDate,
+  SALARY_PAYER_OPTION_VALUES,
+  tashkentTodayISODay,
+  toPaymentDayOption,
+  toSalaryPayerOption,
+  type SalaryPayerOption,
+} from "../../lib/paymentDay";
 import { runUserRequest } from "../../lib/userRequest";
 import { readViewerBranch } from "../../lib/viewerBranch";
 import { getBranchOptionsForRole, isManagerHqSelection } from "../lib/branchOptions";
@@ -102,6 +115,13 @@ interface CreateUserFormValues {
   passwordRepeat: string;
   salary: string;
   paymentDay: string;
+  /**
+   * (2026-12-07) «Ishga kirgan sana» `YYYY-MM-DD` — xodim rollarida, sukut bugun (Toshkent). Har yaratuvchi yuboradi;
+   * to'lov kuni shundan to'ldiriladi (superadmin to'lov kunini qo'lda o'zgartirmagan bo'lsa).
+   */
+  hiredAt: string;
+  /** (2026-12-07) «Maoshni kim to'laydi» — faqat superadmin, kuryer/menejer/ro'yxatchi; «auto» → `null`. */
+  salaryPayer: SalaryPayerOption;
   branchId: string;
   homeRate: string;
   centerRate: string;
@@ -143,6 +163,8 @@ const INITIAL_FORM: CreateUserFormValues = {
   passwordRepeat: "",
   salary: "",
   paymentDay: "",
+  hiredAt: "",
+  salaryPayer: "auto",
   branchId: "",
   homeRate: "",
   centerRate: "",
@@ -157,6 +179,21 @@ const INITIAL_FORM: CreateUserFormValues = {
   fixedMode: "amount",
   monthlyAmount: "",
   monthlyPercent: "",
+};
+
+/**
+ * Formaning boshlang'ich qiymatlari: «Ishga kirgan sana» — bugun (Toshkent; backend sukuti bilan bir xil), to'lov kuni —
+ * shu kundan (31 → 30). Har ochilishda / rol almashganda / «Yana yaratish» da qayta hisoblanadi.
+ */
+const initialFormFor = (role: UserRole): CreateUserFormValues => {
+  const hiredAt = tashkentTodayISODay();
+  return { ...INITIAL_FORM, role, hiredAt, paymentDay: paymentDayFromHireDate(hiredAt) ?? "" };
+};
+
+const SALARY_PAYER_LABEL_KEYS: Record<SalaryPayerOption, string> = {
+  auto: "v2.salaryTerms.payerAuto",
+  hq: "v2.salaryTerms.payerHq",
+  branch: "v2.salaryTerms.payerBranch",
 };
 
 /**
@@ -188,6 +225,8 @@ const SERVER_FIELD_NAME_MAP: Record<string, Path<CreateUserFormValues>> = {
   salary: "salary",
   payment_day: "paymentDay",
   paymentDay: "paymentDay",
+  hired_at: "hiredAt",
+  salary_payer: "salaryPayer",
   branch_id: "branchId",
   branchId: "branchId",
   tariff_home: "homeRate",
@@ -337,13 +376,22 @@ export const CreateUserForm = memo(() => {
     () => readRoleParam(searchParams.get("role"), managerAllowedRoles ?? staffRoles) ?? INITIAL_FORM.role,
   );
   const methods = useForm<CreateUserFormValues>({
-    defaultValues: { ...INITIAL_FORM, role: initialRole },
+    defaultValues: initialFormFor(initialRole),
     mode: "onTouched",
   });
 
   const { control, handleSubmit, reset, setValue, setError, clearErrors } = methods;
 
   const role = useWatch({ control, name: "role" });
+  // Ega 2026-12-07: maosh, to'lov kuni va «Maoshni kim to'laydi» — faqat superadmin (admin/menejer yuborsa 403):
+  // boshqalarda maydonlar ko'rinmaydi va yuborilmaydi, maoshni keyin superadmin belgilaydi. «Ishga kirgan sana» —
+  // barcha xodim rollarida, har yaratuvchida.
+  const canSetSalary = authRole === "superadmin";
+  const isStaffRole = isSalaryStaffRole(role);
+  const showSalaryPayer = canSetSalary && isSalaryPayerRole(role);
+  // To'lov kuni ishga kirgan sanadan to'ldiriladi — superadmin uni shu formada qo'lda tanlaguncha.
+  const paymentDayManualRef = useRef(false);
+  const [hiredAtLimits] = useState(() => hiredAtBounds());
   // DtKKY0V8: kuryer «Ish hududi» — tanlangan filial (superadmin/admin) va uning viloyati.
   const watchedBranchId = useWatch({ control, name: "branchId" }) ?? "";
   const passwordMode = useWatch({ control, name: "passwordMode" }) ?? "generate_sms";
@@ -355,9 +403,9 @@ export const CreateUserForm = memo(() => {
   const isSmsMode = passwordMode === "generate_sms";
   const smsPhone =
     getUzbekistanPhoneDigits(phoneValue).length === 9 ? formatPhone(toUzbekistanPhoneValue(phoneValue)) : null;
-  // fix3b FE-USR-11: kuryer tariflari maosh kiritilmaguncha majburiy (yulduzcha).
+  // fix3b FE-USR-11: kuryer tariflari maosh kiritilmaguncha majburiy (yulduzcha). Maosh faqat superadmin'da.
   const salaryValue = useWatch({ control, name: "salary" }) ?? "";
-  const courierTariffsRequired = areCourierTariffsRequired({ salary: salaryValue });
+  const courierTariffsRequired = areCourierTariffsRequired({ salary: canSetSalary ? salaryValue : "" });
   // Menejer: o'z tartibida (maket `manager-users-create-hybrid`: Kuryer, Ro'yxatchi, Market).
   const visibleRoles = managerAllowedRoles ?? staffRoles;
   const shouldShowRolePanel = visibleRoles.length > 1;
@@ -390,7 +438,8 @@ export const CreateUserForm = memo(() => {
   const courierRegionName = canLoadBranches ? (selectedBranchRegion?.name ?? null) : viewerBranch.regionName;
 
   useEffect(() => {
-    reset({ ...INITIAL_FORM, role });
+    paymentDayManualRef.current = false;
+    reset(initialFormFor(role));
   }, [role, reset]);
 
   useEffect(() => {
@@ -444,14 +493,31 @@ export const CreateUserForm = memo(() => {
       }
     }
 
-    if (role === "admin" || role === "registrator" || role === "logist") {
+    // (2026-12-07) «Ishga kirgan sana» — xodim rollarida majburiy (sukut bugun), backend chegaralari ichida.
+    if (isStaffRole) {
+      if (!values.hiredAt) {
+        setError("hiredAt", { message: t("v2.salaryTerms.hiredAtRequired") });
+        valid = false;
+      } else if (!isHiredAtInRange(values.hiredAt)) {
+        setError("hiredAt", {
+          message: t("v2.salaryTerms.hiredAtRange", {
+            min: formatDay(hiredAtLimits.min),
+            max: formatDay(hiredAtLimits.max),
+          }),
+        });
+        valid = false;
+      }
+    }
+
+    // Maosh va to'lov kuni — faqat superadmin formasida (boshqalarda yashirin, majburiy emas).
+    if (canSetSalary && (role === "admin" || role === "registrator" || role === "logist")) {
       if (!values.salary) {
         setError("salary", { message: t("salaryRequired") });
         valid = false;
       }
     }
 
-    if (role === "admin" || role === "registrator") {
+    if (canSetSalary && (role === "admin" || role === "registrator")) {
       if (!values.paymentDay) {
         setError("paymentDay", { message: t("dateRequired") });
         valid = false;
@@ -476,8 +542,8 @@ export const CreateUserForm = memo(() => {
       valid = false;
     }
 
-    // Logist: to'lov kuni ixtiyoriy (backend sukuti — biznes to'lov kuni), berilsa 1–30.
-    if (role === "logist" && values.paymentDay) {
+    // Logist: to'lov kuni ixtiyoriy (backend sukuti — ishga kirgan kun), berilsa 1–30.
+    if (canSetSalary && role === "logist" && values.paymentDay) {
       const day = Number(values.paymentDay);
       if (day < 1 || day > 30) {
         setError("paymentDay", { message: t("paymentDayValidation") });
@@ -486,7 +552,7 @@ export const CreateUserForm = memo(() => {
     }
 
     if (role === "courier" || role === "manager") {
-      const hasSalary = Boolean(values.salary.trim());
+      const hasSalary = canSetSalary && Boolean(values.salary.trim());
       if (hasSalary && !values.paymentDay) {
         setError("paymentDay", { message: t("dateRequired") });
         valid = false;
@@ -503,7 +569,9 @@ export const CreateUserForm = memo(() => {
       // fix3b FE-USR-11: maoshsiz kuryerda ikkala tarif ham majburiy (0 ga
       // tushirish faqat maoshli kuryer uchun). Menejerda tariflar ixtiyoriy.
       const missingCourierTariffs =
-        role === "courier" ? getMissingCourierTariffs(values) : { home: false, center: false };
+        role === "courier"
+          ? getMissingCourierTariffs({ ...values, salary: canSetSalary ? values.salary : "" })
+          : { home: false, center: false };
       if (missingCourierTariffs.home || missingCourierTariffs.center) {
         if (missingCourierTariffs.home) {
           setError("homeRate", { message: t("homeTariffRequiredNoSalary") });
@@ -644,15 +712,21 @@ export const CreateUserForm = memo(() => {
       : submitted;
 
     const rawPhone = toUzbekistanPhoneValue(values.phone);
+    // (2026-12-07) Ishga kirgan sana — har yaratuvchi; «Maoshni kim to'laydi» — faqat superadmin, filial rollarida.
+    const hiredAtPayload = values.hiredAt ? { hired_at: values.hiredAt } : {};
+    const salaryPayerPayload = showSalaryPayer ? { salary_payer: fromSalaryPayerOption(values.salaryPayer) } : {};
 
     if (role === "admin") {
       const payload: CreateAdminRequest = {
         name: values.fullName,
         phone_number: rawPhone,
         ...passwordPayload(values),
-        salary: parseAmount(values.salary),
-        payment_day: Number(values.paymentDay),
+        ...hiredAtPayload,
       };
+      if (canSetSalary) {
+        payload.salary = parseAmount(values.salary);
+        payload.payment_day = Number(values.paymentDay);
+      }
       await submitRequest(() => createAdmin.mutateAsync(payload), t("createAdmin"), values);
       return;
     }
@@ -664,10 +738,14 @@ export const CreateUserForm = memo(() => {
         name: values.fullName,
         phone_number: rawPhone,
         ...passwordPayload(values),
-        salary: parseAmount(values.salary),
-        payment_day: Number(values.paymentDay),
+        ...hiredAtPayload,
+        ...salaryPayerPayload,
         branch_id: branchId,
       };
+      if (canSetSalary) {
+        payload.salary = parseAmount(values.salary);
+        payload.payment_day = Number(values.paymentDay);
+      }
       await submitRequest(() => createRegistrator.mutateAsync(payload), t("createRegistrator"), values);
       return;
     }
@@ -677,10 +755,12 @@ export const CreateUserForm = memo(() => {
         name: values.fullName,
         phone_number: rawPhone,
         ...passwordPayload(values),
+        ...hiredAtPayload,
+        ...salaryPayerPayload,
         branch_id: values.branchId,
       };
 
-      if (values.salary.trim()) {
+      if (canSetSalary && values.salary.trim()) {
         payload.salary = parseAmount(values.salary);
         if (values.paymentDay) {
           payload.payment_day = Number(values.paymentDay);
@@ -700,6 +780,8 @@ export const CreateUserForm = memo(() => {
         name: values.fullName,
         phone_number: rawPhone,
         ...passwordPayload(values),
+        ...hiredAtPayload,
+        ...salaryPayerPayload,
       };
       // `region_id` yuborilmaydi: gateway DTO'sida yo'q (doim 400 edi) — hudud filialdan olinadi.
       if (authRole === "manager" && currentBranchId) payload.branch_id = currentBranchId;
@@ -708,7 +790,7 @@ export const CreateUserForm = memo(() => {
       if (canLoadBranches && values.branchId) payload.branch_id = values.branchId;
       // DtKKY0V8: tuman — ixtiyoriy, faqat kuryer viloyatidan (backend ham tekshiradi: 400 / 503).
       if (values.districtId) payload.district_id = values.districtId;
-      if (values.salary.trim()) {
+      if (canSetSalary && values.salary.trim()) {
         payload.salary = parseAmount(values.salary);
         if (values.paymentDay) {
           payload.payment_day = Number(values.paymentDay);
@@ -717,7 +799,7 @@ export const CreateUserForm = memo(() => {
       // Backend ikkala tarifni ham majburiy qiladi. Bo'sh tariflar 0 bo'ladi
       // FAQAT maoshli kuryerda (fix3 FE-USR-11, fix3b) — boshqa holatni forma
       // tekshiruvi to'xtatgan; bu himoya tekshiruvi.
-      const tariffs = buildCourierTariffs(values);
+      const tariffs = buildCourierTariffs({ ...values, salary: canSetSalary ? values.salary : "" });
       if (!tariffs) return;
       payload.tariff_home = tariffs.tariff_home;
       payload.tariff_center = tariffs.tariff_center;
@@ -747,9 +829,12 @@ export const CreateUserForm = memo(() => {
         name: values.fullName.trim(),
         phone_number: rawPhone,
         ...passwordPayload(values),
-        salary: parseAmount(values.salary),
+        ...hiredAtPayload,
       };
-      if (values.paymentDay) payload.payment_day = Number(values.paymentDay);
+      if (canSetSalary) {
+        payload.salary = parseAmount(values.salary);
+        if (values.paymentDay) payload.payment_day = Number(values.paymentDay);
+      }
       try {
         const response = await createLogist.mutateAsync(payload);
         if (values.passwordMode === "generate_sms") {
@@ -970,9 +1055,70 @@ export const CreateUserForm = memo(() => {
           <Select
             options={PAYMENT_DAY_OPTIONS}
             value={toPaymentDayOption(field.value)}
-            onChange={(next) => field.onChange(next ?? "")}
+            onChange={(next) => {
+              // Qo'lda tanlangan kun — ishga kirgan sana keyin o'zgarsa ham saqlanadi.
+              paymentDayManualRef.current = true;
+              field.onChange(next ?? "");
+            }}
             onBlur={field.onBlur}
             placeholder={t("paymentDayPlaceholder")}
+          />
+        </Field>
+      )}
+    />
+  );
+
+  // (2026-12-07) «Ishga kirgan sana» — kalendar (ega: «raqam bilan yozilmasin»), 2000-01-01 … bugun + 62 kun.
+  // Sana o'zgarsa to'lov kuni shu kundan (31 → 30), agar superadmin uni qo'lda tanlamagan bo'lsa.
+  const hiredAtField = (
+    <Controller
+      control={control}
+      name="hiredAt"
+      render={({ field, fieldState }) => (
+        <Field
+          label={t("v2.salaryTerms.hiredAt")}
+          labelAs="span"
+          required
+          hint={t(canSetSalary ? "v2.salaryTerms.hiredAtHint" : "v2.salaryTerms.hiredAtHintNoSalary")}
+          error={fieldState.error?.message}
+        >
+          <DateInput
+            value={field.value}
+            onChange={(next) => {
+              field.onChange(next);
+              clearErrors("hiredAt");
+              const day = paymentDayManualRef.current ? null : paymentDayFromHireDate(next);
+              if (day) {
+                setValue("paymentDay", day);
+                clearErrors("paymentDay");
+              }
+            }}
+            min={hiredAtLimits.min}
+            max={hiredAtLimits.max}
+            clearable={false}
+            invalid={Boolean(fieldState.error)}
+            aria-label={t("v2.salaryTerms.hiredAt")}
+          />
+        </Field>
+      )}
+    />
+  );
+
+  const salaryPayerOptions: SelectOption[] = SALARY_PAYER_OPTION_VALUES.map((value) => ({
+    value,
+    label: t(SALARY_PAYER_LABEL_KEYS[value]),
+  }));
+  const salaryPayerField = (
+    <Controller
+      control={control}
+      name="salaryPayer"
+      render={({ field }) => (
+        <Field label={t("v2.salaryTerms.payer")} labelAs="span" hint={t("v2.salaryTerms.payerHint")}>
+          <Select
+            options={salaryPayerOptions}
+            value={field.value}
+            onChange={(next) => field.onChange(toSalaryPayerOption(next))}
+            onBlur={field.onBlur}
           />
         </Field>
       )}
@@ -1274,6 +1420,7 @@ export const CreateUserForm = memo(() => {
                   t(isMarketRole ? "v2.create.fields.marketNamePlaceholder" : "v2.create.fields.namePlaceholder"),
                 )}
                 {phoneField}
+                {isStaffRole ? hiredAtField : null}
               </div>
             </FormSection>
 
@@ -1283,26 +1430,29 @@ export const CreateUserForm = memo(() => {
               </FormSection>
             ) : null}
 
-            {role === "admin" || role === "registrator" ? (
+            {canSetSalary && (role === "admin" || role === "registrator") ? (
               <FormSection title={t("v2.create.sections.salary")}>
                 <div className={GRID_260}>
                   {renderMoneyField("salary", t("v2.create.fields.salary"), salaryPlaceholder, { required: true })}
                   {renderPaymentDayField(true)}
+                  {showSalaryPayer ? salaryPayerField : null}
                 </div>
               </FormSection>
             ) : null}
 
             {role === "logist" ? (
               <>
-                <FormSection title={t("v2.logist.sections.salary")}>
-                  <div className={GRID_260}>
-                    {renderMoneyField("salary", t("v2.create.fields.salary"), salaryPlaceholder, {
-                      required: true,
-                      hint: t("v2.logist.salaryHint"),
-                    })}
-                    {renderPaymentDayField(false, t("v2.logist.paymentDayHint"))}
-                  </div>
-                </FormSection>
+                {canSetSalary ? (
+                  <FormSection title={t("v2.logist.sections.salary")}>
+                    <div className={GRID_260}>
+                      {renderMoneyField("salary", t("v2.create.fields.salary"), salaryPlaceholder, {
+                        required: true,
+                        hint: t("v2.logist.salaryHint"),
+                      })}
+                      {renderPaymentDayField(false, t("v2.logist.paymentDayHint"))}
+                    </div>
+                  </FormSection>
+                ) : null}
                 <FormSection title={t("v2.logist.sections.regions")}>
                   <div className="flex items-start gap-3 rounded-xl bg-sunken px-4 py-3">
                     <MapIcon size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-text-subtle" />
@@ -1313,14 +1463,17 @@ export const CreateUserForm = memo(() => {
             ) : null}
 
             {role === "manager" ? (
-              <FormSection title={t("v2.create.sections.salaryTariff")}>
-                <div className={GRID_260}>
-                  {renderMoneyField("salary", t("v2.create.fields.salary"), salaryPlaceholder, {
-                    required: false,
-                    hint: t("v2.create.fields.salaryOptional"),
-                  })}
-                  {renderPaymentDayField(false)}
-                </div>
+              <FormSection title={t(canSetSalary ? "v2.create.sections.salaryTariff" : "v2.salaryTerms.tariffSection")}>
+                {canSetSalary ? (
+                  <div className={GRID_260}>
+                    {renderMoneyField("salary", t("v2.create.fields.salary"), salaryPlaceholder, {
+                      required: false,
+                      hint: t("v2.create.fields.salaryOptional"),
+                    })}
+                    {renderPaymentDayField(false)}
+                    {salaryPayerField}
+                  </div>
+                ) : null}
                 <div className={GRID_260}>
                   {homeTariff(false)}
                   {centerTariff(false)}
@@ -1331,14 +1484,20 @@ export const CreateUserForm = memo(() => {
             {role === "courier" ? courierWorkArea : null}
 
             {role === "courier" ? (
-              <FormSection title={t("v2.create.sections.salaryTariff")} note={t("v2.create.fields.courierSalaryNote")}>
-                <div className={GRID_260}>
-                  {renderMoneyField("salary", t("v2.create.fields.salary"), salaryPlaceholder, {
-                    required: false,
-                    hint: t("v2.create.fields.salaryOptional"),
-                  })}
-                  {renderPaymentDayField(false)}
-                </div>
+              <FormSection
+                title={t(canSetSalary ? "v2.create.sections.salaryTariff" : "courierTariff")}
+                note={t(canSetSalary ? "v2.create.fields.courierSalaryNote" : "v2.salaryTerms.courierTariffNote")}
+              >
+                {canSetSalary ? (
+                  <div className={GRID_260}>
+                    {renderMoneyField("salary", t("v2.create.fields.salary"), salaryPlaceholder, {
+                      required: false,
+                      hint: t("v2.create.fields.salaryOptional"),
+                    })}
+                    {renderPaymentDayField(false)}
+                    {salaryPayerField}
+                  </div>
+                ) : null}
                 <div className={GRID_260}>
                   {homeTariff(courierTariffsRequired)}
                   {centerTariff(courierTariffsRequired)}
@@ -1576,7 +1735,8 @@ export const CreateUserForm = memo(() => {
           }}
           onCreateAnother={() => {
             setCreated(null);
-            reset({ ...INITIAL_FORM, role });
+            paymentDayManualRef.current = false;
+            reset(initialFormFor(role));
           }}
           onClose={() => navigate(-1)}
         />

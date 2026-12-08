@@ -21,7 +21,9 @@ const reply = (route: Route, body: unknown, status = 200) =>
   route.fulfill({ status, contentType: "application/json", headers: cors, body: JSON.stringify(body) });
 
 const DTO_FIELDS = new Set(["amount", "source_type", "order_id", "related_user_id", "comment"]);
-const SOURCE_TYPES = new Set(["manual_income", "manual_expense", "bills", "salary", "correction"]);
+// Ega 2026-12-07: qo'lda `salary` yozuvi backend'da 400 — maosh faqat `POST finance/salaries/pay` orqali
+// (Balansdagi «Maosh» chipi — superadmin, bank to'lovi).
+const SOURCE_TYPES = new Set(["manual_income", "manual_expense", "bills", "correction"]);
 
 type LedgerEntry = Record<string, unknown> & { id: string; balance_after: number };
 

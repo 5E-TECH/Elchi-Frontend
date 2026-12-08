@@ -637,6 +637,26 @@
         "manualSuggestion": "If the SMS doesn't arrive, edit the user, set the password yourself and pass it on.",
         "error": "Couldn't reset the password"
       }
+    },
+    "salaryTerms": {
+      "hiredAt": "Hire date",
+      "hiredAtHint": "The payment day is taken from this date (31 → 30)",
+      "hiredAtHintNoSalary": "The superadmin sets the salary and payment day",
+      "hiredAtHintEdit": "The first month's salary is counted from this date",
+      "hiredAtRequired": "Choose the hire date",
+      "hiredAtRange": "Choose a date from {{min}} to {{max}}",
+      "payer": "Who pays the salary",
+      "payerHint": "Automatic: a partner branch pays its staff, HQ pays everyone else",
+      "payerAuto": "Automatic",
+      "payerHq": "HQ",
+      "payerBranch": "Branch",
+      "reason": "Reason for the change",
+      "reasonHint": "Saved to the salary history",
+      "reasonPlaceholder": "For example: promotion",
+      "reasonCounter": "{{length}} / {{max}}",
+      "reasonTooLong": "Use at most {{max}} characters",
+      "tariffSection": "Tariff",
+      "courierTariffNote": "The courier is paid per order by tariff — both tariffs are required. The superadmin sets the salary."
     }
   },
   "tgGroup": {

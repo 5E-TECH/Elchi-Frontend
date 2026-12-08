@@ -165,6 +165,8 @@ describe("CreateUserForm — parol SMS (aidsxJ2H, maket `superadmin-users-create
       name: "Yangi Admin",
       phone_number: "+998901234567",
       password_mode: "generate_sms",
+      // 2026-12-07: «Ishga kirgan sana» — sukut bugun (Toshkent).
+      hired_at: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
       salary: 5000000,
       payment_day: 5,
     });

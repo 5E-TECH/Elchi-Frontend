@@ -47,7 +47,7 @@ vi.mock("../../../entities/markets", () => ({
 vi.mock("../../../entities/branch/api/useBranches", () => ({
   useBranches: () => ({ data: undefined, isLoading: false }),
 }));
-vi.mock("./SalaryPaymentPopup", () => ({ default: () => null }));
+vi.mock("./SalaryPayDialog", () => ({ default: () => null }));
 vi.mock("./CashboxFormPopup", () => ({ default: () => null }));
 vi.mock("./MainCashboxBalanceChart", () => ({ default: () => null }));
 vi.mock("../../../shared/components/popupSelect", () => ({ default: () => null }));
@@ -225,7 +225,7 @@ describe("Shift state — GET finance/shift/current (kfdfYDik)", () => {
     expect(within(banner).getByText(/Pul qabul qilish, marketga to'lov, xarajat va kassani to'ldirish/)).toBeInTheDocument();
 
     expect(screen.getByText("Smena ochilgach ishlaydi")).toBeInTheDocument();
-    for (const name of [/Pul qabul qilish/, /Marketga to'lov/, /Kassadan xarajat/, /Kassani to'ldirish/]) {
+    for (const name of [/Pul qabul qilish/, /Marketga to'lov/, /Kassadan xarajat/, /Kassani to'ldirish/, /Maosh to'lash/]) {
       expect(actionTile(name)).toBeDisabled();
       expect(actionTile(name)).toHaveAccessibleDescription("Smena ochilgach ishlaydi");
     }
@@ -554,14 +554,14 @@ describe("D1 — the main cashbox history is main-cashbox only for superadmin/ad
 
 /**
  * P0 63HO6cBU (ega qarori 2026-11-17): FILIAL kassasi naqd/kartaga bo'linmaydi. Menejerning «Asosiy kassa» (filial
- * kassasi) sahifasida — bitta jami, 2 ta amal, smena oynalarida bitta «Sanalgan summa» / «Jami», tarixda «To'lov turi»
+ * kassasi) sahifasida — bitta jami, 2 ta amal (+ «Maosh to'lash», ega 2026-12-07), smena oynalarida bitta «Sanalgan summa» / «Jami», tarixda «To'lov turi»
  * yo'q. Superadmin/admin asosiy kassasi o'zgarmagan.
  */
 describe("P0 63HO6cBU — filial kassasi bitta jami (menejer)", () => {
   const balanceCard = () => screen.getByRole("heading", { name: "Kassa balansi" }).closest("section") ?? document.body;
   const quickActions = () => screen.getByRole("heading", { name: "Tezkor amallar" }).closest("section") ?? document.body;
 
-  it("⭐ manager: one total, no Naqd / Karta (Click) split and no «Kartalar» entry; exactly 2 quick actions", async () => {
+  it("⭐ manager: one total, no Naqd / Karta (Click) split and no «Kartalar» entry; exactly 3 quick actions", async () => {
     server.openShift = { id: "12", opened_by: "198" };
     open(hqManager);
 
@@ -580,15 +580,17 @@ describe("P0 63HO6cBU — filial kassasi bitta jami (menejer)", () => {
     const tiles = within(quickActions())
       .getAllByRole("button")
       .map((button) => button.textContent ?? "");
-    expect(tiles).toHaveLength(2);
+    expect(tiles).toHaveLength(3);
     expect(tiles[0]).toMatch(/^Kuryerdan qabul qilish/);
     expect(tiles[1]).toMatch(/^Marketga to'lov/);
+    // «Maosh to'lash» (ega 2026-12-07) — menejer o'z filiali xodimlariga (scope=branch).
+    expect(tiles[2]).toMatch(/^Maosh to'lash/);
   });
 
   it.each([
     ["superadmin", superadmin],
     ["admin", admin],
-  ])("%s (unchanged): Naqd / Karta (Click) split and 4 quick actions", async (_label, preloadedState) => {
+  ])("%s (unchanged): Naqd / Karta (Click) split and 5 quick actions", async (_label, preloadedState) => {
     server.openShift = { id: "12", opened_by: "1" };
     open(preloadedState as never);
 
@@ -598,7 +600,7 @@ describe("P0 63HO6cBU — filial kassasi bitta jami (menejer)", () => {
     expect(within(card).getByText("Karta (Click)")).toBeInTheDocument();
     expect(within(card).getByText("18 240 000 so'm")).toBeInTheDocument();
     expect(within(card).getByText("6 375 000 so'm")).toBeInTheDocument();
-    for (const name of [/Pul qabul qilish/, /Marketga to'lov/, /Kassadan xarajat/, /Kassani to'ldirish/]) {
+    for (const name of [/Pul qabul qilish/, /Marketga to'lov/, /Kassadan xarajat/, /Kassani to'ldirish/, /Maosh to'lash/]) {
       expect(actionTile(name)).toBeInTheDocument();
     }
   });

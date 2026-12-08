@@ -191,7 +191,7 @@ modullari importi qaytmasin: `shared/components/button` → `Button`, `shared/ui
   - `jsx-a11y/anchor-is-valid`; keraksiz `eslint-disable` izohi ham xato (`reportUnusedDisableDirectives`).
   - Istisno: `// eslint-disable-next-line design-v2/raw-control -- <sabab>` (sabab majburiy, test tekshiradi; hozir
     1 ta — `CampaignPage` prefiksli maydon; bekorlardagi kamera tugmasi skaner 2-bosqichida olindi); v1 fayllar —
-    ratchet ro'yxatlarida (faqat qisqaradi: `SalaryPaymentPopup`, `PrintModeSelect`). Qoidalar hamma joyda
+    ratchet ro'yxatlarida (faqat qisqaradi: `PrintModeSelect`; v1 `SalaryPaymentPopup` 2026-12-07 da o'chirildi). Qoidalar hamma joyda
     **xato** — `warn` bosqichi (`STAGE_A_PENDING`, G2/G3 qurilayotganda) tugagan, ro'yxat bo'sh bo'lishi shart (test).
 - **Vizual snapshotlar** («Visual» workflow, `docs/DESIGN_SYSTEM.md` §12.5): 24 sahna (har rolning bosh va eng ko'p
   ishlatiladigan ekranlari) × kunduzgi/tungi × 1440/390 = 96, mock API, `tests/visual/`. Baseline'lar faqat CI'da,

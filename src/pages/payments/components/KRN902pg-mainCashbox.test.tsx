@@ -86,7 +86,7 @@ vi.mock("../../../entities/payments/cashboxCards", async (importOriginal) => ({
 }));
 
 vi.mock("../../../widgets/Sidebar/model/menuConfig", () => ({ getUserBranchType: () => null }));
-vi.mock("./SalaryPaymentPopup", () => ({ default: () => null }));
+vi.mock("./SalaryPayDialog", () => ({ default: () => null }));
 vi.mock("./CashboxFormPopup", () => ({ default: () => null }));
 vi.mock("./CloseShiftPopup", () => ({ default: () => null }));
 vi.mock("./MainCashboxBalanceChart", () => ({ default: () => null }));
