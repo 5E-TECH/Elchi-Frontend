@@ -112,7 +112,7 @@ const CancelledQuickReceive = () => {
   const submit = useCallback(
     async (code: QuickReceiveCode, source: ScanSource) => {
       if (inFlight.current.has(code.key)) {
-        playScanFeedback("duplicate", t("quick.inFlight", { code: code.label }), source);
+        playScanFeedback("duplicate", t("quick.inFlight", { code: code.label }), source, { voice: "wait" });
         return;
       }
       const last = doneAt.current.get(code.key);
@@ -140,14 +140,14 @@ const CancelledQuickReceive = () => {
         } else {
           const detail = receivedDetail(result);
           update(id, { status: "received", title, detail });
-          playScanFeedback("success", t("quick.receivedMessage", { title }), source);
+          playScanFeedback("success", t("quick.receivedMessage", { title }), source, { voice: "received" });
         }
       } catch (error) {
         const status = getErrorStatus(error);
         const rejection = readBackendRejection(error);
         if (status === 404) {
           update(id, { status: "rejected", detail: t("quick.notFound") });
-          playScanFeedback("missing", t("quick.notFoundMessage", { code: code.label }), source);
+          playScanFeedback("missing", t("quick.notFoundMessage", { code: code.label }), source, { voice: "notFound" });
         } else if (status !== undefined && status >= 400 && status < 500) {
           const detail = isQuickReceiveReason(rejection.reason)
             ? t(`quick.reasons.${rejection.reason}`)
@@ -172,7 +172,7 @@ const CancelledQuickReceive = () => {
       const origin = typeof window === "undefined" ? undefined : window.location.origin;
       const code = isForeignScanUrl(raw, origin) ? null : parseScannedCode(raw, origin);
       if (!code) {
-        playScanFeedback("missing", t("quick.unreadable"), source);
+        playScanFeedback("missing", t("quick.unreadable"), source, { voice: "invalid" });
         return;
       }
       void submit(code, source);

@@ -67,7 +67,7 @@ import { clearAllSearch } from "../../shared/model/searchSlice";
 import { getOrderItemName } from "../../shared/lib/orderItemName";
 import { useOrderQrScanner } from "../../shared/lib/useOrderQrScanner";
 import { fetchScanDetail } from "../scan/lib/scanResource";
-import { playScanFeedback } from "../../shared/lib/scanner/feedback";
+import { playScanFeedback, type ScanVoicePhrase } from "../../shared/lib/scanner/feedback";
 import { readQrScopeText } from "../../shared/lib/coverageReasons";
 import { orderByRecent, scanNotify, useRecentScans } from "../../shared/lib/scanner/scanSession";
 import type { ScanTargetListItem } from "../../shared/lib/scanner/scanTargets";
@@ -787,12 +787,13 @@ const Orders = () => {
   const [rejectedScans, setRejectedScans] = useState<{ code: string; reason: string }[]>([]);
 
   /** Rad etilgan kod — kamera ro'yxatida «<kod> · Rad etildi · <sabab>» (tanlovga kirmaydi). */
-  const rejectScannedCode = useCallback((code: string, reason: string, message: string) => {
+  /** `voice` — «Ovozli xabar» iborasi; berilmasa — «Bu ro'yxatda yo'q» (kod bor, lekin ro'yxatga mos emas). */
+  const rejectScannedCode = useCallback((code: string, reason: string, message: string, voice?: ScanVoicePhrase) => {
     if (code) {
       setRejectedScans((previous) => [...previous.filter((item) => item.code !== code), { code, reason }]);
       touchRecentScan(`missing:${code}`);
     }
-    void playScanFeedback("missing", message);
+    void playScanFeedback("missing", message, undefined, voice ? { voice } : {});
   }, [touchRecentScan]);
 
   /** Holat yorlig'i (`status` nomlar fazosi); noma'lum holat — xom qiymat. */
@@ -855,7 +856,7 @@ const Orders = () => {
     (code: string) => {
       // Skaner oqimi: xato qisqa turadi (kuryer ro'yxatidagi kelishuv — 3 s), keyingi skanni to'smaydi (G6F68ti6, 16).
       scanNotify.error(t("scanNotFoundTitle"), { description: t("scanUnknownDescription"), duration: 3000 });
-      rejectScannedCode(code, t("ordersList.cameraReasonUnknown"), t("scanUnknownDescription"));
+      rejectScannedCode(code, t("ordersList.cameraReasonUnknown"), t("scanUnknownDescription"), "notFound");
     },
     [rejectScannedCode, t],
   );

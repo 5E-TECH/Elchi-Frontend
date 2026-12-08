@@ -190,7 +190,7 @@ const DispatchPage = () => {
           ),
           t("camera.rejectedWrongType"),
         );
-        void playScanFeedback("error", t("camera.wrongType"));
+        void playScanFeedback("error", t("camera.wrongType"), undefined, { voice: "invalid" });
         return true;
       }
 
@@ -222,7 +222,7 @@ const DispatchPage = () => {
           setScanNotice({ tone: "warning", text: t("scanErrors.duplicate") });
           void playScanFeedback("duplicate", t("scanErrors.duplicate"));
         } else {
-          void playScanFeedback("success", t("camera.added", { id: nextOrder.id }), undefined, { voice: "selected" });
+          void playScanFeedback("success", t("camera.added", { id: nextOrder.id }), undefined, { voice: "added" });
         }
         return true;
       } catch (error) {

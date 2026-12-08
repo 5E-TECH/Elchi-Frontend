@@ -249,7 +249,9 @@ const NewOrderDetail = () => {
       const code = extractScannerToken(rawValue) ?? rawValue.trim();
       setMissingCodes((prev) => (prev.includes(code) ? prev : [...prev, code]));
       const message = t("marketOrders.camera.notFound");
-      void playScanFeedback("missing", t("marketOrders.camera.notFoundCode", { code }));
+      void playScanFeedback("missing", t("marketOrders.camera.notFoundCode", { code }), undefined, {
+        voice: "notFound",
+      });
       scanNotify.warning(message, { description: code, duration: 3000 });
     },
     [t],
@@ -273,7 +275,7 @@ const NewOrderDetail = () => {
         return;
       }
       const message = t("marketOrders.camera.partialCode", { id: orderId });
-      void playScanFeedback("error", message);
+      void playScanFeedback("error", message, undefined, { voice: "invalid" });
       scanNotify.warning(message, { id: scanToastId(orderId), duration: 3000 });
     },
     [showAlreadyReceivedFeedback, showReceivingFeedback, t],
@@ -289,7 +291,7 @@ const NewOrderDetail = () => {
       }
       if (bulkReceivingRef.current) {
         const message = t("marketOrders.camera.waitBulk");
-        void playScanFeedback("error", message);
+        void playScanFeedback("error", message, undefined, { voice: "wait" });
         scanNotify.warning(message, { description: `№${orderId}`, duration: 3000 });
         return;
       }
