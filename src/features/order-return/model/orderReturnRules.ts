@@ -61,13 +61,36 @@ export const extractMarketQrToken = (rawValue: string) => {
   return candidates.find((candidate) => candidate.slice(0, 4).toUpperCase() === "MCR-") ?? "";
 };
 
-/** `POST scan/market-cancelled` javobidan 5 daqiqalik ruxsat (`MHA-...`). */
-export const readHandoverAuthorization = (response: unknown) => {
+const handoverAuthorizationData = (response: unknown) => {
   const body = (response && typeof response === "object" ? response : {}) as Record<string, unknown>;
   const data = (body.data && typeof body.data === "object" ? body.data : body) as Record<string, unknown>;
   const nested = (data.data && typeof data.data === "object" ? data.data : {}) as Record<string, unknown>;
-  const token = [data.authorization_token, nested.authorization_token].find(
-    (value): value is string => typeof value === "string" && value.trim().length > 0,
-  );
+  return [data, nested];
+};
+
+/** `POST scan/market-cancelled` javobidan topshirish ruxsati (`MHA-...`). */
+export const readHandoverAuthorization = (response: unknown) => {
+  const token = handoverAuthorizationData(response)
+    .map((source) => source.authorization_token)
+    .find((value): value is string => typeof value === "string" && value.trim().length > 0);
   return token?.trim() ?? "";
+};
+
+/**
+ * Ruxsat muddati backendda buyurtma soniga qarab (kamida 10 daqiqa, ega qarori 2026-12-08; ilgari qat'iy 5 daqiqa
+ * edi). Muddat javobdagi `remaining_seconds` dan (qurilma soatiga bog'liq emas); kelmasa — eng kami 10 daqiqa.
+ */
+export const HANDOVER_AUTHORIZATION_FALLBACK_SECONDS = 10 * 60;
+/** Chegarada yiqilmasligi uchun ruxsat ekranda 10 s oldin eskiradi. */
+const HANDOVER_AUTHORIZATION_SAFETY_MS = 10_000;
+
+/** Ruxsat ekranda qancha (ms) saqlanadi — `remaining_seconds` − 10 s. */
+export const readHandoverAuthorizationTtlMs = (response: unknown) => {
+  const seconds = handoverAuthorizationData(response)
+    .map((source) => Number(source.remaining_seconds ?? source.remainingSeconds))
+    .find((value) => Number.isFinite(value) && value > 0);
+  return Math.max(
+    0,
+    (seconds ?? HANDOVER_AUTHORIZATION_FALLBACK_SECONDS) * 1000 - HANDOVER_AUTHORIZATION_SAFETY_MS,
+  );
 };

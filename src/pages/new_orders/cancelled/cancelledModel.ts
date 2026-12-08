@@ -121,7 +121,10 @@ export const isHandoverPinComplete = (value: string) => PIN_RE.test(value);
 // Kod xatosini o'qish — umumiy (qaytarilgan buyurtmani topshirish oynasi ham ishlatadi).
 export { readHandoverPinError, type HandoverPinErrorKind } from "../../../entities/orders/handoverPin";
 
-/** `POST scan/market-cancelled` javobi → topshirish tokeni va muddati (muddat yo'q bo'lsa — 300 s). */
+/**
+ * `POST scan/market-cancelled` javobi → topshirish tokeni va muddati. Muddat backendda buyurtma soniga qarab (kamida
+ * 10 daqiqa, ega qarori 2026-12-08); javobda muddat yo'q bo'lsa — eng kami 600 s.
+ */
 export const normalizeCancelledAuthorization = (
   response: unknown,
 ): CancelledHandoverAuthorization => {
@@ -145,7 +148,7 @@ export const normalizeCancelledAuthorization = (
     ? Date.now() + remainingSeconds * 1000
     : Number.isFinite(expiresAtFromResponse)
       ? expiresAtFromResponse
-      : Date.now() + 300 * 1000;
+      : Date.now() + 600 * 1000;
 
   if (!authorizationToken) {
     throw new Error("Authorization token is missing");
