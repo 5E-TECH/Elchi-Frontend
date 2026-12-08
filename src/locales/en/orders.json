@@ -723,7 +723,11 @@
         "product_quantity": "Product quantity",
         "items": "Items",
         "sold_at": "Sold at",
-        "return_reason": "Return reason"
+        "return_reason": "Return reason",
+        "customer_id": "Customer",
+        "home_branch_id": "Home branch",
+        "canceled_post_id": "Cancelled post",
+        "market_handover_branch_id": "Handover branch"
       },
       "sentence": {
         "updated": "{{actor}} edited the order",
@@ -739,6 +743,44 @@
         "extraCostApproved": "{{actor}} approved the extra cost",
         "extraCostAutoApproved": "{{actor}} — extra cost approved automatically",
         "returnRequested": "{{actor}} requested a return"
+      },
+      "ref": {
+        "postTitle": "Post #{{id}}",
+        "kind": {
+          "market": "Market",
+          "customer": "Customer",
+          "courier": "Courier",
+          "user": "Staff",
+          "branch": "Branch",
+          "post": "Post",
+          "district": "District",
+          "region": "Region"
+        },
+        "field": {
+          "role": "Role",
+          "phone": "Phone",
+          "extraPhone": "Extra number",
+          "username": "Login",
+          "address": "Address",
+          "location": "Location",
+          "status": "Status",
+          "code": "Code",
+          "orders": "Orders",
+          "total": "Amount",
+          "courier": "Courier",
+          "courierPhone": "Courier phone",
+          "region": "Region",
+          "createdAt": "Created"
+        },
+        "status": {
+          "active": "Active",
+          "inactive": "Inactive",
+          "new": "New",
+          "sent": "Sent",
+          "received": "Received",
+          "canceled": "Cancelled",
+          "canceled_received": "Cancellation received"
+        }
       }
     }
   },

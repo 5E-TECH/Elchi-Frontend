@@ -723,7 +723,11 @@
         "product_quantity": "Кол-во товара",
         "items": "Товары",
         "sold_at": "Время продажи",
-        "return_reason": "Причина возврата"
+        "return_reason": "Причина возврата",
+        "customer_id": "Клиент",
+        "home_branch_id": "Основной филиал",
+        "canceled_post_id": "Отменённая почта",
+        "market_handover_branch_id": "Филиал передачи"
       },
       "sentence": {
         "updated": "{{actor}} изменил(а) заказ",
@@ -739,6 +743,44 @@
         "extraCostApproved": "{{actor}} подтвердил(а) доп. расход",
         "extraCostAutoApproved": "{{actor}} — доп. расход подтверждён автоматически",
         "returnRequested": "{{actor}} запросил(а) возврат заказа"
+      },
+      "ref": {
+        "postTitle": "Почта #{{id}}",
+        "kind": {
+          "market": "Маркет",
+          "customer": "Клиент",
+          "courier": "Курьер",
+          "user": "Сотрудник",
+          "branch": "Филиал",
+          "post": "Почта",
+          "district": "Район",
+          "region": "Область"
+        },
+        "field": {
+          "role": "Роль",
+          "phone": "Телефон",
+          "extraPhone": "Доп. номер",
+          "username": "Логин",
+          "address": "Адрес",
+          "location": "Местоположение",
+          "status": "Статус",
+          "code": "Код",
+          "orders": "Заказы",
+          "total": "Сумма",
+          "courier": "Курьер",
+          "courierPhone": "Телефон курьера",
+          "region": "Область",
+          "createdAt": "Создана"
+        },
+        "status": {
+          "active": "Активен",
+          "inactive": "Неактивен",
+          "new": "Новая",
+          "sent": "Отправлена",
+          "received": "Принята",
+          "canceled": "Отменена",
+          "canceled_received": "Отмена принята"
+        }
       }
     }
   },

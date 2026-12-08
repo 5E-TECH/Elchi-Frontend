@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { renderWithProviders } from "../../../test/test-utils";
 import { TrackingTimelineItem } from "./TrackingTimelineItem";
 import type { TrackingEvent } from "../../../entities/order";
-import { auditChangeViews, auditClientView, formatAuditValue } from "../model/trackingAudit";
+import { auditChangeViews, auditClientView, auditRefView, formatAuditValue } from "../model/trackingAudit";
 
 /**
  * Ega 2026-12-07 (BeePost kabi): buyurtma tarixida kim, qachon, eski → yangi qiymat (narx) va admin uchun
@@ -163,6 +164,113 @@ describe("TrackingTimelineItem — audit (ega 2026-12-07, #7175)", () => {
   });
 });
 
+describe("TrackingTimelineItem — ochiladigan id'lar (ega 2026-12-08)", () => {
+  const refsEvent: Partial<TrackingEvent> = {
+    id: "audit:1",
+    event_type: "audit",
+    action: "updated",
+    audit: {
+      actions: ["updated"],
+      changes: [
+        {
+          field: "market_id",
+          old: "55",
+          new: "56",
+          old_ref: { kind: "market", id: "55", name: "Mars Market", phone_number: "+998901112233" },
+          new_ref: {
+            kind: "market",
+            id: "56",
+            name: "Venera Shop",
+            phone_number: "+998935554433",
+            address: "Chilonzor 1",
+            district_name: "Chilonzor",
+            region_name: "Toshkent sh.",
+            status: "active",
+          },
+        },
+        {
+          field: "post_id",
+          old: null,
+          new: "512",
+          new_ref: {
+            kind: "post",
+            id: "512",
+            status: "sent",
+            order_quantity: 12,
+            post_total_price: 1500000,
+            courier_name: "Kuryer Vali",
+            courier_phone: "+998900000044",
+            region_name: "Samarqand",
+          },
+        },
+        { field: "region_id", old: null, new: "1", new_ref: { kind: "region", id: "1", name: "Toshkent sh." } },
+        { field: "customer_id", old: null, new: "8" },
+      ],
+    },
+  };
+
+  it("⭐ «#56» o'rniga nom, ustiga olib borilganda maslahat, bosilganda — market kartasi (telefon, manzil, hudud)", async () => {
+    const user = userEvent.setup();
+    render(refsEvent);
+    const row = document.querySelector('[data-tracking-audit-field="market_id"]') as HTMLElement;
+    expect(row).toHaveTextContent("Market:");
+    expect(row).not.toHaveTextContent("#56");
+    const toggle = within(row).getByRole("button", { name: /Venera Shop/ });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle.getAttribute("title")).toContain("Market: Venera Shop");
+    expect(toggle.getAttribute("title")).toContain("Manzil: Chilonzor 1");
+    // Eski market — ustidan chizilgan, u ham ochiladi.
+    expect(row.querySelector("del")).toHaveTextContent("Mars Market");
+
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    const card = row.querySelector('[data-tracking-audit-ref="market"]') as HTMLElement;
+    expect(card).toHaveAttribute("id", toggle.getAttribute("aria-controls"));
+    expect(card).toHaveTextContent("Venera Shop");
+    expect(card).toHaveTextContent("Chilonzor 1");
+    expect(card).toHaveTextContent("Chilonzor, Toshkent sh.");
+    expect(card).toHaveTextContent("Faol");
+    expect(within(card).getByRole("link")).toHaveAttribute("href", "tel:+998935554433");
+
+    // Eski qiymatni bossa — o'sha karta (bir vaqtda bittasi); yana bossa — yopiladi.
+    const oldToggle = within(row).getByRole("button", { name: /Mars Market/ });
+    await user.click(oldToggle);
+    expect(row.querySelector('[data-tracking-audit-ref="market"]')).toHaveTextContent("+998 90 111 22 33");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await user.click(oldToggle);
+    expect(row.querySelector("[data-tracking-audit-ref]")).toBeNull();
+  });
+
+  it("⭐ pochta: «Pochta #512» → holat, soni, summa, kuryer va uning telefoni", async () => {
+    const user = userEvent.setup();
+    render(refsEvent);
+    const row = document.querySelector('[data-tracking-audit-field="post_id"]') as HTMLElement;
+    await user.click(within(row).getByRole("button", { name: /Pochta #512/ }));
+    const card = row.querySelector('[data-tracking-audit-ref="post"]') as HTMLElement;
+    expect(card).toHaveTextContent("Yuborilgan");
+    expect(card).toHaveTextContent("12 ta");
+    expect(card).toHaveTextContent("1 500 000 so'm");
+    expect(card).toHaveTextContent("Kuryer Vali");
+    expect(within(card).getByRole("link")).toHaveAttribute("href", "tel:+998900000044");
+  });
+
+  it("qo'shimcha qatorsiz karta (viloyat) — oddiy nom; kartasiz id (topilmagan mijoz) — avvalgidek «#8»", () => {
+    render(refsEvent);
+    const region = document.querySelector('[data-tracking-audit-field="region_id"]') as HTMLElement;
+    expect(region).toHaveTextContent("Toshkent sh.");
+    expect(within(region).queryByRole("button")).toBeNull();
+    const customer = document.querySelector('[data-tracking-audit-field="customer_id"]') as HTMLElement;
+    expect(customer).toHaveTextContent("Mijoz:");
+    expect(customer).toHaveTextContent("#8");
+  });
+
+  it("kuryer/menejerga kelgan market kartasi telefonsiz — telefon qatori ham chiqmaydi", () => {
+    const view = auditRefView({ kind: "market", id: "56", name: "Venera Shop", region_name: "Samarqand" }, { t });
+    expect(view?.title).toBe("Venera Shop");
+    expect(view?.rows.map((r) => r.key)).toEqual(["location"]);
+  });
+});
+
 describe("trackingAudit — qiymat formatlash", () => {
   it("pul, id, mantiqiy, ro'yxat va bo'sh qiymatlar", () => {
     const opts = { t, language: "uz" };
@@ -183,7 +291,9 @@ describe("trackingAudit — qiymat formatlash", () => {
       ],
       { t: (key, o) => String(o?.defaultValue ?? key) },
     );
-    expect(views).toEqual([{ field: "pickup_slot", label: "Pickup slot", oldText: "a", newText: "b" }]);
+    expect(views).toEqual([
+      { field: "pickup_slot", label: "Pickup slot", oldText: "a", newText: "b", oldRef: null, newRef: null },
+    ]);
   });
 
   it("qurilma: device_name ustun, bo'lmasa user_agent'dan; ikkalasi ham bo'lmasa — null", () => {

@@ -1,6 +1,8 @@
-import type { TrackingAudit, TrackingAuditChange, TrackingEvent } from "../../../entities/order";
+import type { TrackingAudit, TrackingAuditChange, TrackingAuditRef, TrackingEvent } from "../../../entities/order";
 import { formatMoneyLocalized } from "../../../shared/lib/formatMoney";
+import { formatPhone } from "../../../shared/lib/formatPhone";
 import { deviceFromUserAgent } from "../../../shared/lib/userAgentDevice";
+import { formatTrackingDateTime } from "../lib/formatTrackingDate";
 
 /**
  * BUYURTMA TARIXIDAGI TO'LIQ IZ (ega 2026-12-07, BeePost kabi): backend har tarix yozuviga faoliyat jurnalidan
@@ -76,12 +78,101 @@ const humanizeField = (field: string) => {
 export const auditFieldLabel = (field: string, t: T) =>
   t(`tracking.audit.field.${field}`, { defaultValue: humanizeField(field) });
 
+/** Id kartasidagi bitta qator («Telefon: +998 90 …»). `phone` — qo'ng'iroq havolasi. */
+export type AuditRefRow = { key: string; label: string; value: string; phone?: boolean };
+
+/**
+ * OCHILADIGAN ID (ega 2026-12-08): «#55» o'rniga nom («Mars Market»), bosilganda — to'liq karta, ustiga olib
+ * borilganda — `hint` (brauzer maslahati). Market bo'lsa market ma'lumoti, mijoz — mijoz, pochta — pochta.
+ */
+export type AuditRefView = {
+  id: string;
+  kind: string;
+  /** «Market», «Mijoz», «Pochta»… */
+  kindLabel: string;
+  /** Ism/nom; pochtada «Pochta #512»; nom yo'q bo'lsa — «#55». */
+  title: string;
+  /** Ustiga olib borilganda chiqadigan qisqa matn (bir necha qator). */
+  hint: string;
+  rows: AuditRefRow[];
+};
+
+const cleanText = (value: unknown): string | null => {
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  if (typeof value !== "string") return null;
+  const text = value.trim();
+  return text ? text : null;
+};
+
+export const auditRefView = (
+  ref: TrackingAuditRef | null | undefined,
+  { t, language }: Pick<AuditValueFormatOptions, "t" | "language">,
+): AuditRefView | null => {
+  const id = cleanText(ref?.id);
+  if (!ref || !id) return null;
+  const kind = String(ref.kind ?? "");
+  const rows: AuditRefRow[] = [];
+  const push = (key: string, value: unknown, phone = false) => {
+    const text = cleanText(value);
+    if (text) rows.push({ key, label: t(`tracking.audit.ref.field.${key}`), value: text, phone });
+  };
+  const statusText = (status: unknown) => {
+    const key = cleanText(status);
+    return key ? t(`tracking.audit.ref.status.${key}`, { defaultValue: key }) : null;
+  };
+  const location = [cleanText(ref.district_name), cleanText(ref.region_name)].filter(Boolean).join(", ");
+
+  if (kind === "post") {
+    push("status", statusText(ref.status));
+    const count = toNumber(ref.order_quantity);
+    if (count !== null) push("orders", t("tracking.audit.items", { count }));
+    const total = toNumber(ref.post_total_price);
+    if (total !== null) push("total", formatMoneyLocalized(total, { language }));
+    push("courier", ref.courier_name);
+    push("courierPhone", ref.courier_phone, true);
+    push("region", ref.region_name);
+    if (cleanText(ref.created_at)) push("createdAt", formatTrackingDateTime(String(ref.created_at), { language }));
+  } else if (kind === "branch") {
+    push("code", ref.code);
+    push("phone", ref.phone_number, true);
+    push("address", ref.address);
+    push("location", location);
+    push("status", statusText(ref.status));
+  } else if (kind === "district") {
+    push("region", ref.region_name);
+  } else if (kind !== "region") {
+    // market, mijoz, kuryer, xodim
+    if (kind === "courier" || kind === "user") {
+      const role = cleanText(ref.role);
+      if (role) push("role", t(`tracking.roleValue.${role.toLowerCase()}`, { defaultValue: role }));
+    }
+    push("phone", ref.phone_number, true);
+    push("extraPhone", ref.extra_number, true);
+    push("username", ref.username);
+    push("address", ref.address);
+    push("location", location);
+    push("status", statusText(ref.status));
+  }
+
+  const name = cleanText(ref.name);
+  const title = kind === "post" ? t("tracking.audit.ref.postTitle", { id }) : (name ?? `#${id}`);
+  const kindLabel = t(`tracking.audit.ref.kind.${kind}`, { defaultValue: kind });
+  const hint = [
+    `${kindLabel}: ${title}`,
+    ...rows.map((row) => `${row.label}: ${row.phone ? formatPhone(row.value) : row.value}`),
+  ].join("\n");
+  return { id, kind, kindLabel, title, hint, rows };
+};
+
 export type AuditChangeView = {
   field: string;
   label: string;
   /** Eski qiymat — bo'lmasa (sotuvda birinchi marta yozilgan «To'lanishi kerak») ustidan chizilmaydi. */
   oldText: string | null;
   newText: string;
+  /** Id kartasi (gateway topgan bo'lsa) — matn o'rniga ochiladigan nom. */
+  oldRef: AuditRefView | null;
+  newRef: AuditRefView | null;
 };
 
 /** Ko'rsatiladigan o'zgarishlar: yangi qiymati ham, eskisi ham bo'sh qatorlar tashlanadi. */
@@ -91,16 +182,20 @@ export const auditChangeViews = (
 ): AuditChangeView[] =>
   (changes ?? []).flatMap((change) => {
     if (!change?.field) return [];
-    const oldText = formatAuditValue(change.field, change.old, options);
-    const newText = formatAuditValue(change.field, change.new, options);
+    const oldRef = isEmpty(change.old) ? null : auditRefView(change.old_ref, options);
+    const newRef = isEmpty(change.new) ? null : auditRefView(change.new_ref, options);
+    const oldText = oldRef?.title ?? formatAuditValue(change.field, change.old, options);
+    const newText = newRef?.title ?? formatAuditValue(change.field, change.new, options);
     if (oldText === null && newText === null) return [];
-    if (oldText !== null && oldText === newText) return [];
+    if (oldText !== null && oldText === newText && (oldRef?.id ?? null) === (newRef?.id ?? null)) return [];
     return [
       {
         field: change.field,
         label: auditFieldLabel(change.field, options.t),
         oldText,
         newText: newText ?? "—",
+        oldRef,
+        newRef,
       },
     ];
   });

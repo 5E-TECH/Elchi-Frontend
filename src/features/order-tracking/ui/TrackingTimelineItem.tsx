@@ -1,5 +1,5 @@
 // dizayn-v2: superadmin-orders-detail, manager-orders-detail, courier-orders-detail
-import { Fragment } from "react";
+import { Fragment, useId, useState } from "react";
 import { ChevronRight, MessageSquare, MonitorSmartphone } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { TrackingEvent } from "../../../entities/order";
@@ -11,6 +11,7 @@ import { formatTrackingDateTime } from "../lib/formatTrackingDate";
 import { describeTrackingEvent, normalizeKey, type TrackingContext } from "../model/describeTrackingEvent";
 import { auditChangeViews, auditClientView } from "../model/trackingAudit";
 import { useTrackingStatusLabel } from "../model/useTrackingStatusLabel";
+import { TrackingAuditRefCard, TrackingAuditRefChip } from "./TrackingAuditRef";
 import { TrackingStatusBadge } from "./TrackingStatusBadge";
 
 type TrackingTimelineItemProps = {
@@ -39,6 +40,10 @@ export const TrackingTimelineItem = ({ event, isLast = false, currentUser, conte
   // Ega 2026-12-07 (BeePost kabi): jurnaldan — eski → yangi qiymatlar (narx, tuman…) va admin uchun IP/qurilma.
   const changes = auditChangeViews(event.audit?.changes, { t, language, statusLabel });
   const client = auditClientView(event.audit);
+  // Ega 2026-12-08: o'zgarishdagi id (market, mijoz, pochta…) bosilsa — pastda karta; bir vaqtda bittasi ochiq.
+  const refBaseId = useId();
+  const [openRef, setOpenRef] = useState<string | null>(null);
+  const toggleRef = (key: string) => setOpenRef((current) => (current === key ? null : key));
 
   const statusRow = (() => {
     if (view.newStatus && oldKey && oldKey !== newKey) {
@@ -112,23 +117,55 @@ export const TrackingTimelineItem = ({ event, isLast = false, currentUser, conte
             aria-label={t("tracking.audit.changesTitle")}
             className="m-0 flex flex-col gap-1 rounded-[10px] border border-border px-3 py-2 text-[13px]"
           >
-            {changes.map((change) => (
-              <div key={change.field} data-tracking-audit-field={change.field} className="flex flex-wrap gap-x-1.5">
-                <dt className="text-text-muted">{change.label}:</dt>
-                <dd className="m-0 flex min-w-0 flex-wrap items-baseline gap-x-1.5 wrap-break-word">
-                  {change.oldText !== null ? (
-                    <>
-                      <del className="text-text-muted">{change.oldText}</del>
-                      <span aria-hidden="true" className="text-text-subtle">
-                        →
-                      </span>
-                      <span className="sr-only">{t("tracking.audit.changedTo")}</span>
-                    </>
+            {changes.map((change) => {
+              const oldKey = `${change.field}:old`;
+              const newKey = `${change.field}:new`;
+              const cardId = `${refBaseId}-${change.field}`;
+              const openView = openRef === oldKey ? change.oldRef : openRef === newKey ? change.newRef : null;
+              return (
+                <div key={change.field} data-tracking-audit-field={change.field} className="flex flex-wrap gap-x-1.5">
+                  <dt className="text-text-muted">{change.label}:</dt>
+                  <dd className="m-0 flex min-w-0 flex-wrap items-baseline gap-x-1.5 wrap-break-word">
+                    {change.oldText !== null ? (
+                      <>
+                        <del className="text-text-muted">
+                          {change.oldRef ? (
+                            <TrackingAuditRefChip
+                              view={change.oldRef}
+                              struck
+                              expanded={openRef === oldKey}
+                              onToggle={() => toggleRef(oldKey)}
+                              controlsId={cardId}
+                            />
+                          ) : (
+                            change.oldText
+                          )}
+                        </del>
+                        <span aria-hidden="true" className="text-text-subtle">
+                          →
+                        </span>
+                        <span className="sr-only">{t("tracking.audit.changedTo")}</span>
+                      </>
+                    ) : null}
+                    {change.newRef ? (
+                      <TrackingAuditRefChip
+                        view={change.newRef}
+                        expanded={openRef === newKey}
+                        onToggle={() => toggleRef(newKey)}
+                        controlsId={cardId}
+                      />
+                    ) : (
+                      <span className="font-semibold text-text">{change.newText}</span>
+                    )}
+                  </dd>
+                  {openView ? (
+                    <dd className="m-0 basis-full">
+                      <TrackingAuditRefCard view={openView} id={cardId} />
+                    </dd>
                   ) : null}
-                  <span className="font-semibold text-text">{change.newText}</span>
-                </dd>
-              </div>
-            ))}
+                </div>
+              );
+            })}
           </dl>
         ) : null}
 
