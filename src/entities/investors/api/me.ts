@@ -170,3 +170,36 @@ export const useInvestorPayouts = (investorId: string, limit = 5, options?: Opti
     enabled: (options?.enabled ?? true) && investorId !== "",
     ...silentErrorMeta(options),
   });
+
+/** Nazorat: investorning investitsiyalari (`GET investors/:id/investments`, yangi tepada) — superadmin. */
+export const useInvestorInvestmentsOf = (investorId: string, limit = 10, options?: Options) =>
+  useQuery<InvestorInvestmentsPage>({
+    queryKey: ["investors", investorId, "investments", limit] as const,
+    queryFn: ({ signal }) =>
+      api
+        .get(API_ENDPOINTS.INVESTORS.INVESTMENTS(investorId), { params: { page: 1, limit }, signal })
+        .then((response) => toInvestorInvestmentsPage(response.data)),
+    enabled: (options?.enabled ?? true) && investorId !== "",
+    ...silentErrorMeta(options),
+  });
+
+/** `POST investors/:id/investments` tanasi (ega 2026-12-07: kabinetdan «Investitsiya qo'shish»). */
+export type InvestorInvestmentInput = {
+  amount: number;
+  /** `YYYY-MM-DD` — kiritilgan sana. */
+  invested_at: string;
+  description?: string;
+};
+
+/**
+ * Investorga investitsiya (kapital) yozish — faqat investor hisobiga; kassaga kirim qilinmaydi (yaratish formasidagi
+ * «Boshlang'ich kapital» bilan bir xil). Dashboard («Mening investitsiyam», kapital foizidagi oylik) yangilanadi.
+ */
+export const useAddInvestorInvestment = (investorId: string) => {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: InvestorInvestmentInput) =>
+      api.post(API_ENDPOINTS.INVESTORS.INVESTMENTS(investorId), input).then((response) => response.data),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["investors"] }),
+  });
+};

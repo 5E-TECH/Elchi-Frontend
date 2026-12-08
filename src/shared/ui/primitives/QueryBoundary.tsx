@@ -1,9 +1,13 @@
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { onlineManager } from "@tanstack/react-query";
+import { TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cx } from "../../lib/cx";
+import { isNetworkKindError } from "../../lib/errorKind";
+import { Button } from "./Button";
 import { EmptyState, type StateSize } from "./EmptyState";
 import { ErrorState } from "./ErrorState";
+import { TONE_SOFT } from "./tone";
 import { SkeletonChart, SkeletonLines, SkeletonList, SkeletonTable, SlowLoadingHint } from "./SkeletonPresets";
 import { SKELETON_DELAY_MS, SLOW_LOADING_MS, useDelayedFlag, useLoadingPhase } from "./useLoadingPhase";
 
@@ -27,6 +31,12 @@ import { SKELETON_DELAY_MS, SLOW_LOADING_MS, useDelayedFlag, useLoadingPhase } f
  *  oldingi ma'lumot qoladi (`keepPreviousData`, sukut), skelet chiqmaydi. `isRefetching` 400 ms dan
  *  keyin `true` bo'ladi — sarlavha yonidagi «Yangilanmoqda…» belgisi yoki grafikda `opacity-45` uchun.
  *  Ma'lumot bor paytda yiqilgan qayta so'rov ro'yxatni xato bilan almashtirmaydi (global xabar aytadi).
+ *
+ *  Sekin tarmoq (2026-12-07): kalit almashib (qidiruv, sahifa, filtr) yangi so'rov TARMOQ sababli yiqilsa (javob
+ *  kelmadi yoki vaqt tugadi — `getErrorKind` `offline` / `timeout`) — oldingi qatorlar qoladi, tepada «Yangi
+ *  ma'lumot yuklanmadi — quyida oldingi natija» va «Qayta urinish». Ilgari ro'yxat butunlay `ErrorState` ga
+ *  almashardi — chekkadagi kuryer qidiruvda birdan bo'sh ekran ko'rardi. Server xatosi (4xx/5xx) — avvalgidek
+ *  `ErrorState`.
  */
 
 /** `useQuery` natijasi yoki oddiy ob'ekt (`{ data, isLoading, isError, error, refetch }`). */
@@ -48,9 +58,10 @@ export type QueryLike<TData> = {
 export type QueryBoundaryState = {
   /** Fonda yangilanmoqda (400 ms dan uzoq) — ekrandagi ma'lumot eski bo'lishi mumkin. */
   isRefetching: boolean;
-  /** Ko'rsatilayotgan ma'lumot oldingi so'rovniki (kalit almashdi, yangisi hali kelmadi). */
+  /** Ko'rsatilayotgan ma'lumot oldingi so'rovniki (kalit almashdi, yangisi hali kelmadi yoki tarmoq sababli yiqildi). */
   isPreviousData: boolean;
 };
+
 
 export type QueryBoundarySkeleton = "lines" | "table" | "list" | "chart";
 
@@ -98,6 +109,34 @@ const PRESET: Record<QueryBoundarySkeleton, (slow: boolean) => ReactNode> = {
   chart: () => <SkeletonChart />,
 };
 
+/**
+ * Kalit almashib yangi so'rov tarmoq sababli yiqilganda ro'yxat ustidagi ogohlantirish: quyidagilar OLDINGI natija
+ * (qidiruv matni, sahifa yoki filtr endi boshqa). `role="status"` — ekran o'quvchi o'qiydi, fokus olinmaydi.
+ */
+const StaleDataNotice = ({ retrying, onRetry }: { retrying: boolean; onRetry?: () => void }) => {
+  const { t } = useTranslation("ui");
+  return (
+    <div
+      role="status"
+      data-stale-notice=""
+      className={cx("mb-3 flex items-center gap-3 rounded-xl px-4 py-3 text-sm", TONE_SOFT.warning)}
+    >
+      <TriangleAlert aria-hidden="true" size={20} strokeWidth={2} className="mt-px shrink-0 self-start" />
+      <div className="flex min-w-0 flex-auto flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="min-w-0 flex-[1_1_220px] text-text">
+          <p className="font-bold">{t("states.staleTitle")}</p>
+          <p className="text-[13px] text-text-muted">{t("states.staleDescription")}</p>
+        </div>
+        {onRetry ? (
+          <Button variant="secondary" size="sm" loading={retrying} onClick={onRetry}>
+            {t("states.retry")}
+          </Button>
+        ) : null}
+      </div>
+    </div>
+  );
+};
+
 /** Brauzer onlaynmi (React Query `onlineManager` — `online` / `offline` hodisalari). */
 const isOnlineSnapshot = () => onlineManager.isOnline();
 
@@ -133,12 +172,18 @@ export const QueryBoundary = <TData,>({
   const [previous, setPrevious] = useState<NonNullable<TData> | undefined>(hasData ? (data as NonNullable<TData>) : undefined);
   if (hasData && data !== previous) setPrevious(data as NonNullable<TData>);
 
-  const showingPrevious = !hasData && keepPreviousData && previous !== undefined && (isLoading || isFetching) && !isError;
+  const canKeepPrevious = !hasData && keepPreviousData && previous !== undefined;
+  // Yangi kalit tarmoq sababli yiqildi — oldingi qatorlar + ogohlantirish (`ErrorState` o'rniga).
+  const keptAfterNetworkError = canKeepPrevious && isError && isNetworkKindError(error);
+  const showingPrevious = canKeepPrevious && (((isLoading || isFetching) && !isError) || keptAfterNetworkError);
   const shown = hasData ? (data as NonNullable<TData>) : showingPrevious ? previous : undefined;
 
   const showLoading = shown === undefined && isLoading && !isError;
   const { visible, slow } = useLoadingPhase(showLoading, { delay, slowAfter });
-  const isRefetching = useDelayedFlag(shown !== undefined && (isFetching || showingPrevious), delay);
+  const isRefetching = useDelayedFlag(
+    shown !== undefined && (isFetching || (showingPrevious && !keptAfterNetworkError)),
+    delay,
+  );
 
   const retry = () => {
     void refetch?.();
@@ -176,8 +221,16 @@ export const QueryBoundary = <TData,>({
     content = empty ?? <EmptyState title={t("common.empty")} size={size} />;
   } else {
     state = "ready";
-    content =
+    const body =
       typeof children === "function" ? children(shown, { isRefetching, isPreviousData: showingPrevious }) : children;
+    content = keptAfterNetworkError ? (
+      <>
+        <StaleDataNotice retrying={isFetching} onRetry={refetch ? retry : undefined} />
+        {body}
+      </>
+    ) : (
+      body
+    );
   }
 
   return (

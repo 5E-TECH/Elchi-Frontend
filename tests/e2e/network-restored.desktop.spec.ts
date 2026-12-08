@@ -37,15 +37,16 @@ test("⭐ brauzer oflayn → «Internet aloqasi yo'q» (2 s kutib); onlayn → y
 });
 
 /**
- * Javobsiz so'rov (2026-11-20): GET jim 2 marta qayta so'raladi (~4 s), so'ng ilova saytining o'zi tekshiriladi
- * (`HEAD /robots.txt`). Keshdagi ro'yxatni yangilash xatosi global xabar bermaydi (sahifa «Ro'yxat yangilanmadi» ni
- * o'zi chizadi) — shuning uchun ro'yxat birinchi yuklanishida uziladi. Faqat API (ilova sayti emas) uziladi.
+ * Javobsiz so'rov (2026-11-20; sekin tarmoq 2026-12-07): GET jim 4 marta qayta so'raladi (1, 2, 4, 8 s — ~15 s), so'ng
+ * ilova saytining o'zi tekshiriladi (`HEAD /robots.txt`). Ro'yxatning xatosi sahifaning o'zida (`QueryBoundary`
+ * `ErrorState`) — global xabar ochilmaydi (`silentNetworkError`), sabab esa baribir ajratiladi. Faqat API (ilova
+ * sayti emas) uziladi.
  */
 const APP_ORIGIN = "http://127.0.0.1:4173";
 const apiOrdersList = (url: URL) => url.origin !== APP_ORIGIN && url.pathname === "/orders";
 const abort = (route: import("@playwright/test").Route) => route.abort("internetdisconnected");
 
-test("«Wi-Fi bor, internet yo'q»: so'rov va sayt tekshiruvi uzilsa — «Internet aloqasi yo'q»; aloqa qaytsa «Aloqa tiklandi»", async ({
+test("«Wi-Fi bor, internet yo'q»: so'rov va sayt tekshiruvi uzilsa — ro'yxat o'rnida «Internet aloqasi yo'q» (global xabarsiz); aloqa qaytsa ro'yxat", async ({
   page,
 }) => {
   await mockOrdersListApi(page);
@@ -53,31 +54,31 @@ test("«Wi-Fi bor, internet yo'q»: so'rov va sayt tekshiruvi uzilsa — «Inter
   await page.route(apiOrdersList, abort);
   await page.route("**/robots.txt", abort);
   await page.goto("/orders");
-  await expect(toasts(page).getByText("Internet aloqasi yo'q")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText("Internet aloqasi yo'q")).toBeVisible({ timeout: 40_000 });
+  await expect(toasts(page).getByText("Internet aloqasi yo'q")).toHaveCount(0);
   expect(await page.evaluate(() => navigator.onLine)).toBe(true);
 
   await page.unroute(apiOrdersList);
   await page.unroute("**/robots.txt");
-  await toasts(page).getByRole("button", { name: "Qayta urinish" }).click();
-  await expect(toasts(page).getByText("Aloqa tiklandi")).toBeVisible({ timeout: 10_000 });
-  await expect(toasts(page).getByText("Internet aloqasi yo'q")).toHaveCount(0);
-  await expect(page.getByText("Sevara Tursunova")).toBeVisible();
+  await page.getByRole("button", { name: "Qayta urinish" }).click();
+  await expect(page.getByText("Sevara Tursunova")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText("Internet aloqasi yo'q")).toHaveCount(0);
   // Inglizcha kutubxona matni hech qayerda chiqmaydi.
   await expect(page.getByText("Network Error")).toHaveCount(0);
 });
 
-test("internet bor, faqat API javob bermadi (Cloudflare/tunnel): «Server javob bermadi», internet ayblanmaydi; aloqa qaytsa yopiladi", async ({
+test("internet bor, faqat API javob bermadi (Cloudflare/tunnel): ro'yxat o'rnida «Server javob bermadi», internet ayblanmaydi; aloqa qaytsa ro'yxat", async ({
   page,
 }) => {
   await mockOrdersListApi(page);
   await page.route(apiOrdersList, abort);
   await page.goto("/orders");
-  await expect(toasts(page).getByText("Server javob bermadi", { exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(/Server javob bermadi/)).toBeVisible({ timeout: 40_000 });
   await expect(page.getByText("Internet aloqasi yo'q")).toHaveCount(0);
+  await expect(toasts(page).getByText(/Server javob bermadi/)).toHaveCount(0);
 
   await page.unroute(apiOrdersList);
-  await toasts(page).getByRole("button", { name: "Qayta urinish" }).click();
-  await expect(toasts(page).getByText("Aloqa tiklandi")).toBeVisible({ timeout: 10_000 });
-  await expect(toasts(page).getByText("Server javob bermadi", { exact: true })).toHaveCount(0);
-  await expect(page.getByText("Sevara Tursunova")).toBeVisible();
+  await page.getByRole("button", { name: "Qayta urinish" }).click();
+  await expect(page.getByText("Sevara Tursunova")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText(/Server javob bermadi/)).toHaveCount(0);
 });

@@ -48,6 +48,8 @@ export type NetworkDownCause = "internet" | "server";
 export type NetworkErrorDetail = {
   message?: string;
   url?: string;
+  /** So'rov metodi (`get`, `post` …): o'qish xatosi bir uzilishga bir marta xabar beradi (`NotificationProvider`). */
+  method?: string;
   code?: string;
   kind: NetworkDownKind;
   cause?: NetworkDownCause;
@@ -121,6 +123,7 @@ export const emitNetworkError = (error: unknown, options?: { silent?: boolean })
   dispatchNetworkError({
     message: error.message,
     url: error.config?.url,
+    method: error.config?.method?.toLowerCase(),
     // Xabar matni uchun: vaqt tugadi — «Server javob bermadi», javobsiz — `cause` bo'yicha.
     code: error.code,
     kind,

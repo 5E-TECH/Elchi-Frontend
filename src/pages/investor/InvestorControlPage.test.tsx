@@ -213,6 +213,71 @@ describe("Investor kabineti — «Investor shartlari» (ega 2026-11-28 / 2026-12
   });
 });
 
+describe("Investor kabineti — «Investitsiyalar» (ega 2026-12-07)", () => {
+  const investmentsBody = {
+    data: {
+      items: [
+        { id: "2", amount: 50_000_000, invested_at: "2026-11-15T05:00:00.000Z" },
+        { id: "1", amount: 100_000_000, invested_at: "2026-11-01T05:00:00.000Z" },
+      ],
+      meta: { page: 1, limit: 10, total: 2, totalPages: 1 },
+      summary: { total_amount: 150_000_000 },
+    },
+  };
+  const withInvestments = (empty = false) => {
+    calls.length = 0;
+    vi.spyOn(api, "get").mockImplementation(async (url: string, config?: AxiosRequestConfig) => {
+      calls.push({ url, params: config?.params });
+      if (url === "investors/7/dashboard") return { data: dashboardBody };
+      if (url === "investors/7/investments") {
+        return empty
+          ? { data: { data: { items: [], meta: { page: 1, limit: 10, total: 0, totalPages: 1 }, summary: { total_amount: 0 } } } }
+          : { data: investmentsBody };
+      }
+      return { data: { data: { items: [], meta: { page: 1, limit: 10, total: 0, totalPages: 0 } } } };
+    });
+  };
+
+  it("⭐ ro'yxat (yangi tepada) va jami; so'rov investorning o'z yo'liga", async () => {
+    withInvestments();
+    renderControl();
+
+    const card = await screen.findByRole("region", { name: "Investitsiyalar" });
+    expect(await within(card).findByText("Jami: 150 000 000 so'm")).toBeInTheDocument();
+    const rows = within(within(card).getByRole("table", { name: "Investitsiyalar" })).getAllByRole("row");
+    expect(rows[1]).toHaveTextContent("15.11.202650 000 000 so'm");
+    expect(rows[2]).toHaveTextContent("01.11.2026100 000 000 so'm");
+    expect(calls.find((call) => call.url === "investors/7/investments")?.params).toEqual({ page: 1, limit: 10 });
+  });
+
+  it("⭐ «Investitsiya qo'shish» → POST (summa, sana, izoh); summasiz — xato, so'rov ketmaydi", async () => {
+    const user = userEvent.setup();
+    withInvestments(true);
+    const post = vi.spyOn(api, "post").mockResolvedValue({ data: { statusCode: 201 } } as never);
+    renderControl();
+
+    const card = await screen.findByRole("region", { name: "Investitsiyalar" });
+    expect(await within(card).findByText("Hali investitsiya yo'q")).toBeInTheDocument();
+    await user.click(within(card).getByRole("button", { name: "Investitsiya qo'shish" }));
+    const dialog = await screen.findByRole("dialog", { name: "Investitsiya qo'shish" });
+    await user.click(within(dialog).getByRole("button", { name: "Saqlash" }));
+    expect(await within(dialog).findByText("Summani kiriting")).toBeInTheDocument();
+    expect(post).not.toHaveBeenCalled();
+
+    await user.type(within(dialog).getByRole("textbox", { name: "Summa" }), "100000000");
+    await user.type(within(dialog).getByRole("textbox", { name: "Izoh" }), "Naqd");
+    await user.click(within(dialog).getByRole("button", { name: "Saqlash" }));
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith("investors/7/investments", {
+        amount: 100_000_000,
+        invested_at: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+        description: "Naqd",
+      }),
+    );
+    expect(await screen.findByText("Investitsiya qo'shildi")).toBeInTheDocument();
+  });
+});
+
 describe("Investor kabineti — superadmin nazorati (vpKijXce)", () => {
   it("⭐ `investors/7/dashboard` so'raladi, `investors/me/*` hech qachon; sarlavhada investor nomi va «Nazorat»", async () => {
     mockApi();
@@ -235,7 +300,8 @@ describe("Investor kabineti — superadmin nazorati (vpKijXce)", () => {
     expect(await within(kpis).findByText("5 ta investitsiya · oxirgisi 01.08.2026")).toBeInTheDocument();
     const values = Array.from(kpis.querySelectorAll("[data-stat-value]")).map((el) => el.textContent);
     expect(values).toEqual(["450 mln so'm", "12,5 %", "34,3 mln so'm", "6,2 mln so'm"]);
-    expect(screen.getByText("Investitsiyalar va foyda tarixi ro'yxati faqat investorning o'z kabinetida ko'rinadi.")).toBeInTheDocument();
+    // Ega 2026-12-07: ro'yxat izohi o'rnida «Investitsiyalar» kartasi.
+    expect(await screen.findByRole("region", { name: "Investitsiyalar" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "So'nggi investitsiyalar" })).toBeNull();
   });
 

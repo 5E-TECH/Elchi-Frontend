@@ -79,6 +79,10 @@ export const NotificationProvider = ({ children }: { children: ReactNode }) => {
     const lastNetworkToastRef = useRef<{ variant: NetworkToastVariant | null; at: number }>({ variant: null, at: 0 });
     /** Shu uzilishda javobsizlik xabari (`offline` / `server`) ko'rsatildimi — «Aloqa tiklandi» faqat shunda chiqadi. */
     const outageToastShownRef = useRef(false);
+    /** Shu uzilishda o'qish (GET) xatosi xabar berdimi — keyingi o'qish xatolari uni qayta ochmaydi. */
+    const readToastShownRef = useRef(false);
+    /** Ochiq «Server javob bermadi» o'qish (GET) xatosidanmi — aloqa tiklanganda o'zi yopiladi. */
+    const readTimeoutToastRef = useRef(false);
 
     /**
      * TARMOQ HOLATI (G6F68ti6, 1/3/8-bandlar; taxta `tizim-feedback` §04, `tizim-errors` 03):
@@ -90,20 +94,26 @@ export const NotificationProvider = ({ children }: { children: ReactNode }) => {
      *    uni yopmaydi) va uzilishdan keyingi birinchi javobda o'zi yopiladi + «Aloqa tiklandi» (3 s) — faqat xabar
      *    ko'rsatilgan bo'lsa (faqat fon so'rovi jim yiqilgan bo'lsa — «tiklandi» ham chiqmaydi);
      *  - vaqt tugashidagi «Server javob bermadi» fon javobidan yopilmaydi — yiqilgan amalning yagona xabari bo'lishi
-     *    mumkin;
+     *    mumkin; o'qish (GET) vaqti tugagan bo'lsa — birinchi muvaffaqiyatli javobda yopiladi (2026-12-07);
+     *  - o'qish (GET) xatolari bir uzilishga BIR marta xabar beradi (2026-12-07, sekin tarmoq): foydalanuvchi yopgan
+     *    xabar keyingi ro'yxat/qidiruv xatosidan qayta ochilmaydi — sahifa xatoni o'zida ko'rsatadi; amal xatosi
+     *    esa har safar;
      *  - tiklanganda javobsiz yiqilgan faol so'rovlar «Qayta urinish»siz o'zi qayta so'raladi;
      *  - brauzer oflayn bo'lishi bilan (so'rov bo'lmasa ham) xabar darhol chiqadi; `online` da faol so'rovlar
      *    qayta yuboriladi, «tiklandi» esa faqat haqiqiy javobdan (captive portal — `auth/networkError.ts`).
      */
     useEffect(() => {
-        const showNetworkToast = (variant: NetworkToastVariant) => {
+        const showNetworkToast = (variant: NetworkToastVariant, fromRead = false) => {
             const now = Date.now();
             const last = lastNetworkToastRef.current;
             if (last.variant === variant && now - last.at < NETWORK_TOAST_THROTTLE_MS) {
                 return;
             }
+            if (fromRead && readToastShownRef.current) return;
 
             lastNetworkToastRef.current = { variant, at: now };
+            if (fromRead) readToastShownRef.current = true;
+            readTimeoutToastRef.current = fromRead && variant === 'timeout';
             const internetDown = variant === 'offline';
             if (variant !== 'timeout') outageToastShownRef.current = true;
             notify.dismiss(NETWORK_RESTORED_TOAST_ID);
@@ -127,19 +137,25 @@ export const NotificationProvider = ({ children }: { children: ReactNode }) => {
             // Eski shakl (`kind` siz) — kod bo'yicha.
             const kind: NetworkDownKind =
                 detail?.kind ?? (getErrorKind({ code: detail?.code }) === 'timeout' ? 'timeout' : 'offline');
-            showNetworkToast(kind === 'timeout' ? 'timeout' : detail?.cause === 'server' ? 'server' : 'offline');
+            const fromRead = detail?.method === 'get' || detail?.method === 'head';
+            showNetworkToast(kind === 'timeout' ? 'timeout' : detail?.cause === 'server' ? 'server' : 'offline', fromRead);
         };
 
         const handleNetworkRestored = (event: Event) => {
             const { kind } = (event as CustomEvent<NetworkRestoredDetail>).detail;
             lastNetworkToastRef.current = { variant: null, at: 0 };
+            readToastShownRef.current = false;
             void queryClient.refetchQueries({
                 type: 'active',
                 predicate: (query) => query.state.status === 'error' && isNetworkFailure(query.state.error),
             });
             if (kind !== 'offline') {
+                // O'qish vaqti tugagan edi — javob keldi, xabar o'z ishini qildi.
+                if (readTimeoutToastRef.current) notify.dismiss(NETWORK_TOAST_ID);
+                readTimeoutToastRef.current = false;
                 return;
             }
+            readTimeoutToastRef.current = false;
 
             const outageToastShown = outageToastShownRef.current;
             outageToastShownRef.current = false;

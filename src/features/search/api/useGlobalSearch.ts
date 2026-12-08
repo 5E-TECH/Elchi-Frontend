@@ -72,10 +72,17 @@ const toDisplayItem = (item: unknown, index: number): GlobalSearchItem | null =>
   };
 };
 
+/**
+ * Global qidiruv (yuqori panel). Sekin tarmoq (2026-12-07):
+ *  - `signal` — yangi harf yozilsa eskirgan qidiruv bekor qilinadi (sekin liniyada navbatda turmaydi, kech kelgan
+ *    xatosi ko'rinmaydi);
+ *  - xato qidiruv ro'yxatining o'zida («Qidiruvda xato», `useHeaderSearch` `view: "error"`) — global «Internet
+ *    aloqasi yo'q» xabari ochilmaydi (`silentNetworkError`, `meta.silentError`).
+ */
 export const useGlobalSearch = (params: GlobalSearchParams, enabled = true) =>
   useQuery({
     queryKey: ["global-search", params],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const response = await api.get(API_ENDPOINTS.SEARCH.BASE, {
         params: {
           q: params.q,
@@ -84,6 +91,8 @@ export const useGlobalSearch = (params: GlobalSearchParams, enabled = true) =>
           page: params.page ?? 1,
           limit: params.limit ?? 10,
         },
+        signal,
+        silentNetworkError: true,
       });
 
       const payload = response.data as Record<string, unknown>;
@@ -104,4 +113,5 @@ export const useGlobalSearch = (params: GlobalSearchParams, enabled = true) =>
     },
     enabled: enabled && params.q.trim().length > 0,
     placeholderData: (prev) => prev,
+    meta: { silentError: true },
   });

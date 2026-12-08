@@ -175,6 +175,16 @@ describe("Buyurtmalar — yangilanish (OR-1, kuryer bo'lmagan rollar)", () => {
     expect(screen.queryByText("Ro'yxat yangilanmadi")).not.toBeInTheDocument();
   });
 
+  it("sekin tarmoq (2026-12-07): ro'yxat so'rovi `signal` bilan va tarmoq xabari jim ketadi (xato sahifaning o'zida)", async () => {
+    open();
+    await waitFor(() => expect(listCalls()).toBeGreaterThan(0));
+    const listConfig = getSpy.mock.calls.find(([url]) => url === "orders")?.[1] as
+      | { signal?: AbortSignal; silentNetworkError?: boolean }
+      | undefined;
+    expect(listConfig?.signal).toBeInstanceOf(AbortSignal);
+    expect(listConfig?.silentNetworkError).toBe(true);
+  });
+
   it("ilovaga qaytganda (visibilitychange) ro'yxat qayta so'raladi — eskirgan bo'lsa", async () => {
     const { queryClient } = open();
     await screen.findByText("Sevara Tursunova");
