@@ -24,7 +24,7 @@ describe("receiveTokensInChunks", () => {
 
     expect(send.mock.calls.map(([chunk]) => chunk.length)).toEqual([200, 50]);
     expect(send.mock.calls[1][0][49]).toBe("token-250");
-    expect(result).toEqual({ received: 250, unmatched: [], batchTokens: [], alreadyReceived: [] });
+    expect(result).toEqual({ received: 250, unmatched: [], batchTokens: [], alreadyReceived: [], batches: [], receivedOrders: [] });
   });
 
   it("r8EGkLrP: bo'laklardagi `batchTokens` jamlanadi (bo'lakda yo'q bo'lsa — bo'sh)", async () => {
@@ -86,5 +86,32 @@ describe("receiveTokensInChunks", () => {
 
     await expect(receiveTokensInChunks(tokens(3), send)).rejects.toBe(error);
     expect(send).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("receive-by-scan javobi — qop sonlari va qabul qilinganlar (skan bilan qabul, 2026-12-09)", () => {
+  it("`batches` va `received_orders` o'qiladi; yaroqsiz qator tashlanadi", async () => {
+    const { parseReceivedBatches, parseReceivedOrders } = await import("./index");
+    expect(
+      parseReceivedBatches({
+        batches: [
+          { external_batch_token: "BAG-1", size: 3, received_count: 2, pending_count: 1, scanned_count: 2 },
+          { size: 1 },
+        ],
+      }),
+    ).toEqual([{ token: "BAG-1", ref: null, size: 3, receivedCount: 2, pendingCount: 1 }]);
+    // Eski backend: faqat `batch`.
+    expect(parseReceivedBatches({ batch: { external_batch_token: "B", size: null, received_count: 1, pending_count: 0 } })).toEqual([
+      { token: "B", ref: null, size: null, receivedCount: 1, pendingCount: 0 },
+    ]);
+    expect(
+      parseReceivedOrders([
+        { id: 77, token: "t-77", order_number: "10263", customer_name: "Rustam", district_name: "Olmazor", total_price: 50000 },
+        { token: "no-id" },
+      ]),
+    ).toEqual([
+      { id: "77", token: "t-77", orderNumber: "10263", customerName: "Rustam", districtName: "Olmazor", totalPrice: 50000 },
+    ]);
+    expect(parseReceivedOrders(undefined)).toEqual([]);
   });
 });

@@ -13,6 +13,7 @@
     "tabsLabel": "By status",
     "tabs": {
       "all": "All",
+      "created": "Unconfirmed",
       "new": "New",
       "received": "Received",
       "on_the_road": "On the road",
@@ -22,7 +23,8 @@
       "cancelled": "Cancelled",
       "returned_to_market": "Handed to market",
       "paidHint": "Paid and partly paid orders",
-      "cancelledHint": "Cancelled and cancelled — sent orders"
+      "cancelledHint": "Cancelled and cancelled — sent orders",
+      "createdHint": "Orders created in the Telegram bot and waiting for confirmation in the market group"
     },
     "cancelStage": {
       "label": "By return stage",
@@ -93,7 +95,22 @@
     "refreshErrorText": "The list may be out of date.",
     "refreshErrorTextWithCounts": "The list and tab counts may be out of date.",
     "refreshDismiss": "Dismiss warning",
-    "rollbackUnavailable": "№{{id}} can't be returned: {{reason}}"
+    "rollbackUnavailable": "№{{id}} can't be returned: {{reason}}",
+    "pendingConfirm": {
+      "note": "These orders were created in the Telegram bot and are waiting for confirmation in the market group. Until confirmed, Elchi does not see or receive them. Confirm with the «✅ Confirm» button in the group or here.",
+      "selectPage": "Select unconfirmed orders on this page",
+      "selectionHint": "A confirmed order goes to Elchi intake. A cancelled one is deleted.",
+      "confirm": "Confirm",
+      "cancel": "Cancel orders",
+      "back": "Back",
+      "cancelTitle": "Cancel selected orders ({{count}})?",
+      "cancelText": "The orders will be deleted and not sent to Elchi.",
+      "confirmed": "Orders confirmed: {{count}} — sent to Elchi intake",
+      "cancelled": "Orders cancelled: {{count}}",
+      "notPending": "Already confirmed: {{count}}",
+      "notFound": "Orders not found: {{count}} — they may have been cancelled",
+      "error": "Could not complete. Try again."
+    }
   },
   "list": "Order list",
   "create": "Create order",
@@ -568,7 +585,9 @@
       "source_courier_name": "Sending courier",
       "source_courier": "Sending courier",
       "source_user": "Sending staff member",
-      "holder_courier": "Holder courier"
+      "holder_courier": "Holder courier",
+      "admin_reason": "Reason",
+      "admin_comment": "Comment"
     },
     "dynamic": {
       "acceptedAtHq": "{{actor}} accepted the order at HQ",

@@ -9,10 +9,10 @@ import {
   scanToken,
 } from "./support/incomingBatch";
 
-/** DamKku7C — chala qop, 390px: ogohlantirish va tasdiq oynasi sig'adi, oyna pastki varaqa, tugmalar ≥ 44px. */
+/** DamKku7C — chala qop, 390px: ogohlantirish va qop skani natijasi ekranga sig'adi (tasdiq oynasi yo'q). */
 test.describe.configure({ timeout: 90_000 });
 
-test("⭐ ogohlantirish, kartadagi «5/6» va tasdiq varag'i ekranga sig'adi", async ({ page }) => {
+test("⭐ ogohlantirish, kartadagi «5/6» va qop skani natijasi ekranga sig'adi", async ({ page }) => {
   await mockIncomingApi(page, {
     items: () => [...BATCH_ORDERS.slice(1), OTHER_ORDER],
     batches: [
@@ -35,15 +35,14 @@ test("⭐ ogohlantirish, kartadagi «5/6» va tasdiq varag'i ekranga sig'adi", a
   await expect(page.getByText("5/6", { exact: false }).first()).toBeVisible();
 
   await scanToken(page, BATCH_TOKEN);
-  await page.getByRole("button", { name: /Qabul qilish — 5 ta/ }).click();
-  const dialog = page.getByRole("alertdialog", { name: "1 ta qop chala — baribir qabul qilinsinmi?" });
-  await expect(dialog).toBeVisible();
-  const action = dialog.getByRole("button", { name: "Baribir qabul qilish" });
-  await action.scrollIntoViewIfNeeded();
-  await expect(action).toBeVisible();
-  expect((await action.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  const sheet = (await dialog.boundingBox())!;
-  expect(sheet.width).toBeLessThanOrEqual(390);
-  expect(sheet.y + sheet.height).toBeLessThanOrEqual(page.viewportSize()!.height + 1);
+  // Skanerlash = qabul (2026-12-09): tasdiq varag'i yo'q, natija sariq xabar va u ekranga sig'adi.
+  const entry = page
+    .getByLabel("Skanerlash", { exact: true })
+    .getByRole("listitem")
+    .filter({ hasText: `Qop ${BATCH_REF}: 5/6 qabul qilindi — 1 tasi yetishmaydi` });
+  await expect(entry).toBeVisible();
+  const entryBox = (await entry.boundingBox())!;
+  expect(entryBox.x + entryBox.width).toBeLessThanOrEqual(390);
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });

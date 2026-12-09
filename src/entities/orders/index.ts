@@ -8,6 +8,7 @@ import type { ExtraCostRejectReason } from "./extraCostDecision";
 import type { ExtraCostItem, ExtraCostMode } from "./extraCostRequest";
 import type { RollbackTarget } from "./rollbackTarget";
 import { classifyRollbackError } from "./rollbackError";
+import { parseMarketConfirmResults, type MarketConfirmDecision } from "./marketConfirm";
 import { settleRollbackKey, takeRollbackKey } from "./rollbackIdempotency";
 import {
   courierActionRequest,
@@ -695,6 +696,15 @@ export const useOrders = () => {
     },
   });
 
+  // Ega 2026-12-09: «Tasdiqlanmagan» tabi — bot buyurtmasini tasdiqlash (Elchi qabuliga) yoki bekor qilish.
+  const MarketConfirmOrders = useMutation({
+    mutationFn: (body: { order_ids: string[]; decision: MarketConfirmDecision }) =>
+      api.post(API_ENDPOINTS.ORDERS.MARKET_CONFIRM, body).then((res) => parseMarketConfirmResults(res.data)),
+    onSuccess: () => {
+      client.invalidateQueries({ queryKey: [orders] });
+    },
+  });
+
   const handoverCancelledOrders = useMutation({
     mutationFn: ({
       marketId,
@@ -801,6 +811,7 @@ export const useOrders = () => {
     useCancelledMarkets,
     useCancelledOrdersByMarket,
     SendToPost,
+    MarketConfirmOrders,
     generateCancelledMarketQr,
     scanMarketCancelledQr,
     verifyMarketCancelledPin,

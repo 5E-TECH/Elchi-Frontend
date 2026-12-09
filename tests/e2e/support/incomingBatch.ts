@@ -68,9 +68,58 @@ export const mockIncomingApi = async (
       return reply(route, { statusCode: 200, data: items, total: items.length, ...meta });
     }
     if (path === "orders/external/receive-by-scan" && request.method() === "POST") {
+      // Skanerlash = qabul (2026-12-09): har skan — bitta token; qop tokeni qopdagi hamma kutayotgan posilkaga ochiladi.
       const tokens = (request.postDataJSON() as { tokens: string[] }).tokens;
       received.push(tokens);
-      return reply(route, wrap({ received: tokens.length, unmatched: [] }));
+      const items = (options.items?.() ?? [...BATCH_ORDERS, OTHER_ORDER]) as Array<Record<string, unknown>>;
+      const bagMembers = items.filter((item) => tokens.includes(String(item.external_batch_token ?? "")));
+      // BE #897 shartnomasi: shu so'rovda qabul qilinganlar qisqa ko'rinishi.
+      const receivedOrders = (rows: Array<Record<string, unknown>>) =>
+        rows.map((item) => {
+          const customer = item.customer as { name?: string; district?: { name?: string } } | undefined;
+          const district = item.district as { name?: string } | undefined;
+          return {
+            id: String(item.id),
+            token: item.qr_code_token ?? null,
+            order_number: item.order_number ?? null,
+            customer_name: customer?.name ?? null,
+            district_name: customer?.district?.name ?? district?.name ?? null,
+            total_price: Number(item.total_price ?? 0),
+          };
+        });
+      if (bagMembers.length) {
+        const meta = options.batches?.[0] as { external_batch_size?: number | null; received_count?: number } | undefined;
+        const before = meta?.received_count ?? 0;
+        return reply(
+          route,
+          wrap({
+            received: bagMembers.length,
+            received_orders: receivedOrders(bagMembers),
+            unmatched: [],
+            batch_tokens: [String(bagMembers[0].external_batch_token)],
+            batches: [
+              {
+                external_batch_token: bagMembers[0].external_batch_token,
+                external_batch_ref: bagMembers[0].external_batch_ref ?? null,
+                size: meta ? meta.external_batch_size : bagMembers[0].external_batch_size,
+                received_count: before + bagMembers.length,
+                pending_count: 0,
+              },
+            ],
+          }),
+        );
+      }
+      const parcels = items.filter((item) => tokens.includes(String(item.qr_code_token)));
+      return reply(
+        route,
+        wrap({
+          received: parcels.length,
+          received_orders: receivedOrders(parcels),
+          unmatched: tokens
+            .filter((token) => !parcels.some((item) => item.qr_code_token === token))
+            .map((token) => ({ token, reason: "Buyurtma topilmadi" })),
+        }),
+      );
     }
     if (request.method() !== "GET") {
       leaked.push(`${request.method()} ${path}`);
@@ -101,15 +150,5 @@ export const scanToken = async (page: Page, token: string) => {
   await input.press("Enter");
 };
 
-/** Belgilangan posilkalar (jadval qatorida ham, telefon kartasida ham skan belgisi `incoming-parcel`). */
-export const scannedRowIds = (page: Page) =>
-  page
-    .locator('[data-testid="incoming-parcel"][data-scanned="true"]')
-    .evaluateAll((rows) => rows.map((row) => (row as HTMLElement).dataset.orderId));
-
-/** «Skanerlangan N / M» — chiziq (`progressbar`) qiymatlari. */
-export const expectScanned = async (page: Page, scanned: number, total: number) => {
-  const bar = page.getByRole("progressbar", { name: "Skanerlangan posilkalar" });
-  await expect(bar).toHaveAttribute("aria-valuenow", String(scanned));
-  await expect(bar).toHaveAttribute("aria-valuemax", String(total));
-};
+/** «Skanerlash» kartasi (oxirgi natija va shu yerda qabul qilinganlar ro'yxati). */
+export const scanCard = (page: Page) => page.getByLabel("Skanerlash", { exact: true });

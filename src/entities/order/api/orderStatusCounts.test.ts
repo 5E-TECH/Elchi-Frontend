@@ -30,7 +30,17 @@ describe("parseOrderStatusCounts", () => {
       cancelled: 7,
       returned_to_market: 3,
       new_incoming: 12,
+      // `by_status` da `created` yo'q (GROUP BY qatori yo'q) — 0.
+      created: 0,
     });
+  });
+
+  it("ega 2026-12-09: «Tasdiqlanmagan» soni — `by_status.created`; `by_status` yo'q (eski javob) — `null`", () => {
+    expect(
+      parseOrderStatusCounts({ data: { ...data, by_status: { created: 4, new: 12 } } })?.created,
+    ).toBe(4);
+    expect(parseOrderStatusCounts({ data: { ...data, by_status: { created: "2" } } })?.created).toBe(2);
+    expect(parseOrderStatusCounts({ data: { ...data, by_status: undefined } })?.created).toBeNull();
   });
 
   it("`returned_to_market` yo'q (eski backend) — `null` (xom `by_status` olinmaydi: ro'yxat bilan mos emas); javob `null` bo'lmaydi", () => {

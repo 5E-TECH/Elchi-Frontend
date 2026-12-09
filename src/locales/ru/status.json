@@ -1,7 +1,7 @@
 {
   "order": {
     "new": "Новый",
-    "created": "Создан",
+    "created": "Не подтверждён",
     "received": "Получен",
     "on_the_road": "В пути",
     "waiting": "Ожидается",

@@ -13,6 +13,7 @@
     "tabsLabel": "Holat bo'yicha",
     "tabs": {
       "all": "Barchasi",
+      "created": "Tasdiqlanmagan",
       "new": "Yangi",
       "received": "Qabul qilindi",
       "on_the_road": "Yo'lda",
@@ -22,7 +23,8 @@
       "cancelled": "Bekor qilingan",
       "returned_to_market": "Marketga topshirildi",
       "paidHint": "To'langan va qisman to'langan buyurtmalar",
-      "cancelledHint": "Bekor qilingan va bekor — jo'natilgan buyurtmalar"
+      "cancelledHint": "Bekor qilingan va bekor — jo'natilgan buyurtmalar",
+      "createdHint": "Telegram botda yaratilgan, market guruhida tasdiqlanishini kutayotgan buyurtmalar"
     },
     "cancelStage": {
       "label": "Bekor bosqichi bo'yicha",
@@ -93,7 +95,22 @@
     "refreshErrorText": "Ro'yxat eskirgan bo'lishi mumkin.",
     "refreshErrorTextWithCounts": "Ro'yxat va tab sonlari eskirgan bo'lishi mumkin.",
     "refreshDismiss": "Ogohlantirishni yopish",
-    "rollbackUnavailable": "№{{id}} ni qaytarib bo'lmaydi: {{reason}}"
+    "rollbackUnavailable": "№{{id}} ni qaytarib bo'lmaydi: {{reason}}",
+    "pendingConfirm": {
+      "note": "Bu buyurtmalar Telegram botda yaratilgan va market guruhida tasdiqlanishini kutmoqda. Tasdiqlanmaguncha Elchi ularni ko'rmaydi va qabul qilmaydi. Guruhdagi «✅ Tasdiqlash» tugmasi yoki shu yerdan tasdiqlang.",
+      "selectPage": "Sahifadagi tasdiqlanmagan buyurtmalarni tanlash",
+      "selectionHint": "Tasdiqlangan buyurtma Elchi qabuliga tushadi. Bekor qilingani o'chiriladi.",
+      "confirm": "Tasdiqlash",
+      "cancel": "Bekor qilish",
+      "back": "Orqaga",
+      "cancelTitle": "{{count}} ta buyurtmani bekor qilasizmi?",
+      "cancelText": "Buyurtmalar o'chiriladi va Elchiga yuborilmaydi.",
+      "confirmed": "{{count}} ta buyurtma tasdiqlandi — Elchi qabuliga yuborildi",
+      "cancelled": "{{count}} ta buyurtma bekor qilindi",
+      "notPending": "{{count}} ta buyurtma allaqachon tasdiqlangan",
+      "notFound": "{{count}} ta buyurtma topilmadi — bekor qilingan bo'lishi mumkin",
+      "error": "Bajarib bo'lmadi. Qayta urinib ko'ring."
+    }
   },
   "list": "Buyurtmalar ro'yxati",
   "create": "Buyurtma yaratish",
@@ -568,7 +585,9 @@
       "source_courier_name": "Jo'natgan kuryer",
       "source_courier": "Jo'natgan kuryer",
       "source_user": "Jo'natuvchi xodim",
-      "holder_courier": "Saqlovchi kuryer"
+      "holder_courier": "Saqlovchi kuryer",
+      "admin_reason": "Sabab",
+      "admin_comment": "Izoh"
     },
     "dynamic": {
       "acceptedAtHq": "{{actor}} buyurtmani HQ'da qabul qildi",
