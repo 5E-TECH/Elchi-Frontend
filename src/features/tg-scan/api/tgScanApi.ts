@@ -2,7 +2,12 @@
 import axios from "axios";
 import { API_ENDPOINTS } from "../../../shared/api/endpoints";
 import { BASE_URL } from "../../../shared/const";
-import { resolveAccountScannerSound, type StoredScannerSound } from "../../../shared/lib/preferencesStorage";
+import {
+  isScannerVoice,
+  resolveAccountScannerSound,
+  type StoredScannerSound,
+  type StoredScannerVoice,
+} from "../../../shared/lib/preferencesStorage";
 
 /**
  * SKAN MINI APP'NING O'Z HTTP MIJOZI (MWYaqprw).
@@ -120,6 +125,8 @@ export type ScannerSoundPrefs = {
   sound: boolean | null;
   /** «Ovozli xabar» kaliti; kelmasa — `null` (qurilmadagi qiymat, sukut — yoqiq). */
   voice: boolean | null;
+  /** «Ovozli xabar» ovozi; kelmasa yoki noma'lum — `null` (qurilmadagi qiymat, sukut — Madina). */
+  voiceId: StoredScannerVoice | null;
 };
 
 /**
@@ -138,6 +145,7 @@ export const fetchScannerSoundPrefs = async (accessToken: string): Promise<Scann
     error: resolveAccountScannerSound(sounds?.error, sounds?.chosen),
     sound: typeof feedback?.sound === "boolean" ? feedback.sound : null,
     voice: typeof feedback?.voice === "boolean" ? feedback.voice : null,
+    voiceId: isScannerVoice(feedback?.voiceId) ? feedback.voiceId : null,
   };
 };
 

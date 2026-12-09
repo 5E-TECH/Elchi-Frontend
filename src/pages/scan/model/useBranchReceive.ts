@@ -207,7 +207,7 @@ export const useBranchReceive = ({
             reason: t("order.notFoundTitle"),
             other: false,
           });
-          void playScanFeedback("missing", t("order.notFoundTitle"), source);
+          void playScanFeedback("missing", t("order.notFoundTitle"), source, { voice: "notFound" });
           return;
         }
         // Begona QR (#620): lokal matn («Bu buyurtma sizning filialingizda emas»), ma'lumotsiz. 5xx / 429 / tarmoq —
@@ -334,11 +334,11 @@ export const useBranchReceive = ({
         lastCameraCodeRef.current = { code, at: now };
       }
       if (!token) {
-        void playScanFeedback("error", t("scanner.invalid.title"), source);
+        void playScanFeedback("error", t("scanner.invalid.title"), source, { voice: "invalid" });
         return;
       }
       if (getScanResourceType(token) !== "order") {
-        void playScanFeedback("error", t("scanner.branchReceive.notOrder"), source);
+        void playScanFeedback("error", t("scanner.branchReceive.notOrder"), source, { voice: "invalid" });
         return;
       }
       // Qabuldan darhol keyingi qo'shaloq o'qish — «allaqachon»; keyinroq qayta skan — natija sahifasi (sotish / bekor).

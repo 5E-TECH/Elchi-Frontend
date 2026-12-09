@@ -303,7 +303,7 @@ describe("Bekor qilinganlarni topshirish — market QR (biznes qoida)", () => {
     expect(pendingRow("502")).not.toBeNull();
     expect(screen.getByText("1 ta bekor qilingan buyurtma")).toBeInTheDocument();
     expect(within(handedTable()).getByRole("link", { name: "№501" })).toHaveAttribute("href", "/orders/edit/501");
-    expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("success", "Topshirildi №501");
+    expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("success", "Topshirildi №501", undefined, { voice: "handed" });
 
     await scan("tok-502");
     expect(mocks.handoverMutateAsync).toHaveBeenCalledTimes(2);
@@ -356,7 +356,7 @@ describe("Bekor qilinganlarni topshirish — market QR (biznes qoida)", () => {
     await scan("tok-501");
     // Server hali javob bermadi — qator allaqachon «Topshirildi» da, ovoz chiqdi (BeePost naqshi).
     expect(pendingRow("501")).toBeNull();
-    expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("success", "Topshirildi №501");
+    expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("success", "Topshirildi №501", undefined, { voice: "handed" });
     const handedRow = within(handedTable()).getByRole("link", { name: "№501" }).closest("tr") as HTMLElement;
     expect(within(handedRow).getByRole("status")).toHaveTextContent("Topshirilmoqda…");
     // Skan = topshirish: so'rov ketayotganda skaner TO'XTAMAYDI.
@@ -398,7 +398,7 @@ describe("Bekor qilinganlarni topshirish — market QR (biznes qoida)", () => {
 
     await scan("tok-501");
     expect(pendingRow("501")).toBeNull();
-    expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("success", "Topshirildi №501");
+    expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("success", "Topshirildi №501", undefined, { voice: "handed" });
 
     await act(async () => {
       first.reject({ response: { status: 409, data: { statusCode: 409, message: "Buyurtma holati o'zgargan" } } });
@@ -429,7 +429,8 @@ describe("Bekor qilinganlarni topshirish — market QR (biznes qoida)", () => {
       ).toBeNull(),
     );
     expect(pendingRow("501")).toBeNull();
-    expect(mocks.playScanFeedback).not.toHaveBeenCalledWith("error", expect.anything());
+    // Ibora (`voice`) 4-argumentda — shu turdagi hech qanday chaqiruv yo'q.
+    expect(mocks.playScanFeedback.mock.calls.filter(([type]) => type === "error")).toEqual([]);
     expect(screen.queryByText("№501 ni marketga topshirib bo'lmadi")).toBeNull();
   });
 
@@ -447,14 +448,16 @@ describe("Bekor qilinganlarni topshirish — market QR (biznes qoida)", () => {
       const table = screen.getByRole("table", { name: "Bekor qilingan buyurtmalar" });
       const row = within(table).getByRole("link", { name: "№501" }).closest("tr") as HTMLElement;
       expect(within(row).getByRole("status")).toHaveTextContent("Topshirilmoqda…");
-      expect(mocks.playScanFeedback).not.toHaveBeenCalledWith("success", "Topshirildi №501");
+      expect(mocks.playScanFeedback).not.toHaveBeenCalledWith("success", "Topshirildi №501", undefined, {
+        voice: "handed",
+      });
 
       await act(async () => {
         first.resolve({ data: {} });
         await first.promise;
       });
       await waitFor(() => expect(pendingRow("501")).toBeNull());
-      expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("success", "Topshirildi №501");
+      expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("success", "Topshirildi №501", undefined, { voice: "handed" });
     } finally {
       online.mockRestore();
     }
@@ -484,7 +487,7 @@ describe("Bekor qilinganlarni topshirish — market QR (biznes qoida)", () => {
     }
 
     // Natija ovozi skan paytida chiqqan (darhol natija); tasdiq kelganda qayta ovoz yo'q.
-    expect(mocks.playScanFeedback).toHaveBeenCalledWith("success", "Topshirildi №501");
+    expect(mocks.playScanFeedback).toHaveBeenCalledWith("success", "Topshirildi №501", undefined, { voice: "handed" });
     const feedbackCalls = mocks.playScanFeedback.mock.calls.length;
     await act(async () => {
       first.resolve({ data: {} });
@@ -657,6 +660,8 @@ describe("Bekor qilinganlarni topshirish — market QR (biznes qoida)", () => {
     expect(mocks.playScanFeedback).toHaveBeenLastCalledWith(
       "error",
       "Market ruxsati tekshirilmoqda — bir oz kutib qayta skanerlang",
+      undefined,
+      { voice: "wait" },
     );
   });
 

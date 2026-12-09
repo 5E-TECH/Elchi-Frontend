@@ -20,7 +20,7 @@ test.describe("Skaner ovozlari — yumshoq to'plamlar (1440)", () => {
     await runUnknownSoundFallback(page);
   });
 
-  test("BeePost: belgisiz eski sukut «Klassik» — «BeePost»; «Ovozli xabar» kaliti saqlanadi", async ({ page }) => {
+  test("BeePost: belgisiz eski sukut «Klassik» — «BeePost»; «Ovozli xabar» kaliti va ovoz tanlovi saqlanadi", async ({ page }) => {
     await runLegacyDefaultAndVoice(page);
   });
 });

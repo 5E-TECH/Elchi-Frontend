@@ -184,7 +184,7 @@ const BranchSentBatchesPage = () => {
   const handleMissingScannedBatch = useCallback(
     async (rawValue: string) => {
       if (isLoading) {
-        void playScanFeedback("error", t("branchBatches.scanLoading"));
+        void playScanFeedback("error", t("branchBatches.scanLoading"), undefined, { voice: "wait" });
         scanNotify.warning(t("branchBatches.scanLoading"), { duration: 2500 });
         return;
       }
@@ -208,7 +208,7 @@ const BranchSentBatchesPage = () => {
   );
 
   const handlePausedScan = useCallback(() => {
-    void playScanFeedback("error", t("branchBatches.scanWait"));
+    void playScanFeedback("error", t("branchBatches.scanWait"), undefined, { voice: "wait" });
     scanNotify.warning(t("branchBatches.scanWait"), { duration: 2500 });
   }, [t]);
 

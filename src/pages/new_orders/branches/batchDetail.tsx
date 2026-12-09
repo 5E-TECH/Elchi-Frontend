@@ -177,7 +177,7 @@ const BranchBatchDetailPage = () => {
   const handleMissingScannedOrder = useCallback(() => {
     // Ro'yxat hali yuklanmoqda — «Bu paketda yo'q» yolg'on bo'lardi (skan auditi #18).
     if (isLoading) {
-      void playScanFeedback("error", t("branchBatches.scanLoading"));
+      void playScanFeedback("error", t("branchBatches.scanLoading"), undefined, { voice: "wait" });
       scanNotify.warning(t("branchBatches.scanLoading"), { duration: 2500 });
       return;
     }
@@ -187,7 +187,7 @@ const BranchBatchDetailPage = () => {
 
   // Qabul so'rovi ketayotganda kelgan skan — jim yo'qolmaydi (skan auditi #18).
   const handlePausedScan = useCallback(() => {
-    void playScanFeedback("error", t("branchBatches.scanWait"));
+    void playScanFeedback("error", t("branchBatches.scanWait"), undefined, { voice: "wait" });
     scanNotify.warning(t("branchBatches.scanWait"), { duration: 2500 });
   }, [t]);
 

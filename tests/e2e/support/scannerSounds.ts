@@ -89,7 +89,10 @@ export const runUnknownSoundFallback = async (page: Page) => {
   expect(leaked).toEqual([]);
 };
 
-/** Belgisiz `classic` (eski avtomatik sukut) — BeePost; «Ovozli xabar» o'chirilsa hisob va qurilmaga yoziladi. */
+/**
+ * Belgisiz `classic` (eski avtomatik sukut) — BeePost; «Ovozli xabar» o'chirilsa hisob va qurilmaga yoziladi.
+ * Ovoz tanlovi: sukut — Madina; «Dilzoda» tanlansa hisob (`voiceId`) va qurilmaga yoziladi, qayta yuklanganda turadi.
+ */
 export const runLegacyDefaultAndVoice = async (page: Page) => {
   const { patches, leaked } = await mockSettingsApi(page, {
     theme: "light",
@@ -101,8 +104,17 @@ export const runLegacyDefaultAndVoice = async (page: Page) => {
 
   const voice = page.getByRole("switch", { name: "Ovozli xabar" });
   await expect(voice).toHaveAttribute("aria-checked", "true");
-  await page.getByRole("button", { name: "Ovozli xabarni eshitib ko'rish" }).click();
+  const voices = page.getByRole("radiogroup", { name: "Qaysi ovozda" });
+  await expect(voices.getByRole("radio", { name: /^Madina/ })).toBeChecked();
+  await page.getByRole("button", { name: "Madina ovozini eshitib ko'rish" }).click();
   expect(patches).toEqual([]);
+
+  await voices.getByText("Dilzoda", { exact: true }).click();
+  await expect(voices.getByRole("radio", { name: /^Dilzoda/ })).toBeChecked();
+  await expect
+    .poll(() => (patches.at(-1) as { scanner?: { feedback?: { voiceId?: unknown } } } | undefined)?.scanner?.feedback?.voiceId)
+    .toBe("dilzoda");
+  expect(await page.evaluate(() => window.localStorage.getItem("scanner-voice-id"))).toBe("dilzoda");
 
   await voice.click();
   await expect(voice).toHaveAttribute("aria-checked", "false");
@@ -114,6 +126,10 @@ export const runLegacyDefaultAndVoice = async (page: Page) => {
   const reloaded = await openScanner(page);
   await expect(reloaded.success.getByRole("radio", { name: "BeePost" })).toBeChecked();
   await expect(page.getByRole("switch", { name: "Ovozli xabar" })).toHaveAttribute("aria-checked", "false");
+  // Tanlov ovozli xabar o'chiq bo'lsa ham saqlanadi.
+  await expect(
+    page.getByRole("radiogroup", { name: "Qaysi ovozda" }).getByRole("radio", { name: /^Dilzoda/ }),
+  ).toBeChecked();
   await expectNoHorizontalScroll(page);
   expect(leaked).toEqual([]);
 };

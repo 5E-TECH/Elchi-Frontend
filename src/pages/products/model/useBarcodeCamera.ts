@@ -42,7 +42,7 @@ export const useBarcodeCamera = ({ enabled, productName, onCode }: Options) => {
             const code = normalizeScanCode(raw);
             if (!code) return;
             if (classifyScanCode(code) === "elchi") {
-              void playScanFeedback("error", t("productCode.cameraElchi"));
+              void playScanFeedback("error", t("productCode.cameraElchi"), undefined, { voice: "invalid" });
               return;
             }
             onCode(code);

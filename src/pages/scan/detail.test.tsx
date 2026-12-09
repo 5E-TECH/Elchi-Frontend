@@ -121,7 +121,7 @@ describe("ScanDetailPage — next scan from the detail page", () => {
     hidScan("PARCEL-B");
 
     expect(navigateMock).not.toHaveBeenCalled();
-    expect(feedbackMock).toHaveBeenCalledWith("error", "Amal tugashini kuting, keyin keyingi posilkani skanerlang.");
+    expect(feedbackMock).toHaveBeenCalledWith("error", "Amal tugashini kuting, keyin keyingi posilkani skanerlang.", undefined, { voice: "wait" });
   });
 
   it("shows an inline alert for an invalid USB scan until the next valid scan", async () => {
@@ -130,7 +130,7 @@ describe("ScanDetailPage — next scan from the detail page", () => {
 
     hidScan("https://example.com/");
 
-    expect(feedbackMock).toHaveBeenCalledWith("error", "Bu QR kod skaner uchun yaroqsiz");
+    expect(feedbackMock).toHaveBeenCalledWith("error", "Bu QR kod skaner uchun yaroqsiz", undefined, { voice: "invalid" });
     expect(await screen.findByTestId("scan-invalid-qr")).toHaveTextContent("Yorliqdagi QR kodni qayta o'qing.");
     expect(navigateMock).not.toHaveBeenCalled();
 
@@ -786,7 +786,7 @@ describe("ScanDetailPage — begona QR (anKpzwxk, backend #620)", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Buyurtma topilmadi" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Qayta urinish" })).toBeInTheDocument();
     expect(screen.queryByTestId("scan-forbidden")).not.toBeInTheDocument();
-    await waitFor(() => expect(feedbackMock).toHaveBeenCalledWith("missing", "Buyurtma topilmadi"));
+    await waitFor(() => expect(feedbackMock).toHaveBeenCalledWith("missing", "Buyurtma topilmadi", undefined, { voice: "notFound" }));
   });
 });
 

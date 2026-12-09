@@ -48,6 +48,7 @@ export const useTgScanSound = (accessToken: string) => {
         if (prefs.error) writeStoredScannerErrorSound(prefs.error);
         if (prefs.sound !== null) writeStoredScannerFeedbackPrefs({ sound: prefs.sound });
         if (prefs.voice !== null) writeStoredScannerFeedbackPrefs({ voice: prefs.voice });
+        if (prefs.voiceId !== null) writeStoredScannerFeedbackPrefs({ voiceId: prefs.voiceId });
         // Hisobdagi tanlov boshqa bo'lsa — o'sha fayllar (yuklanganlari qayta so'ralmaydi).
         preloadScanFeedbackAudio();
       })

@@ -372,7 +372,7 @@ const CancelledMarketDetail = () => {
       setHandingIds(new Set(handingRef.current));
       if (optimistic) {
         markHanded(order, handover, true);
-        void playScanFeedback("success", t("cancelled.camera.handed", { id: orderId }));
+        void playScanFeedback("success", t("cancelled.camera.handed", { id: orderId }), undefined, { voice: "handed" });
       }
       try {
         const send = () =>
@@ -399,7 +399,9 @@ const CancelledMarketDetail = () => {
             duration: 3000,
           });
         } else if (!optimistic) {
-          void playScanFeedback("success", t("cancelled.camera.handed", { id: orderId }));
+          void playScanFeedback("success", t("cancelled.camera.handed", { id: orderId }), undefined, {
+            voice: "handed",
+          });
         }
       } catch (error: unknown) {
         if (optimistic) undoHanded(orderId);
@@ -696,7 +698,7 @@ const CancelledMarketDetail = () => {
   // Market QR / kod tekshirilayotganda kelgan skan — jim yo'qolmaydi (skan auditi #42).
   const handlePausedScan = useCallback(() => {
     const message = t("cancelled.notify.waitAuth");
-    void playScanFeedback("error", message);
+    void playScanFeedback("error", message, undefined, { voice: "wait" });
     scanNotify.warning(message, { duration: 2500 });
   }, [t]);
 
