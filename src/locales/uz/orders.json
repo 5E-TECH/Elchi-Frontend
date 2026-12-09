@@ -568,7 +568,9 @@
       "source_courier_name": "Jo'natgan kuryer",
       "source_courier": "Jo'natgan kuryer",
       "source_user": "Jo'natuvchi xodim",
-      "holder_courier": "Saqlovchi kuryer"
+      "holder_courier": "Saqlovchi kuryer",
+      "admin_reason": "Sabab",
+      "admin_comment": "Izoh"
     },
     "dynamic": {
       "acceptedAtHq": "{{actor}} buyurtmani HQ'da qabul qildi",

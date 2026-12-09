@@ -568,7 +568,9 @@
       "source_courier_name": "Курьер-отправитель",
       "source_courier": "Курьер-отправитель",
       "source_user": "Сотрудник-отправитель",
-      "holder_courier": "Курьер-держатель"
+      "holder_courier": "Курьер-держатель",
+      "admin_reason": "Причина",
+      "admin_comment": "Комментарий"
     },
     "dynamic": {
       "acceptedAtHq": "{{actor}} принял заказ в HQ",
