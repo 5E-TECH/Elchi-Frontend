@@ -73,6 +73,20 @@ export const mockIncomingApi = async (
       received.push(tokens);
       const items = (options.items?.() ?? [...BATCH_ORDERS, OTHER_ORDER]) as Array<Record<string, unknown>>;
       const bagMembers = items.filter((item) => tokens.includes(String(item.external_batch_token ?? "")));
+      // BE #897 shartnomasi: shu so'rovda qabul qilinganlar qisqa ko'rinishi.
+      const receivedOrders = (rows: Array<Record<string, unknown>>) =>
+        rows.map((item) => {
+          const customer = item.customer as { name?: string; district?: { name?: string } } | undefined;
+          const district = item.district as { name?: string } | undefined;
+          return {
+            id: String(item.id),
+            token: item.qr_code_token ?? null,
+            order_number: item.order_number ?? null,
+            customer_name: customer?.name ?? null,
+            district_name: customer?.district?.name ?? district?.name ?? null,
+            total_price: Number(item.total_price ?? 0),
+          };
+        });
       if (bagMembers.length) {
         const meta = options.batches?.[0] as { external_batch_size?: number | null; received_count?: number } | undefined;
         const before = meta?.received_count ?? 0;
@@ -80,6 +94,7 @@ export const mockIncomingApi = async (
           route,
           wrap({
             received: bagMembers.length,
+            received_orders: receivedOrders(bagMembers),
             unmatched: [],
             batch_tokens: [String(bagMembers[0].external_batch_token)],
             batches: [
@@ -99,6 +114,7 @@ export const mockIncomingApi = async (
         route,
         wrap({
           received: parcels.length,
+          received_orders: receivedOrders(parcels),
           unmatched: tokens
             .filter((token) => !parcels.some((item) => item.qr_code_token === token))
             .map((token) => ({ token, reason: "Buyurtma topilmadi" })),
