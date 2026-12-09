@@ -19,7 +19,10 @@ describe("common:incoming — uz/ru/en kalitlari", () => {
   });
 
   it("o'zbekcha matnlar maketdagidek (fragment — matn manbai)", () => {
-    expect(uz.incoming.sourcesIntro).toBe("Qaysi manbadan qabul qilamiz? Manbani tanlang, so'ng posilkalarni skanerlang.");
+    // Skanerlash = qabul (ega 2026-12-09): skaner manba tanlashdan oldin turadi.
+    expect(uz.incoming.sourcesIntro).toBe(
+      "Qop yoki posilkani yuqorida skanerlang — darhol qabul qilinadi. Manbani tanlab, kutayotgan posilkalarini ko'rishingiz mumkin.",
+    );
     expect(uz.incoming.idleTitle).toBe("Ulangan manbalar — hozircha posilka yo'q");
     expect(uz.incoming.scannerReady).toBe("USB skaner tayyor");
     expect(uz.incoming.scannerHint).toBe("Skaner o'qigan kod shu maydonga o'zi tushadi");

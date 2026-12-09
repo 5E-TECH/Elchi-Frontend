@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router-dom";
 import { vi } from "vitest";
@@ -6,11 +6,12 @@ import SourcePicker from "./SourcePicker";
 import { renderWithProviders } from "../../test/test-utils";
 
 const apiGetMock = vi.fn();
+const apiPostMock = vi.fn();
 
 vi.mock("../../shared/api/api", () => ({
   api: {
     get: (...args: unknown[]) => apiGetMock(...args),
-    post: vi.fn(),
+    post: (...args: unknown[]) => apiPostMock(...args),
   },
 }));
 
@@ -211,6 +212,35 @@ describe("SourcePicker — kiruvchi posilkalar manbalari (dizayn v2)", () => {
     await user.click(screen.getByRole("button", { name: "Yangilash" }));
 
     await waitFor(() => expect(sourcesCalls().length).toBe(before + 1));
+  });
+
+  it("⭐ skanerlash manba tanlashdan oldin: istalgan manbaning qopi/posilkasi darhol qabul qilinadi, manbalar yangilanadi", async () => {
+    mockApi();
+    apiPostMock.mockReset();
+    apiPostMock.mockResolvedValue({
+      data: {
+        data: {
+          received: 1,
+          unmatched: [],
+          received_orders: [{ id: 9, token: "rizo-tok-9", order_number: "9001", customer_name: "Ali Valiyev", district_name: "Chilonzor" }],
+        },
+      },
+    });
+    renderPicker();
+    const table = await screen.findByRole("table", { name: "Manbalar" });
+    const scanner = screen.getByRole("region", { name: "Skanerlash" });
+    expect(scanner).toHaveTextContent("Skanerlab qabul qilish");
+    expect(scanner.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Qabul qilish/ })).toBeNull();
+    const before = sourcesCalls().length;
+
+    const input = within(scanner).getByPlaceholderText("QR kodni skanerlang yoki kiriting...");
+    fireEvent.change(input, { target: { value: "rizo-tok-9" } });
+    fireEvent.submit(input.closest("form")!);
+
+    expect(await within(scanner).findByText("№9001 — qabul qilindi", { selector: "li *" })).toBeInTheDocument();
+    expect(apiPostMock).toHaveBeenCalledWith("orders/external/receive-by-scan", { tokens: ["rizo-tok-9"] });
+    await waitFor(() => expect(sourcesCalls().length).toBeGreaterThan(before));
   });
 
   it("market roli — ruxsat yo'q (qabul qilmaydi)", async () => {
