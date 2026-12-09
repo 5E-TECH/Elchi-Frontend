@@ -124,6 +124,8 @@
   "fWebhookSecretLabel": "Webhook secret",
   "fWebhookSecretHint": "HMAC-SHA256 signing key. Leave empty to keep it unchanged",
   "fWebhookSecretHint2": "HMAC signing key. Leave empty to keep it unchanged",
+  "fIntakeCutoffExemptLabel": "Exempt from daily cutoff",
+  "fIntakeCutoffExemptHint": "When on, parcels are accepted even after intake closes (Daily schedule) and the bag is scanned the same day. For a partner that hands over all its mail to us",
   "fSandboxEnabledLabel": "Test mode",
   "fSandboxEnabledHint": "When on, a copy of every event also goes to the test URL",
   "fSandboxWebhookUrlLabel": "Test URL",

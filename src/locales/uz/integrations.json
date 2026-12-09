@@ -123,6 +123,8 @@
   "fWebhookUrlHint": "Holat o'zgarganda biz shu manzilga so'rov yuboramiz. «Sinash» sinov hodisasini yuboradi — buyurtmaga ta'sir qilmaydi.",
   "fWebhookSecretLabel": "Webhook sekreti",
   "fWebhookSecretHint": "HMAC-SHA256 imzo kaliti. Bo'sh qoldirilsa tegilmaydi",
+  "fIntakeCutoffExemptLabel": "Kunlik chegaraga bo'ysunmaydi",
+  "fIntakeCutoffExemptHint": "Yoqilsa, «Kun tartibi» yopiq paytda ham posilkalar qabul qilinadi va qop o'sha kuni bir skan bilan kiradi. Barcha pochtasini bizga topshiradigan hamkor uchun",
   "fSandboxEnabledLabel": "Sinov rejimi",
   "fSandboxEnabledHint": "Yoqilsa, har hodisaning nusxasi sinov manziliga ham ketadi",
   "fSandboxWebhookUrlLabel": "Sinov manzili",
