@@ -279,14 +279,24 @@ describe("amaldan keyin boshqa ekranlar ham yangilanadi", () => {
       ["logists"],
       ["region-logists"],
       ["investors"],
+      ["salaries"],
     ]);
   });
 
-  it("rol o'zgartirish — menejerlar va (logistga o'tsa) logistlar", async () => {
+  it("xodimni tahrirlash (maosh shartlari) — «Maosh hisobi», shartlar tarixi va «Maosh to'lash» ro'yxati", async () => {
+    // 2026-12-09 staging: «Maoshni kim to'laydi» Avtomatik → Filial saqlangach xodim sahifasida
+    // «Maosh hisobi» sahifa yangilanmaguncha «HQ, avtomatik» bo'lib turdi.
+    const keys = await run(useUser, (m) =>
+      m.updateUser.mutateAsync({ id: "573", data: { salary_payer: "branch" } as never }),
+    );
+    expectKeys(keys, [["user"], ["salaries"]]);
+  });
+
+  it("rol o'zgartirish — menejerlar, (logistga o'tsa) logistlar va maosh ro'yxati", async () => {
     const keys = await run(useChangeUserRole, (m) =>
       m.mutateAsync({ id: "3", role: "logist" as never, from: "courier" }),
     );
-    expectKeys(keys, [["user"], ["managers"], ["logists"], ["region-logists"]]);
+    expectKeys(keys, [["user"], ["managers"], ["logists"], ["region-logists"], ["salaries"]]);
   });
 
   it("filialga xodim qo'shish / olib tashlash — foydalanuvchi tafsiloti", async () => {

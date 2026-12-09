@@ -145,7 +145,7 @@ describe("SalaryPayDialog — xodimlar ro'yxati va sukut summa", () => {
     const list = await screen.findByRole("listbox", { name: "Xodimlar" });
     expect(within(list).getAllByRole("option").map((option) => option.textContent)).toEqual([
       `Jasur TursunovKuryer · Qarz: ${money(1_500_000)}`,
-      `Dilnoza KarimovaRegistrator · Chilonzor · Avans: ${money(300_000)}`,
+      `Dilnoza KarimovaRo'yxatchi · Chilonzor · Avans: ${money(300_000)}`,
       "Bobur AliyevLogist · Qarz yo'q",
     ]);
     await user.click(within(list).getByRole("option", { name: /Jasur Tursunov/ }));
