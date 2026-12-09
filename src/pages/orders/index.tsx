@@ -1,6 +1,6 @@
 // dizayn-v2: superadmin-orders-list, superadmin-orders-list-refreshing, superadmin-orders-list-refresh-error, admin-orders-list, registrator-orders-list, market-orders-list, manager-orders-list-all, manager-orders-list-all-refreshing, manager-orders-list-all-refresh-error, manager-orders-list-pending, manager-orders-list-cancelled, superadmin-orders-list-cancelled
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Download, Clock, Info, ListX, Plus, Receipt, Repeat, Send } from "lucide-react";
+import { Check, Download, Clock, Info, ListX, Plus, Receipt, Repeat, Send, X } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
@@ -100,8 +100,14 @@ import {
   Tabs,
   type DataTableSort,
   type TabItem,
+  useConfirm,
 } from "../../shared/ui/primitives";
 import { isMarketSideRole } from "../../entities/user/lib/role";
+import {
+  MARKET_CONFIRM_MAX_IDS,
+  summarizeMarketConfirm,
+  type MarketConfirmDecision,
+} from "../../entities/orders/marketConfirm";
 
 /** Eksport natijasi xabari bitta: yangi natija eskisining o'rnini oladi (xWsCAA5N). */
 const EXPORT_TOAST_ID = "orders-export";
@@ -123,6 +129,8 @@ const TABLE_ACTION_STATUSES = new Set(["waiting", "on the road", "new", "receive
 const TABLE_ROLLBACK_STATUSES = new Set(["sold", "cancelled"]);
 const CANCELLED_STATUSES = new Set(["cancelled", "cancelled (sent)"]);
 const isUnsentCancelledOrder = (order: OrderListItem) => order.status === "cancelled";
+/** Ega 2026-12-09: market guruhida tasdiq kutayotgan bot buyurtmasi («Tasdiqlanmagan» tabi). */
+const isPendingConfirmOrder = (order: OrderListItem) => order.status === "created";
 const asRecord = (value: unknown): Record<string, unknown> =>
   value && typeof value === "object" ? value as Record<string, unknown> : {};
 
@@ -178,6 +186,7 @@ const getActiveStatusTab = (statuses: readonly string[]): OrderStatusTabId | "cu
 };
 
 const TAB_HINT_KEYS: Partial<Record<OrderStatusTabId, string>> = {
+  created: "ordersList.tabs.createdHint",
   paid: "ordersList.tabs.paidHint",
   cancelled: "ordersList.tabs.cancelledHint",
 };
@@ -195,7 +204,7 @@ const Orders = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { useGetOrders } = useOrders();
-  const { SellOrder, PartlySellOrder, CancelOrder, RollbackOrder, SendToPost } = useOrderActions();
+  const { SellOrder, PartlySellOrder, CancelOrder, RollbackOrder, SendToPost, MarketConfirmOrders } = useOrderActions();
   const { getAllParams, setMultipleParams } = useQueryParams();
   const [isExporting, setIsExporting] = useState(false);
   const exportingRef = useRef(false);
@@ -206,6 +215,9 @@ const Orders = () => {
   // HQ'ga yuborish tanlovi — id bo'yicha, SAHIFAGA BOG'LANMAGAN (skan auditi 2026-11-23, #52/#65): boshqa sahifadagi
   // (skan bilan topilgan) buyurtma ham tanlanadi, sahifa almashsa yoki 60 s yangilanishda ro'yxat sursa ham qoladi.
   const [selectedCancelledIds, setSelectedCancelledIds] = useState<Set<string>>(new Set());
+  // «Tasdiqlanmagan» tabidagi tanlov (market / operator) — joriy sahifa doirasida.
+  const [selectedPendingIds, setSelectedPendingIds] = useState<Set<string>>(new Set());
+  const confirm = useConfirm();
   /** Sahifada yo'q, skan bilan tanlangan buyurtmalar (skan javobidan) — kamera ro'yxati va qayta skan uchun. */
   const [scanPickedRows, setScanPickedRows] = useState<ReadonlyMap<string, OrderListItem>>(new Map());
 
@@ -518,6 +530,8 @@ const Orders = () => {
   const itemsPerPage = toPositiveNumber(data?.limit ?? rawPagination.limit) ?? limit;
   const total = toPositiveNumber(data?.total ?? rawPagination.total) ?? items.length;
   const canSendCancelledToHq = canUseManagerBulkSend && activeStatusTab === "cancelled";
+  // Ega 2026-12-09: «Tasdiqlanmagan» tabida market / operator bot buyurtmalarini tasdiqlaydi yoki bekor qiladi.
+  const canConfirmPending = isMarketSideRole(role) && activeStatusTab === "created";
 
   // Sahifa ro'yxat oxiridan tashqarida qolsa (masalan oxirgi sahifadagi yagona buyurtma qaytarildi yoki
   // HQ'ga yuborildi) — «Buyurtmalar topilmadi» va sahifalashsiz qolib ketmasin: oxirgi sahifaga o'tiladi.
@@ -553,6 +567,22 @@ const Orders = () => {
       return next.size === previous.size ? previous : next;
     });
   }, [canSendCancelledToHq, items, wholeCancelledTabShown]);
+
+  // Tasdiqlanmagan tanlovi: ro'yxatda (joriy sahifada) qolmagan buyurtma tanlovdan chiqadi — guruhda tasdiqlangan,
+  // boshqa qurilmada bekor qilingan yoki sahifa almashgan.
+  useEffect(() => {
+    if (!canConfirmPending) {
+      setSelectedPendingIds((previous) => (previous.size > 0 ? new Set() : previous));
+      return;
+    }
+    if (isPlaceholderData) return;
+    const pendingIds = new Set(items.filter(isPendingConfirmOrder).map((order) => order.id));
+    setSelectedPendingIds((previous) => {
+      if (previous.size === 0) return previous;
+      const next = new Set([...previous].filter((id) => pendingIds.has(id)));
+      return next.size === previous.size ? previous : next;
+    });
+  }, [canConfirmPending, isPlaceholderData, items]);
 
   const canUseOrderActions = useCallback(
     (order: OrderListItem) => canUseManagerTableActions && TABLE_ACTION_STATUSES.has(order.status),
@@ -1041,6 +1071,74 @@ const Orders = () => {
     });
   }, [SendToPost, clearRecentScans, selectedCancelledIds, t]);
 
+  const handleSelectPending = useCallback((id: string, checked: boolean) => {
+    setSelectedPendingIds((previous) => {
+      const next = new Set(previous);
+      if (checked) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }, []);
+
+  const handleSelectAllPending = useCallback((checked: boolean) => {
+    const pageIds = items.filter(isPendingConfirmOrder).map((order) => order.id);
+    setSelectedPendingIds((previous) => {
+      const next = new Set(previous);
+      pageIds.forEach((id) => (checked ? next.add(id) : next.delete(id)));
+      return next;
+    });
+  }, [items]);
+
+  /**
+   * Tanlanganlarni tasdiqlash (Elchi qabuliga) yoki bekor qilish (o'chirish — tasdiq oynasi bilan). Natija har
+   * buyurtmaga alohida: allaqachon tasdiqlangan (guruhda) yoki topilmaganlari alohida aytiladi.
+   */
+  const handleMarketConfirm = useCallback(
+    async (decision: MarketConfirmDecision) => {
+      const ids = Array.from(selectedPendingIds).slice(0, MARKET_CONFIRM_MAX_IDS);
+      if (ids.length === 0 || MarketConfirmOrders.isPending) return;
+      const run = async () => {
+        const summary = summarizeMarketConfirm(
+          await MarketConfirmOrders.mutateAsync({ order_ids: ids, decision }),
+        );
+        setSelectedPendingIds(new Set());
+        if (summary.done > 0) {
+          notify.success(
+            t(decision === "confirm" ? "ordersList.pendingConfirm.confirmed" : "ordersList.pendingConfirm.cancelled", {
+              count: summary.done,
+            }),
+          );
+        }
+        if (summary.notPending > 0) {
+          notify.info(t("ordersList.pendingConfirm.notPending", { count: summary.notPending }));
+        }
+        if (summary.notFound > 0) {
+          notify.warning(t("ordersList.pendingConfirm.notFound", { count: summary.notFound }));
+        }
+      };
+      if (decision === "cancel") {
+        await confirm({
+          tone: "danger",
+          title: t("ordersList.pendingConfirm.cancelTitle", { count: ids.length }),
+          description: t("ordersList.pendingConfirm.cancelText"),
+          confirmLabel: t("ordersList.pendingConfirm.cancel"),
+          cancelLabel: t("ordersList.pendingConfirm.back"),
+          confirmIcon: X,
+          irreversible: true,
+          onConfirm: run,
+        });
+        return;
+      }
+      try {
+        await run();
+      } catch (error: unknown) {
+        const backendMessage = (error as { response?: { data?: { message?: string } } })?.response?.data?.message;
+        notify.error(backendMessage ?? t("ordersList.pendingConfirm.error"));
+      }
+    },
+    [MarketConfirmOrders, confirm, selectedPendingIds, t],
+  );
+
   // Bo'sh ro'yxatda «Filtrlarni tozalash»: holat tabi (navigatsiya) qoladi, Holat filtridan tanlangan to'plam
   // (`custom`) esa tozalanadi.
   const hasActiveFilters =
@@ -1180,6 +1278,7 @@ const Orders = () => {
         ? t("ordersList.cardLabelCancelled")
         : t("ordersList.cardLabel");
   const selectedCount = selectedCancelledIds.size;
+  const pendingSelectedCount = selectedPendingIds.size;
   const showPagination = total > 0 && tableItems.length > 0;
 
   return (
@@ -1342,6 +1441,59 @@ const Orders = () => {
           </div>
         ) : null}
 
+        {canConfirmPending ? (
+          <div
+            role="note"
+            className="mx-5 mb-4 flex items-start gap-3 rounded-xl bg-info-soft px-3.5 py-2.5 text-sm max-md:mx-4"
+          >
+            <Info aria-hidden="true" size={18} strokeWidth={2} className="mt-px shrink-0 text-info-fg" />
+            <p className="min-w-0 text-text">{t("ordersList.pendingConfirm.note")}</p>
+          </div>
+        ) : null}
+
+        {canConfirmPending ? (
+          <p role="status" className="sr-only">
+            {pendingSelectedCount > 0 ? t("ordersList.selectedCount", { count: pendingSelectedCount }) : ""}
+          </p>
+        ) : null}
+
+        {canConfirmPending && pendingSelectedCount > 0 ? (
+          <div
+            role="region"
+            aria-label={t("ordersList.selectionLabel")}
+            className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border bg-action-soft px-5 py-3 max-md:px-4"
+          >
+            <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-0.5">
+              <span aria-hidden="true" className="text-sm font-semibold text-action-fg">
+                {t("ordersList.selectedCount", { count: pendingSelectedCount })}
+              </span>
+              <span className="text-xs text-text-muted">{t("ordersList.pendingConfirm.selectionHint")}</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="ghost" size="sm" onClick={() => setSelectedPendingIds(new Set())}>
+                {t("ordersList.clearSelection")}
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                leftIcon={X}
+                disabled={MarketConfirmOrders.isPending}
+                onClick={() => void handleMarketConfirm("cancel")}
+              >
+                {t("ordersList.pendingConfirm.cancel")}
+              </Button>
+              <Button
+                size="sm"
+                leftIcon={Check}
+                loading={MarketConfirmOrders.isPending}
+                onClick={() => void handleMarketConfirm("confirm")}
+              >
+                {t("ordersList.pendingConfirm.confirm")}
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
         <OrdersTable
           data={tableItems}
           label={listLabel}
@@ -1359,10 +1511,17 @@ const Orders = () => {
           onRollbackOrder={showRollbackActions ? rollback.open : undefined}
           canRollbackOrder={canRollbackOrder}
           getRollbackBlockReason={getRollbackBlockReason}
-          isSelectable={canSendCancelledToHq ? isUnsentCancelledOrder : undefined}
-          selectedIds={selectedCancelledIds}
-          onSelectChange={canSendCancelledToHq ? handleSelectCancelled : undefined}
-          onSelectAll={canSendCancelledToHq ? handleSelectAllCancelled : undefined}
+          isSelectable={
+            canConfirmPending ? isPendingConfirmOrder : canSendCancelledToHq ? isUnsentCancelledOrder : undefined
+          }
+          selectedIds={canConfirmPending ? selectedPendingIds : selectedCancelledIds}
+          onSelectChange={
+            canConfirmPending ? handleSelectPending : canSendCancelledToHq ? handleSelectCancelled : undefined
+          }
+          onSelectAll={
+            canConfirmPending ? handleSelectAllPending : canSendCancelledToHq ? handleSelectAllCancelled : undefined
+          }
+          selectAllLabel={canConfirmPending ? t("ordersList.pendingConfirm.selectPage") : undefined}
           sortConfig={sortConfig}
           onSortChange={handleSortChange}
           onClearFilters={hasActiveFilters ? handleClearFilters : undefined}

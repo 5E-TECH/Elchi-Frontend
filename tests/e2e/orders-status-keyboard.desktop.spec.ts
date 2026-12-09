@@ -3,7 +3,7 @@ import { setupShellSession } from "./support/shellSession";
 
 /**
  * 4VWDJp3w — `/orders` «Filtrlar» → «Holat» (v2 `Select`, ko'p tanlov) faqat klaviatura bilan: Enter ro'yxatni
- * ochadi (`listbox`, `aria-controls`), ↓ ↓ faol variantni (`aria-activedescendant`) suradi, Enter uni tanlaydi —
+ * ochadi (`listbox`, `aria-controls`), ↓ ↓ ↑ faol variantni (`aria-activedescendant`) suradi, Enter uni tanlaydi —
  * URL'da `status` paydo bo'ladi va backend'ga uzatiladi; ko'p tanlovda ro'yxat ochiq qoladi. 1440px, soxta backend.
  */
 const order = (id: number, status: string) => ({
@@ -51,9 +51,12 @@ test("⭐ «Holat»: Enter bilan ochiladi, ↓ ↓ + Enter — URL'da status=rec
   };
   await expect.poll(activeLabel).toBe("Yangi");
 
+  // Ega 2026-12-09: «Tasdiqlanmagan» (`created`) xodimga ko'rinmaydi — «Yangi» dan keyin «Qabul qilindi».
   await page.keyboard.press("ArrowDown");
-  await expect.poll(activeLabel).toBe("Yaratilgan");
+  await expect.poll(activeLabel).toBe("Qabul qilindi");
   await page.keyboard.press("ArrowDown");
+  await expect.poll(activeLabel).toBe("Yo'lda");
+  await page.keyboard.press("ArrowUp");
   await expect.poll(activeLabel).toBe("Qabul qilindi");
   await page.keyboard.press("Enter");
 
