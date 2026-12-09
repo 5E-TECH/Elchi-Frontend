@@ -102,7 +102,7 @@ const asStage = (value: unknown): CancelReturnStage | null => {
   return STAGES.has(stage) ? (stage as CancelReturnStage) : null;
 };
 
-const HANDOVER_METHODS = new Set<string>(["qr", "manual", "no_qr", "pin"]);
+const HANDOVER_METHODS = new Set<string>(["qr", "manual", "no_qr", "pin", "admin"]);
 const asHandoverMethod = (value: unknown): CancelHandoverMethod | null => {
   const method = text(value).toLowerCase();
   return HANDOVER_METHODS.has(method) ? (method as CancelHandoverMethod) : null;
@@ -343,8 +343,20 @@ export const resolveCancelReturnPlace = (
   }
 };
 
-/** Topshirish usuli (tarixdan; ro'yxatda — BG2 dan keyin). `pin` — BG6 dan keyin. */
-export type CancelHandoverMethod = "qr" | "manual" | "no_qr" | "pin";
+/**
+ * Topshirish usuli (tarixdan; ro'yxatda — BG2 dan keyin). `pin` — BG6 dan keyin. `admin` — superadmin market QR/PIN'isiz,
+ * yopiq ro'yxatdagi sabab bilan topshirgan (ega qarori 2026-12-08).
+ */
+export type CancelHandoverMethod = "qr" | "manual" | "no_qr" | "pin" | "admin";
+
+/**
+ * Superadmin QR'siz topshirish sabablari — backend `ADMIN_HANDOVER_REASONS` (kod) → `status:cancelReturn.adminReason.*`.
+ * `other` uchun izoh majburiy (kamida `ADMIN_HANDOVER_OTHER_COMMENT_MIN` belgi), qolganlarida ixtiyoriy.
+ */
+export const ADMIN_HANDOVER_REASONS = ["backfill", "picked_up_no_qr", "agreement", "other"] as const;
+export type AdminHandoverReason = (typeof ADMIN_HANDOVER_REASONS)[number];
+export const ADMIN_HANDOVER_OTHER_COMMENT_MIN = 5;
+export const ADMIN_HANDOVER_COMMENT_MAX = 200;
 
 /**
  * Qo'lda tasdiq sabablari — backend `CancelledManualOverrideReasonDto` enum qiymati (o'zbekcha matn)
@@ -359,7 +371,7 @@ export const CANCEL_HANDOVER_MANUAL_REASON_KEYS: Readonly<Record<string, string>
 
 export interface CancelHandoverInfo {
   method: CancelHandoverMethod;
-  /** Qo'lda tasdiq sababi (backend enum matni, masalan «QR yirtilgan»). */
+  /** Qo'lda tasdiq sababi (backend enum matni, masalan «QR yirtilgan»); `admin` da — sabab kodi (`agreement` …). */
   reason: string | null;
 }
 
@@ -381,14 +393,16 @@ export const readCancelHandoverInfo = (event: unknown): CancelHandoverInfo | nul
   const toStatus = normalizeOrderStatus(newValue.status ?? record.to_status);
   const action = text(record.action).toLowerCase();
   const isManualAction = action === "cancelled_market_handover_manual";
+  const isAdminAction = action === "cancelled_market_handover_admin";
   // 6kHnNH9j: ombor buyurtmasining omborga qaytishi ham `→ returned_to_market`, lekin marketga topshirish EMAS.
   if (action === "warehouse_returned") return null;
-  if (toStatus !== "returned_to_market" && !isManualAction) return null;
+  if (toStatus !== "returned_to_market" && !isManualAction && !isAdminAction) return null;
 
   const declared = text(metadata.method).toLowerCase();
   const note = text(record.note ?? record.description);
   const manualReason = text(metadata.manual_reason) || null;
 
+  if (declared === "admin" || isAdminAction) return { method: "admin", reason: text(metadata.admin_reason) || null };
   if (declared === "pin") return { method: "pin", reason: null };
   if (declared === "no_qr") return { method: "no_qr", reason: null };
   if (declared === "manual" || isManualAction || manualReason || MANUAL_NOTE.test(note)) {
@@ -411,6 +425,12 @@ export const formatCancelHandoverMethod = (
 ): string | null => {
   if (!info) return null;
   const ns = { ns: "status" };
+  if (info.method === "admin") {
+    const known = (ADMIN_HANDOVER_REASONS as readonly string[]).includes(info.reason ?? "");
+    return known
+      ? t("cancelReturn.method.admin", { ...ns, reason: t(`cancelReturn.adminReason.${info.reason}`, ns) })
+      : t("cancelReturn.method.adminNoReason", ns);
+  }
   if (info.method !== "manual") return t(`cancelReturn.method.${info.method}`, ns);
   if (!info.reason) return t("cancelReturn.method.manualNoReason", ns);
   const key = CANCEL_HANDOVER_MANUAL_REASON_KEYS[info.reason];

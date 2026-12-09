@@ -18,7 +18,8 @@ import { API_ENDPOINTS } from "../../shared/api";
 export const HANDOVER_BATCH_PAGE_LIMITS = [12, 24, 48] as const;
 export const HANDOVER_BATCH_DEFAULT_LIMIT = 24;
 
-export type HandoverBatchMethod = "qr" | "pin" | "no_qr" | "manual";
+/** `admin` — superadmin market QR/PIN'isiz, sabab bilan (2026-12-08). */
+export type HandoverBatchMethod = "qr" | "pin" | "no_qr" | "manual" | "admin";
 
 export type HandoverBatch = {
   id: string;
@@ -59,7 +60,7 @@ export type HandoverBatchesParams = {
   limit: number;
 };
 
-const METHODS = new Set<HandoverBatchMethod>(["qr", "pin", "no_qr", "manual"]);
+const METHODS = new Set<HandoverBatchMethod>(["qr", "pin", "no_qr", "manual", "admin"]);
 
 const asRecord = (value: unknown): Record<string, unknown> | null =>
   value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;

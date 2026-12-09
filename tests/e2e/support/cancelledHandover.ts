@@ -43,7 +43,14 @@ export const CANCELLED_ORDERS = [
   market: { id: "201", name: "Baraka Shop", cancelled_handover_qr_required: true },
 }));
 
-export type HandoverBody = { order_ids: string[]; authorization_token?: string; manual_overrides?: unknown };
+export type HandoverBody = {
+  order_ids: string[];
+  authorization_token?: string;
+  manual_overrides?: unknown;
+  /** Belgilab topshirish (2026-12-08). */
+  selected?: boolean;
+  admin_override?: { reason: string; comment?: string };
+};
 
 export const mockCancelledApi = async (page: Page) => {
   const leaked: string[] = [];

@@ -8,6 +8,7 @@ const METHOD: Record<HandoverBatchMethod, { tone: Tone; key: string }> = {
   pin: { tone: "info", key: "cancelReturn.method.pin" },
   no_qr: { tone: "neutral", key: "cancelReturn.method.no_qr" },
   manual: { tone: "warning", key: "cancelReturn.method.manualNoReason" },
+  admin: { tone: "warning", key: "cancelReturn.method.adminNoReason" },
 };
 
 /**

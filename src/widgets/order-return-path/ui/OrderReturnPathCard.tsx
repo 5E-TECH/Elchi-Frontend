@@ -9,6 +9,7 @@ import {
   PackageCheck,
   QrCode,
   Send,
+  ShieldAlert,
   ShieldCheck,
   TriangleAlert,
   Warehouse,
@@ -33,6 +34,7 @@ const METHOD_ICON: Partial<Record<CancelHandoverMethod, LucideIcon>> = {
   qr: QrCode,
   manual: TriangleAlert,
   no_qr: ShieldCheck,
+  admin: ShieldAlert,
 };
 
 type OrderReturnPathCardProps = {

@@ -5,7 +5,7 @@ import { useSelector } from "react-redux";
 import { Trans, useTranslation } from "react-i18next";
 import { CircleCheck, QrCode, RotateCcw, ScanLine } from "lucide-react";
 import { useOrders } from "../../../entities/orders";
-import type { CancelHandoverInfo } from "../../../entities/order";
+import type { AdminHandoverReason, CancelHandoverInfo } from "../../../entities/order";
 import {
   CANCELLED_MANUAL_REASONS,
   DEFAULT_CANCELLED_MANUAL_REASON,
@@ -32,6 +32,7 @@ import {
   PageHeader,
   QueryBoundary,
   Skeleton,
+  type DataTableSelection,
   type DataTableSort,
 } from "../../../shared/ui/primitives";
 import {
@@ -59,6 +60,9 @@ import {
   type HandoverAuthMethod,
 } from "./cancelledModel";
 import { CancelledOrdersTable } from "./ui/CancelledOrdersTable";
+import { adminHandoverInputError, chunkItems, isAdminHandoverReason, resolveBulkHandoverMode } from "./bulkHandover";
+import { AdminHandoverDialog } from "./ui/AdminHandoverDialog";
+import { BulkHandoverBar } from "./ui/BulkHandoverBar";
 import { MarketReturnsChips, MarketReturnsPanel } from "./ui/MarketReturns";
 import {
   MARKET_RETURNS_VIEW_KEY,
@@ -131,13 +135,18 @@ const unwrapScannedOrder = (payload: unknown): ScannedOrderLight | null => {
  * ⚠️ BIZNES QOIDA (o'zgarmaydi): bekor qilingan buyurtma marketga FAQAT market QR skanerlangach (yoki uning
  * 6 xonali kodi kiritilgach) qaytadi — topshirish tokeni olinadi.
  * ⚠️ SKAN = TOPSHIRISH (ega qarori 2026-11-15, BeePost «Marketga topshirish» naqshi): market QR / kodi hech narsani
- * avtomatik tanlamaydi va «tanlash → Marketga jo'natish» bosqichi YO'Q. Ruxsat (5 daqiqa) ichida har buyurtma QR
+ * avtomatik tanlamaydi. Ruxsat (buyurtma soniga qarab 10–60 daqiqa) ichida har buyurtma QR
  * skani o'sha zahoti bitta so'rov bilan topshiriladi (`complete([id])`, backend ruxsatni ko'p marta qabul qiladi
  * va hammasini bitta «Topshirilgan» partiyasiga yozadi) — qator ro'yxatdan chiqib «Topshirildi» ga o'tadi, xato
  * bo'lsa ro'yxatda qoladi. Ruxsatsiz (QR kerak, hali skanerlanmagan) buyurtma skani — «Avval market QR'ini
  * skanerlang», hech narsa yuborilmaydi. Topshirilganni qayta skanerlash — «Allaqachon topshirilgan». Buyurtma QR
  * buzilgan bo'lsa — ruxsat ichida «QR buzilganini tasdiqlash» oynasi → «Qo'lda topshirish» (sabab — backend enum
  * kodi). Marketda QR o'chirilgan bo'lsa (`cancelled_handover_qr_required === false`) — skan tokensiz topshiradi.
+ * BELGILAB TOPSHIRISH (ega qarori 2026-12-08, BeePost naqshi): topshiruvchi xodim (superadmin/admin/menejer/
+ * registrator) ro'yxatdan bir nechtasini yoki hammasini belgilab, «Tanlanganlar» panelidan topshiradi — ruxsat tirik
+ * bo'lsa token bilan, QR talab qilinmasa tokensiz, sabab so'ralmaydi. Market QR'i yo'q paytda faqat superadmin —
+ * «QR'siz topshirish» oynasida yopiq ro'yxatdan sabab bilan (`admin_override`). 20 tadan ketma-ket so'rov
+ * (`bulkHandover.ts`); xato bo'lsa to'xtaydi, topshirilmaganlar ro'yxatda va tanlovda qoladi.
  */
 const CancelledMarketDetail = () => {
   const { t, i18n } = useTranslation(["newOrders", "orders", "common"]);
@@ -758,6 +767,169 @@ const CancelledMarketDetail = () => {
     qrScanned: isHandoverQrScanned,
     authorizationToken,
   });
+
+  // ─── Belgilab topshirish (ega qarori 2026-12-08) ─────────────────────────────
+  const canBulkSelect = canManualSelectDamagedQr;
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [bulkProgress, setBulkProgress] = useState<{ done: number; total: number } | null>(null);
+  const bulkRunningRef = useRef(false);
+  const [isAdminDialogOpen, setIsAdminDialogOpen] = useState(false);
+  const [adminReason, setAdminReason] = useState("");
+  const [adminComment, setAdminComment] = useState("");
+  const bulkMode = resolveBulkHandoverMode({ stage, role, authorizationMethod });
+  const selectableRows = useMemo(() => rows.filter((row) => !handingIds.has(String(row.id))), [handingIds, rows]);
+  const selectedRows = useMemo(
+    () => selectableRows.filter((row) => selectedIds.has(String(row.id))),
+    [selectableRows, selectedIds],
+  );
+  const selectedSum = sumTotalPrice(selectedRows);
+
+  const selection = useMemo<DataTableSelection<MarketOrder> | undefined>(
+    () =>
+      canBulkSelect
+        ? {
+            isSelected: (row) => selectedIds.has(String(row.id)),
+            isSelectable: (row) => !handingIds.has(String(row.id)),
+            onToggle: (row, checked) =>
+              setSelectedIds((previous) => {
+                const next = new Set(previous);
+                if (checked) next.add(String(row.id));
+                else next.delete(String(row.id));
+                return next;
+              }),
+            onToggleAll: (checked) =>
+              setSelectedIds(checked ? new Set(selectableRows.map((row) => String(row.id))) : new Set()),
+            headerLabel: t("cancelled.bulk.selectAllLabel"),
+            rowLabel: (row) => t("cancelled.bulk.selectRowLabel", { id: row.id }),
+            disabledRowLabel: (row) => t("cancelled.bulk.handingRowLabel", { id: row.id }),
+          }
+        : undefined,
+    [canBulkSelect, handingIds, selectableRows, selectedIds, t],
+  );
+
+  /**
+   * Belgilanganlarni topshirish: 20 tadan ketma-ket (`withHandoverRetry` — javobsiz / 5xx / 429 qayta, backend
+   * idempotent). Har bo'lak javobidan keyin qatorlar «Topshirildi» ga o'tadi; xato bo'lsa to'xtaydi — qolganlar
+   * ro'yxatda va tanlovda qoladi, sababi xabarda. Token yo'lida 403 — ruxsat tozalanadi (sahifa «Market QR kerak»).
+   * `admin` — faqat superadmin oynasidan (sabab bilan), token yuborilmaydi.
+   */
+  const handOverSelected = useCallback(
+    async (admin?: { reason: AdminHandoverReason; comment: string }) => {
+      if (!marketId || bulkRunningRef.current) return;
+      const kind = admin ? "admin" : bulkMode.kind;
+      if (kind === "admin" && !admin) return;
+      const token = authorizationTokenRef.current;
+      if (kind === "blocked" || (kind === "token" && (!authorizationLiveRef.current || !token))) {
+        notify.warning(t("cancelled.notify.qrFirst"), {
+          description: t("cancelled.notify.qrFirstDescription"),
+          duration: 3000,
+        });
+        return;
+      }
+      const targets = orders.filter((order) => {
+        const id = String(order.id);
+        return selectedIds.has(id) && !sentRef.current.has(id) && !handingRef.current.has(id);
+      });
+      if (targets.length === 0) return;
+
+      const handover: CancelHandoverInfo = admin
+        ? { method: "admin", reason: admin.reason }
+        : { method: kind === "token" ? authorizationMethod : "no_qr", reason: null };
+      const total = targets.length;
+      const count = (value: number) => formatNumberLocalized(value, { language });
+      bulkRunningRef.current = true;
+      for (const order of targets) handingRef.current.add(String(order.id));
+      setHandingIds(new Set(handingRef.current));
+      setBulkProgress({ done: 0, total });
+
+      let done = 0;
+      let already = 0;
+      let failure: unknown = null;
+      try {
+        for (const chunk of chunkItems(targets)) {
+          const ids = chunk.map((order) => String(order.id));
+          let result: unknown;
+          try {
+            result = await withHandoverRetry(() =>
+              handoverCancelledOrders.mutateAsync({
+                marketId,
+                orderIds: ids,
+                authorizationToken: kind === "token" ? token : undefined,
+                selected: true,
+                adminOverride: admin ? { reason: admin.reason, comment: admin.comment } : undefined,
+              }),
+            );
+          } catch (error: unknown) {
+            failure = error;
+            break;
+          }
+          const alreadyIds = readAlreadyHandedIds(result);
+          for (const order of chunk) {
+            handingRef.current.delete(String(order.id));
+            if (alreadyIds.has(String(order.id))) already += 1;
+            markHanded(order, handover, false);
+          }
+          done += chunk.length;
+          setHandingIds(new Set(handingRef.current));
+          setSelectedIds((previous) => {
+            const next = new Set(previous);
+            for (const id of ids) next.delete(id);
+            return next;
+          });
+          setBulkProgress({ done, total });
+        }
+      } finally {
+        for (const order of targets) handingRef.current.delete(String(order.id));
+        setHandingIds(new Set(handingRef.current));
+        setBulkProgress(null);
+        bulkRunningRef.current = false;
+      }
+
+      if (done > 0) {
+        notify.success(t("cancelled.bulk.success", { count: done, value: count(done) }), {
+          description:
+            already > 0 ? t("cancelled.bulk.successAlready", { count: already, value: count(already) }) : undefined,
+          duration: 4000,
+        });
+      }
+      if (failure !== null) {
+        if (kind === "token" && getErrorStatus(failure) === 403 && authorizationTokenRef.current === token) {
+          clearAuthorization();
+        }
+        const title = t("cancelled.bulk.error", { count: total - done, value: count(total - done) });
+        notify.error(title, { description: getBackendErrorMessage(failure) ?? undefined });
+      }
+    },
+    [
+      authorizationMethod,
+      bulkMode.kind,
+      clearAuthorization,
+      handoverCancelledOrders,
+      language,
+      markHanded,
+      marketId,
+      orders,
+      selectedIds,
+      t,
+    ],
+  );
+
+  /** «Topshirish (N)»: superadmin QR'siz — avval sabab oynasi; qolgan holatlarda darhol. */
+  const submitSelected = useCallback(() => {
+    if (bulkMode.kind === "admin") {
+      setAdminReason("");
+      setAdminComment("");
+      setIsAdminDialogOpen(true);
+      return;
+    }
+    void handOverSelected();
+  }, [bulkMode.kind, handOverSelected]);
+
+  const confirmAdminHandover = useCallback(() => {
+    if (!isAdminHandoverReason(adminReason) || adminHandoverInputError(adminReason, adminComment) !== null) return;
+    setIsAdminDialogOpen(false);
+    void handOverSelected({ reason: adminReason, comment: adminComment.trim() });
+  }, [adminComment, adminReason, handOverSelected]);
   const cameraMarket = marketName ?? t("cancelled.titleFallback");
   const cameraCount = number(orders.length);
   // Kamera ro'yxati — shu sahifada topshirilganlar (yangisi tepada); «Bekor qilish» yo'q: topshirish server amali.
@@ -1024,6 +1196,19 @@ const CancelledMarketDetail = () => {
           ) : null}
         </div>
 
+        {hasOrders && canBulkSelect ? (
+          <BulkHandoverBar
+            mode={bulkMode}
+            selectedCount={selectedRows.length}
+            selectedSum={selectedSum}
+            selectableCount={selectableRows.length}
+            progress={bulkProgress}
+            onSelectAll={() => setSelectedIds(new Set(selectableRows.map((row) => String(row.id))))}
+            onClear={() => setSelectedIds(new Set())}
+            onSubmit={submitSelected}
+          />
+        ) : null}
+
         <QueryBoundary
           query={listQuery}
           skeleton="table"
@@ -1051,6 +1236,7 @@ const CancelledMarketDetail = () => {
           {(list, { isRefetching }) => (
             <CancelledOrdersTable
               variant="handover"
+              selection={selection}
               rows={list}
               label={t("cancelled.table.label")}
               isHanding={(order) => handingIds.has(String(order.id))}
@@ -1073,6 +1259,19 @@ const CancelledMarketDetail = () => {
         onReasonChange={setManualReason}
         onCancel={closeManualSelectModal}
         onConfirm={confirmManualHandover}
+      />
+
+      <AdminHandoverDialog
+        open={isAdminDialogOpen}
+        marketName={titleText}
+        count={selectedRows.length}
+        sum={selectedSum}
+        reason={adminReason}
+        comment={adminComment}
+        onReasonChange={setAdminReason}
+        onCommentChange={setAdminComment}
+        onCancel={() => setIsAdminDialogOpen(false)}
+        onConfirm={confirmAdminHandover}
       />
 
       <MarketPinDialog
