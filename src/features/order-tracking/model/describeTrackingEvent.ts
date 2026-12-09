@@ -239,6 +239,12 @@ const HOLDER_TYPE_VALUE_KEYS = new Set(["from_holder_type", "to_holder_type", "h
 const ROLE_VALUE_KEYS = new Set(["source_user_role", "changed_by_role", "requester_role"]);
 
 const formatMetadataValue = (t: T, normalizedKey: string, value: string) => {
+  // Superadmin QR'siz topshirish sababi (yopiq ro'yxat kodi, 2026-12-08) — «Boshqa sabab», xom «other» emas. Ma'lum
+  // kod jumlada ham bor («Superadmin, QR'siz — Boshqa sabab»), shuning uchun `pushDetail` uni takrorlamaydi; noma'lum
+  // (eski) kod esa «Sabab: …» qatorida qoladi. Izoh (`admin_comment`) — erkin matn, yorlig'i `tracking.field`.
+  if (normalizedKey === "admin_reason") {
+    return t(`cancelReturn.adminReason.${normalizeKey(value)}`, { ns: "status", defaultValue: value });
+  }
   if (HOLDER_TYPE_VALUE_KEYS.has(normalizedKey)) {
     return t(`tracking.holderValue.${normalizeKey(value)}`, { defaultValue: "" }) || humanize(value.toLowerCase());
   }

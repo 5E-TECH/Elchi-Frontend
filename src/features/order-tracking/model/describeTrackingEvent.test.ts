@@ -316,6 +316,60 @@ describe("describeTrackingEvent — pochta qabuli va metadata (vbu7Wr3o)", () =>
     expect(v.details.map((detail) => detail.label)).not.toContain("Method");
     expect(v.details.map((detail) => detail.value)).not.toContain("qr");
   });
+
+  describe("superadmin QR'siz topshirish (staging 2026-12-09: «Admin Reason: other · Admin Comment: …» xom ko'rinardi)", () => {
+    const superadmin = { name: "Super Admin", role: "superadmin" };
+    // Staging'dagi haqiqiy `cancelled_market_handover_admin` yozuvi metadata'si (order 342).
+    const adminEvent = (adminReason: string) =>
+      ({
+        ...base,
+        action: "cancelled_market_handover_admin",
+        changed_by_role: "superadmin",
+        actor: superadmin,
+        old_value: { status: "cancelled" },
+        new_value: { status: "returned_to_market" },
+        metadata: {
+          method: "admin",
+          selected: true,
+          branch_id: "1",
+          market_id: "114",
+          branch_name: "HQ Toshkent",
+          admin_reason: adminReason,
+          admin_comment: "Akt №12",
+          admin_override: true,
+          from_holder_type: "HQ",
+          handover_session_id: "24",
+        },
+      }) as unknown as TrackingEvent;
+    const details = (event: TrackingEvent, lang: "uz" | "ru" | "en") =>
+      describeTrackingEvent(event, i18n.getFixedT(lang, "orders") as never, null).details;
+
+    it("⭐ sabab jumlada («— Boshqa sabab»), izoh «Izoh: Akt №12»; xom kalit va kod yo'q — uz/ru/en", async () => {
+      await i18n.loadLanguages(["ru", "en"]);
+      const event = adminEvent("other");
+      const v = describeTrackingEvent(event, t as never, null);
+      expect(sentence(v)).toContain("Boshqa sabab");
+
+      const uz = details(event, "uz");
+      expect(uz).toContainEqual({ label: "Izoh", value: "Akt №12" });
+      // Sabab jumlada bor — alohida «Sabab: Boshqa sabab» qatori takrorlanmaydi.
+      expect(uz.map((detail) => detail.label)).not.toContain("Sabab");
+      expect(details(event, "ru")).toContainEqual({ label: "Комментарий", value: "Akt №12" });
+      expect(details(event, "en")).toContainEqual({ label: "Comment", value: "Akt №12" });
+      for (const lang of ["uz", "ru", "en"] as const) {
+        const text = details(event, lang)
+          .map((detail) => `${detail.label}: ${detail.value}`)
+          .join(" / ");
+        expect(text).not.toMatch(/Admin|other|true|24/);
+      }
+    });
+
+    it("noma'lum (eski) sabab kodi yo'qolmaydi — «Sabab: <kod>» qatori", () => {
+      const uz = details(adminEvent("legacy_code"), "uz");
+      expect(uz).toContainEqual({ label: "Sabab", value: "legacy_code" });
+      expect(uz).toContainEqual({ label: "Izoh", value: "Akt №12" });
+    });
+  });
 });
 
 /** Jo'natilgan, hali qabul qilinmagan pochta boshqa filialga o'tkazildi (`post_branch_reassigned`, holat o'zgarmaydi). */
