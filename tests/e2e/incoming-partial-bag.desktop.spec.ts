@@ -1,18 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
-import {
-  BATCH_ORDERS,
-  BATCH_REF,
-  BATCH_TOKEN,
-  expectScanned,
-  mockIncomingApi,
-  openIncoming,
-  OTHER_ORDER,
-  scanToken,
-} from "./support/incomingBatch";
+import { BATCH_ORDERS, BATCH_REF, BATCH_TOKEN, mockIncomingApi, openIncoming, OTHER_ORDER, scanCard, scanToken } from "./support/incomingBatch";
 
 /**
  * DamKku7C — chala qop, 1440px. Hamkor 6 ta dedi, 5 tasi keldi. Sonlar backenddan (`meta.batches`), frontend o'zi
- * sanamaydi. Maketlar `superadmin-neworders-incoming-scan-partial`, `-partial-confirm-dialog`. Soxta backend.
+ * sanamaydi. Skanerlash = qabul (2026-12-09): tasdiq oynasi yo'q, xabar sariq. Maket `superadmin-neworders-incoming-scan-partial`.
  */
 test.use({ viewport: { width: 1440, height: 900 } });
 test.describe.configure({ timeout: 90_000 });
@@ -25,10 +16,9 @@ const META = {
   received_count: 0,
   pending_count: 5,
 };
-const scanCard = (page: Page) => page.getByLabel("Skanerlash", { exact: true });
 const alertRegion = (page: Page) => page.getByRole("region", { name: "1 ta qop chala keldi" });
 
-test("⭐ chala qop: ogohlantirish, «5/6», sariq skan xabari, tasdiqdan keyin qabul", async ({ page }) => {
+test("⭐ chala qop: ogohlantirish, «5/6»; qop QR'i darhol qabul qiladi — sariq «5/6 — 1 tasi yetishmaydi», tasdiq oynasi yo'q", async ({ page }) => {
   const { leaked, received } = await mockIncomingApi(page, {
     items: () => [...PARTIAL, OTHER_ORDER],
     batches: [META],
@@ -39,28 +29,15 @@ test("⭐ chala qop: ogohlantirish, «5/6», sariq skan xabari, tasdiqdan keyin 
   await expect(page.getByText("5/6", { exact: false })).toHaveCount(5);
 
   await scanToken(page, BATCH_TOKEN);
-  const message = scanCard(page).getByText(`Qop ${BATCH_REF}: 5/6 keldi`);
-  await expect(message).toBeVisible();
-  await expect(scanCard(page).getByText("5 ta posilka belgilandi, 1 tasi yetishmaydi")).toBeVisible();
-  await expect(scanCard(page).locator('[data-tone="warning"]')).toBeVisible();
-  await expectScanned(page, 5, 6);
-
-  await page.getByRole("button", { name: "Qabul qilish — 5 ta posilka" }).click();
-  const dialog = page.getByRole("alertdialog", { name: "1 ta qop chala — baribir qabul qilinsinmi?" });
-  await expect(dialog).toContainText("Hamkor 6 ta dedi, 5 tasi keldi · 5 tasi skanerlangan");
-  await expect(dialog).toContainText("1 ta yetishmaydi");
-  await dialog.getByRole("button", { name: "Bekor qilish" }).click();
-  await expect(dialog).toBeHidden();
-  expect(received).toEqual([]);
-
-  await page.getByRole("button", { name: "Qabul qilish — 5 ta posilka" }).click();
-  await page.getByRole("button", { name: "Baribir qabul qilish" }).click();
-  await expect.poll(() => received.length).toBe(1);
-  expect(received[0]).toEqual(PARTIAL.map((order) => order.qr_code_token));
+  const entry = scanCard(page).getByRole("listitem").filter({ hasText: `Qop ${BATCH_REF}: 5/6 qabul qilindi — 1 tasi yetishmaydi` });
+  await expect(entry).toBeVisible();
+  await expect(entry).toHaveAttribute("data-tone", "warning");
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  expect(received).toEqual([[BATCH_TOKEN]]);
   expect(leaked).toEqual([]);
 });
 
-test("⭐ qop to'liq: ogohlantirish yo'q, «6/6», yashil xabar, tasdiqsiz qabul", async ({ page }) => {
+test("⭐ qop to'liq: ogohlantirish yo'q, «6/6», yashil xabar", async ({ page }) => {
   const { received } = await mockIncomingApi(page, { batches: [{ ...META, pending_count: 6 }] });
   await openIncoming(page);
 
@@ -68,11 +45,10 @@ test("⭐ qop to'liq: ogohlantirish yo'q, «6/6», yashil xabar, tasdiqsiz qabul
   await expect(page.getByRole("region", { name: /qop chala keldi/ })).toHaveCount(0);
 
   await scanToken(page, BATCH_TOKEN);
-  await expect(scanCard(page).getByText("Qop: 6 posilkadan 6 tasi belgilandi")).toBeVisible();
-  await expect(scanCard(page).locator('[data-tone="success"]')).toBeVisible();
-
-  await page.getByRole("button", { name: "Qabul qilish — 6 ta posilka" }).click();
-  await expect.poll(() => received.length).toBe(1);
+  const entry = scanCard(page).getByRole("listitem").filter({ hasText: "Qop: 6 ta posilka qabul qilindi" });
+  await expect(entry).toBeVisible();
+  await expect(entry).toHaveAttribute("data-tone", "success");
+  expect(received).toEqual([[BATCH_TOKEN]]);
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
 });
 

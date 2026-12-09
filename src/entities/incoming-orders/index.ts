@@ -261,7 +261,83 @@ export interface ReceiveByScanResult {
   alreadyReceived?: Array<{ token: string; order_id: string }>;
   /** Server qop (batch) tokeni sifatida ochgan tokenlar (`batch_tokens`, r8EGkLrP). */
   batchTokens?: string[];
+  /**
+   * Skanerlangan qoplarning sonlari (`batches`, Sm3LZ6EN) — qabuldan KEYIN: `received_count` (shu so'rovdagilar bilan),
+   * `pending_count` (hali kelmagan / skanerlanmagan), `size` (hamkor aytgan, `null` — aytilmagan).
+   */
+  batches?: ReceivedBatch[];
+  /**
+   * Shu so'rovda qabul qilingan posilkalar (backend `received_orders`, skan bilan qabul 2026-12-09) — xabarda
+   * «№… — mijoz, tuman». Eski backend bermaydi: bo'sh massiv.
+   */
+  receivedOrders?: ReceivedOrderBrief[];
 }
+
+export type ReceivedBatch = {
+  token: string;
+  /** Hamkor qop yorlig'i («BP-24817»), backend bersa. */
+  ref: string | null;
+  size: number | null;
+  receivedCount: number;
+  pendingCount: number;
+};
+
+export type ReceivedOrderBrief = {
+  id: string;
+  token: string;
+  orderNumber: string | null;
+  customerName: string | null;
+  districtName: string | null;
+  totalPrice: number | null;
+};
+
+const textOrNull = (value: unknown): string | null =>
+  typeof value === "string" || typeof value === "number" ? String(value).trim() || null : null;
+
+const numberOrNull = (value: unknown): number | null => {
+  if (value === null || value === undefined || value === "") return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+};
+
+/** `batches` (yoki eski `batch`) → `ReceivedBatch[]`; yaroqsiz qator tashlanadi. */
+export const parseReceivedBatches = (page: { batches?: unknown; batch?: unknown } | undefined): ReceivedBatch[] => {
+  const raw = Array.isArray(page?.batches) ? page.batches : page?.batch ? [page.batch] : [];
+  return raw.flatMap((item) => {
+    const row = item as Record<string, unknown> | null;
+    const token = textOrNull(row?.external_batch_token);
+    if (!row || !token) return [];
+    return [
+      {
+        token,
+        ref: textOrNull(row.external_batch_ref),
+        size: numberOrNull(row.size),
+        receivedCount: Number(row.received_count ?? 0) || 0,
+        pendingCount: Number(row.pending_count ?? 0) || 0,
+      },
+    ];
+  });
+};
+
+/** `received_orders` → `ReceivedOrderBrief[]`. */
+export const parseReceivedOrders = (raw: unknown): ReceivedOrderBrief[] =>
+  Array.isArray(raw)
+    ? raw.flatMap((item) => {
+        const row = item as Record<string, unknown> | null;
+        const id = textOrNull(row?.id);
+        if (!row || !id) return [];
+        return [
+          {
+            id,
+            token: textOrNull(row.token) ?? "",
+            orderNumber: textOrNull(row.order_number),
+            customerName: textOrNull(row.customer_name),
+            districtName: textOrNull(row.district_name),
+            totalPrice: numberOrNull(row.total_price),
+          },
+        ];
+      })
+    : [];
 
 /**
  * ⚠️ BACKEND BIR SO'ROVDA 200 TADAN ORTIQ TOKENNI RAD ETADI (400 "bir
@@ -279,7 +355,13 @@ const postReceiveByScan = (tokens: string[]): Promise<ReceiveByScanResult> =>
       const raw = res.data as { data?: unknown };
       const inner = (raw?.data as { data?: unknown })?.data ?? raw?.data;
       const page = inner as
-        | (Partial<ReceiveByScanResult> & { batch_tokens?: unknown; already_received?: unknown })
+        | (Partial<ReceiveByScanResult> & {
+            batch_tokens?: unknown;
+            already_received?: unknown;
+            batches?: unknown;
+            batch?: unknown;
+            received_orders?: unknown;
+          })
         | undefined;
       return {
         received: Number(page?.received ?? 0),
@@ -291,6 +373,8 @@ const postReceiveByScan = (tokens: string[]): Promise<ReceiveByScanResult> =>
               order_id: String(item?.order_id ?? ""),
             }))
           : [],
+        batches: parseReceivedBatches(page),
+        receivedOrders: parseReceivedOrders(page?.received_orders),
       } satisfies ReceiveByScanResult;
     });
 
@@ -305,7 +389,14 @@ export const receiveTokensInChunks = async (
   tokens: string[],
   send: (chunk: string[]) => Promise<ReceiveByScanResult> = postReceiveByScan,
 ): Promise<ReceiveByScanResult> => {
-  const result: ReceiveByScanResult = { received: 0, unmatched: [], batchTokens: [], alreadyReceived: [] };
+  const result: ReceiveByScanResult = {
+    received: 0,
+    unmatched: [],
+    batchTokens: [],
+    alreadyReceived: [],
+    batches: [],
+    receivedOrders: [],
+  };
 
   for (let start = 0; start < tokens.length; start += RECEIVE_BY_SCAN_MAX_TOKENS) {
     const chunk = tokens.slice(start, start + RECEIVE_BY_SCAN_MAX_TOKENS);
@@ -315,6 +406,8 @@ export const receiveTokensInChunks = async (
       result.unmatched.push(...part.unmatched);
       result.batchTokens!.push(...(part.batchTokens ?? []));
       result.alreadyReceived!.push(...(part.alreadyReceived ?? []));
+      result.batches!.push(...(part.batches ?? []));
+      result.receivedOrders!.push(...(part.receivedOrders ?? []));
     } catch (error) {
       if (start === 0) throw error;
       const reason = getBackendErrorMessage(error) ?? "yuborib bo'lmadi";

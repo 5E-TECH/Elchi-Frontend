@@ -1,12 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
-import { expectScanned, mockIncomingApi, openIncoming, OTHER_ORDER, scanToken } from "./support/incomingBatch";
+import { mockIncomingApi, openIncoming, OTHER_ORDER, scanCard, scanToken } from "./support/incomingBatch";
 import { mockNewOrdersCameraApi, openMarket } from "./support/newOrdersCamera";
 import { closeReceive, expectReceiveClosedAlert, expectTheme, noHorizontalScroll, serveSuperadminTheme } from "./support/receiveCutoff";
 
 /**
  * «Kun tartibi» (Ops, 2026-11-10), 1440px: yaratilgan buyurtmalarni qabul qilish chegarasi o'tgan — market yangi
  * buyurtmalarida va kiruvchi posilkalarda ogohlantirish (chegara va ochilish vaqti), «Qabul qilish» o'chiq, qabul
- * so'rovi ketmaydi (backend ham `409 ORDER_RECEIVE_CLOSED`). Kiruvchi posilkalarda skan faqat belgilaydi — ishlayveradi.
+ * so'rovi ketmaydi (backend ham `409 ORDER_RECEIVE_CLOSED`). Kiruvchi posilkalarda skan serverga ketadi (chegaraga
+ * bo'ysunmaydigan hamkor qopi qabul qilinadi), qolganini server rad etadi va sababi ko'rsatiladi.
  */
 const shot = async (page: Page, name: string) => {
   if (process.env.E2E_SHOTS_DIR) await page.screenshot({ path: `${process.env.E2E_SHOTS_DIR}/${name}.png`, fullPage: true });
@@ -34,7 +35,7 @@ test.describe("Qabul chegarasi o'tgan — 1440px", () => {
       expect(leaked).toEqual([]);
     });
 
-    test(`⭐ ${theme}: kiruvchi posilkalar — ogohlantirish; skan belgilaydi, «Qabul qilish» o'chiq`, async ({ page }) => {
+    test(`⭐ ${theme}: kiruvchi posilkalar — ogohlantirish; skan serverga ketadi, rad etilsa sababi ko'rsatiladi`, async ({ page }) => {
       const { leaked, received } = await mockIncomingApi(page);
       await serveSuperadminTheme(page, theme);
       await closeReceive(page);
@@ -42,9 +43,27 @@ test.describe("Qabul chegarasi o'tgan — 1440px", () => {
       await expectTheme(page, theme);
 
       await expectReceiveClosedAlert(page, "incoming-receive-closed");
+      // Skanerlash = qabul (2026-12-09): kunlik chegaraga bo'ysunmaydigan hamkor qopi qabul qilinadi, qolganini
+      // server `409 ORDER_RECEIVE_CLOSED` bilan rad etadi — frontend o'zi to'xtatmaydi.
+      const cors = {
+        "access-control-allow-origin": "http://127.0.0.1:4173",
+        "access-control-allow-credentials": "true",
+        "access-control-allow-headers": "*",
+        "access-control-allow-methods": "GET,POST,OPTIONS",
+      };
+      await page.route("**/orders/external/receive-by-scan", (route) =>
+        route.request().method() === "OPTIONS"
+          ? route.fulfill({ status: 204, headers: cors })
+          : route.fulfill({
+              status: 409,
+              contentType: "application/json",
+              headers: cors,
+              body: JSON.stringify({ statusCode: 409, code: "ORDER_RECEIVE_CLOSED", message: "Bugungi qabul vaqti tugadi (16:00)." }),
+            }),
+      );
       await scanToken(page, OTHER_ORDER.qr_code_token);
-      await expectScanned(page, 1, 7);
-      await expect(page.getByRole("button", { name: "Qabul qilish — 1 ta posilka" })).toBeDisabled();
+      await expect(scanCard(page).getByRole("listitem").filter({ hasText: "№1251199 — qabul qilinmadi" })).toBeVisible();
+      await expect(page.getByRole("button", { name: /^Qabul qilish/ })).toHaveCount(0);
       expect(await noHorizontalScroll(page)).toBe(true);
       await shot(page, `receive-closed-incoming-1440-${theme}`);
       expect(received).toEqual([]);

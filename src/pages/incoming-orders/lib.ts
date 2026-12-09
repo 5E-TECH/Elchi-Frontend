@@ -1,19 +1,8 @@
 /**
  * Kiruvchi posilkalar ekranining sof mantiqi — React'siz, testga qulay.
  */
-import type { IncomingBatch, IncomingOrder, IncomingSource, ReceiveByScanResult } from "../../entities/incoming-orders";
+import type { IncomingBatch, IncomingOrder, IncomingSource } from "../../entities/incoming-orders";
 import { normalizeScanKey } from "../../shared/lib/scanToken";
-
-/**
- * Qabulda qop bo'yicha qabul qilingan posilkalar soni (r8EGkLrP): qop skani belgilagan tokenlardan server
- * qabul qilmaganlari ayriladi. Serverga har posilkaning o'z tokeni ketadi, shuning uchun `batch_tokens`
- * odatda bo'sh; server qop tokenini o'zi ochgan bo'lsa (`batch_tokens` bor) — qabul qilinganlarning hammasi.
- */
-export const countReceivedByBag = (bagTokens: ReadonlySet<string>, result: ReceiveByScanResult): number => {
-  const failed = result.unmatched.filter((item) => bagTokens.has(item.token)).length;
-  const byBag = Math.max(bagTokens.size - failed, 0);
-  return byBag === 0 && (result.batchTokens?.length ?? 0) > 0 ? result.received : byBag;
-};
 
 /** Kutish birligi: matn ekranda tarjima qilinadi (`waitingText`), mantiq tilga bog'liq emas. */
 export type WaitingUnit = "none" | "now" | "today" | "hours" | "days";
@@ -197,57 +186,9 @@ export const bagProgressIndex = (batches: readonly IncomingBatch[]): Map<string,
 export const bagProgressOf = (order: IncomingOrder, bags: ReadonlyMap<string, BagProgress>): BagProgress | null =>
   bags.get(textOf(order.external_batch_token)) ?? null;
 
-/** Chala qop va undan skanerlangan posilkalar soni (qabul tasdig'i). */
-export type ScannedPartialBag = BagProgress & { scanned: number };
-
-/** Skanerlangan posilkalar tegishli chala qoplar; skanerlanmagan chala qop qabulga tegishli emas. */
-export const partialBagsInScan = (
-  orders: readonly IncomingOrder[],
-  scannedIds: ReadonlySet<string>,
-  bags: ReadonlyMap<string, BagProgress>,
-): ScannedPartialBag[] => {
-  const scanned = new Map<string, number>();
-  for (const order of orders) {
-    if (!scannedIds.has(order.id)) continue;
-    const bag = bagProgressOf(order, bags);
-    if (bag && bag.missing > 0) scanned.set(bag.token, (scanned.get(bag.token) ?? 0) + 1);
-  }
-  return [...scanned].map(([token, count]) => ({ ...bags.get(token)!, scanned: count }));
-};
-
 /** Ro'yxatdagi qoplar soni (xulosa «N ta · M ta qop»). */
 export const countBags = (orders: readonly IncomingOrder[]): number =>
   new Set(orders.map(bagKeyOf).filter((key): key is string => key !== null)).size;
-
-/**
- * RO'YXAT YANGILANGANDA SKAN BELGILARI SAQLANADI (eo3eeJxs).
- *
- * Ilgari har yangilanish («Yangilash», qabuldan keyingi qayta so'rov, oynaga qaytish) belgilarni jimgina
- * o'chirardi: operator yarim qopni skanerlab, ro'yxatni yangilasa — qaytadan boshlardi. Endi belgi yangi
- * ro'yxatda HALI BOR posilkalarda qoladi (kesishma); ro'yxatdan chiqqan (qabul qilingan, boshqa joyda olingan)
- * posilka belgisi va tokeni olib tashlanadi — serverga ro'yxatda yo'q token ketmaydi.
- *
- * O'zgarish bo'lmasa — o'sha obyektlar qaytadi (jadval qayta chizilmaydi).
- */
-export const keepScannedInList = (
-  orders: readonly IncomingOrder[],
-  scannedIds: ReadonlySet<string>,
-  scannedTokens: readonly string[],
-): { ids: ReadonlySet<string>; tokens: readonly string[] } => {
-  const ids = new Set<string>();
-  const tokens = new Set<string>();
-  for (const order of orders) {
-    if (!scannedIds.has(order.id)) continue;
-    ids.add(order.id);
-    const token = parcelToken(order);
-    if (token) tokens.add(token);
-  }
-  const keptTokens = scannedTokens.filter((token) => tokens.has(token));
-  return {
-    ids: ids.size === scannedIds.size ? scannedIds : ids,
-    tokens: keptTokens.length === scannedTokens.length ? scannedTokens : keptTokens,
-  };
-};
 
 /* ─── Manbalar taqsimoti (donut, segment chizig'i, legenda) ─────────────────── */
 

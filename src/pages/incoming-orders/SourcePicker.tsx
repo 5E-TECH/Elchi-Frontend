@@ -1,5 +1,5 @@
 // dizayn-v2: superadmin-neworders-incoming-sources, admin-neworders-incoming-sources, manager-new-orders-incoming-sources, registrator-new-orders-incoming-sources
-import { memo, useMemo } from "react";
+import { memo, useCallback, useMemo } from "react";
 import { Inbox, Info, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
@@ -19,6 +19,7 @@ import NewOrdersTabs from "../new_orders/ui/NewOrdersTabs";
 import IdleSources from "./ui/IdleSources";
 import SourcesSummary from "./ui/SourcesSummary";
 import SourcesTable from "./ui/SourcesTable";
+import ScanReceiveCard from "./ui/ScanReceiveCard";
 
 /**
  * QAYSI MANBADAN QABUL QILAMIZ?
@@ -55,6 +56,8 @@ const SourcePicker = () => {
 
   const query = useIncomingSources();
   const sources = useMemo(() => query.data ?? [], [query.data]);
+  const refetchSources = query.refetch;
+  const onScanSettled = useCallback(() => void refetchSources(), [refetchSources]);
 
   /**
    * ULANGAN, LEKIN POSILKASI YO'Q MANBALAR.
@@ -93,6 +96,19 @@ const SourcePicker = () => {
     <div className="flex flex-col gap-6 max-md:gap-4">
       <Card padding="none" aria-label={t("incoming.sourcesCardLabel")}>
         <NewOrdersTabs />
+
+        {/*
+          SKANERLAB QABUL QILISH (ega 2026-12-09): istalgan manbaning qopi yoki posilkasi shu yerda skanerlanadi va
+          darhol qabul qilinadi. Hamkor posilkalari skanergacha quyidagi ro'yxatda ko'rinmasligi mumkin — shuning
+          uchun skaner manba tanlashdan OLDIN turadi.
+        */}
+        <ScanReceiveCard
+          bare
+          scope="all"
+          title={t("incoming.scanReceiveTitle")}
+          description={t("incoming.scanReceiveDescription")}
+          onSettled={onScanSettled}
+        />
 
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4">
           <p className="m-0 min-w-0 flex-[1_1_320px] text-[13px] text-text-muted">{t("incoming.sourcesIntro")}</p>
