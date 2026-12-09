@@ -82,6 +82,11 @@ export interface Partner {
    * beradi: "sozlangan" ni ko'rsatish uchun sirni yuborish shart emas.
    */
   has_sandbox_secret?: boolean;
+  /**
+   * KUNLIK CHEGARAGA BO'YSUNMAYDI (ega 2026-12-09, P0-3 — Rizo). Yoqilsa shu hamkorning posilkalari «Kun
+   * tartibi» yopiq paytda ham yaratiladi va qopi o'sha kuni skanerlanadi. Backend ≤60 s da kuchga kiritadi.
+   */
+  intake_cutoff_exempt?: boolean;
   is_active: boolean;
   createdAt: string;
   webhooks?: PartnerWebhookSummary;
@@ -141,6 +146,11 @@ export interface UpdatePartnerDto {
    * ketmasdi va sabab faqat server logida qolardi.
    */
   sandbox_enabled?: boolean;
+  /**
+   * KUNLIK CHEGARAGA BO'YSUNMAYDI (ega 2026-12-09, P0-3 — Rizo). Yoqilsa shu hamkorning posilkalari «Kun
+   * tartibi» yopiq paytda ham yaratiladi va qopi o'sha kuni skanerlanadi. Backend ≤60 s da kuchga kiritadi.
+   */
+  intake_cutoff_exempt?: boolean;
   ip_allowlist?: string[];
   kind?: PartnerKind;
   /**
@@ -176,6 +186,11 @@ export interface CreatePartnerDto {
   /** Berilmasa backend o'zi yaratadi (`whsec_…`) va javobda BIR MARTA qaytaradi. */
   webhook_secret?: string;
   ip_allowlist?: string[];
+  /**
+   * KUNLIK CHEGARAGA BO'YSUNMAYDI (ega 2026-12-09, P0-3 — Rizo). Yoqilsa shu hamkorning posilkalari «Kun
+   * tartibi» yopiq paytda ham yaratiladi va qopi o'sha kuni skanerlanadi. Backend ≤60 s da kuchga kiritadi.
+   */
+  intake_cutoff_exempt?: boolean;
 }
 
 /** Yaratish javobi: API kalit va (avto yaratilgan bo'lsa) webhook sekreti — ikkalasi ham faqat shu javobda. */

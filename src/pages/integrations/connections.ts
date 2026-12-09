@@ -202,6 +202,19 @@ const INBOUND_FIELDS: ConnectionField[] = [
     hintKey: "fWebhookSecretHint",
   },
   /**
+   * KUNLIK CHEGARAGA BO'YSUNMAYDI (ega 2026-12-09, P0-3 — Rizo barcha pochtasini Elchi'ga topshiradi).
+   * Yoqilsa: shu hamkorga bog'langan marketlarning posilkasi «Kun tartibi» yopiq paytda ham yaratiladi
+   * (`ORDER_INTAKE_CLOSED` yo'q) va qopi o'sha kuni bir skan bilan qabul qilinadi (`ORDER_RECEIVE_CLOSED`
+   * yo'q). Sukut o'chiq. Backend PATCH va yaratishda qabul qiladi (BE #889 — avval BE chiqishi shart,
+   * aks holda gateway noma'lum maydonni 400 bilan rad etadi).
+   */
+  {
+    key: "intake_cutoff_exempt",
+    labelKey: "fIntakeCutoffExemptLabel",
+    type: "switch",
+    hintKey: "fIntakeCutoffExemptHint",
+  },
+  /**
    * ⚠️ SANDBOX MAYDONLARI ALOHIDA GURUHDA — prodakshn bilan YONMA-YON EMAS.
    *
    * Ilgari ular shu ro'yxatda, asosiy webhook maydonlarining ostida

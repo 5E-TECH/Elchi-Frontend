@@ -769,6 +769,8 @@ describe("⭐ HAMKOR maydonlari backend DTO'sida BOR", () => {
     "sandbox_webhook_secret",
     "sandbox_enabled",
     "ip_allowlist",
+    // P0-3 (2026-12-09): Create + Update'da — Elchi-Backend #889.
+    "intake_cutoff_exempt",
     // `POST partners/:id/status` alohida amal — forma yubormaydi.
     "is_active",
   ]);
