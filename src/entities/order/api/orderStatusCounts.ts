@@ -53,6 +53,11 @@ export type OrderStatusCounts = Record<Exclude<OrderStatusCountKey, OptionalCoun
   Record<OptionalCountKey, number | null> & {
     /** «Qabul va yaratish» badge'i; `null` — bu rolda bo'lim yo'q. */
     new_incoming: number | null;
+    /**
+     * «Tasdiqlanmagan» tabi (ega 2026-12-09): market guruhida tasdiq kutayotgan bot buyurtmalari — `by_status.created`
+     * (GROUP BY da qatori bo'lmasa 0). `by_status` yo'q (eski javob) — `null`, tab sonsiz.
+     */
+    created: number | null;
   };
 
 export const ORDER_STATUS_COUNTS_QUERY_KEY = ["orders", "status-counts"] as const;
@@ -80,7 +85,15 @@ export const parseOrderStatusCounts = (body: unknown): OrderStatusCounts | null 
     if (value === null && !OPTIONAL_COUNT_KEYS.has(key)) return null;
     counts[key] = value;
   }
-  return { ...(counts as OrderStatusCounts), new_incoming: toCount(data.new_incoming) };
+  const byStatus =
+    data.by_status && typeof data.by_status === "object" && !Array.isArray(data.by_status)
+      ? (data.by_status as Record<string, unknown>)
+      : null;
+  return {
+    ...(counts as OrderStatusCounts),
+    new_incoming: toCount(data.new_incoming),
+    created: byStatus ? (toCount(byStatus.created) ?? 0) : null,
+  };
 };
 
 /** `GET /orders` parametrlari → sonlar so'rovi parametrlari: holat, sahifa va saralash olib tashlanadi. */

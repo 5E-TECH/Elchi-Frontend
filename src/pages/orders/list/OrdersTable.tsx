@@ -123,6 +123,8 @@ interface Props {
     selectedIds?: Set<string>;
     onSelectChange?: (id: string, checked: boolean) => void;
     onSelectAll?: (checked: boolean) => void;
+    /** «Hammasini tanlash» katagining nomi (sukut — bekor qilinganlar tanlovi matni). */
+    selectAllLabel?: string;
     sortConfig?: DataTableSort | null;
     onSortChange?: (config: DataTableSort | null) => void;
     /** Qidiruv to'liq buyurtma raqamiga aynan mos kelgan buyurtma — ro'yxat boshida, «Aniq» belgisi bilan. */
@@ -170,6 +172,7 @@ const OrdersTable = ({
     selectedIds = EMPTY_SELECTED_IDS,
     onSelectChange,
     onSelectAll,
+    selectAllLabel,
     sortConfig,
     onSortChange,
     pinnedOrderId,
@@ -594,12 +597,12 @@ const OrdersTable = ({
                       isSelectable,
                       onToggle: (order: OrderListItem, checked: boolean) => onSelectChange(order.id, checked),
                       onToggleAll: onSelectAll,
-                      headerLabel: t("ordersList.selectPage"),
+                      headerLabel: selectAllLabel ?? t("ordersList.selectPage"),
                       rowLabel: (order: OrderListItem) => t("ordersList.selectOrder", { id: order.id }),
                       disabledRowLabel: (order: OrderListItem) => t("ordersList.alreadySent", { id: order.id }),
                   }
                 : undefined,
-        [hasSelection, isSelectable, onSelectAll, onSelectChange, selectedIds, t],
+        [hasSelection, isSelectable, onSelectAll, onSelectChange, selectAllLabel, selectedIds, t],
     );
 
     const skeletonColumns = useMemo(

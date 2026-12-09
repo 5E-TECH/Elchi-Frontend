@@ -60,7 +60,8 @@ const LOCKED_TONES: Record<OrderStatus, Tone> = {
 /** Maket matni (`tizim-states-data` «Holat belgilari», DESIGN_SYSTEM §8). */
 const UZ_LABELS: Record<OrderStatus, string> = {
   new: "Yangi",
-  created: "Yaratilgan",
+  // Ega 2026-12-09: `created` — market guruhida tasdiqlanmagan bot buyurtmasi.
+  created: "Tasdiqlanmagan",
   received: "Qabul qilindi",
   "on the road": "Yo'lda",
   waiting: "Kutilmoqda",
@@ -104,7 +105,7 @@ describe("ORDER_STATUS_REGISTRY", () => {
   it("ORDER_STATUSES — maketdagi tartib", () => {
     expect(ORDER_STATUSES.map((status) => UZ_LABELS[status])).toEqual([
       "Yangi",
-      "Yaratilgan",
+      "Tasdiqlanmagan",
       "Qabul qilindi",
       "Yo'lda",
       "Kutilmoqda",

@@ -132,6 +132,7 @@ export const normalizeOrderSearch = (value: string | null | undefined): string =
 //    Bekor qilingan»; «Marketga topshirildi» — maketda yo'q, ega so'rovi 2026-11-10) ─
 export type OrderStatusTabId =
   | "all"
+  | "created"
   | "new"
   | "received"
   | "on_the_road"
@@ -150,6 +151,8 @@ export type OrderStatusTabId =
  */
 export const ORDER_STATUS_TABS: ReadonlyArray<{ id: OrderStatusTabId; statuses: readonly OrderStatus[] }> = [
   { id: "all", statuses: [] },
+  // Ega 2026-12-09: Telegram botda yaratilib, market guruhida tasdiq kutayotgan buyurtmalar (faqat market tomoni).
+  { id: "created", statuses: ["created"] },
   { id: "new", statuses: ["new"] },
   { id: "received", statuses: ["received"] },
   { id: "on_the_road", statuses: ["on the road"] },
@@ -166,12 +169,21 @@ export const ORDER_STATUS_TABS: ReadonlyArray<{ id: OrderStatusTabId; statuses: 
  * yashiriladi.
  */
 export const visibleOrderStatusTabs = (role: string | null | undefined) =>
-  hidesMarketMoney(role) ? ORDER_STATUS_TABS.filter((tab) => tab.id !== "paid") : ORDER_STATUS_TABS;
+  ORDER_STATUS_TABS.filter(
+    (tab) =>
+      !(hidesMarketMoney(role) && tab.id === "paid") &&
+      // «Tasdiqlanmagan» (`created`) — faqat market va uning operatori: Elchi xodimlariga bu buyurtmalar
+      // ko'rinmaydi (backend `GET /orders` ularni chiqarib tashlaydi, ega 2026-12-09).
+      !(tab.id === "created" && !isMarketSideRole(role)),
+  );
 
 export const visibleFilterStatuses = (role: string | null | undefined): readonly OrderStatus[] =>
-  hidesMarketMoney(role)
-    ? FILTER_STATUSES.filter((status) => status !== "paid" && status !== "partly_paid")
-    : FILTER_STATUSES;
+  FILTER_STATUSES.filter(
+    (status) =>
+      !(hidesMarketMoney(role) && (status === "paid" || status === "partly_paid")) &&
+      // `created` (market guruhida tasdiqlanmagan) — tabdagidek faqat market tomoniga.
+      !(status === "created" && !isMarketSideRole(role)),
+  );
 
 /** Holatlar to'plami qaysi tabga aynan mos (tartibsiz); hech biriga mos kelmasa — `null` («Holat» filtridan tanlangan). */
 export const matchOrderStatusTab = (statuses: readonly string[]): OrderStatusTabId | null => {

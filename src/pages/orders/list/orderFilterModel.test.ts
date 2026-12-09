@@ -275,6 +275,25 @@ describe("ega 2026-12-07 — filial xodimiga market to'lovi ko'rinmaydi", () => 
       expect(visibleFilterStatuses(role)).toContain("sold");
     }
   });
+  it("ega 2026-12-09: «Tasdiqlanmagan» (`created`) tabi — faqat market va operatorida, «Barchasi» dan keyin", async () => {
+    const { visibleOrderStatusTabs, matchOrderStatusTab } = await import("./orderFilterModel");
+    for (const role of ["market", "market_operator"]) {
+      expect(visibleOrderStatusTabs(role).map((tab) => tab.id).slice(0, 3)).toEqual(["all", "created", "new"]);
+    }
+    for (const role of ["superadmin", "admin", "manager", "registrator", "branch", "logist", null]) {
+      expect(visibleOrderStatusTabs(role).map((tab) => tab.id)).not.toContain("created");
+    }
+    expect(matchOrderStatusTab(["created"])).toBe("created");
+  });
+  it("ega 2026-12-09: «Holat» filtrida `created` ham faqat market tomonida", async () => {
+    const { visibleFilterStatuses } = await import("./orderFilterModel");
+    expect(visibleFilterStatuses("market")).toContain("created");
+    expect(visibleFilterStatuses("market_operator")).toContain("created");
+    for (const role of ["superadmin", "admin", "manager", "registrator", null]) {
+      expect(visibleFilterStatuses(role)).not.toContain("created");
+      expect(visibleFilterStatuses(role)).toContain("new");
+    }
+  });
   it("superadmin / admin / market — o'zgarishsiz", async () => {
     const { visibleFilterStatuses, visibleOrderStatusTabs } = await import("./orderFilterModel");
     for (const role of ["superadmin", "admin", "market", null]) {

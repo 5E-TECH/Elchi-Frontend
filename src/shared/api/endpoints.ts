@@ -194,6 +194,9 @@ export const API_ENDPOINTS = {
     COURIER_ORDERS: "orders/courier/orders",
     COURIER_ORDER_COUNTS: "orders/courier/orders/counts", // GET kuryer tablari soni { waiting, all, cancelled } (0d11ewk7)
     STATUS_COUNTS: "orders/status-counts", // GET holat tablari sonlari + new_incoming — `GET /orders` filtrlari bilan (GaBIPi3Z)
+    // Ega 2026-12-09: market / operator bot buyurtmasini (`created`) tasdiqlaydi yoki bekor qiladi.
+    // POST { order_ids: string[] (1..100), decision: "confirm" | "cancel" } → { data: { results: [{ order_id, ok, code? }] } }
+    MARKET_CONFIRM: "orders/market-confirm",
     // lQjt6sKP: almashtirish uchun eski (yetkazilgan) buyurtmalar — yaratish formasi. GET ?market_id&customer_id&q&limit
     REPLACEABLE: "orders/replaceable",
     // lQjt6sKP: almashtirishga tanlangan eski buyurtmalar (mahsuloti marketga qaytariladi). GET ?market_id&state&page&limit
