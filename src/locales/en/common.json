@@ -182,6 +182,8 @@
     "receive": "Receive — {{count}}",
     "receiveUnit_one": " parcel",
     "receiveUnit_other": " parcels",
+    "exemptTitle": "Intake time is over ({{time}}), but this partner is exempt from the daily cutoff",
+    "exemptBody": "You can scan and receive the bag now. If the bag contains a parcel from another market, it won't be received.",
     "receivePartial": "{{received}} received, {{failed}} failed: {{detail}}",
     "listTitle": "Arrived parcels",
     "listSummary": "<b>{{value}}</b> · total <b>{{sum}}</b>",

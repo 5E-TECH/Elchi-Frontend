@@ -193,7 +193,14 @@ const IncomingOrdersPage = () => {
   // `409 ORDER_RECEIVE_CLOSED`). Skanerlash faqat belgilaydi — ishlayveradi, belgilar qoralamada qoladi.
   const { t: tNewOrders } = useTranslation("newOrders");
   const intake = useOrderIntake({ enabled: allowed });
-  const receiveClosed = allowed && intake.receiveClosed;
+  /**
+   * ⚠️ qop-1 (2026-12-09): «Kunlik chegaraga bo'ysunmaydi» hamkor (ega P0-3 — Rizo). Ilgari tugma manbaga qaramay
+   * o'chardi va so'rov umuman ketmasdi — backend ozodligi (`isScanExempt`) ekrandan HECH QACHON ishlamasdi. Endi ozod
+   * manbada tugma ochiq; yakuniy qaror baribir serverda (aralash qop — 409, pastdagi xato yo'li).
+   */
+  const sourceExempt = source?.intake_cutoff_exempt === true;
+  const receiveClosed = allowed && intake.receiveClosed && !sourceExempt;
+  const exemptWhileClosed = allowed && intake.receiveClosed && sourceExempt;
   const refetchIntake = intake.query.refetch;
 
   const orders = useMemo(() => query.data?.items ?? [], [query.data]);
@@ -804,6 +811,20 @@ const IncomingOrdersPage = () => {
             {intake.receiveReopensAt
               ? tNewOrders("marketOrders.receiveClosedReopens", { time: formatTimeLocalized(intake.receiveReopensAt) })
               : tNewOrders("marketOrders.receiveClosedBody")}
+          </div>
+        </div>
+      ) : null}
+
+      {exemptWhileClosed ? (
+        <div
+          role="status"
+          data-testid="incoming-receive-exempt"
+          className={cx("flex items-start gap-3 rounded-xl px-4 py-3 text-sm", TONE_SOFT.info)}
+        >
+          <Info size={18} aria-hidden="true" className="mt-0.5 shrink-0" />
+          <div className="min-w-0 flex-1 text-text [overflow-wrap:anywhere]">
+            <div className="font-bold">{t("incoming.exemptTitle", { time: intake.receiveCutoffTime ?? "" })}</div>
+            {t("incoming.exemptBody")}
           </div>
         </div>
       ) : null}

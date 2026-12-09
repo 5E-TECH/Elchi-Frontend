@@ -177,6 +177,8 @@
     "progressLabel": "Skanerlangan posilkalar",
     "receive": "Qabul qilish — {{count}} ta",
     "receiveUnit": " posilka",
+    "exemptTitle": "Qabul vaqti tugagan ({{time}}), lekin bu hamkor kunlik chegaraga bo'ysunmaydi",
+    "exemptBody": "Qopni hozir skanerlab qabul qilishingiz mumkin. Qopda boshqa marketning posilkasi bo'lsa, qabul qilinmaydi.",
     "receivePartial": "{{received}} qabul qilindi, {{failed}} o'tmadi: {{detail}}",
     "listTitle": "Kelgan posilkalar",
     "listSummary": "<b>{{value}}</b> ta · jami <b>{{sum}}</b>",

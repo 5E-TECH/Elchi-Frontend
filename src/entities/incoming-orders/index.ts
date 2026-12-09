@@ -201,6 +201,11 @@ export type IncomingSource = {
   /** Eng eski kutayotgan posilka sanasi (ISO) yoki `null`. */
   oldest_at: string | null;
   market?: { id?: string; name?: string | null } | null;
+  /**
+   * «Kunlik chegaraga bo'ysunmaydi» hamkor (P0-3, Rizo) — backend shu manba qopini qabul vaqti o'tgandan keyin ham
+   * qabul qiladi. Yo'q bo'lsa (eski backend) — `false` deb o'qiladi, ya'ni avvalgidek yopiq.
+   */
+  intake_cutoff_exempt?: boolean;
 };
 
 export const incomingSourcesKey = "incoming-external-sources";

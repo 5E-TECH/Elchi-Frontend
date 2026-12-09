@@ -1560,11 +1560,27 @@ describe("IncomingOrdersPage — qabul vaqti tugagan («Kun tartibi», 2026-11-1
     day_change_time: "00:00",
   });
   let receiveOpen = true;
+  /** `GET orders/external/sources` — `null` bo'lsa manba ro'yxati bo'sh (eski xatti-harakat). */
+  let sourceExempt: boolean | null = null;
   const intakeCalls = () => apiGetMock.mock.calls.filter(([url]) => url === "orders/intake-settings").length;
   const mockApi = () =>
     apiGetMock.mockImplementation((url: string) => {
       if (url === "orders/external") return Promise.resolve({ data: { data: items, total: items.length } });
       if (url === "orders/intake-settings") return Promise.resolve({ data: { data: intakeSettings(receiveOpen) } });
+      if (url === "orders/external/sources" && sourceExempt !== null) {
+        return Promise.resolve({
+          data: [
+            {
+              market_id: "121",
+              orders_count: 1,
+              total_price_sum: 175000,
+              oldest_at: null,
+              market: { name: "Rizo" },
+              intake_cutoff_exempt: sourceExempt,
+            },
+          ],
+        });
+      }
       return Promise.resolve({ data: [] });
     });
   const scan = (value: string) => {
@@ -1577,6 +1593,49 @@ describe("IncomingOrdersPage — qabul vaqti tugagan («Kun tartibi», 2026-11-1
     apiGetMock.mockReset();
     apiPostMock.mockReset();
     receiveOpen = true;
+    sourceExempt = null;
+  });
+
+  it("⭐ qop-1: qabul yopiq, lekin manba chegaraga bo'ysunmaydi (Rizo) — «Qabul qilish» ishlaydi, so'rov ketadi", async () => {
+    receiveOpen = false;
+    sourceExempt = true;
+    mockApi();
+    apiPostMock.mockResolvedValue({ data: { data: { received: 1, unmatched: [] } } });
+    renderPage();
+
+    const note = await screen.findByTestId("incoming-receive-exempt");
+    expect(note).toHaveTextContent("Qabul vaqti tugagan (16:00), lekin bu hamkor kunlik chegaraga bo'ysunmaydi");
+    expect(screen.queryByTestId("incoming-receive-closed")).toBeNull();
+    await screen.findByText("Rustam Jo'rayev");
+
+    scan("tok-1");
+    const button = await screen.findByRole("button", { name: "Qabul qilish — 1 ta posilka" });
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+    await waitFor(() => expect(apiPostMock).toHaveBeenCalledWith("orders/external/receive-by-scan", { tokens: ["tok-1"] }));
+  });
+
+  it("qop-1: manba ozod EMAS (`intake_cutoff_exempt: false`) — avvalgidek yopiq", async () => {
+    receiveOpen = false;
+    sourceExempt = false;
+    mockApi();
+    renderPage();
+
+    await screen.findByTestId("incoming-receive-closed");
+    expect(screen.queryByTestId("incoming-receive-exempt")).toBeNull();
+    await screen.findByText("Rustam Jo'rayev");
+    scan("tok-1");
+    expect(await screen.findByRole("button", { name: "Qabul qilish — 1 ta posilka" })).toBeDisabled();
+    expect(apiPostMock).not.toHaveBeenCalled();
+  });
+
+  it("qop-1: qabul ochiq + ozod manba — hech qanday yozuv yo'q", async () => {
+    sourceExempt = true;
+    mockApi();
+    renderPage();
+    await screen.findByText("Rustam Jo'rayev");
+    expect(screen.queryByTestId("incoming-receive-exempt")).toBeNull();
+    expect(screen.queryByTestId("incoming-receive-closed")).toBeNull();
   });
 
   it("⭐ ogohlantirish chegara va ochilish vaqti bilan; skan belgilaydi, lekin «Qabul qilish» o'chiq", async () => {
