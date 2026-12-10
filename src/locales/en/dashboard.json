@@ -366,9 +366,11 @@
     "amounts": {
       "label": "Amounts · all time",
       "inProcess": "Orders in process",
+      "inProcessGross": "with delivery fee",
+      "inProcessNet": "delivery fee deducted",
       "inProcessHint": "{{count}} orders · all time",
       "soldNet": "Net sales revenue",
-      "soldNetHint": "{{count}} sold · all time",
+      "soldNetHint": "{{count}} sold · not paid out yet",
       "confirmed": "Confirmed amount",
       "confirmedHint": "More than {{hours}} h since sale"
     }

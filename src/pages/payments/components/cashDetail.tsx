@@ -179,6 +179,37 @@ const getHistoryDate = (item: Record<string, unknown>) =>
 const reduceBalanceTowardsZero = (balance: number, amount: number) =>
   balance < 0 ? Math.min(0, balance + amount) : Math.max(0, balance - amount);
 
+/**
+ * HQ «Marketga to'lov» kartasi (Dilshod 2026-12-10, maket 2): SA/admin market kassasida GET cashbox/user javobidagi
+ * `sale_amounts` — market bosh sahifasidagi «Sotuvdan sof tushum» / «Tasdiqlangan summa» bilan AYNI hisob (pochta puli,
+ * qo'shimcha xarajat va marketga berilgan pul ayrilgan).
+ */
+type HqMarketSale = { soldNet: number; soldCount: number; confirmed: number; confirmHours: number };
+
+/** `undefined` — eski backend (maydon yo'q, karta avvalgidek); `null` — server summani hisoblay olmadi. */
+const readHqMarketSale = (entry: unknown): HqMarketSale | null | undefined => {
+  const record = asRecord(entry);
+  if (!("sale_amounts" in record)) return undefined;
+  const amounts = asRecord(record.sale_amounts);
+  const soldNet = toOptionalNumber(amounts.sold_net);
+  const confirmed = toOptionalNumber(amounts.confirmed);
+  if (soldNet === undefined || confirmed === undefined) return null;
+  return {
+    soldNet,
+    soldCount: toOptionalNumber(amounts.sold_count) ?? 0,
+    confirmed,
+    confirmHours: toOptionalNumber(amounts.confirm_hours) ?? 48,
+  };
+};
+
+/**
+ * Marketga to'lovdan keyin buyurtmalarga taqsimot (finance FIFO) fonda — qayta o'qilgan summa bir necha soniya eski
+ * bo'lishi mumkin: berilgan pul ekranda mahalliy ayriladi (musbat summa 0 dan pastga tushmaydi; manfiy — market qarzi —
+ * to'lovdan kamaymaydi) va shuncha vaqtdan keyin kassa yana bir marta o'qiladi.
+ */
+const HQ_MARKET_FIFO_REFETCH_MS = 3000;
+const lessPaidToMarket = (value: number, paid: number) => (value > 0 ? Math.max(0, value - paid) : value);
+
 /** GET /branches qatoridan shu filialning HQ'ga qarzi (topilmasa — undefined). */
 const findBranchPayable = (branches: unknown, branchId: string | undefined): number | undefined => {
   if (!branchId || !Array.isArray(branches)) return undefined;
@@ -503,6 +534,10 @@ const CashDetail = () => {
   const [historyTab, setHistoryTab] = useState<"all" | "payments">("all");
   const [balanceVisible, setBalanceVisible] = useState(true);
   const [balanceOverride, setBalanceOverride] = useState<number | null>(null);
+  /** HQ market kartasi: shu sahifada marketga berilgan, server summalarida hali ko'rinmagan pul (`lessPaidToMarket`). */
+  const [hqMarketPaid, setHqMarketPaid] = useState(0);
+  const hqMarketRefetchTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(hqMarketRefetchTimer.current), []);
   /**
    * TASDIQLASH (5hBeDuyn): pul yuborish tugmasi darhol so'rov yubormaydi —
    * avval summa, yo'nalish (qayerdan → qayerga) va to'lov turi ko'rsatilib,
@@ -760,6 +795,22 @@ const CashDetail = () => {
    */
   const isManagerMarketView = type === "market" && isCurrentManagerRole;
   const managerMarketPayable = isManagerMarketView ? (toOptionalNumber(detailEntry?.payable) ?? 0) : 0;
+  /**
+   * SA/admin market kassasi (Dilshod 2026-12-10): «Berilishi kerak» = TASDIQLANGAN summa, ostida «Sotilgan buyurtmalar
+   * summasi» va tasdiqlangan ↔ sotilgan chizig'i; «Kassadagi summa» va Naqd / O'tkazma yo'q. Menejer ko'rinishi o'zgarmagan.
+   */
+  const hqMarketSale = type === "market" && !isCurrentManagerRole ? readHqMarketSale(detailEntry) : undefined;
+  const hqMarketShown = hqMarketSale
+    ? {
+        ...hqMarketSale,
+        soldNet: lessPaidToMarket(hqMarketSale.soldNet, hqMarketPaid),
+        confirmed: lessPaidToMarket(hqMarketSale.confirmed, hqMarketPaid),
+      }
+    : hqMarketSale;
+  const hqMarketSaleKey = hqMarketSale ? `${hqMarketSale.soldNet}|${hqMarketSale.confirmed}` : String(hqMarketSale);
+  useEffect(() => {
+    setHqMarketPaid(0);
+  }, [id, hqMarketSaleKey]);
   const isHqBranchView = type === "branch" && !isCurrentManagerRole;
   const hasServerBranchPayable = isHqBranchView && serverBranchPayable !== undefined;
   /**
@@ -793,6 +844,8 @@ const CashDetail = () => {
         : apiBalance;
   const settlementBalance = isManagerMarketView
     ? managerMarketPayable
+    : hqMarketSale
+      ? hqMarketSale.confirmed
     : hasServerBranchPayable && serverBranchPayable !== undefined
       ? serverBranchPayable
       : (type === "market" || type === "branch") && detailEntry?.berilishi_kerak !== undefined
@@ -800,7 +853,7 @@ const CashDetail = () => {
         : detailEntry?.olinishi_kerak !== undefined
           ? settlementDetails.amountToReceive
           : contextBalance;
-  const displayBalance = balanceOverride ?? settlementBalance;
+  const displayBalance = hqMarketShown ? hqMarketShown.confirmed : (balanceOverride ?? settlementBalance);
   // Summa chegarasi FAQAT server bergan "Qabul qilinishi kerak" bo'yicha
   // (C3 `olinishi_kerak`, superadmin/admin). Menejerda ko'rsatilgan summa
   // router state'idan kelishi va kuryer kassasidagi puldan kam bo'lishi
@@ -978,6 +1031,22 @@ const CashDetail = () => {
       setBalanceOverride(null);
       resetActionForm();
       await refetchPaymentState();
+      return;
+    }
+    if (hqMarketSale) {
+      // HQ market kartasi: berilgan pul ikkala summadan mahalliy ayriladi — buyurtmalarga taqsimot fonda, qayta o'qilgan
+      // summa eski bo'lishi mumkin. Server summasi o'zgarsa (effect yoki shu yerda) mahalliy ayirma tashlanadi.
+      setHqMarketPaid((paid) => paid + amount);
+      resetActionForm();
+      const [refreshed] = await refetchPaymentState();
+      const refreshedData = refreshed.data?.data;
+      const next = readHqMarketSale(Array.isArray(refreshedData) ? refreshedData[0] : refreshedData);
+      if (next && (next.soldNet !== hqMarketSale.soldNet || next.confirmed !== hqMarketSale.confirmed)) {
+        setHqMarketPaid(0);
+      } else {
+        window.clearTimeout(hqMarketRefetchTimer.current);
+        hqMarketRefetchTimer.current = window.setTimeout(() => void refetchCashbox(), HQ_MARKET_FIFO_REFETCH_MS);
+      }
       return;
     }
     setBalanceOverride(reduceBalanceTowardsZero(settlementBalance, amount));
@@ -1579,6 +1648,7 @@ const CashDetail = () => {
     !isManagerBranchView &&
     !isHqBranchView &&
     !isManagerMarketView &&
+    hqMarketSale === undefined &&
     (detailEntry?.kassadagi_summa !== undefined || cashbox?.balance !== undefined);
   const cashboxSplit = {
     cash: toOptionalNumber(cashbox?.balance_cash),
@@ -1587,13 +1657,16 @@ const CashDetail = () => {
   // Qarama-qarshi qator (maket: «Berilishi kerak 0 so'm» / «Qabul qilinishi kerak …»). Superadmin/admin filial
   // sahifasida asosiy son allaqachon filialning `berilishi_kerak` i — u qatorda takrorlanmaydi; menejer → HQ
   // sahifasida «Qabul qilinishi kerak» settlement'dan (`HqCoverage`), payable-to-hq uni bermaydi.
-  const counterRow = !hasSettlementDetails || isHqBranchView || isManagerBranchView || isManagerMarketView
+  const counterRowCandidate = !hasSettlementDetails || isHqBranchView || isManagerBranchView || isManagerMarketView
     ? null
     : balanceLabelKey === "toBeReceived"
       ? { label: t("toBeGiven"), value: displayAmountToGive }
       : balanceLabelKey === "toBeGiven"
         ? { label: t("toBeReceived"), value: displayAmountToReceive }
         : null;
+  // HQ market kartasi (maket 2) — faqat ikki summa; market HQ'ga qarzdor bo'lsagina «Qabul qilinishi kerak» qatori.
+  const counterRow =
+    hqMarketSale !== undefined && counterRowCandidate && counterRowCandidate.value <= 0 ? null : counterRowCandidate;
   // Menejer → HQ: kassa (settlement) — faqat ko'rsatish uchun.
   const managerSettlement = asRecord(asRecord(managerSettlementQuery.data).data);
   const managerKassa = asRecord(managerSettlement.kassa);
@@ -1630,6 +1703,8 @@ const CashDetail = () => {
       ? t("v2CashDetail.form.limitHint", { amount: money(courierReceiveLimit) })
       : isManagerMarketView
         ? t("v2CashDetail.form.payableLimitHint", { amount: money(displayBalance) })
+        : hqMarketSale === null
+          ? undefined
         : type === "market"
           ? t("v2CashDetail.form.payableHint", { amount: money(displayBalance) })
           : t("v2CashDetail.form.receivableHint", { amount: money(displayBalance) });
@@ -1850,8 +1925,17 @@ const CashDetail = () => {
       bodyClassName="flex flex-col gap-4"
     >
       <div className="flex flex-col gap-1">
-        <span className="text-[13px] font-semibold text-text-muted">{balanceLabel}</span>
-        <MoneyFigure value={displayBalance} hidden={!balanceVisible} />
+        <span className="text-[13px] font-semibold text-text-muted">
+          {hqMarketSale !== undefined ? t("v2CashDetail.settlement.hqMarket.confirmedLabel") : balanceLabel}
+        </span>
+        <MoneyFigure value={hqMarketSale === null ? null : displayBalance} hidden={!balanceVisible} />
+        {hqMarketSale !== undefined ? (
+          <span className="text-xs text-text-muted" data-testid="hq-market-confirmed-hint">
+            {hqMarketSale
+              ? t("v2CashDetail.settlement.hqMarket.confirmedHint", { hours: hqMarketSale.confirmHours })
+              : t("v2CashDetail.settlement.hqMarket.unavailable")}
+          </span>
+        ) : null}
         {hqDebt > 0 ? (
           <div className="mt-2 flex flex-col gap-0.5 rounded-[10px] bg-sunken px-3 py-2" data-testid="hq-debt">
             <div className="flex items-baseline justify-between gap-3 text-sm">
@@ -1895,6 +1979,8 @@ const CashDetail = () => {
           hidden={!balanceVisible}
         />
       ) : null}
+
+      {hqMarketShown ? <HqMarketSaleSummary sale={hqMarketShown} hidden={!balanceVisible} /> : null}
 
       {hasCashboxAmount ? (
         <div className="flex flex-col gap-1">
@@ -2162,9 +2248,15 @@ const joinParts = (...parts: Array<string | false | null | undefined>) =>
   parts.filter((part): part is string => Boolean(part)).join(" · ") || undefined;
 
 /** Katta summa (`.el-stat-value` + `.el-stat-unit`): «1 155 000 so'm». */
-const MoneyFigure = ({ value, hidden }: { value: number; hidden: boolean }) => {
+const MoneyFigure = ({ value, hidden }: { value: number | null; hidden: boolean }) => {
   const { i18n } = useTranslation();
   const language = resolveMoneyLanguage(i18n.resolvedLanguage ?? i18n.language);
+  if (value === null) {
+    // Summa noma'lum (server hisoblay olmadi) — 0 deb ko'rsatilmaydi.
+    return (
+      <span className="text-[28px] leading-9 font-bold text-text-muted max-md:text-[22px] max-md:leading-[30px]">—</span>
+    );
+  }
   return (
     <span className="whitespace-nowrap text-[28px] leading-9 font-bold tracking-[-.01em] text-text proportional-nums max-md:text-[22px] max-md:leading-[30px]">
       {hidden ? MASK : formatMoneyLocalized(value, { language, withCurrency: false })}
@@ -2253,6 +2345,52 @@ const CashSplit = ({
         ))}
       </ul>
     </>
+  );
+};
+
+/**
+ * HQ market kartasi (maket 2): «Sotilgan buyurtmalar summasi · N ta» qatori va chiziq — sotilganning qancha qismi
+ * tasdiqlangan (48 soat o'tgan) va qanchasi hali kutmoqda. Sotilgan summa 0 yoki manfiy bo'lsa chiziq chizilmaydi.
+ */
+const HqMarketSaleSummary = ({ sale, hidden }: { sale: HqMarketSale; hidden: boolean }) => {
+  const { t } = useTranslation("payments");
+  const shown = (value: number) => (hidden ? MASK : formatMoneyLocalized(value));
+  const confirmedPart = Math.min(Math.max(sale.confirmed, 0), Math.max(sale.soldNet, 0));
+  const waiting = Math.max(0, sale.soldNet - confirmedPart);
+  const share = sale.soldNet > 0 ? (confirmedPart / sale.soldNet) * 100 : 0;
+  return (
+    <div className="flex flex-col gap-2" data-testid="hq-market-sale">
+      <div className="flex items-baseline justify-between gap-3 text-sm font-semibold text-text">
+        <span>{t("v2CashDetail.settlement.hqMarket.sold", { count: sale.soldCount })}</span>
+        <span className="whitespace-nowrap" data-testid="hq-market-sold">
+          {shown(sale.soldNet)}
+        </span>
+      </div>
+      {sale.soldNet > 0 ? (
+        <>
+          <div
+            role="meter"
+            aria-label={t("v2CashDetail.settlement.hqMarket.meterLabel")}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(share * 10) / 10}
+            className="h-2.5 overflow-hidden rounded-full bg-action-soft"
+          >
+            <span className="block h-full rounded-full bg-chart-1" style={{ width: `${share}%` }} />
+          </div>
+          <ul className="m-0 flex list-none flex-wrap justify-between gap-x-4 gap-y-1 p-0 text-[13px] text-text-muted">
+            <li className="inline-flex items-center gap-2">
+              <span aria-hidden="true" className="size-2.5 rounded-[3px] bg-chart-1" />
+              {t("v2CashDetail.settlement.hqMarket.confirmedShare", { share: formatPercentLocalized(share) })}
+            </li>
+            <li className="inline-flex items-center gap-2">
+              <span aria-hidden="true" className="size-2.5 rounded-[3px] bg-action-soft ring-1 ring-inset ring-border" />
+              {t("v2CashDetail.settlement.hqMarket.waiting", { hours: sale.confirmHours, amount: shown(waiting) })}
+            </li>
+          </ul>
+        </>
+      ) : null}
+    </div>
   );
 };
 

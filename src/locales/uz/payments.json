@@ -1101,7 +1101,16 @@
       "remains": "Kassada qoladi · {{amount}}",
       "hqDebt": "HQ qarzi (filialga)",
       "hqDebtManager": "HQ'dan olinishi kerak",
-      "hqDebtHint": "HQ qarzidan ortiq qabul qilgan — keyingi sotuvlar uni yopadi"
+      "hqDebtHint": "HQ qarzidan ortiq qabul qilgan — keyingi sotuvlar uni yopadi",
+      "hqMarket": {
+        "confirmedLabel": "Berilishi kerak · tasdiqlangan",
+        "confirmedHint": "Sotilganiga {{hours}} soatdan oshgan, pochta puli ayrilgan",
+        "unavailable": "Summani hisoblab bo'lmadi — sahifani keyinroq qayta oching",
+        "sold": "Sotilgan buyurtmalar summasi · {{count}} ta",
+        "meterLabel": "Sotilgan buyurtmalar summasidan tasdiqlangan qismi",
+        "confirmedShare": "Tasdiqlangan {{share}}",
+        "waiting": "{{hours}} soat kutmoqda {{amount}}"
+      }
     },
     "form": {
       "courierTitle": "Kuryerdan qabul qilish",

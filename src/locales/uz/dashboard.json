@@ -364,9 +364,11 @@
     "amounts": {
       "label": "Summalar · hamma vaqt uchun",
       "inProcess": "Jarayondagi buyurtmalar",
+      "inProcessGross": "pochta puli bilan",
+      "inProcessNet": "pochta puli ayrilgan",
       "inProcessHint": "{{count}} ta buyurtma · hamma vaqt",
       "soldNet": "Sotuvdan sof tushum",
-      "soldNetHint": "{{count}} ta sotilgan · hamma vaqt",
+      "soldNetHint": "{{count}} ta sotilgan · puli hali berilmagan",
       "confirmed": "Tasdiqlangan summa",
       "confirmedHint": "Sotilganiga {{hours}} soatdan oshgan"
     }

@@ -70,13 +70,17 @@ export interface DashboardMyStat {
 }
 
 /**
- * 8Bn5CEjh — market bosh sahifasi summalari (`myStat.amounts`), HAMMA VAQT bo'yicha (dashboard davriga bog'liq emas):
- * `inProcess` — «Jarayondagi buyurtmalar» narxi (pochta qabul qilgan, puli marketga berilmagan, marketga qaytarib
- * topshirilmagan; tarif ayirilmaydi); `soldNet` — sotilganlar narxi − Elchi tarifi; `confirmed` — shundan sotilganiga
- * `confirmHours` (48) soatdan ko'p bo'lgani.
+ * 8Bn5CEjh — market bosh sahifasi summalari (`myStat.amounts`), HAMMA VAQT bo'yicha (dashboard davriga bog'liq emas).
+ * 2026-12-10 (Dilshod): hammasidan marketga BERILGAN PUL ayrilgan:
+ * `inProcess` — «Jarayondagi buyurtmalar» narxi, pochta puli bilan (pochta qabul qilgan, puli marketga to'liq
+ * berilmagan, marketga qaytarib topshirilmagan; qisman berilgani ayrilgan); `inProcessNet` — xuddi shu, pochta puli ham
+ * ayrilgan (`null` — server tarifni o'qiy olmadi); `soldNet` — sotilganlarning marketga hali berilmagan sof qoldig'i
+ * (narx − Elchi tarifi − qo'shimcha xarajat − berilgan); `confirmed` — shundan sotilganiga `confirmHours` (48) soatdan
+ * ko'p bo'lgani. HQ «Marketga to'lov» kartasi (`sale_amounts`) — aynan shu `soldNet` / `confirmed`.
  */
 export interface MarketSaleAmounts {
   inProcess: number;
+  inProcessNet: number | null;
   inProcessCount: number;
   soldNet: number;
   soldCount: number;
@@ -373,6 +377,7 @@ const normalizeMarketSaleAmounts = (value: unknown): MarketSaleAmounts | undefin
   if (inProcess == null || soldNet == null || confirmed == null) return undefined;
   return {
     inProcess,
+    inProcessNet: readAmount(firstDefined(item.in_process_net, item.inProcessNet)),
     inProcessCount: readAmount(firstDefined(item.in_process_count, item.inProcessCount)) ?? 0,
     soldNet,
     soldCount: readAmount(firstDefined(item.sold_count, item.soldCount)) ?? 0,

@@ -137,6 +137,7 @@ describe("dashboard response normalization", () => {
           soldOrders: 7,
           amounts: {
             in_process: "9150.5",
+            in_process_net: "8870.5",
             in_process_count: 11,
             sold_net: 7000,
             sold_count: "7",
@@ -148,12 +149,24 @@ describe("dashboard response normalization", () => {
     });
     expect(result.data.myStat?.amounts).toEqual({
       inProcess: 9150.5,
+      inProcessNet: 8870.5,
       inProcessCount: 11,
       soldNet: 7000,
       soldCount: 7,
       confirmed: 6600,
       confirmHours: 48,
     });
+
+    // 2026-12-10: `in_process_net` yo'q yoki null (server tarifni o'qiy olmadi) — null, 0 emas.
+    const withoutNet = normalizeDashboardResponse({
+      data: {
+        myStat: {
+          totalOrders: 1,
+          amounts: { in_process: 5, in_process_net: null, in_process_count: 1, sold_net: 0, sold_count: 0, confirmed: 0 },
+        },
+      },
+    });
+    expect(withoutNet.data.myStat?.amounts?.inProcessNet).toBeNull();
 
     // Eski (birinchi variant) maydonlar — yangi kartalar uchun yetarli emas.
     const partial = normalizeDashboardResponse({
