@@ -32,6 +32,7 @@ export type {
   ReceiptPackageSheet,
   ReceiptPackageSource,
   ReceiptPersonSource,
+  ReceiptRecipientBranchSource,
 } from "./lib/printReceiptPackage";
 export type {
   ReceiptAmount,

@@ -290,7 +290,7 @@ export const RECEIPT_SAMPLES = {
 
 export type ReceiptSampleKey = keyof typeof RECEIPT_SAMPLES;
 
-/** Maket 02: filial paketi (B-172, `BTB-…`) va pochta (№2493, `POST-…`) cheki — termal 100×60 va A5. */
+/** Maket 02: filial paketi (B-172, `BTB-…`) va pochta (№2493, `POST-…`, filial o'tkazmasi) cheki — termal 100×60 va A5. */
 export const RECEIPT_PACKAGE_SAMPLES = {
   batch: {
     kind: "batch",
@@ -313,7 +313,11 @@ export const RECEIPT_PACKAGE_SAMPLES = {
     from: "Toshkent HQ",
     to: "Samarqand viloyati",
     ordersCount: 40,
-    totalPrice: 7_420_000,
-    courier: { name: "Jasur Tursunov", phone_number: "998905554433" },
+    // Ega 2026-12-11: summa yo'q; HQ → filial o'tkazmasi — qabul qiluvchi filial menejeri va uning raqami.
+    recipientBranch: {
+      name: "Samarqand filiali",
+      phone_number: "998662330000",
+      manager: { name: "Sardor Karimov", phone_number: "998901234567" },
+    },
   },
 } satisfies Record<string, ReceiptPackageSource>;
