@@ -19,7 +19,7 @@ import {
   useRequestOrderReturn,
   useReturnCanceledOrders,
 } from "../../../entities/mails";
-import { isHistoryView, isInPostNow } from "../../../entities/mails/lib/postHistory";
+import { isInPostNow } from "../../../entities/mails/lib/postHistory";
 import type { RootState } from "../../../app/config/store";
 import { useAppNotification } from "../../../app/providers/notification/NotificationProvider";
 import { canDispatchPostToBranch, canReassignPostToBranch } from "../../../app/lib/access";
@@ -74,12 +74,10 @@ import { DuplicatePhonesAlert } from "./ui/DuplicatePhonesAlert";
 import { useMailPrintOptions } from "./ui/printOptions";
 import { getPostStatusBadge } from "./lib/postStatus";
 import {
-  postTotalsFromOrders,
   printOrders,
   printPostReceipt,
   toPostReceiptSource,
   type OrderPrintMode,
-  type PostTotals,
   type PrintMode,
 } from "./lib/printMode";
 import { resolveDispatchRegionId } from "./lib/dispatchRegion";
@@ -1912,17 +1910,9 @@ const MailDetailPage = () => {
     () => orders.filter((order: PostOrder) => selectedIds.has(order.id)),
     [orders, selectedIds],
   );
-  // vaICniE4: «Pochta cheki» ish rejimida faqat hozir pochtadagi qatorlardan; javob tarix (`view=all`) bo'lib qolsa
-  // server jamlari sobiq a'zolarni ham qo'shgan — jami joriy qatorlardan. Eski pochta (tarix) — server javobicha
-  // (pochta cheki va qayta chop etishdagi son — F3-6/F3-7 ega qarori).
+  // vaICniE4: «Pochta cheki» ish rejimida faqat hozir pochtadagi qatorlardan (soni); eski pochta (tarix) — server
+  // javobicha (pochta cheki va qayta chop etishdagi son — F3-6/F3-7 ega qarori). Summa chekda yo'q (ega 2026-12-11).
   const postReceiptOrders = isOldDetail ? regularOrdersFromPost : currentOrdersFromPost;
-  const postReceiptTotals = useMemo<PostTotals | null | undefined>(
-    () =>
-      !isOldDetail && isHistoryView(regularResponse?.data)
-        ? postTotalsFromOrders(currentOrdersFromPost)
-        : regularResponse?.data,
-    [currentOrdersFromPost, isOldDetail, regularResponse],
-  );
   // HJ5sLHiz: «Pochta cheki» (qop uchun) — pochtaning o'z ma'lumoti bor oddiy pochtada (rad etilganda emas).
   const canPrintPostReceipt = Boolean(postId) && !isEffectiveRefusedDetail && postReceiptOrders.length > 0;
   const printOptions = useMailPrintOptions({ withPostReceipt: canPrintPostReceipt });
@@ -1935,7 +1925,7 @@ const MailDetailPage = () => {
   const runReceiptPrint = receiptPrint.run;
 
   // Chek (HJ5sLHiz, `features/print-receipts`): buyurtma cheklari — tanlanganlar / barchasi / bitta qator;
-  // «Pochta cheki» — pochtaning o'zi (№, qayerga, buyurtmalar soni, jami, kuryer, QR).
+  // «Pochta cheki» — pochtaning o'zi (№, qayerga, buyurtmalar soni, qabul qiluvchi telefoni, QR).
   const handlePrintOrders = useCallback(
     (mode: PrintMode, printTargets: PostOrder[], key: string) => {
       if (mode === "post_receipt") {
@@ -1944,7 +1934,6 @@ const MailDetailPage = () => {
           postId,
           post: postMeta,
           orders: postReceiptOrders,
-          totals: postReceiptTotals,
           regionName: regionLabel,
         });
         void runReceiptPrint({
@@ -1962,7 +1951,7 @@ const MailDetailPage = () => {
         print: () => printOrders(mode, printTargets),
       });
     },
-    [postId, postMeta, postReceiptOrders, postReceiptTotals, regionLabel, runReceiptPrint],
+    [postId, postMeta, postReceiptOrders, regionLabel, runReceiptPrint],
   );
 
   const handlePrint = useCallback(

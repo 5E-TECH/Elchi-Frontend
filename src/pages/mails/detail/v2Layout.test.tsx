@@ -229,7 +229,7 @@ describe("MailDetailPage v2 — «Pochta cheki» tarix javobida (vaICniE4, backe
     mocks.printPackageReceipt.mockReset().mockResolvedValue({ orders: 0, pages: 1, jobs: 1, withoutQr: 0, delivery: ["printed"] });
   });
 
-  it("ish rejimida javob `view=all` bo'lib qolsa — son va jami faqat hozir pochtadagi qatorlardan, server jamlaridan emas", async () => {
+  it("ish rejimida javob `view=all` bo'lib qolsa — son faqat hozir pochtadagi qatorlardan; summa chekda yo'q (ega 2026-12-11)", async () => {
     const user = userEvent.setup();
     const rows = [
       { ...order("101", "received", 185000), in_post_now: true },
@@ -260,9 +260,10 @@ describe("MailDetailPage v2 — «Pochta cheki» tarix javobida (vaICniE4, backe
     await user.click(screen.getByRole("button", { name: "Chop etish 0" }));
     await user.click(screen.getByRole("menuitem", { name: /Pochta cheki/ }));
     expect(mocks.printPackageReceipt).toHaveBeenCalledWith(
-      expect.objectContaining({ kind: "post", id: POST_ID, ordersCount: 2, totalPrice: 425000 }),
+      expect.objectContaining({ kind: "post", id: POST_ID, ordersCount: 2 }),
       { sheet: "thermal", output: "browser" },
     );
+    expect(mocks.printPackageReceipt.mock.calls[0][0]).not.toHaveProperty("totalPrice");
   });
 });
 

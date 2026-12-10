@@ -177,9 +177,10 @@ export interface MailDetailPost {
   /** Jo'natuvchi filial (BE-2, HJ5sLHiz) — pochta chekidagi «Qayerdan»; hali kelmaydi, kelmasa qator chiqmaydi. */
   branch?: { id: string; name: string } | null;
   /**
-   * sZxxo98G — filial o'tkazmasining (kuryersiz `sent` / `received`) QABUL QILUVCHI filiali: chekda «Filial: Nomi ·
-   * telefon» (filial raqami, bo'sh bo'lsa faol menejer raqami). Kuryer pochtasi, ruxsatsiz rol (kuryer, logist, boshqa
-   * filial) yoki eski backend — `null` / yo'q: qator chiqmaydi.
+   * sZxxo98G — filial o'tkazmasining (kuryersiz `sent` / `received`) QABUL QILUVCHI filiali: chekda «Menejer telefoni»
+   * — faol menejer raqami, pastda «Menejer: Ism · Filial» (ega 2026-12-11); menejer raqami yo'q — filialning o'z raqami
+   * («Filial telefoni», «Filial: Nomi»). Kuryer pochtasi, ruxsatsiz rol (kuryer, logist, boshqa filial) yoki eski
+   * backend — `null` / yo'q: qator chiqmaydi.
    */
   recipient_branch?: {
     id: string;

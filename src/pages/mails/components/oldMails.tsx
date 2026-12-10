@@ -413,7 +413,6 @@ const OldMails = ({ layout }: OldMailsProps) => {
           postId: row.id,
           post: detail?.post ?? null,
           orders,
-          totals: detail,
           // Xom nom: noma'lum bo'lsa buyurtmalar viloyatiga o'tadi (yoki «Qayerga» chiqmaydi) — tafsilot sahifasidagidek.
           regionName: row.regionLabel,
           createdAt: row.createdAt,
