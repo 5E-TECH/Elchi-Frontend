@@ -37,6 +37,9 @@ export const useChangeUserRole = () => {
         invalidateUsers(),
         // Menejerlar ro'yxati (`/payments` «kimdan») va logistlar — rol ikkala tomonda ham o'zgaradi.
         queryClient.invalidateQueries({ queryKey: ["managers"] }),
+        // Maosh keshi (`salaryKeys.all`): rol «Maosh to'lash» ro'yxatiga kirish-kirmaslikni va hisobdagi
+        // rol nomini o'zgartiradi (logist, market — maosh olmaydi).
+        queryClient.invalidateQueries({ queryKey: ["salaries"] }),
         from === "logist" || role === "logist" ? refreshLogists() : undefined,
       ]);
     },

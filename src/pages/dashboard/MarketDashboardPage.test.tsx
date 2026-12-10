@@ -410,6 +410,7 @@ describe("MarketDashboardPage (v2)", () => {
       getDashboardMock.mockImplementation(() =>
         withAmounts({
           inProcess: 9150000,
+          inProcessNet: 8870000,
           inProcessCount: 11,
           soldNet: 7000000,
           soldCount: 25,
@@ -426,18 +427,44 @@ describe("MarketDashboardPage (v2)", () => {
       ).toBeInTheDocument();
       const inProcess = screen.getByTestId("market-amount-in-process");
       expect(inProcess).toHaveTextContent("Jarayondagi buyurtmalar");
-      expect(inProcess).toHaveTextContent("9 150 000");
       expect(inProcess).toHaveTextContent("so'm");
       expect(inProcess).toHaveTextContent("11 ta buyurtma · hamma vaqt");
+      // Dilshod 2026-12-10: bitta kartada 2 summa — pochta puli bilan va pochta puli ayrilgan.
+      const gross = screen.getByTestId("market-amount-in-process-gross");
+      expect(gross).toHaveTextContent("9 150 000");
+      expect(gross).toHaveTextContent("pochta puli bilan");
+      const net = screen.getByTestId("market-amount-in-process-net");
+      expect(net).toHaveTextContent("8 870 000");
+      expect(net).toHaveTextContent("pochta puli ayrilgan");
       const sold = screen.getByTestId("market-amount-sold-net");
       expect(sold).toHaveTextContent("Sotuvdan sof tushum");
       expect(sold).toHaveTextContent("7 000 000");
-      // Hamma vaqt soni — davrdagi «Sotilgan» kartasi (soldOrders = 7) emas.
-      expect(sold).toHaveTextContent("25 ta sotilgan · hamma vaqt");
+      // Hamma vaqt soni — davrdagi «Sotilgan» kartasi (soldOrders = 7) emas; marketga berilgani ayrilgan.
+      expect(sold).toHaveTextContent("25 ta sotilgan · puli hali berilmagan");
       const confirmed = screen.getByTestId("market-amount-confirmed");
       expect(confirmed).toHaveTextContent("Tasdiqlangan summa");
       expect(confirmed).toHaveTextContent("6 600 000");
       expect(confirmed).toHaveTextContent("Sotilganiga 48 soatdan oshgan");
+    });
+
+    it("pochta puli ayrilgani noma'lum (server tarifni o'qiy olmadi, `inProcessNet: null`) — «—», 0 emas", () => {
+      getDashboardMock.mockImplementation(() =>
+        withAmounts({
+          inProcess: 9150000,
+          inProcessNet: null,
+          inProcessCount: 11,
+          soldNet: 0,
+          soldCount: 0,
+          confirmed: 0,
+          confirmHours: 48,
+        }),
+      );
+      renderWithProviders(<MarketDashboardPage />, { preloadedState: marketState() });
+
+      expect(screen.getByTestId("market-amount-in-process-gross")).toHaveTextContent("9 150 000");
+      const net = screen.getByTestId("market-amount-in-process-net");
+      expect(net).toHaveTextContent("—");
+      expect(net).not.toHaveTextContent(/\d/);
     });
 
     it("backend summalarni bermasa (eski javob) — qator chizilmaydi, yolg'on 0 yo'q", () => {

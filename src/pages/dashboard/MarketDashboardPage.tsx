@@ -92,6 +92,53 @@ const PAGE_RETRY_KEYS = [DASHBOARD_QUERY_KEY];
 const EXTRA_COST_RETRY_KEYS = [EXTRA_COST_APPROVALS_QUERY_KEY];
 
 /**
+ * «Jarayondagi buyurtmalar» (2026-12-10, Dilshod: «umumiy summada 2 xil summa — bittasida pochta puli ayrilgani,
+ * ikkinchisida ayrilmagani»). `StatCard` bilan bir xil ko'rinish (sarlavha, ikonka, izoh), qiymat o'rnida yonma-yon
+ * ikki quti; tor ekranda ustma-ust.
+ */
+const InProcessAmountCard = ({
+  label,
+  values,
+  unit,
+  hint,
+}: {
+  label: string;
+  values: Array<{ key: string; value: string; caption: string }>;
+  unit: string;
+  hint: string;
+}) => (
+  <div
+    data-testid="market-amount-in-process"
+    // 2 summa yonma-yon sig'ishi uchun: < 1024 (2 ustunli to'r) — butun qator; karta 18rem dan tor bo'lsa
+    // (masalan 1024–1200 px desktop) — summalar ustma-ust (375 px da kesilib qolgan edi, e2e 2026-12-10).
+    className="@container flex min-w-0 flex-col gap-1.5 rounded-[14px] border border-border bg-surface px-5 py-4 text-text max-lg:col-span-2 max-md:gap-1 max-md:px-4 max-md:py-3.5"
+  >
+    <span className="flex min-h-9 items-center justify-between gap-2 max-md:min-h-0">
+      <span className="min-w-0 text-[13px] font-semibold text-text-muted">{label}</span>
+      <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-sunken text-text-muted max-md:hidden">
+        <PackageOpen size={18} aria-hidden="true" />
+      </span>
+    </span>
+    <span className="grid grid-cols-1 gap-2 @2xs:grid-cols-2">
+      {values.map((item) => (
+        <span
+          key={item.key}
+          data-testid={`market-amount-in-process-${item.key}`}
+          className="flex min-w-0 flex-col rounded-[10px] bg-sunken px-3 py-2"
+        >
+          <span data-stat-value="" className="whitespace-nowrap text-lg font-bold leading-7 proportional-nums">
+            {item.value}
+            <span className="sr-only"> {unit}</span>
+          </span>
+          <span className="text-xs leading-[18px] text-text-muted">{item.caption}</span>
+        </span>
+      ))}
+    </span>
+    <span className="text-xs leading-[18px] text-text-muted">{hint}</span>
+  </div>
+);
+
+/**
  * BOSH SAHIFA — market (maketlar `market-dashboard-home`, `market-dashboard-extra-cost-approvals`).
  *
  * Saqlanadigan xulq: faqat market uchun ruxsat etilgan `analytics/dashboard` (start/end, «Barchasi» ham
@@ -419,11 +466,17 @@ const MarketDashboardPage = ({ variant = "market" }: { variant?: "market" | "ope
       {!dashboardError && !statsFailed && !isLoading && amounts ? (
         <KpiRow count={3} label={t("v2Market.amounts.label")}>
           <div data-testid="market-amounts-grid" className="contents">
-            <StatCard
-              data-testid="market-amount-in-process"
+            {/* 2026-12-10 (Dilshod): «Jarayondagi» — bitta kartada 2 summa: pochta puli bilan va ayrilgan. */}
+            <InProcessAmountCard
               label={t("v2Market.amounts.inProcess")}
-              icon={PackageOpen}
-              value={money(amounts.inProcess)}
+              values={[
+                { key: "gross", value: money(amounts.inProcess), caption: t("v2Market.amounts.inProcessGross") },
+                {
+                  key: "net",
+                  value: amounts.inProcessNet == null ? "—" : money(amounts.inProcessNet),
+                  caption: t("v2Market.amounts.inProcessNet"),
+                },
+              ]}
               unit={moneyUnit}
               hint={t("v2Market.amounts.inProcessHint", { count: count(amounts.inProcessCount) })}
             />

@@ -364,9 +364,11 @@
     "amounts": {
       "label": "Суммы · за всё время",
       "inProcess": "Заказы в процессе",
+      "inProcessGross": "с почтовым сбором",
+      "inProcessNet": "без почтового сбора",
       "inProcessHint": "{{count}} заказов · за всё время",
       "soldNet": "Чистая выручка от продаж",
-      "soldNetHint": "Продано {{count}} · за всё время",
+      "soldNetHint": "Продано {{count}} · деньги ещё не выданы",
       "confirmed": "Подтверждённая сумма",
       "confirmedHint": "Прошло более {{hours}} ч после продажи"
     }

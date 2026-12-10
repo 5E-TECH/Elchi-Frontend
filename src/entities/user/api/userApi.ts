@@ -199,6 +199,10 @@ export const useUser = () => {
       client.invalidateQueries({ queryKey: ["logists"] }),
       client.invalidateQueries({ queryKey: ["region-logists"] }),
       client.invalidateQueries({ queryKey: ["investors"] }),
+      // Maosh keshi (`entities/salary` → `salaryKeys.all`): tahrirda oylik, to'lov kuni yoki «Maoshni kim
+      // to'laydi» o'zgarsa xodim sahifasidagi «Maosh hisobi» va «Maosh shartlari o'zgarishi» sahifa
+      // yangilanmaguncha eski turardi; holat va yangi xodim «Maosh to'lash» ro'yxatini ham o'zgartiradi.
+      client.invalidateQueries({ queryKey: ["salaries"] }),
     ]);
 
   /**

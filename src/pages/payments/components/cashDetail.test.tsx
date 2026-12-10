@@ -2734,3 +2734,145 @@ describe("KRN902pg — cash-detail tarix filtrlari («To'lov usuli», «Karta»)
     }
   });
 });
+
+/**
+ * HQ «Marketga to'lov» kartasi (Dilshod 2026-12-10, maket 2): SA/admin market kassasida «Berilishi kerak» = TASDIQLANGAN
+ * summa (market bosh sahifasidagi bilan bir xil, `sale_amounts`), ostida «Sotilgan buyurtmalar summasi · N ta» va
+ * tasdiqlangan ↔ 48 soat kutayotgan chizig'i. «Kassadagi summa» va Naqd / O'tkazma yo'q.
+ */
+describe("CashDetail — HQ market kartasi: tasdiqlangan va sotilgan (2026-12-10)", () => {
+  const admin = { role: { id: "2", role: "admin", region: null, name: "Admin" } } as never;
+  const marketResponse = (saleAmounts: unknown) => ({
+    statusCode: 200,
+    data: {
+      cashbox: { id: "40", cashbox_type: "markets", user_id: "3", balance: 2_400_000, balance_cash: 400_000, balance_card: 2_000_000 },
+      user: { name: "Yandex market" },
+      berilishi_kerak: 2_400_000,
+      olinishi_kerak: 0,
+      history: [],
+      sale_amounts: saleAmounts,
+    },
+  });
+  const AMOUNTS = { sold_net: 1_500_000, sold_count: 3, confirmed: 1_200_000, confirm_hours: 48 };
+  const settlementCard = () =>
+    (screen.getByRole("heading", { name: "Hisob-kitob holati" }).closest("section") ?? document.body) as HTMLElement;
+
+  beforeEach(() => {
+    marketPayment.mutateAsync.mockReset();
+    cashboxRefetch.mockClear();
+  });
+  afterEach(() => {
+    cashboxState.response = undefined;
+    cashboxState.calls = [];
+  });
+
+  it.each([
+    ["superadmin", superadmin],
+    ["admin", admin],
+  ])("%s: katta son — tasdiqlangan, «Sotilgan buyurtmalar summasi · 3 ta», chiziq; kassa va naqd/o'tkazma yo'q", (_role, viewer) => {
+    cashboxState.response = marketResponse(AMOUNTS);
+    openWithoutState("/payments/cash-detail/3?type=market", viewer);
+    const card = settlementCard();
+
+    expect(within(card).getByText("Berilishi kerak · tasdiqlangan")).toBeInTheDocument();
+    expect(within(card).getByText(moneyText(1_200_000))).toBeInTheDocument();
+    expect(within(card).getByText("Sotilganiga 48 soatdan oshgan, pochta puli ayrilgan")).toBeInTheDocument();
+    expect(within(card).getByText("Sotilgan buyurtmalar summasi · 3 ta")).toBeInTheDocument();
+    expect(within(card).getByTestId("hq-market-sold")).toHaveTextContent(money(1_500_000));
+    expect(within(card).getByRole("meter", { name: "Sotilgan buyurtmalar summasidan tasdiqlangan qismi" })).toHaveAttribute(
+      "aria-valuenow",
+      "80",
+    );
+    expect(card).toHaveTextContent(/Tasdiqlangan 80/);
+    expect(card).toHaveTextContent(/48 soat kutmoqda 300\D000 so'm/);
+    // Eski kassa qatorlari va «Qabul qilinishi kerak 0» yo'q; kassa qoldig'i (2,4 mln) ko'rsatilmaydi.
+    expect(screen.queryByText("Kassadagi summa")).not.toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: /naqd .* o'tkazma/ })).not.toBeInTheDocument();
+    expect(within(card).queryByText("Qabul qilinishi kerak")).not.toBeInTheDocument();
+    expect(screen.queryByText(moneyText(2_400_000))).not.toBeInTheDocument();
+    // Forma izohi ham tasdiqlangan summa.
+    expect(screen.getByText(/^Berilishi kerak: 1\D200\D000 so'm$/)).toBeInTheDocument();
+  });
+
+  it("server summani hisoblay olmadi (`sale_amounts: null`) — «—» va izoh, kassa summasi ko'rsatilmaydi", () => {
+    cashboxState.response = marketResponse(null);
+    openWithoutState("/payments/cash-detail/3?type=market");
+    const card = settlementCard();
+
+    expect(within(card).getByText("—")).toBeInTheDocument();
+    expect(within(card).getByText("Summani hisoblab bo'lmadi — sahifani keyinroq qayta oching")).toBeInTheDocument();
+    expect(within(card).queryByTestId("hq-market-sale")).not.toBeInTheDocument();
+    expect(screen.queryByText("Kassadagi summa")).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Berilishi kerak: /)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "To'lash" })).toBeInTheDocument();
+  });
+
+  it("sotilgan 0 — chiziq chizilmaydi; market HQ'ga qarzdor bo'lsa «Qabul qilinishi kerak» qatori qoladi", () => {
+    cashboxState.response = marketResponse({ sold_net: 0, sold_count: 0, confirmed: 0, confirm_hours: 48 });
+    (cashboxState.response as { data: Record<string, unknown> }).data.olinishi_kerak = 35_000;
+    openWithoutState("/payments/cash-detail/3?type=market");
+    const card = settlementCard();
+
+    expect(within(card).getByText("Sotilgan buyurtmalar summasi · 0 ta")).toBeInTheDocument();
+    expect(within(card).queryByRole("meter")).not.toBeInTheDocument();
+    expect(within(card).getByText("Qabul qilinishi kerak")).toBeInTheDocument();
+  });
+
+  const payMarket = async (amount: string) => {
+    const user = userEvent.setup();
+    setAmount(amount);
+    await chooseMethod("Naqd");
+    await user.click(screen.getByRole("button", { name: "To'lash" }));
+    const dialog = await findConfirm();
+    await user.click(within(dialog).getByRole("button", { name: "Tasdiqlash" }));
+    await waitFor(() => expect(marketPayment.mutateAsync).toHaveBeenCalledTimes(1));
+  };
+
+  it("to'lovdan keyin server summasi hali eski (taqsimot fonda) — berilgan pul ikkala summadan mahalliy ayriladi, kassa yana o'qiladi", async () => {
+    marketPayment.mutateAsync.mockResolvedValue(paymentAccepted);
+    cashboxState.response = marketResponse(AMOUNTS);
+    openWithoutState("/payments/cash-detail/3?type=market");
+
+    await payMarket("500000");
+    const card = settlementCard();
+    await waitFor(() => expect(within(card).getByText(moneyText(700_000))).toBeInTheDocument());
+    expect(within(card).getByTestId("hq-market-sold")).toHaveTextContent(money(1_000_000));
+    const callsAfterPayment = cashboxRefetch.mock.calls.length;
+    expect(callsAfterPayment).toBeGreaterThan(0);
+    // Taqsimot tugashi uchun kassa bir necha soniyadan keyin yana o'qiladi.
+    await waitFor(() => expect(cashboxRefetch.mock.calls.length).toBeGreaterThan(callsAfterPayment), { timeout: 5000 });
+  }, 10_000);
+
+  it("server summasi to'lov bilan birga yangilangan — pul ikki marta ayrilmaydi", async () => {
+    marketPayment.mutateAsync.mockImplementation(async () => {
+      cashboxState.response = marketResponse({ sold_net: 1_000_000, sold_count: 3, confirmed: 700_000, confirm_hours: 48 });
+      return paymentAccepted;
+    });
+    cashboxState.response = marketResponse(AMOUNTS);
+    openWithoutState("/payments/cash-detail/3?type=market");
+
+    await payMarket("500000");
+    const card = settlementCard();
+    await waitFor(() => expect(within(card).getByText(moneyText(700_000))).toBeInTheDocument());
+    expect(within(card).getByTestId("hq-market-sold")).toHaveTextContent(money(1_000_000));
+    expect(within(card).queryByText(moneyText(200_000))).not.toBeInTheDocument();
+  });
+
+  it("menejer market kassasi o'zgarmagan — «To'lash mumkin», tasdiqlangan kartasi yo'q", () => {
+    cashboxState.response = {
+      data: {
+        cashbox: { id: "40", cashbox_type: "markets", user_id: "3", balance: 900_000 },
+        user: { name: "Yandex market" },
+        payable: 600_000,
+        history: [],
+        sale_amounts: AMOUNTS,
+      },
+    };
+    openWithoutState("/payments/cash-detail/3?type=market", manager);
+    const card = settlementCard();
+
+    expect(within(card).getByText("To'lash mumkin")).toBeInTheDocument();
+    expect(within(card).queryByText("Berilishi kerak · tasdiqlangan")).not.toBeInTheDocument();
+    expect(within(card).queryByTestId("hq-market-sale")).not.toBeInTheDocument();
+  });
+});
