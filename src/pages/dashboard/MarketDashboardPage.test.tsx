@@ -467,6 +467,49 @@ describe("MarketDashboardPage (v2)", () => {
       expect(net).not.toHaveTextContent(/\d/);
     });
 
+    it("⭐ 2026-12-11: filiallar muddati turlicha — «Sotgan filial muddati o'tgan (24–72 soat)»", () => {
+      getDashboardMock.mockImplementation(() =>
+        withAmounts({
+          inProcess: 100,
+          inProcessNet: 90,
+          inProcessCount: 1,
+          soldNet: 9900,
+          soldCount: 4,
+          confirmed: 4900,
+          confirmHours: 72,
+          confirmHoursMin: 24,
+          confirmHoursMax: 72,
+          confirmEnabled: true,
+        }),
+      );
+      renderWithProviders(<MarketDashboardPage />, { preloadedState: marketState() });
+
+      const confirmed = screen.getByTestId("market-amount-confirmed");
+      expect(confirmed).toHaveTextContent("4 900");
+      expect(confirmed).toHaveTextContent("Sotgan filial muddati o'tgan (24–72 soat)");
+    });
+
+    it("⭐ 2026-12-11 (ega javobi 1A): market toggle'i o'chiq — «Tasdiqlangan summa» kartasi yo'q, 2 ta karta", () => {
+      getDashboardMock.mockImplementation(() =>
+        withAmounts({
+          inProcess: 100,
+          inProcessNet: 90,
+          inProcessCount: 1,
+          soldNet: 9900,
+          soldCount: 4,
+          confirmed: 4900,
+          confirmHours: 48,
+          confirmEnabled: false,
+        }),
+      );
+      renderWithProviders(<MarketDashboardPage />, { preloadedState: marketState() });
+
+      expect(screen.getByTestId("market-amounts-grid").children).toHaveLength(2);
+      expect(screen.queryByTestId("market-amount-confirmed")).not.toBeInTheDocument();
+      expect(screen.queryByText("Tasdiqlangan summa")).not.toBeInTheDocument();
+      expect(screen.getByTestId("market-amount-sold-net")).toHaveTextContent("9 900");
+    });
+
     it("backend summalarni bermasa (eski javob) — qator chizilmaydi, yolg'on 0 yo'q", () => {
       renderWithProviders(<MarketDashboardPage />, { preloadedState: marketState() });
 

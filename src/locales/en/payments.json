@@ -1105,6 +1105,8 @@
       "hqMarket": {
         "confirmedLabel": "To be given · confirmed",
         "confirmedHint": "Sold more than {{hours}} h ago, delivery fee deducted",
+        "soldLabel": "To give · sold",
+        "soldHint": "{{count}} sold orders, delivery fee deducted",
         "unavailable": "Could not calculate the amount — reopen the page later",
         "sold": "Sold orders amount · {{count}}",
         "meterLabel": "Confirmed share of the sold orders amount",

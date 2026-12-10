@@ -118,6 +118,11 @@ export interface User {
   /** Market kassasi qarzga ishlaydimi: yoqilsa marketga qarzdan ortiq to'lash mumkin (sukut — o'chiq). */
   cashbox_debt_enabled?: boolean;
   /**
+   * (2026-12-11) Market «Tasdiqlangan summa» ko'rinadimi (sukut — yoqiq). O'chiq bo'lsa market bosh sahifasida va
+   * HQ market kartasida «Tasdiqlangan» yo'q. Muddat — sotgan filialniki (`Branch.sale_confirm_hours`, bo'sh — 48).
+   */
+  sale_confirm_enabled?: boolean;
+  /**
    * (2026-11-12) Market «Qo'shimcha raqam»: yoqiq bo'lsa chekdagi «Muammo bo'lsa» qatorida `problem_phone`
    * (`+998XXXXXXXXX`) chiqadi; o'chiq (sukut) — hozirgi raqam (viloyat logisti yoki umumiy raqam).
    */

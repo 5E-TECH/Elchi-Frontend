@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   updateMarketCancelledHandoverQr: vi.fn(),
   updateMarketExtraCost: vi.fn(),
   updateMarketCashboxDebt: vi.fn(),
+  updateMarketSaleConfirm: vi.fn(),
   updateMarketProblemPhone: vi.fn(),
   updateMarketTelegramGroupPii: vi.fn(),
 }));
@@ -28,6 +29,7 @@ vi.mock("../../../entities/user/api/userApi", () => ({
     updateMarketCancelledHandoverQr: { mutateAsync: mocks.updateMarketCancelledHandoverQr, isPending: false },
     updateMarketExtraCost: { mutateAsync: mocks.updateMarketExtraCost, isPending: false },
     updateMarketCashboxDebt: { mutateAsync: mocks.updateMarketCashboxDebt, isPending: false },
+    updateMarketSaleConfirm: { mutateAsync: mocks.updateMarketSaleConfirm, isPending: false },
     updateMarketProblemPhone: { mutateAsync: mocks.updateMarketProblemPhone, isPending: false },
     updateMarketTelegramGroupPii: { mutateAsync: mocks.updateMarketTelegramGroupPii, isPending: false },
     useGetUserById: () => ({ data: undefined, isLoading: false }),

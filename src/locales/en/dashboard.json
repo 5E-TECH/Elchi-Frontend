@@ -372,7 +372,8 @@
       "soldNet": "Net sales revenue",
       "soldNetHint": "{{count}} sold · not paid out yet",
       "confirmed": "Confirmed amount",
-      "confirmedHint": "More than {{hours}} h since sale"
+      "confirmedHint": "More than {{hours}} h since sale",
+      "confirmedHintRange": "Selling branch period passed ({{min}}–{{max}} h)"
     }
   },
   "v2Logist": {

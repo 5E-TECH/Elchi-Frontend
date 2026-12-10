@@ -24,6 +24,13 @@ const normalizeBranchType = (value: unknown): BranchType | undefined => {
   return undefined;
 };
 
+/** «Market pulini tasdiqlash muddati»: butun soat (0..720) yoki `null` (bo'sh — backend sukuti 48). */
+const toSaleConfirmHours = (value: unknown): number | null => {
+  if (value === null || value === undefined || value === "") return null;
+  const hours = Number(value);
+  return Number.isInteger(hours) && hours >= 0 ? hours : null;
+};
+
 const hasManagerInCollection = (value: unknown) =>
   Array.isArray(value) &&
   value.some((entry) => {
@@ -117,6 +124,7 @@ const normalizeBranch = (value: unknown): Branch => {
     kassadagi_summa: Number(item.kassadagi_summa ?? 0),
     hq_qarzi: Number(item.hq_qarzi ?? 0),
     cashbox_debt_enabled: item.cashbox_debt_enabled === true,
+    sale_confirm_hours: toSaleConfirmHours(item.sale_confirm_hours),
   };
 };
 

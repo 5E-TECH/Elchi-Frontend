@@ -155,6 +155,34 @@ describe("dashboard response normalization", () => {
       soldCount: 7,
       confirmed: 6600,
       confirmHours: 48,
+      // Eski javob (2026-12-11 dan oldingi): oraliq = bitta son, toggle — yoqiq.
+      confirmHoursMin: 48,
+      confirmHoursMax: 48,
+      confirmEnabled: true,
+    });
+
+    // 2026-12-11: filial bo'yicha muddat va market toggle'i.
+    const perBranch = normalizeDashboardResponse({
+      data: {
+        myStat: {
+          totalOrders: 4,
+          amounts: {
+            in_process: 0,
+            sold_net: 9900,
+            confirmed: 4900,
+            confirm_hours: 72,
+            confirm_hours_min: "24",
+            confirm_hours_max: 72,
+            confirm_enabled: false,
+          },
+        },
+      },
+    });
+    expect(perBranch.data.myStat?.amounts).toMatchObject({
+      confirmHours: 72,
+      confirmHoursMin: 24,
+      confirmHoursMax: 72,
+      confirmEnabled: false,
     });
 
     // 2026-12-10: `in_process_net` yo'q yoki null (server tarifni o'qiy olmadi) — null, 0 emas.

@@ -221,7 +221,16 @@
       "cashboxDebtHint": "When on, HQ can receive more than the branch owes — the branch cashbox goes negative, the surplus stays as «HQ debt» and upcoming sales close it. When off, HQ cannot receive more than the cashbox holds",
       "cashboxDebtOn": "Branch cashbox debt mode enabled",
       "cashboxDebtOff": "Branch cashbox debt mode disabled",
-      "cashboxDebtError": "Could not save the setting"
+      "cashboxDebtError": "Could not save the setting",
+      "saleConfirmTitle": "Market money confirmation",
+      "saleConfirmLabel": "Confirmation period",
+      "saleConfirmHint": "Money for an order sold by this branch becomes «Confirmed» for the market after this many hours. Leave empty for {{hours}} h. A change applies to already sold orders right away",
+      "saleConfirmUnit": "h",
+      "saleConfirmSave": "Save",
+      "saleConfirmSaved": "Confirmation period: {{hours}} h",
+      "saleConfirmReset": "Confirmation period reset to default ({{hours}} h)",
+      "saleConfirmInvalid": "Enter a whole number from 0 to {{max}}",
+      "saleConfirmError": "Could not save the period"
     },
     "employees": {
       "description": "Assigned employees and their positions",

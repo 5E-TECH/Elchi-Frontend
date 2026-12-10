@@ -77,6 +77,8 @@ export interface DashboardMyStat {
  * ayrilgan (`null` — server tarifni o'qiy olmadi); `soldNet` — sotilganlarning marketga hali berilmagan sof qoldig'i
  * (narx − Elchi tarifi − qo'shimcha xarajat − berilgan); `confirmed` — shundan sotilganiga `confirmHours` (48) soatdan
  * ko'p bo'lgani. HQ «Marketga to'lov» kartasi (`sale_amounts`) — aynan shu `soldNet` / `confirmed`.
+ * 2026-12-11: muddat — sotgan filialniki (Xorazm 72, Andijon 48, …): `confirmHoursMin`…`confirmHoursMax` (bir xil
+ * bo'lsa — bitta son); `confirmEnabled: false` — market toggle'i o'chiq, «Tasdiqlangan» kartasi yashiriladi.
  */
 export interface MarketSaleAmounts {
   inProcess: number;
@@ -86,6 +88,9 @@ export interface MarketSaleAmounts {
   soldCount: number;
   confirmed: number;
   confirmHours: number;
+  confirmHoursMin: number;
+  confirmHoursMax: number;
+  confirmEnabled: boolean;
 }
 
 /**
@@ -375,6 +380,7 @@ const normalizeMarketSaleAmounts = (value: unknown): MarketSaleAmounts | undefin
   const soldNet = readAmount(firstDefined(item.sold_net, item.soldNet));
   const confirmed = readAmount(item.confirmed);
   if (inProcess == null || soldNet == null || confirmed == null) return undefined;
+  const confirmHours = readAmount(firstDefined(item.confirm_hours, item.confirmHours)) ?? 48;
   return {
     inProcess,
     inProcessNet: readAmount(firstDefined(item.in_process_net, item.inProcessNet)),
@@ -382,7 +388,13 @@ const normalizeMarketSaleAmounts = (value: unknown): MarketSaleAmounts | undefin
     soldNet,
     soldCount: readAmount(firstDefined(item.sold_count, item.soldCount)) ?? 0,
     confirmed,
-    confirmHours: readAmount(firstDefined(item.confirm_hours, item.confirmHours)) ?? 48,
+    confirmHours,
+    confirmHoursMin:
+      readAmount(firstDefined(item.confirm_hours_min, item.confirmHoursMin)) ?? confirmHours,
+    confirmHoursMax:
+      readAmount(firstDefined(item.confirm_hours_max, item.confirmHoursMax)) ?? confirmHours,
+    // Maydonsiz eski javob — yoqiq (sukut).
+    confirmEnabled: firstDefined(item.confirm_enabled, item.confirmEnabled) !== false,
   };
 };
 

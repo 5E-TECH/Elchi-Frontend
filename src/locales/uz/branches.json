@@ -217,7 +217,16 @@
       "cashboxDebtHint": "Yoqiq bo'lsa, HQ filialdan qarzidan ortiq pul qabul qila oladi — filial kassasi minusga tushadi, ortig'i «HQ qarzi» bo'lib qoladi va keyingi sotuvlar uni yopadi. O'chiq bo'lsa, kassadagidan ortiq qabul qilib bo'lmaydi",
       "cashboxDebtOn": "Filial kassasi qarzga ishlashi yoqildi",
       "cashboxDebtOff": "Filial kassasi qarzga ishlashi o'chirildi",
-      "cashboxDebtError": "Sozlamani saqlab bo'lmadi"
+      "cashboxDebtError": "Sozlamani saqlab bo'lmadi",
+      "saleConfirmTitle": "Market pulini tasdiqlash",
+      "saleConfirmLabel": "Tasdiqlash muddati",
+      "saleConfirmHint": "Shu filial sotgan buyurtma puli market uchun shuncha soatdan keyin «Tasdiqlangan»ga o'tadi. Bo'sh qoldirilsa — {{hours}} soat. O'zgartirilsa, allaqachon sotilganlarga ham darhol qo'llanadi",
+      "saleConfirmUnit": "soat",
+      "saleConfirmSave": "Saqlash",
+      "saleConfirmSaved": "Tasdiqlash muddati: {{hours}} soat",
+      "saleConfirmReset": "Tasdiqlash muddati sukutga qaytdi ({{hours}} soat)",
+      "saleConfirmInvalid": "0 dan {{max}} gacha butun son kiriting",
+      "saleConfirmError": "Muddatni saqlab bo'lmadi"
     },
     "employees": {
       "description": "Biriktirilgan xodimlar ro'yxati va ularning lavozimlari",

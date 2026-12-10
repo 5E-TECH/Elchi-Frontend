@@ -2794,6 +2794,37 @@ describe("CashDetail — HQ market kartasi: tasdiqlangan va sotilgan (2026-12-10
     expect(screen.getByText(/^Berilishi kerak: 1\D200\D000 so'm$/)).toBeInTheDocument();
   });
 
+  it("⭐ 2026-12-11: filiallar muddati turlicha — izoh va kutish qatori «24–72 soat»", () => {
+    cashboxState.response = marketResponse({
+      ...AMOUNTS,
+      confirm_hours: 72,
+      confirm_hours_min: 24,
+      confirm_hours_max: 72,
+      confirm_enabled: true,
+    });
+    openWithoutState("/payments/cash-detail/3?type=market");
+    const card = settlementCard();
+
+    expect(within(card).getByText("Sotilganiga 24–72 soatdan oshgan, pochta puli ayrilgan")).toBeInTheDocument();
+    expect(card).toHaveTextContent(/24–72 soat kutmoqda 300\D000 so'm/);
+  });
+
+  it("⭐ 2026-12-11 (ega javobi 1A): market toggle'i o'chiq — katta son «Sotilgan», chiziq va «Tasdiqlangan» yo'q", () => {
+    cashboxState.response = marketResponse({ ...AMOUNTS, confirm_enabled: false });
+    openWithoutState("/payments/cash-detail/3?type=market");
+    const card = settlementCard();
+
+    expect(within(card).getByText("Berilishi kerak · sotilgan")).toBeInTheDocument();
+    expect(within(card).getByText(moneyText(1_500_000))).toBeInTheDocument();
+    expect(within(card).getByText("3 ta sotilgan buyurtma, pochta puli ayrilgan")).toBeInTheDocument();
+    expect(within(card).queryByText("Berilishi kerak · tasdiqlangan")).not.toBeInTheDocument();
+    expect(within(card).queryByTestId("hq-market-sale")).not.toBeInTheDocument();
+    expect(within(card).queryByRole("meter")).not.toBeInTheDocument();
+    expect(screen.queryByText(moneyText(1_200_000))).not.toBeInTheDocument();
+    // Forma izohi ham sotilgan summa.
+    expect(screen.getByText(/^Berilishi kerak: 1\D500\D000 so'm$/)).toBeInTheDocument();
+  });
+
   it("server summani hisoblay olmadi (`sale_amounts: null`) — «—» va izoh, kassa summasi ko'rsatilmaydi", () => {
     cashboxState.response = marketResponse(null);
     openWithoutState("/payments/cash-detail/3?type=market");
