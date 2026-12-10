@@ -183,8 +183,27 @@ const reduceBalanceTowardsZero = (balance: number, amount: number) =>
  * HQ «Marketga to'lov» kartasi (Dilshod 2026-12-10, maket 2): SA/admin market kassasida GET cashbox/user javobidagi
  * `sale_amounts` — market bosh sahifasidagi «Sotuvdan sof tushum» / «Tasdiqlangan summa» bilan AYNI hisob (pochta puli,
  * qo'shimcha xarajat va marketga berilgan pul ayrilgan).
+ * 2026-12-11: muddat — sotgan filialniki (`confirmHoursMin`…`confirmHoursMax`); `confirmEnabled: false` (market
+ * toggle'i o'chiq) — «Tasdiqlangan» yo'q: katta son — «Sotilgan», chiziq chizilmaydi.
  */
-type HqMarketSale = { soldNet: number; soldCount: number; confirmed: number; confirmHours: number };
+type HqMarketSale = {
+  soldNet: number;
+  soldCount: number;
+  confirmed: number;
+  confirmHours: number;
+  confirmHoursMin: number;
+  confirmHoursMax: number;
+  confirmEnabled: boolean;
+};
+
+/** Karta katta soni («Berilishi kerak»): toggle yoqiq — tasdiqlangan, o'chiq — sotilgan. */
+const hqMarketHeadline = (sale: HqMarketSale) => (sale.confirmEnabled ? sale.confirmed : sale.soldNet);
+
+/** «48 soat» yoki filiallar turlicha bo'lsa «24–72 soat» uchun i18n parametrlari. */
+const hqMarketHoursText = (sale: HqMarketSale) =>
+  sale.confirmHoursMin === sale.confirmHoursMax
+    ? String(sale.confirmHoursMax)
+    : `${sale.confirmHoursMin}–${sale.confirmHoursMax}`;
 
 /** `undefined` — eski backend (maydon yo'q, karta avvalgidek); `null` — server summani hisoblay olmadi. */
 const readHqMarketSale = (entry: unknown): HqMarketSale | null | undefined => {
@@ -194,11 +213,16 @@ const readHqMarketSale = (entry: unknown): HqMarketSale | null | undefined => {
   const soldNet = toOptionalNumber(amounts.sold_net);
   const confirmed = toOptionalNumber(amounts.confirmed);
   if (soldNet === undefined || confirmed === undefined) return null;
+  const confirmHours = toOptionalNumber(amounts.confirm_hours) ?? 48;
   return {
     soldNet,
     soldCount: toOptionalNumber(amounts.sold_count) ?? 0,
     confirmed,
-    confirmHours: toOptionalNumber(amounts.confirm_hours) ?? 48,
+    confirmHours,
+    confirmHoursMin: toOptionalNumber(amounts.confirm_hours_min) ?? confirmHours,
+    confirmHoursMax: toOptionalNumber(amounts.confirm_hours_max) ?? confirmHours,
+    // Maydonsiz eski javob — yoqiq (sukut).
+    confirmEnabled: amounts.confirm_enabled !== false,
   };
 };
 
@@ -845,7 +869,7 @@ const CashDetail = () => {
   const settlementBalance = isManagerMarketView
     ? managerMarketPayable
     : hqMarketSale
-      ? hqMarketSale.confirmed
+      ? hqMarketHeadline(hqMarketSale)
     : hasServerBranchPayable && serverBranchPayable !== undefined
       ? serverBranchPayable
       : (type === "market" || type === "branch") && detailEntry?.berilishi_kerak !== undefined
@@ -853,7 +877,7 @@ const CashDetail = () => {
         : detailEntry?.olinishi_kerak !== undefined
           ? settlementDetails.amountToReceive
           : contextBalance;
-  const displayBalance = hqMarketShown ? hqMarketShown.confirmed : (balanceOverride ?? settlementBalance);
+  const displayBalance = hqMarketShown ? hqMarketHeadline(hqMarketShown) : (balanceOverride ?? settlementBalance);
   // Summa chegarasi FAQAT server bergan "Qabul qilinishi kerak" bo'yicha
   // (C3 `olinishi_kerak`, superadmin/admin). Menejerda ko'rsatilgan summa
   // router state'idan kelishi va kuryer kassasidagi puldan kam bo'lishi
@@ -1926,14 +1950,20 @@ const CashDetail = () => {
     >
       <div className="flex flex-col gap-1">
         <span className="text-[13px] font-semibold text-text-muted">
-          {hqMarketSale !== undefined ? t("v2CashDetail.settlement.hqMarket.confirmedLabel") : balanceLabel}
+          {hqMarketSale === undefined
+            ? balanceLabel
+            : hqMarketSale?.confirmEnabled === false
+              ? t("v2CashDetail.settlement.hqMarket.soldLabel")
+              : t("v2CashDetail.settlement.hqMarket.confirmedLabel")}
         </span>
         <MoneyFigure value={hqMarketSale === null ? null : displayBalance} hidden={!balanceVisible} />
         {hqMarketSale !== undefined ? (
           <span className="text-xs text-text-muted" data-testid="hq-market-confirmed-hint">
-            {hqMarketSale
-              ? t("v2CashDetail.settlement.hqMarket.confirmedHint", { hours: hqMarketSale.confirmHours })
-              : t("v2CashDetail.settlement.hqMarket.unavailable")}
+            {!hqMarketSale
+              ? t("v2CashDetail.settlement.hqMarket.unavailable")
+              : hqMarketSale.confirmEnabled
+                ? t("v2CashDetail.settlement.hqMarket.confirmedHint", { hours: hqMarketHoursText(hqMarketSale) })
+                : t("v2CashDetail.settlement.hqMarket.soldHint", { count: hqMarketSale.soldCount })}
           </span>
         ) : null}
         {hqDebt > 0 ? (
@@ -1980,7 +2010,8 @@ const CashDetail = () => {
         />
       ) : null}
 
-      {hqMarketShown ? <HqMarketSaleSummary sale={hqMarketShown} hidden={!balanceVisible} /> : null}
+      {/* Toggle o'chiq — katta son o'zi «Sotilgan», qator va chiziq takrorlanmaydi. */}
+      {hqMarketShown?.confirmEnabled ? <HqMarketSaleSummary sale={hqMarketShown} hidden={!balanceVisible} /> : null}
 
       {hasCashboxAmount ? (
         <div className="flex flex-col gap-1">
@@ -2350,7 +2381,8 @@ const CashSplit = ({
 
 /**
  * HQ market kartasi (maket 2): «Sotilgan buyurtmalar summasi · N ta» qatori va chiziq — sotilganning qancha qismi
- * tasdiqlangan (48 soat o'tgan) va qanchasi hali kutmoqda. Sotilgan summa 0 yoki manfiy bo'lsa chiziq chizilmaydi.
+ * tasdiqlangan (sotgan filial muddati o'tgan) va qanchasi hali kutmoqda. Sotilgan summa 0 yoki manfiy bo'lsa chiziq
+ * chizilmaydi.
  */
 const HqMarketSaleSummary = ({ sale, hidden }: { sale: HqMarketSale; hidden: boolean }) => {
   const { t } = useTranslation("payments");
@@ -2385,7 +2417,7 @@ const HqMarketSaleSummary = ({ sale, hidden }: { sale: HqMarketSale; hidden: boo
             </li>
             <li className="inline-flex items-center gap-2">
               <span aria-hidden="true" className="size-2.5 rounded-[3px] bg-action-soft ring-1 ring-inset ring-border" />
-              {t("v2CashDetail.settlement.hqMarket.waiting", { hours: sale.confirmHours, amount: shown(waiting) })}
+              {t("v2CashDetail.settlement.hqMarket.waiting", { hours: hqMarketHoursText(sale), amount: shown(waiting) })}
             </li>
           </ul>
         </>

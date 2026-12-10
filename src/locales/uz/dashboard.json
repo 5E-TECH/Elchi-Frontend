@@ -370,7 +370,8 @@
       "soldNet": "Sotuvdan sof tushum",
       "soldNetHint": "{{count}} ta sotilgan · puli hali berilmagan",
       "confirmed": "Tasdiqlangan summa",
-      "confirmedHint": "Sotilganiga {{hours}} soatdan oshgan"
+      "confirmedHint": "Sotilganiga {{hours}} soatdan oshgan",
+      "confirmedHintRange": "Sotgan filial muddati o'tgan ({{min}}–{{max}} soat)"
     }
   },
   "v2Logist": {

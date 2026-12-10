@@ -323,6 +323,7 @@ export const UserDetailView = memo(({ user, back = "/all-users" }: UserDetailVie
     updateMarketCancelledHandoverQr,
     updateMarketExtraCost,
     updateMarketCashboxDebt,
+    updateMarketSaleConfirm,
     updateMarketProblemPhone,
   } = useUser();
   const currentRole = useSelector((state: RootState) => state.role.role);
@@ -474,6 +475,20 @@ export const UserDetailView = memo(({ user, back = "/all-users" }: UserDetailVie
     });
   };
 
+  // (2026-12-11) Sukut yoqiq: maydonsiz eski javob ham «yoqiq».
+  const marketSaleConfirmEnabled = user.sale_confirm_enabled !== false;
+
+  const handleToggleMarketSaleConfirm = async () => {
+    if (!isMarket || !canManagePrivilegedToggles) return;
+    const nextValue = !marketSaleConfirmEnabled;
+    await runUserRequest({
+      t,
+      request: () => updateMarketSaleConfirm.mutateAsync({ id: user.id, sale_confirm_enabled: nextValue }),
+      successMessage: nextValue ? t("marketSaleConfirmEnabled") : t("marketSaleConfirmDisabled"),
+      errorMessage: editError,
+    });
+  };
+
   const handleToggleMarketProof = async (condition: ExpenseProofCondition) => {
     if (!isMarket || !canManagePrivilegedToggles) return;
     const nextConditions = proofConditions.includes(condition)
@@ -615,6 +630,14 @@ export const UserDetailView = memo(({ user, back = "/all-users" }: UserDetailVie
                   busy={updateMarketCashboxDebt.isPending}
                   disabled={updateMarketCashboxDebt.isPending}
                   onToggle={() => void handleToggleMarketCashboxDebt()}
+                />
+                <SettingSwitch
+                  title={t("v2.detail.marketSaleConfirm")}
+                  description={t("v2.detail.marketSaleConfirmHint")}
+                  checked={marketSaleConfirmEnabled}
+                  busy={updateMarketSaleConfirm.isPending}
+                  disabled={updateMarketSaleConfirm.isPending}
+                  onToggle={() => void handleToggleMarketSaleConfirm()}
                 />
                 <MarketProblemPhoneSetting
                   key={`${user.id}:${user.problem_phone_enabled === true}:${user.problem_phone ?? ""}`}

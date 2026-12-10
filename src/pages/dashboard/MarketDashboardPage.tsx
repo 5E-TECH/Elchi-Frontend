@@ -20,7 +20,7 @@ import { useNavigate } from "react-router-dom";
 import type { RootState } from "../../app/config/store";
 import { fetchMyProfile } from "../../auth/authService";
 import { canCreateOrders, canViewOrders } from "../../app/lib/access";
-import { useDashboard } from "../../entities/dashboard";
+import { useDashboard, type MarketSaleAmounts } from "../../entities/dashboard";
 import { DASHBOARD_QUERY_KEY } from "../../entities/dashboard/lib/queryKeys";
 import { hasFailedPart } from "../../entities/dashboard/lib/partialFailure";
 import {
@@ -96,6 +96,12 @@ const EXTRA_COST_RETRY_KEYS = [EXTRA_COST_APPROVALS_QUERY_KEY];
  * ikkinchisida ayrilmagani»). `StatCard` bilan bir xil ko'rinish (sarlavha, ikonka, izoh), qiymat o'rnida yonma-yon
  * ikki quti; tor ekranda ustma-ust.
  */
+/** «48 soat» yoki filiallar turlicha bo'lsa «24–72 soat» (min/max yo'q eski javob — `confirmHours`). */
+const readConfirmHours = (amounts: Partial<MarketSaleAmounts> | undefined) => {
+  const hours = amounts?.confirmHours ?? 48;
+  return { min: amounts?.confirmHoursMin ?? hours, max: amounts?.confirmHoursMax ?? hours };
+};
+
 const InProcessAmountCard = ({
   label,
   values,
@@ -251,6 +257,9 @@ const MarketDashboardPage = ({ variant = "market" }: { variant?: "market" | "ope
   const successRate = myStat?.successRate ?? share(sold, accepted);
   // 8Bn5CEjh: summalar faqat market bosh sahifasida; backend bermasa (operator, eski javob) — qator chizilmaydi.
   const amounts = isOperator ? undefined : myStat?.amounts;
+  // 2026-12-11: market toggle'i o'chiq bo'lsa «Tasdiqlangan» yo'q (maydonsiz javob — yoqiq); muddat — sotgan filialniki.
+  const confirmShown = (amounts as { confirmEnabled?: boolean } | undefined)?.confirmEnabled !== false;
+  const confirmHours = readConfirmHours(amounts);
 
   // Oldingi davr bo'lagi olinmagan bo'lsa — 0 bilan solishtirilmaydi.
   const prevFailed = hasFailedPart(previousData?.data?.failedParts, "orders", "myStat");
@@ -464,7 +473,7 @@ const MarketDashboardPage = ({ variant = "market" }: { variant?: "market" | "ope
 
       {/* 8Bn5CEjh: market summalari — HAMMA VAQT bo'yicha (yuqoridagi davr ularga ta'sir qilmaydi). */}
       {!dashboardError && !statsFailed && !isLoading && amounts ? (
-        <KpiRow count={3} label={t("v2Market.amounts.label")}>
+        <KpiRow count={confirmShown ? 3 : 2} label={t("v2Market.amounts.label")}>
           <div data-testid="market-amounts-grid" className="contents">
             {/* 2026-12-10 (Dilshod): «Jarayondagi» — bitta kartada 2 summa: pochta puli bilan va ayrilgan. */}
             <InProcessAmountCard
@@ -487,15 +496,24 @@ const MarketDashboardPage = ({ variant = "market" }: { variant?: "market" | "ope
               value={money(amounts.soldNet)}
               unit={moneyUnit}
               hint={t("v2Market.amounts.soldNetHint", { count: count(amounts.soldCount) })}
+              // «Tasdiqlangan» yashirilsa (< 1024 px, 2 ustunli to'r) — bo'sh yarim qator qolmasin.
+              className={confirmShown ? undefined : "max-lg:col-span-2"}
             />
-            <StatCard
-              data-testid="market-amount-confirmed"
-              label={t("v2Market.amounts.confirmed")}
-              icon={ShieldCheck}
-              value={money(amounts.confirmed)}
-              unit={moneyUnit}
-              hint={t("v2Market.amounts.confirmedHint", { hours: amounts.confirmHours })}
-            />
+            {/* 2026-12-11: market toggle'i o'chiq — «Tasdiqlangan» kartasi yo'q (ega javobi 1A). */}
+            {confirmShown ? (
+              <StatCard
+                data-testid="market-amount-confirmed"
+                label={t("v2Market.amounts.confirmed")}
+                icon={ShieldCheck}
+                value={money(amounts.confirmed)}
+                unit={moneyUnit}
+                hint={
+                  confirmHours.min === confirmHours.max
+                    ? t("v2Market.amounts.confirmedHint", { hours: confirmHours.max })
+                    : t("v2Market.amounts.confirmedHintRange", confirmHours)
+                }
+              />
+            ) : null}
           </div>
         </KpiRow>
       ) : null}

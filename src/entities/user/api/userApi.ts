@@ -430,6 +430,20 @@ export const useUser = () => {
   });
 
   /**
+   * (2026-12-11) Market «Tasdiqlangan summa» ko'rinadimi (`PATCH /admin/markets/:id { sale_confirm_enabled }`, faqat
+   * admin/superadmin; sukut yoqiq). O'chiq — market bosh sahifasida va HQ kartasida «Tasdiqlangan» yashiriladi.
+   */
+  const updateMarketSaleConfirm = useMutation({
+    mutationFn: ({ id, sale_confirm_enabled }: { id: string; sale_confirm_enabled: boolean }) =>
+      api
+        .patch(API_ENDPOINTS.MARKETS.EXTRA_COST(id), { sale_confirm_enabled })
+        .then((res: any) => res.data),
+    onSuccess: () => {
+      void invalidateUserLists();
+    },
+  });
+
+  /**
    * (2026-11-12) Market «Qo'shimcha raqam» — chekdagi «Muammo bo'lsa». Yoqish raqam bilan birga
    * (`problem_phone_enabled: true, problem_phone`), o'chirish — faqat `problem_phone_enabled: false`.
    */
@@ -553,6 +567,7 @@ export const useUser = () => {
     updateMarketCancelledHandoverQr,
     updateMarketExtraCost,
     updateMarketCashboxDebt,
+    updateMarketSaleConfirm,
     updateMarketProblemPhone,
     updateMarketTelegramGroupPii,
     deleteUser,

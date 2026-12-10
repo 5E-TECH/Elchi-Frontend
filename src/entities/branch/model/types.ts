@@ -25,6 +25,11 @@ export interface Branch {
   hq_qarzi?: number;
   /** Filial kassasi qarzga ishlaydimi (`PATCH /branches/:id`, faqat admin/superadmin; sukut `false`). */
   cashbox_debt_enabled?: boolean;
+  /**
+   * «Market pulini tasdiqlash muddati», soat (`PATCH /branches/:id`, faqat admin/superadmin, HQ ham). `null` — sukut
+   * 48. Shu filial sotgan buyurtma puli market uchun shuncha soatdan keyin «Tasdiqlangan».
+   */
+  sale_confirm_hours?: number | null;
 }
 
 export interface Employee {

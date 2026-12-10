@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   updateMarketCancelledHandoverQr: vi.fn(),
   updateMarketExtraCost: vi.fn(),
   updateMarketCashboxDebt: vi.fn(),
+  updateMarketSaleConfirm: vi.fn(),
   updateMarketProblemPhone: vi.fn(),
   updateMarketTelegramGroupPii: vi.fn(),
 }));
@@ -31,6 +32,7 @@ vi.mock("../../../entities/user/api/userApi", () => ({
     updateMarketCancelledHandoverQr: { mutateAsync: mocks.updateMarketCancelledHandoverQr, isPending: false },
     updateMarketExtraCost: { mutateAsync: mocks.updateMarketExtraCost, isPending: false },
     updateMarketCashboxDebt: { mutateAsync: mocks.updateMarketCashboxDebt, isPending: false },
+    updateMarketSaleConfirm: { mutateAsync: mocks.updateMarketSaleConfirm, isPending: false },
     updateMarketProblemPhone: { mutateAsync: mocks.updateMarketProblemPhone, isPending: false },
     updateMarketTelegramGroupPii: { mutateAsync: mocks.updateMarketTelegramGroupPii, isPending: false },
     useGetUserById: () => ({ data: undefined, isLoading: false }),
@@ -354,6 +356,29 @@ describe("UserDetailView — ruxsat kalitlari (darhol saqlanadi)", () => {
     );
   });
 
+  it("⭐ 2026-12-11 market: «Tasdiqlangan summa» — sukut yoqiq (maydonsiz ham), o'chiradi va yoqadi", async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderView(makeUser("market"), "superadmin");
+
+    const toggle = screen.getByRole("switch", { name: "Tasdiqlangan summa" });
+    expect(toggle).toHaveAttribute("aria-checked", "true");
+    await user.click(toggle);
+
+    await waitFor(() =>
+      expect(mocks.updateMarketSaleConfirm).toHaveBeenCalledWith({ id: "201", sale_confirm_enabled: false }),
+    );
+    expect(await screen.findByText("«Tasdiqlangan summa» o'chirildi")).toBeInTheDocument();
+    unmount();
+
+    renderView(makeUser("market", { sale_confirm_enabled: false }), "admin");
+    const offToggle = screen.getByRole("switch", { name: "Tasdiqlangan summa" });
+    expect(offToggle).toHaveAttribute("aria-checked", "false");
+    await user.click(offToggle);
+    await waitFor(() =>
+      expect(mocks.updateMarketSaleConfirm).toHaveBeenLastCalledWith({ id: "201", sale_confirm_enabled: true }),
+    );
+  });
+
   it("market: «Qo'shimcha raqam» — sukut o'chiq, maydon yo'q; yoqilganda raqam bilan saqlanadi", async () => {
     const user = userEvent.setup();
     renderView(makeUser("market"), "admin");
@@ -518,6 +543,7 @@ describe("UserDetailView — ruxsat kalitlari (darhol saqlanadi)", () => {
     expect(screen.queryByText("Rasm yoki video isbot")).not.toBeInTheDocument();
     expect(screen.queryByRole("switch", { name: "Qo'shimcha xarajat" })).not.toBeInTheDocument();
     expect(screen.queryByRole("switch", { name: "Kassa qarzga ishlaydi" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("switch", { name: "Tasdiqlangan summa" })).not.toBeInTheDocument();
     expect(screen.queryByRole("switch", { name: "Qo'shimcha raqam" })).not.toBeInTheDocument();
   });
 

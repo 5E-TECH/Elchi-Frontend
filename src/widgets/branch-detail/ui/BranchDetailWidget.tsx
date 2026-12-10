@@ -19,6 +19,7 @@ import { formatNumberLocalized } from "../../../shared/lib/formatMoney";
 import { Badge, Button, Card, PageHeader, type QueryLike } from "../../../shared/ui/primitives";
 import { useIsPhone } from "../../../shared/ui/primitives/date/useIsPhone";
 import BranchCashboxDebtCard from "./BranchCashboxDebtCard";
+import BranchSaleConfirmCard from "./BranchSaleConfirmCard";
 import BranchEmployeesSection from "./BranchEmployeesSection";
 
 interface BranchDetailWidgetProps {
@@ -191,6 +192,8 @@ const BranchDetailWidget = ({ branchId, branch, employeesQuery, metrics }: Branc
       {metrics}
 
       <BranchCashboxDebtCard branch={branch} />
+
+      <BranchSaleConfirmCard branch={branch} />
 
       <BranchTelegramCard branchId={branchId} branchName={branch.name} />
 

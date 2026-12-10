@@ -1105,6 +1105,8 @@
       "hqMarket": {
         "confirmedLabel": "Berilishi kerak · tasdiqlangan",
         "confirmedHint": "Sotilganiga {{hours}} soatdan oshgan, pochta puli ayrilgan",
+        "soldLabel": "Berilishi kerak · sotilgan",
+        "soldHint": "{{count}} ta sotilgan buyurtma, pochta puli ayrilgan",
         "unavailable": "Summani hisoblab bo'lmadi — sahifani keyinroq qayta oching",
         "sold": "Sotilgan buyurtmalar summasi · {{count}} ta",
         "meterLabel": "Sotilgan buyurtmalar summasidan tasdiqlangan qismi",

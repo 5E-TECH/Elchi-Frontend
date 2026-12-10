@@ -370,7 +370,8 @@
       "soldNet": "Чистая выручка от продаж",
       "soldNetHint": "Продано {{count}} · деньги ещё не выданы",
       "confirmed": "Подтверждённая сумма",
-      "confirmedHint": "Прошло более {{hours}} ч после продажи"
+      "confirmedHint": "Прошло более {{hours}} ч после продажи",
+      "confirmedHintRange": "Прошёл срок продавшего филиала ({{min}}–{{max}} ч)"
     }
   },
   "v2Logist": {
