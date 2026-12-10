@@ -109,7 +109,9 @@ const InProcessAmountCard = ({
 }) => (
   <div
     data-testid="market-amount-in-process"
-    className="flex min-w-0 flex-col gap-1.5 rounded-[14px] border border-border bg-surface px-5 py-4 text-text max-md:gap-1 max-md:px-4 max-md:py-3.5"
+    // 2 summa yonma-yon sig'ishi uchun: < 1024 (2 ustunli to'r) — butun qator; karta 18rem dan tor bo'lsa
+    // (masalan 1024–1200 px desktop) — summalar ustma-ust (375 px da kesilib qolgan edi, e2e 2026-12-10).
+    className="@container flex min-w-0 flex-col gap-1.5 rounded-[14px] border border-border bg-surface px-5 py-4 text-text max-lg:col-span-2 max-md:gap-1 max-md:px-4 max-md:py-3.5"
   >
     <span className="flex min-h-9 items-center justify-between gap-2 max-md:min-h-0">
       <span className="min-w-0 text-[13px] font-semibold text-text-muted">{label}</span>
@@ -117,7 +119,7 @@ const InProcessAmountCard = ({
         <PackageOpen size={18} aria-hidden="true" />
       </span>
     </span>
-    <span className="grid grid-cols-2 gap-2 max-[359px]:grid-cols-1">
+    <span className="grid grid-cols-1 gap-2 @2xs:grid-cols-2">
       {values.map((item) => (
         <span
           key={item.key}
