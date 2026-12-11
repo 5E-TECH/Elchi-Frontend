@@ -36,6 +36,40 @@ vi.mock("./CashBreakdownCard", () => ({
   BranchCashBreakdownCard: () => <section data-testid="breakdown-branch" />,
 }));
 
+// Ega 2026-12-11: market kartasi summalari — bosh sahifa bilan bitta manba (`myStat.amounts`).
+const dash = vi.hoisted(() => ({
+  amounts: null as Record<string, unknown> | null,
+  isPending: false,
+  isError: false,
+  calls: [] as unknown[][],
+}));
+
+vi.mock("../../../entities/dashboard", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useDashboard: () => ({
+    getDashboard: (...args: unknown[]) => {
+      dash.calls.push(args);
+      if (dash.isPending) return { isPending: true, data: undefined, isError: false };
+      if (dash.isError) return { isPending: false, data: undefined, isError: true };
+      return { isPending: false, isError: false, data: { data: { myStat: dash.amounts ? { amounts: dash.amounts } : {} } } };
+    },
+  }),
+}));
+
+const saleAmounts = (extra: Record<string, unknown> = {}) => ({
+  inProcess: 0,
+  inProcessNet: 0,
+  inProcessCount: 0,
+  soldNet: 4_200_000,
+  soldCount: 12,
+  confirmed: 2_820_000,
+  confirmHours: 48,
+  confirmHoursMin: 48,
+  confirmHoursMax: 48,
+  confirmEnabled: true,
+  ...extra,
+});
+
 vi.mock("../../../entities/payments", () => ({
   useCashBox: () => ({
     useGetCashboxMyCashbox: (params: Params = {}) => {
@@ -130,6 +164,10 @@ beforeEach(() => {
   api.calls.length = 0;
   api.isError = false;
   api.refetch.mockClear();
+  dash.amounts = saleAmounts();
+  dash.isPending = false;
+  dash.isError = false;
+  dash.calls.length = 0;
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2026, 9, 8, 18, 0));
 });
@@ -184,8 +222,22 @@ describe("MyCashboxPage — market (ega qarori D2)", () => {
     expect(screen.getByRole("heading", { level: 1, name: "To'lovlar" })).toBeInTheDocument();
     expect(screen.getByText("Market kassasi: balans va Elchi bilan operatsiyalar tarixi")).toBeInTheDocument();
 
-    const card = await screen.findByRole("region", { name: "Umumiy balans" });
+    // Ega 2026-12-11: market kartasi — HQ kartasidagi summalar (bosh sahifa bilan bitta manba), kassa balansi emas.
+    const card = await screen.findByRole("region", { name: "Hisob-kitob holati" });
+    expect(screen.queryByRole("region", { name: "Umumiy balans" })).toBeNull();
+    expect(dash.calls).toContainEqual([undefined, true, "my-cashbox:market:263"]);
+    expect(within(card).getByTestId("market-cashbox-headline-label")).toHaveTextContent("Tasdiqlangan summa");
     expect(card).toHaveTextContent("2 820 000so'm");
+    expect(within(card).getByTestId("market-cashbox-headline-hint")).toHaveTextContent(
+      "Sotilganiga 48 soatdan oshgan, pochta puli ayrilgan — Elchi shu summani to'laydi",
+    );
+    expect(within(card).getByTestId("market-cashbox-sale")).toHaveTextContent("Sotilgan buyurtmalar summasi · 12 ta");
+    expect(within(card).getByTestId("market-cashbox-sold")).toHaveTextContent("4 200 000 so'm");
+    expect(within(card).getByRole("meter", { name: "Sotilgan buyurtmalar summasidan tasdiqlangan qismi" })).toBeInTheDocument();
+    expect(card).toHaveTextContent("Tasdiqlangan 67");
+    expect(card).toHaveTextContent("48 soat kutmoqda 1 380 000 so'm");
+    // 2A: balans grafigi va «kechaga nisbatan» yo'q.
+    expect(card).not.toHaveTextContent("kechaga");
     expect(within(card).getByText("Qarshi tomon")).toBeInTheDocument();
     expect(within(card).getByText("Elchi HQ")).toBeInTheDocument();
     expect(within(card).getByText("Baraka Shop")).toBeInTheDocument();
@@ -198,7 +250,45 @@ describe("MyCashboxPage — market (ega qarori D2)", () => {
     expect(hide).toHaveAttribute("aria-pressed", "false");
     await user.click(hide);
     expect(card).not.toHaveTextContent("2 820 000");
+    expect(card).not.toHaveTextContent("4 200 000");
     expect(within(card).getByRole("button", { name: "Balansni ko'rsatish" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("market toggle o'chiq: katta raqam «Sotilgan summa · N ta», o'lchagich yo'q (HQ kartasidek)", async () => {
+    dash.amounts = saleAmounts({ confirmEnabled: false });
+    respond("markets", 2_820_000, MARKET_ROWS);
+    renderWithProviders(<MyCashboxPage />, { route: "/cash-box", preloadedState: asRole("market") });
+
+    const card = await screen.findByRole("region", { name: "Hisob-kitob holati" });
+    expect(within(card).getByTestId("market-cashbox-headline-label")).toHaveTextContent("Sotilgan summa · 12 ta");
+    expect(card).toHaveTextContent("4 200 000so'm");
+    expect(card).not.toHaveTextContent("2 820 000");
+    expect(within(card).getByTestId("market-cashbox-headline-hint")).toHaveTextContent(
+      "12 ta sotilgan buyurtma, pochta puli ayrilgan",
+    );
+    expect(within(card).queryByRole("meter")).toBeNull();
+    expect(within(card).queryByTestId("market-cashbox-sale")).toBeNull();
+  });
+
+  it("market summalari yuklanmasa: «—» va izoh, kassa balansi ko'rsatilmaydi", async () => {
+    dash.isError = true;
+    respond("markets", 2_820_000, MARKET_ROWS);
+    renderWithProviders(<MyCashboxPage />, { route: "/cash-box", preloadedState: asRole("market") });
+
+    const card = await screen.findByRole("region", { name: "Hisob-kitob holati" });
+    expect(within(card).getByLabelText("Summani hisoblab bo'lmadi — sahifani keyinroq qayta oching")).toHaveTextContent("—");
+    expect(card).not.toHaveTextContent("2 820 000");
+    expect(within(card).queryByRole("meter")).toBeNull();
+  });
+
+  it("kuryer: kassa balansi o'zgarmagan, market summalari so'ralmaydi", async () => {
+    respond("couriers", 1_250_000, []);
+    renderWithProviders(<MyCashboxPage />, { route: "/cash-box", preloadedState: asRole("courier") });
+
+    const card = await screen.findByRole("region", { name: "Umumiy balans" });
+    expect(card).toHaveTextContent("1 250 000so'm");
+    expect(within(card).queryByTestId("market-cashbox-headline-label")).toBeNull();
+    expect(dash.calls.every(([, enabled]) => enabled === false)).toBe(true);
   });
 
   it("bekor qilish qatori: «Tuzatish» badge'i va «Buyurtma №10203 · Mijoz qaytardi»", async () => {

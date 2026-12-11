@@ -58,6 +58,11 @@
     "loadError": "Kassa ma'lumotini yuklab bo'lmadi",
     "balance": {
       "title": "Umumiy balans",
+      "marketTitle": "Hisob-kitob holati",
+      "marketHint": "Elchi sizga to'laydigan summa",
+      "marketConfirmedLabel": "Tasdiqlangan summa",
+      "marketSoldLabel": "Sotilgan summa · {{count}} ta",
+      "marketConfirmedHint": "Sotilganiga {{hours}} soatdan oshgan, pochta puli ayrilgan — Elchi shu summani to'laydi",
       "hint": {
         "market": "Elchi sizga to'lashi kerak bo'lgan summa",
         "courier": "Qo'lingizdagi pul",
