@@ -898,7 +898,7 @@ describe("Payments — header and KPI cards", () => {
 
   it("manager: «HQ'ga o'tkazish» is never shown (ega qarori #7 — HQ takes the branch money itself)", () => {
     open(manager);
-    expect(screen.queryByRole("button", { name: "HQ'ga o'tkazish" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^(HQ'ga|Bosh ofisga) o'tkazish$/ })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Kuryerdan qabul qilish" })).toBeInTheDocument();
   });
 
@@ -1100,7 +1100,7 @@ describe("Payments — menejer, smena yopiq (CB-2)", () => {
 
     expect(screen.getByText("Kassa va to'lovlarni boshqarish · smena yopiq")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Smenani ochish" })).toHaveAttribute("aria-haspopup", "dialog");
-    expect(screen.queryByRole("button", { name: "HQ'ga o'tkazish" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^(HQ'ga|Bosh ofisga) o'tkazish$/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Kuryerdan qabul qilish" })).not.toBeInTheDocument();
     const banner = screen.getByTestId("shift-banner");
     expect(banner).toHaveTextContent("Smena boshlanmagan");
@@ -1143,7 +1143,7 @@ describe("Payments — menejer, smena yopiq (CB-2)", () => {
     open(manager);
 
     expect(screen.getByRole("button", { name: "Kuryerdan qabul qilish" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "HQ'ga o'tkazish" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^(HQ'ga|Bosh ofisga) o'tkazish$/ })).not.toBeInTheDocument();
     expect(screen.queryByTestId("shift-banner")).not.toBeInTheDocument();
     expect(screen.getByText("Kassa va to'lovlarni boshqarish")).toBeInTheDocument();
   });
@@ -1181,7 +1181,7 @@ describe("Payments — menejer, smena yopiq (CB-2)", () => {
     await user.click(within(dialog).getByRole("button", { name: "Smenani ochish" }));
 
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Smenani ochish" })).not.toBeInTheDocument());
-    expect(screen.queryByRole("button", { name: "HQ'ga o'tkazish" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^(HQ'ga|Bosh ofisga) o'tkazish$/ })).not.toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole("button", { name: "Kuryerdan qabul qilish" })).toHaveFocus());
   });
 

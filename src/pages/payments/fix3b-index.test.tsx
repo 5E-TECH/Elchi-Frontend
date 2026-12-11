@@ -155,7 +155,7 @@ describe("IjqTYQks — manager 'Berilishi kerak' opens the HQ cashbox (read-only
   it("ega qarori (#7, 2026-10-25): menejer sarlavhasida «HQ'ga o'tkazish» yo'q — HQ filial pulini o'zi oladi", () => {
     open();
 
-    expect(screen.queryByRole("button", { name: "HQ'ga o'tkazish" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^(HQ'ga|Bosh ofisga) o'tkazish$/ })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Kuryerdan qabul qilish" })).toBeInTheDocument();
   });
 

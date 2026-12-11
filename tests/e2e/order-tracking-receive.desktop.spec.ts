@@ -33,7 +33,7 @@ test.describe("Buyurtma tarixi — pochta qabuli (1440)", () => {
       expect(all).not.toMatch(/filiali filialiga/);
       expect(all).not.toMatch(/kutilmoqda holatiga qaytardi/);
 
-      expect(all).toContain("Kimdan: Bosh ofis (HQ)");
+      expect(all).toContain("Kimdan: Bosh ofis");
       expect(all).toContain("Jo'natuvchi: Filial");
       expect(all).toContain("Jo'natuvchi roli: Menejer");
       expect(all).not.toMatch(/From Holder Type|Received By|Source Type|BRANCH|101/);

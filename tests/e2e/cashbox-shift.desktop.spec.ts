@@ -18,7 +18,7 @@ test("menejer «To'lovlar»: smena yo'q → «Smenani ochish» → oyna → smen
   await expect(banner).toContainText("Smena boshlanmagan");
   await expect(banner).toContainText("filial kassasida smena ochilgandan keyin ishlaydi");
   await expect(page.getByRole("button", { name: "Kuryerdan qabul qilish" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "HQ'ga o'tkazish" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^(HQ'ga|Bosh ofisga) o'tkazish$/ })).toHaveCount(0);
 
   await page.getByRole("button", { name: "Smenani ochish" }).click();
   const dialog = page.getByRole("dialog", { name: "Smenani ochish" });

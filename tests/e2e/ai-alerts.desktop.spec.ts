@@ -435,7 +435,7 @@ test("R2–R6, R8: ro'yxatdan ochiladi — har qoidaning faktlari, o'lchagich / 
   // R5 «Bosh ofisga o'tkazma kechikmoqda» — o'lchagich, oxirgi o'tkazmalar.
   dialog = await open(
     "1033",
-    "Urgut filiali kassasida 6 400 000 so'm — HQ'ga 4 kundan beri o'tkazma yo'q",
+    "Urgut filiali kassasida 6 400 000 so'm — bosh ofisga 4 kundan beri o'tkazma yo'q",
     "Urgut filiali 4 kundan beri bosh ofisga pul o'tkazmagan",
   );
   await expect(dialog.getByRole("meter", { name: "Filial kassasida 6 400 000 so'm, qoida chegarasi 5 000 000 so'm" })).toBeVisible();

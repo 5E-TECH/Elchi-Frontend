@@ -186,7 +186,7 @@ const RECEIVE_SUCCESS = "Kuryerdan to'lov muvaffaqiyatli qabul qilindi";
 const TO_MARKET = "Marketga o'tkazma";
 const CONFIRM_TITLE = "To'lovni tasdiqlang";
 /** Menejer → HQ tugmasi endi yo'q (ega qarori #7) — qaytmasligini tekshirish uchun. */
-const TRANSFER_TO_HQ = /HQ'ga o'tkazish$/;
+const TRANSFER_TO_HQ = /(HQ'ga|Bosh ofisga) o'tkazish$/;
 const RECEIVE = /qabul qilish$/i;
 const CARD_PICKER = "Kartani tanlang";
 
@@ -364,7 +364,7 @@ describe("Dizayn v2 — menejer → HQ sahifasi", () => {
     );
     expect(screen.getByText(/^Kassada qoladi · 325\D000 so'm$/)).toBeInTheDocument();
     expect(screen.getByText(/Filial pulini bosh ofis o'zi qabul qiladi/)).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "HQ'ga o'tkazish" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /^(HQ'ga|Bosh ofisga) o'tkazish$/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: TRANSFER_TO_HQ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Excel/ })).not.toBeInTheDocument();
     expect(screen.getByText("E2E REGIONAL Samarqand kassasidagi kirim va chiqimlar")).toBeInTheDocument();
