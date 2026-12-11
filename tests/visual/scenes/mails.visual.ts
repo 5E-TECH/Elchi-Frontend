@@ -65,7 +65,7 @@ defineScene({
     const dialog = page.getByRole("dialog", { name: "Manzilni tanlang" });
     await expect(dialog).toBeVisible();
     // Kuryer tabi: tashqi yetkazuvchi belgisi bilan kuryer tanlangan, to'xtatilgan akkaunt — o'chiq karta.
-    await dialog.getByRole("radio", { name: /Bosh ofis kuryeriga · 3/ }).click();
+    await dialog.getByRole("radio", { name: /Kuryerga · 3/ }).click();
     await dialog.getByRole("radio", { name: /FastPost kuryeri/ }).check();
     await expect(dialog.getByRole("button", { name: "Kuryerga berish — 4 ta" })).toBeEnabled();
   },

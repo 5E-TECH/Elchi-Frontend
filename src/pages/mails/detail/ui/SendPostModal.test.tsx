@@ -87,7 +87,7 @@ const renderModal = (role = "superadmin", props: Partial<Props> = {}) => {
 
 const tabs = () => screen.getByRole("radiogroup", { name: "Manzil turi" });
 const openCourierTab = async (user: ReturnType<typeof userEvent.setup>) =>
-  user.click(within(tabs()).getByRole("radio", { name: /Bosh ofis kuryeriga/ }));
+  user.click(within(tabs()).getByRole("radio", { name: /Kuryerga/ }));
 
 describe("SendPostModal — filial (maket)", () => {
   beforeEach(() => {
@@ -100,7 +100,7 @@ describe("SendPostModal — filial (maket)", () => {
     const dialog = screen.getByRole("dialog", { name: "Manzilni tanlang" });
     expect(within(dialog).getByText("2 ta buyurtma tanlangan filialga jo'natiladi")).toBeInTheDocument();
     expect(within(tabs()).getByRole("radio", { name: "Filialga · 2" })).toHaveAttribute("aria-checked", "true");
-    expect(within(tabs()).getByRole("radio", { name: "Bosh ofis kuryeriga · 4" })).toHaveAttribute("aria-checked", "false");
+    expect(within(tabs()).getByRole("radio", { name: "Kuryerga · 4" })).toHaveAttribute("aria-checked", "false");
     expect(within(dialog).getByRole("group", { name: "Qashqadaryo viloyatidagi faol filiallar" })).toBeInTheDocument();
     expect(within(dialog).getByRole("radio", { name: /Koson filiali/ })).toBeDisabled();
     expect(within(dialog).getByText("Menejer biriktirilmagan — avval menejer biriktiring")).toBeInTheDocument();
@@ -181,7 +181,7 @@ describe("SendPostModal — HQ kuryeri (ega qarori 2026-11-15)", () => {
   it("filial yo'q — oyna kuryer tabida ochiladi; filial tabida «faol filial yo'q»", async () => {
     const user = userEvent.setup();
     renderModal("superadmin", { branches: [] });
-    expect(within(tabs()).getByRole("radio", { name: "Bosh ofis kuryeriga · 4" })).toHaveAttribute("aria-checked", "true");
+    expect(within(tabs()).getByRole("radio", { name: "Kuryerga · 4" })).toHaveAttribute("aria-checked", "true");
     expect(screen.getByText("2 ta buyurtma bosh ofis kuryeriga beriladi — filialga bormaydi")).toBeInTheDocument();
     await user.click(within(tabs()).getByRole("radio", { name: "Filialga · 0" }));
     expect(screen.getByText("Bu viloyatda faol filial yo'q")).toBeInTheDocument();
@@ -356,7 +356,7 @@ describe("SendPostModal — HQ kuryeri (ega qarori 2026-11-15)", () => {
       couriers: null,
       couriersError: { response: { status: 500, data: { message: "Server xatosi" } } },
     });
-    await user.click(within(tabs()).getByRole("radio", { name: "Bosh ofis kuryeriga" }));
+    await user.click(within(tabs()).getByRole("radio", { name: "Kuryerga" }));
     expect(screen.getByText("Kuryerlarni yuklab bo'lmadi.")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Qayta urinish" }));
     expect(onRetry).toHaveBeenCalledWith("courier");
@@ -365,7 +365,7 @@ describe("SendPostModal — HQ kuryeri (ega qarori 2026-11-15)", () => {
   it("filiallar xatosi, kuryer bor — oyna kuryer tabida, filial tabida ErrorState", async () => {
     const user = userEvent.setup();
     const { onRetry } = renderModal("superadmin", { branches: null, branchesError: {} });
-    expect(within(tabs()).getByRole("radio", { name: "Bosh ofis kuryeriga · 4" })).toHaveAttribute("aria-checked", "true");
+    expect(within(tabs()).getByRole("radio", { name: "Kuryerga · 4" })).toHaveAttribute("aria-checked", "true");
     await user.click(within(tabs()).getByRole("radio", { name: "Filialga" }));
     expect(screen.getByText("Filiallarni yuklab bo'lmadi.")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Qayta urinish" }));

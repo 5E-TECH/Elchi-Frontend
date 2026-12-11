@@ -91,7 +91,7 @@ describe("CourierRegionsCard", () => {
     expect(await within(list).findByText("Qashqadaryo")).toBeInTheDocument();
     expect(within(list).getByText("Samarqand")).toBeInTheDocument();
     expect(
-      within(card).getByText("Bosh ofis kuryeri shu viloyatlar pochtasida «Bosh ofis kuryeriga» ro'yxatida chiqadi"),
+      within(card).getByText("Bosh ofis kuryeri shu viloyatlar pochtasida «Kuryerga» ro'yxatida chiqadi"),
     ).toBeInTheDocument();
     expect(within(card).getByRole("button", { name: "O'zgartirish" })).toBeEnabled();
     expect(mocks.get).toHaveBeenCalledWith("couriers/77/regions");
