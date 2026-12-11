@@ -25,13 +25,13 @@ const stageSample = (stage: CancelReturnStage): Record<string, unknown> => {
     case "courier":
       return { status: "cancelled", holder_type: "COURIER", courier: { name: "Jasur Tursunov" }, last_handover_at: ago(1) };
     case "in_transit":
-      return { status: "cancelled (sent)", branch: { name: "Toshkent HQ" } };
+      return { status: "cancelled (sent)", branch: { name: "Bosh ofis (Toshkent)" } };
     case "branch":
       return { status: "cancelled", holder_type: "BRANCH", post_id: "41", branch: { name: "Samarqand filiali" }, last_handover_at: ago(2) };
     case "hq":
-      return { status: "cancelled", holder_type: "HQ", post_id: "41", branch: { name: "Toshkent HQ" }, last_handover_at: ago(3) };
+      return { status: "cancelled", holder_type: "HQ", post_id: "41", branch: { name: "Bosh ofis (Toshkent)" }, last_handover_at: ago(3) };
     default:
-      return { status: "returned_to_market", holder_type: "MARKET", branch: { name: "Toshkent HQ" }, last_handover_at: Date.now() };
+      return { status: "returned_to_market", holder_type: "MARKET", branch: { name: "Bosh ofis (Toshkent)" }, last_handover_at: Date.now() };
   }
 };
 

@@ -407,14 +407,14 @@ describe("Ombor tafsiloti — Markaziy ombor (Pa1KaXmj; maket yo'q — eng yaqin
       movements_count: 86,
     });
 
-  it("«Markaziy» belgisi, «Markaziy ombor · HQ», «Mas'ul: belgilanmagan», vaqtinchalik izoh; kirim ishlaydi", async () => {
+  it("«Markaziy» belgisi, «Markaziy ombor · Bosh ofis», «Mas'ul: belgilanmagan», vaqtinchalik izoh; kirim ishlaydi", async () => {
     detail = hqDetail();
     renderAs("superadmin");
     const heading = await screen.findByRole("heading", { level: 1, name: "Markaziy ombor" });
     const header = heading.closest("header")!;
     expect(within(header).getByText("Markaziy")).toBeInTheDocument();
     expect(within(header).getByText("Faol")).toBeInTheDocument();
-    expect(within(header).getByText("Markaziy ombor · HQ")).toBeInTheDocument();
+    expect(within(header).getByText("Markaziy ombor · Bosh ofis")).toBeInTheDocument();
     expect(within(header).getByText("Mas'ul: belgilanmagan")).toBeInTheDocument();
     expect(within(header).queryByText(/filial menejeri/)).not.toBeInTheDocument();
     expect(screen.getByRole("note")).toHaveTextContent("Markaziy ombor qoldig'i buyurtmalarga keyingi bosqichda ulanadi");
@@ -427,7 +427,7 @@ describe("Ombor tafsiloti — Markaziy ombor (Pa1KaXmj; maket yo'q — eng yaqin
     detail = hqDetail();
     renderAs("registrator");
     expect(await screen.findByRole("heading", { level: 1, name: "Markaziy ombor" })).toBeInTheDocument();
-    expect(screen.getByText("Markaziy ombor · HQ")).toBeInTheDocument();
+    expect(screen.getByText("Markaziy ombor · Bosh ofis")).toBeInTheDocument();
     expect(screen.getByText(/Markaziy ombor qoldig'i buyurtmalarga keyingi bosqichda ulanadi/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Mahsulot qo'shish" })).not.toBeInTheDocument();
   });

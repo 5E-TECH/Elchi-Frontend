@@ -51,9 +51,9 @@ describe("v2 kassa tarixi yorliqlari (maket matnlari)", () => {
     );
     expect(getPaymentSourceTitle("courier_payment", t, { role: "manager" })).toBe("Kuryerdan filialga o'tkazma");
     expect(getPaymentSourceTitle("courier_payment", t, { role: "courier" })).toBe("Kuryerdan filialga o'tkazma");
-    expect(getPaymentSourceTitle("market_payment", t, { role: "market" })).toBe("HQ'dan marketga o'tkazma");
+    expect(getPaymentSourceTitle("market_payment", t, { role: "market" })).toBe("Bosh ofisdan marketga o'tkazma");
     expect(getPaymentSourceTitle("market_payment", t, { role: "superadmin" })).toBe("Market to'lovi");
-    expect(getPaymentSourceTitle("branch_to_main", t)).toBe("Filialdan HQ'ga o'tkazma");
+    expect(getPaymentSourceTitle("branch_to_main", t)).toBe("Filialdan bosh ofisga o'tkazma");
     // 2026-11-11: filial pulni HQ'ga bermay marketga o'tkazgan — `branch_to_main` + `click_to_market`.
     expect(getPaymentSourceTitle("branch_to_main", t, { role: "superadmin", paymentMethod: "click_to_market" })).toBe(
       "Filialdan marketga o'tkazma",
@@ -62,7 +62,7 @@ describe("v2 kassa tarixi yorliqlari (maket matnlari)", () => {
       "Filialdan marketga o'tkazma",
     );
     expect(getPaymentSourceTitle("branch_to_main", t, { role: "superadmin", paymentMethod: "cash" })).toBe(
-      "Filialdan HQ'ga o'tkazma",
+      "Filialdan bosh ofisga o'tkazma",
     );
     expect(getPaymentSourceTitle("market_payment", t, { role: "superadmin", paymentMethod: "click_to_market" })).toBe(
       "Market to'lovi",
@@ -174,14 +174,14 @@ describe("getPaymentSourceTitle — P0 63HO6cBU: filial oyog'ida usul yashirilga
       getPaymentSourceTitle("branch_to_main", t, { role: "manager", paymentMethod: "click_to_market", branchLeg: true }),
     ).toBe("Filialdan marketga o'tkazma");
     expect(getPaymentSourceTitle("branch_to_main", t, { role: "manager", paymentMethod: "cash", branchLeg: true })).toBe(
-      "Filialdan HQ'ga o'tkazma",
+      "Filialdan bosh ofisga o'tkazma",
     );
     expect(getPaymentSourceTitle("branch_to_main", t, { role: "superadmin", paymentMethod: null, branchLeg: true })).toBe(
-      "Filialdan HQ'ga o'tkazma",
+      "Filialdan bosh ofisga o'tkazma",
     );
     // branch_leg belgisi yo'q (eski backend) — avvalgidek.
     expect(getPaymentSourceTitle("branch_to_main", t, { role: "manager", paymentMethod: null })).toBe(
-      "Filialdan HQ'ga o'tkazma",
+      "Filialdan bosh ofisga o'tkazma",
     );
   });
 });

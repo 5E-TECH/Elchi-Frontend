@@ -105,7 +105,7 @@ test("⭐ 2026-11-26: «Filialdan marketga o'tkazma» — faqat «Qaytarish»; �
 
   const confirm = page.getByRole("alertdialog", { name: "To'lovni qaytarishni tasdiqlang" });
   await expect(confirm).toContainText("Urgut filiali kassasiga 250 000 so'm qaytadi");
-  await expect(confirm).toContainText("Urgut filiali HQ'ga yana 250 000 so'm topshirishi kerak bo'ladi");
+  await expect(confirm).toContainText("Urgut filiali bosh ofisga yana 250 000 so'm topshirishi kerak bo'ladi");
   await confirm.getByRole("button", { name: "Qaytarish" }).click();
 
   await expect(page.getByText("To'lov qaytarildi", { exact: true })).toBeVisible();

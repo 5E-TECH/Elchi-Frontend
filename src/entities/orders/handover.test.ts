@@ -44,7 +44,7 @@ describe("cashHandoverBadge", () => {
     expect(cashHandoverBadge(read({ courier: leg(stage), branch: null }), "courier")).toMatchObject({ key, tone });
   });
 
-  it("HQ kuryeri — «HQ'ga topshirilgan»", () => {
+  it("HQ kuryeri — «Bosh ofisga topshirilgan»", () => {
     expect(cashHandoverBadge(read({ courier: leg("handed", { to: "hq" }), branch: null }), "courier")?.key).toBe(
       "cashHandover.courierHq.handed",
     );

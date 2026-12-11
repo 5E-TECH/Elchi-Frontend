@@ -6,7 +6,7 @@ import { BranchCashBreakdownCard, CourierCashBreakdownCard } from "./CashBreakdo
 
 /**
  * Ega 2026-12-07 — «Kassa tarkibi»: kuryer kassasi buyurtmalar bo'yicha (FIFO, qisman), kassa bilan farq ochiq
- * ko'rsatiladi; filial — kuryerlardan olinishi va HQ'ga berilishi kerak.
+ * ko'rsatiladi; filial — kuryerlardan olinishi va bosh ofisga berilishi kerak.
  */
 const courierPayload = (over: Record<string, unknown> = {}) => ({
   statusCode: 200,
@@ -131,11 +131,11 @@ describe("BranchCashBreakdownCard", () => {
     expect(within(card).queryByText("Bo'sh kuryer")).toBeNull();
     expect(within(card).getAllByText("Kuryerlardan olinishi kerak").length).toBeGreaterThan(0);
     expect(within(card).getByText("Pul hali kuryerda")).toBeInTheDocument();
-    expect(within(card).getByText("Filialda HQ'ga topshirilmagan buyurtma yo'q")).toBeInTheDocument();
-    expect(within(card).getAllByText("HQ'ga berilishi kerak").length).toBeGreaterThan(0);
+    expect(within(card).getByText("Filialda bosh ofisga topshirilmagan buyurtma yo'q")).toBeInTheDocument();
+    expect(within(card).getAllByText("Bosh ofisga berilishi kerak").length).toBeGreaterThan(0);
   });
 
-  it("HQ ortiqcha olgan — «HQ'dan olinishi kerak»", async () => {
+  it("HQ ortiqcha olgan — «Bosh ofisdan olinishi kerak»", async () => {
     response = {
       data: {
         branch_id: "15",
@@ -149,6 +149,6 @@ describe("BranchCashBreakdownCard", () => {
       },
     };
     renderWithProviders(<BranchCashBreakdownCard />, { preloadedState: state("manager") });
-    expect((await screen.findAllByText("HQ'dan olinishi kerak")).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("Bosh ofisdan olinishi kerak")).length).toBeGreaterThan(0);
   });
 });

@@ -179,7 +179,7 @@ describe("OrderMeta", () => {
 
   it("hozir kimda: HQ / MARKET / uy filiali (nomi javobdan) / boshqa filial (admin so'raydi)", async () => {
     const { unmount } = renderWithProviders(<OrderMeta order={{ ...ORDER_95, holder_type: "HQ" }} role="admin" />);
-    expect(row("meta-holder")).toHaveTextContent("Bosh ofisda (HQ)");
+    expect(row("meta-holder")).toHaveTextContent("Bosh ofisda");
     unmount();
 
     const second = renderWithProviders(<OrderMeta order={{ ...ORDER_95, holder_type: "MARKET" }} role="admin" />);
@@ -201,7 +201,7 @@ describe("OrderMeta", () => {
     const first = renderWithProviders(
       <OrderMeta order={{ ...ORDER_95, status: "cancelled", holder_type: "HQ", last_handover_at: at }} role="admin" />,
     );
-    expect(row("meta-holder")).toHaveTextContent("Bekor · HQ'da — HQ Toshkent · 3 kun");
+    expect(row("meta-holder")).toHaveTextContent("Bekor · Bosh ofisda — HQ Toshkent · 3 kun");
     first.unmount();
 
     const second = renderWithProviders(

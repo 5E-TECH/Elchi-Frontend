@@ -234,7 +234,7 @@ describe("qaytarish oynasi — BE #738 oqimi", () => {
     await user.click(screen.getByRole("button", { name: "Ochish" }));
     const dialog = await screen.findByRole("alertdialog", { name: "Buyurtmani qaytarish" });
     expect(within(dialog).getByTestId("rollback-ledger-note")).toHaveTextContent(
-      "Pul HQ'ga o'tgan yoki market to'langan bo'lsa — naqd ko'chmaydi",
+      "Pul bosh ofisga o'tgan yoki market to'langan bo'lsa — naqd ko'chmaydi",
     );
     await user.click(within(dialog).getByRole("button", { name: "Ha, qaytarish" }));
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("Noto'g'ri rollback maqsadi");

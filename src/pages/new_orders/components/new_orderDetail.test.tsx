@@ -529,7 +529,7 @@ describe("NewOrderDetail — xodim sahifasi (dizayn v2)", () => {
     // PICKUP menejerida `intake` qobiliyati bor (MANAGER_CAPABILITIES) — `/batches` ochiq.
     const { unmount } = renderPage("manager", { branchType: "PICKUP" });
     const region = await screen.findByRole("region", { name: "Tanlangan buyurtmalar" });
-    expect(region).toHaveTextContent("Qabul qilinganlar HQ'ga jo'natish uchun yangi paketga qo'shiladi — Paketlar");
+    expect(region).toHaveTextContent("Qabul qilinganlar bosh ofisga jo'natish uchun yangi paketga qo'shiladi — Paketlar");
     expect(within(region).getByRole("link", { name: "Paketlar" })).toHaveAttribute("href", "/batches");
     unmount();
 

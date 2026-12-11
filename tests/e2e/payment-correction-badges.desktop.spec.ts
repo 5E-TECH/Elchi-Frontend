@@ -85,7 +85,7 @@ test("market: «Tuzatilgan» tepada, «Tahrirlangan» → «Bog'liq yozuv» → 
   await expect(rows.nth(2).locator("[data-payment-correction]")).toHaveText("Tahrirlangan");
   await expect(rows.nth(2)).toContainText("−2 400 000 so'm");
 
-  await rows.nth(2).getByRole("button", { name: /^HQ'dan marketga o'tkazma, Tahrirlangan \(/ }).click();
+  await rows.nth(2).getByRole("button", { name: /^Bosh ofisdan marketga o'tkazma, Tahrirlangan \(/ }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toHaveAccessibleName("Chiqim operatsiyasi");
   await expect(dialog).toContainText("Operatsiyalar tarixi · #4498");
@@ -94,11 +94,11 @@ test("market: «Tuzatilgan» tepada, «Tahrirlangan» → «Bog'liq yozuv» → 
   await expect(block).toContainText("2 400 000 so'm → 2 000 000 so'm");
   await expect(block).toContainText("Marketga 2 000 000 so'm o'tkazilgan, summa xato kiritilgan");
 
-  await block.getByRole("button", { name: /^Bog'liq yozuv: HQ'dan marketga o'tkazma, Tuzatilgan, #4522, −2 000 000 so'm/ }).click();
+  await block.getByRole("button", { name: /^Bog'liq yozuv: Bosh ofisdan marketga o'tkazma, Tuzatilgan, #4522, −2 000 000 so'm/ }).click();
   await expect(dialog).toContainText("Operatsiyalar tarixi · #4522");
   await expect(dialog.locator("[data-payment-correction=replacement]")).toHaveText("Tuzatilgan");
   await expect(
-    dialog.getByRole("button", { name: /^Bog'liq yozuv: asl to'lov, HQ'dan marketga o'tkazma, Tahrirlangan, #4498/ }),
+    dialog.getByRole("button", { name: /^Bog'liq yozuv: asl to'lov, Bosh ofisdan marketga o'tkazma, Tahrirlangan, #4498/ }),
   ).toContainText("Asl to'lov · #4498");
   expect(leaked).toEqual([]);
 });

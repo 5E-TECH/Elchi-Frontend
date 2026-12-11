@@ -257,7 +257,7 @@ describe("BatchDetailPage — /batches/:id", () => {
 
     expect(within(ordersCard()).getByText("QR kodni skanerlang — buyurtma ro'yxatda tanlanadi")).toBeInTheDocument();
     expect(within(ordersCard()).getByRole("checkbox", { name: "№10166 ni tanlash" })).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "HQ'ga yuborish — 0 ta" })[0]).toBeDisabled();
+    expect(screen.getAllByRole("button", { name: "Bosh ofisga yuborish — 0 ta" })[0]).toBeDisabled();
     expect(mocks.scanner?.enabled).toBe(true);
     expect(await within(historyCard()).findByText("Tarix hozircha mavjud emas")).toBeInTheDocument();
     expect(mocks.get).toHaveBeenCalledWith("transfer-batches/172/history");
@@ -274,14 +274,14 @@ describe("BatchDetailPage — /batches/:id", () => {
     await user.click(within(ordersCard()).getByRole("checkbox", { name: "№10163 ni tanlash" }));
     expect(within(ordersCard()).getByText("2 ta buyurtma tanlandi")).toBeInTheDocument();
 
-    await user.click(screen.getAllByRole("button", { name: "HQ'ga yuborish — 2 ta" })[0]);
+    await user.click(screen.getAllByRole("button", { name: "Bosh ofisga yuborish — 2 ta" })[0]);
 
     await waitFor(() =>
       expect(mocks.patch).toHaveBeenCalledWith("transfer-batches/172/send", { orderIds: ["10166", "10163"] }),
     );
-    expect(await screen.findByText("Paket HQ'ga yuborildi")).toBeInTheDocument();
+    expect(await screen.findByText("Paket bosh ofisga yuborildi")).toBeInTheDocument();
     // Eski javobda qabul qiluvchi filial nomi yo'q — nomsiz matn.
-    expect(screen.getByText("2 ta buyurtma HQ'ga yuborildi")).toBeInTheDocument();
+    expect(screen.getByText("2 ta buyurtma bosh ofisga yuborildi")).toBeInTheDocument();
     await waitFor(() =>
       expect(within(ordersCard()).queryByRole("checkbox", { name: "№10166 ni tanlash" })).not.toBeInTheDocument(),
     );
@@ -296,7 +296,7 @@ describe("BatchDetailPage — /batches/:id", () => {
 
     await screen.findByRole("heading", { level: 1, name: "Paket B-172" });
     await user.click(within(ordersCard()).getByRole("checkbox", { name: "№10165 ni tanlash" }));
-    await user.click(screen.getAllByRole("button", { name: "HQ'ga yuborish — 1 ta" })[0]);
+    await user.click(screen.getAllByRole("button", { name: "Bosh ofisga yuborish — 1 ta" })[0]);
 
     expect(await screen.findByText("Paketni yuborishda xatolik bo'ldi")).toBeInTheDocument();
     expect(screen.getByText("Paket allaqachon yuborilgan")).toBeInTheDocument();
@@ -329,7 +329,7 @@ describe("BatchDetailPage — /batches/:id", () => {
 
     expect(mocks.scanner?.camera).toMatchObject({
       id: "batch-send:172",
-      title: "HQ'ga yuborish",
+      title: "Bosh ofisga yuborish",
       context: "Paket B-172 · Urgut filiali",
       progress: { done: 0, total: 3, label: "ta tanlandi" },
       finish: { label: "Tugatish" },
@@ -365,7 +365,7 @@ describe("BatchDetailPage — /batches/:id", () => {
     expect(within(info).getByText("Toshkent HQ")).toBeInTheDocument();
     expect(mocks.get.mock.calls.some(([url]) => String(url).startsWith("branches/"))).toBe(false);
     expect(within(ordersCard()).queryByRole("checkbox")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /HQ'ga yuborish/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Bosh ofisga yuborish/ })).not.toBeInTheDocument();
     expect(mocks.scanner?.enabled).toBe(false);
     // Faqat o'qish maketida sarlavhada amal yo'q — «Chop etish» faqat QR kartasida.
     expect(within(screen.getByRole("banner")).queryByRole("button")).not.toBeInTheDocument();
@@ -381,7 +381,7 @@ describe("BatchDetailPage — /batches/:id", () => {
     await screen.findByRole("heading", { level: 1, name: "Paket B-172" });
     expect(within(screen.getByRole("banner")).getByText("Yo'lda")).toBeInTheDocument();
     expect(within(ordersCard()).queryByRole("checkbox")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /HQ'ga yuborish/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Bosh ofisga yuborish/ })).not.toBeInTheDocument();
   });
 
   it("qaytarish paketi qaytarishlardan: «← Qaytarishlar», yo'nalish «Qaytarish», tarix", async () => {
@@ -398,10 +398,10 @@ describe("BatchDetailPage — /batches/:id", () => {
     expect(screen.getByRole("region", { name: "Paket ma'lumotlari" })).toHaveTextContent("Qaytarish");
     expect(within(ordersCard()).getByText("Skanerlang yoki belgilang")).toBeInTheDocument();
     // Qaytarish paketi: asosiy tugma faqat sarlavhada (telefonda ham), karta ostida takrorlanmaydi.
-    expect(screen.getAllByRole("button", { name: "HQ'ga yuborish — 0 ta" })).toHaveLength(1);
-    expect(within(screen.getByRole("banner")).getByRole("button", { name: "HQ'ga yuborish — 0 ta" })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Bosh ofisga yuborish — 0 ta" })).toHaveLength(1);
+    expect(within(screen.getByRole("banner")).getByRole("button", { name: "Bosh ofisga yuborish — 0 ta" })).toBeInTheDocument();
     await user.click(within(ordersCard()).getByRole("checkbox", { name: "№10166 ni tanlash" }));
-    expect(within(ordersCard()).getByText("Faqat tanlanganlar HQ'ga yuboriladi, qolganlari paketda qoladi")).toBeInTheDocument();
+    expect(within(ordersCard()).getByText("Faqat tanlanganlar bosh ofisga yuboriladi, qolganlari paketda qoladi")).toBeInTheDocument();
     expect(await within(historyCard()).findByText("Qaytarish paketi yaratildi")).toBeInTheDocument();
     expect(within(historyCard()).getByText("Ravshan Ortiqov")).toBeInTheDocument();
   });
@@ -587,7 +587,7 @@ describe("BatchDetailPage — paketni bekor qilish (oP02jE2P)", () => {
     await screen.findByRole("heading", { level: 1, name: "Paket B-172" });
     expect(cancelButton()).toBeInTheDocument();
     // Jo'natish rejimi bilan birga: asosiy tugma joyida qoladi.
-    expect(within(screen.getByRole("banner")).getByRole("button", { name: "HQ'ga yuborish — 0 ta" })).toBeInTheDocument();
+    expect(within(screen.getByRole("banner")).getByRole("button", { name: "Bosh ofisga yuborish — 0 ta" })).toBeInTheDocument();
     own.unmount();
 
     respond();

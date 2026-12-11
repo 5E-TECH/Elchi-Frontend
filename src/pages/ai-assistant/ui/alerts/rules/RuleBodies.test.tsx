@@ -249,7 +249,7 @@ describe("R4 «Market to'lovi kechikmoqda» (maket -alert-dialog-market-payout)"
   });
 });
 
-describe("R5 «HQ'ga o'tkazma kechikmoqda» (maket -alert-dialog-hq-transfer)", () => {
+describe("R5 «Bosh ofisga o'tkazma kechikmoqda» (maket -alert-dialog-hq-transfer)", () => {
   const r5 = fx.detail.r5;
 
   it("faktlar, o'lchagich (diqqat), oxirgi o'tkazmalar (havola), jami «… holatida · 4 kun o'tkazmasiz»; Menejer va Tarkibi yo'q", () => {
@@ -263,7 +263,7 @@ describe("R5 «HQ'ga o'tkazma kechikmoqda» (maket -alert-dialog-hq-transfer)", 
     expect(screen.getByText("Chegaradan 1 400 000 so'm ortiq")).toBeInTheDocument();
     expect(screen.getByText("Tik chiziq — qoida chegarasi, 5 000 000 so'm")).toBeInTheDocument();
 
-    const rows = tableRows("HQ'ga oxirgi o'tkazmalar · 4 ta");
+    const rows = tableRows("Bosh ofisga oxirgi o'tkazmalar · 4 ta");
     expect(rows[0]).toEqual(["Sana", "Summa", "O'tkazmani ochish"]);
     expect(rows[1]).toEqual([at(fx.at(-6, 18, 40)), "3 180 000 so'm", ""]);
     expect(rows[5]).toEqual([`${at(fx.at(-2, 10, 30))} holatida · 4 kun o'tkazmasiz`, "6 400 000 so'm", ""]);
@@ -413,7 +413,7 @@ describe("backend dev holatlari (shartnoma v0.4 eslatmalari, #653 review, round-
     expect(readCheck()).toEqual({ terms: ["Chek sanasi", "To'lovchi", "Ishonch"], values: ["12.10.2026", "··3307", "81%"] });
   });
 
-  it("R7 kuryer → HQ o'tkazma, pul HQ kartasiga tushmagan: «Jo'natuvchi», «Farq» yo'q, oluvchi — «HQ kartasi emas»; sana — `date_day`", () => {
+  it("R7 kuryer → HQ o'tkazma, pul bosh ofis kartasiga tushmagan: «Jo'natuvchi», «Farq» yo'q, oluvchi — «Bosh ofis kartasi emas»; sana — `date_day`", () => {
     renderBody(fx.detail.r7Transfer);
     expect(readFacts()).toEqual({
       terms: ["Operatsiya", "Jo'natuvchi", "Kiritilgan", "Chekda", "Kiritgan"],
@@ -425,11 +425,11 @@ describe("backend dev holatlari (shartnoma v0.4 eslatmalari, #653 review, round-
         `Jasur Tursunov · ${at(fx.at(0, 11, 5))}`,
       ],
     });
-    expect(within(checkRegion()).getByText("HQ kartasiga tushmagan")).toBeInTheDocument();
+    expect(within(checkRegion()).getByText("Bosh ofis kartasiga tushmagan")).toBeInTheDocument();
     expect(within(checkRegion()).queryByText("Karta mos emas")).not.toBeInTheDocument();
     expect(readCheck()).toEqual({
       terms: ["Chek sanasi", "Oluvchi", "Bank", "Ishonch"],
-      values: ["20.10.2026", "··1209HQ kartasi emas", "Kapitalbank", "90%"],
+      values: ["20.10.2026", "··1209Bosh ofis kartasi emas", "Kapitalbank", "90%"],
     });
   });
 
@@ -442,7 +442,7 @@ describe("backend dev holatlari (shartnoma v0.4 eslatmalari, #653 review, round-
     const { terms, values } = readFacts();
     expect(terms).toEqual(["Operatsiya", "Kassa", "Kiritilgan", "Chekda", "Kiritgan"]);
     expect(values[1]).toBe("Asosiy kassa");
-    expect(within(checkRegion()).getByText("HQ kartasiga tushmagan")).toBeInTheDocument();
+    expect(within(checkRegion()).getByText("Bosh ofis kartasiga tushmagan")).toBeInTheDocument();
   });
 
   it("R7 karta qoldig'i — faqat karta mos emas: «Farq» — «—», izoh «Rasm boshqa kartaniki»", () => {

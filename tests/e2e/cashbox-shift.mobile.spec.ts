@@ -24,10 +24,10 @@ test("menejer 390 HQ kassasi: forma va qulf yo'q — «HQ o'zi qabul qiladi», t
   const mock = await mockCashboxShift(page, "manager", REGIONAL_MANAGER_PROFILE);
   await page.goto("/payments/cash-detail/16?type=branch");
 
-  await expect(page.getByText(/Filial pulini HQ o'zi qabul qiladi/)).toBeVisible();
+  await expect(page.getByText(/Filial pulini bosh ofis o'zi qabul qiladi/)).toBeVisible();
   await expect(page.getByTestId("shift-locked-card")).toHaveCount(0);
   await expect(page.getByPlaceholder("0")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /HQ'ga o'tkazish$/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /(HQ'ga|Bosh ofisga) o'tkazish$/ })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   expect(mock.leaked).toEqual([]);
 });

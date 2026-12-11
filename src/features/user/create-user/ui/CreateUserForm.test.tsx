@@ -1002,7 +1002,7 @@ describe("CreateUserForm — maosh shartlari (ega 2026-12-07: maoshni faqat supe
       const payer = screen.getByRole("combobox", { name: "Maoshni kim to'laydi" });
       expect(payer).toHaveTextContent("Avtomatik");
       expect(payer).toHaveAccessibleDescription(
-        expect.stringContaining("Avtomatik: hamkor filial xodimiga filial, qolganlarga HQ to'laydi"),
+        expect.stringContaining("Avtomatik: hamkor filial xodimiga filial, qolganlarga bosh ofis to'laydi"),
       );
     }
 
@@ -1018,7 +1018,7 @@ describe("CreateUserForm — maosh shartlari (ega 2026-12-07: maoshni faqat supe
     const { container } = renderWithProviders(<CreateUserForm />, { preloadedState: superadminState });
     await pickRole(user, "Kuryer");
     await user.click(screen.getByRole("combobox", { name: "Maoshni kim to'laydi" }));
-    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Avtomatik", "HQ", "Filial"]);
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Avtomatik", "Bosh ofis", "Filial"]);
     await user.click(screen.getByRole("option", { name: "Filial" }));
     await fill(user, container, "fullName", "Sardor Qodirov");
     await fill(user, container, "phone", "931184625");

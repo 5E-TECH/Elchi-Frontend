@@ -227,12 +227,12 @@ const getCalls = (url: string) => mocks.get.mock.calls.filter(([called]) => call
 const receivableOf = (scope: HTMLElement) =>
   within(scope).getByText("Qabul qilinishi kerak").nextElementSibling as HTMLElement;
 
-/** «Yetkazuvchi qo'shish» → «Ular bizga ulanadi» → «Mavjud HQ kuryeri» (eski tanlov oqimi). */
+/** «Yetkazuvchi qo'shish» → «Ular bizga ulanadi» → «Mavjud bosh ofis kuryeri» (eski tanlov oqimi). */
 const openCreate = async (user: ReturnType<typeof userEvent.setup>) => {
   const pick = await screen.findByRole("dialog", { name: "Yetkazuvchi qo'shish" });
   await user.click(within(pick).getByRole("button", { name: "Ular bizga ulanadi" }));
   const dialog = await screen.findByRole("dialog", { name: "Yetkazuvchi: ular bizga ulanadi" });
-  await user.click(within(dialog).getByRole("radio", { name: "Mavjud HQ kuryeri" }));
+  await user.click(within(dialog).getByRole("radio", { name: "Mavjud bosh ofis kuryeri" }));
   return dialog;
 };
 
@@ -342,7 +342,7 @@ describe("Tashqi yetkazuvchilar konsoli", () => {
     expect(within(detail).getByText(/uyga 30 000 · markazga 25 000 so'm/)).toBeInTheDocument();
     expect(await within(detail).findByText("2 340 000 so'm")).toBeInTheDocument();
     expect(
-      within(detail).getByText(/HQ kuryeri — kompaniya topshirgan naqdni/),
+      within(detail).getByText(/Bosh ofis kuryeri — kompaniya topshirgan naqdni/),
     ).toBeInTheDocument();
     expect(
       within(detail).getByText("Faqat bir marta ko'rsatiladi — yangilash mumkin"),
@@ -567,7 +567,7 @@ describe("Tashqi yetkazuvchilar konsoli", () => {
     const before = getCalls("branches/1/users");
     await user.click(within(dialog).getByRole("button", { name: "Yaratish va kalit olish" }));
 
-    const title = await within(dialog).findByText("Yaratilmadi: kuryer HQ'da emas");
+    const title = await within(dialog).findByText("Yaratilmadi: kuryer bosh ofisda emas");
     expect(title.closest("[role=alert]")).toHaveTextContent(
       "Tashqi yetkazuvchiga faqat Toshkent HQ'da ochilgan kuryer bog'lanadi. Kuryerni Toshkent HQ'da oching yoki unga o'tkazing.",
     );
@@ -582,7 +582,7 @@ describe("Tashqi yetkazuvchilar konsoli", () => {
     open("?scope=carrier&new=1");
     const dialog = await openCreate(user);
     expect(
-      await within(dialog).findByText("HQ filialini aniqlab bo'lmadi — kuryerlar ro'yxati yuklanmadi."),
+      await within(dialog).findByText("Bosh ofisni aniqlab bo'lmadi — kuryerlar ro'yxati yuklanmadi."),
     ).toBeInTheDocument();
     expect(within(dialog).getByRole("combobox", { name: /Kuryer/ })).toBeDisabled();
     expect(within(dialog).getByRole("button", { name: "Yaratish va kalit olish" })).toBeDisabled();
@@ -592,7 +592,7 @@ describe("Tashqi yetkazuvchilar konsoli", () => {
     await user.click(within(dialog).getByRole("button", { name: "Qayta urinish" }));
     await waitFor(() => expect(within(dialog).getByRole("combobox", { name: /Kuryer/ })).toBeEnabled());
     expect(
-      within(dialog).queryByText("HQ filialini aniqlab bo'lmadi — kuryerlar ro'yxati yuklanmadi."),
+      within(dialog).queryByText("Bosh ofisni aniqlab bo'lmadi — kuryerlar ro'yxati yuklanmadi."),
     ).not.toBeInTheDocument();
     expect(within(dialog).getByText(/Faqat Toshkent HQ kuryeri bog'lanadi/)).toBeInTheDocument();
   });

@@ -3,7 +3,7 @@ import { HQ_MANAGER_PROFILE } from "./support/shellSession";
 import { failPaymentsMeta, openPayments, paymentsMeta, PAYMENTS_META_PATH } from "./support/paymentsMeta";
 
 /**
- * uzWcMR1C (1440): `/payments` KPI meta — «N ta filial · N ta HQ kuryeri», «N ta marketga», top-market segbar
+ * uzWcMR1C (1440): `/payments` KPI meta — «N ta filial · N ta bosh ofis kuryeri», «N ta marketga», top-market segbar
  * (`GET finance/cashbox/payments-meta`, ro'yxat so'ralmaydi). 403 / xatoda sanoq chiqmaydi, yolg'on 0 yo'q.
  */
 const receiveCard = (page: Page) => page.getByRole("button", { name: /Qabul qilinishi kerak/ });
@@ -13,7 +13,7 @@ for (const role of ["superadmin", "admin"]) {
   test(`${role}: sanoqlar va top-market segbar bitta agregatdan, 10 000 lik ro'yxatsiz`, async ({ page }) => {
     const { leaked, requests } = await openPayments(page, { role });
 
-    await expect(receiveCard(page)).toContainText("5 ta filial · 2 ta HQ kuryeri");
+    await expect(receiveCard(page)).toContainText("5 ta filial · 2 ta bosh ofis kuryeri");
     await expect(giveCard(page)).toContainText("6 ta marketga");
     await expect(
       giveCard(page).getByRole("img", {
@@ -41,7 +41,7 @@ for (const status of [403, 500]) {
     await expect(receiveCard(page)).toContainText("9,9");
     await expect(giveCard(page)).toContainText("13,5");
     await expect.poll(() => requests.filter((url) => url.includes(PAYMENTS_META_PATH)).length).toBeGreaterThan(0);
-    await expect(page.getByText(/ta filial|ta HQ kuryeri|ta marketga/)).toHaveCount(0);
+    await expect(page.getByText(/ta filial|ta bosh ofis kuryeri|ta marketga/)).toHaveCount(0);
     await expect(giveCard(page).getByRole("img")).toHaveCount(0);
     await expect(giveCard(page).locator("[data-skeleton]")).toHaveCount(0);
     await expect(page.getByText("Ma'lumotni yuklab bo'lmadi")).toHaveCount(0);
@@ -58,7 +58,7 @@ test("superadmin: manba javob bermagan blok chizilmaydi, haqiqiy 0 qoladi", asyn
   });
 
   await expect(receiveCard(page)).toContainText("2 ta filial");
-  await expect(page.getByText(/ta HQ kuryeri/)).toHaveCount(0);
+  await expect(page.getByText(/ta bosh ofis kuryeri/)).toHaveCount(0);
   await expect(page.getByText(/ta marketga/)).toHaveCount(0);
 });
 

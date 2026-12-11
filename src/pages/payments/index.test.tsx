@@ -392,7 +392,7 @@ describe("Payments filters", () => {
     const user = userEvent.setup();
     open("/payments");
     await user.click(screen.getByLabelText("Chek holati"));
-    expect(await screen.findByText("Faqat qo'lda chiqim va HQ'ga «O'tkazma»")).toBeInTheDocument();
+    expect(await screen.findByText("Faqat qo'lda chiqim va bosh ofisga «O'tkazma»")).toBeInTheDocument();
     await user.click(await screen.findByRole("option", { name: "Farq bor" }));
 
     await waitFor(() => expect(currentSearch()).toContain("receipt_status=mismatch"));
@@ -650,7 +650,7 @@ describe("Payments — header and KPI cards", () => {
     const receiveCard = screen.getByRole("button", { name: /Qabul qilinishi kerak/ });
     expect(within(receiveCard).getByText("9,9")).toBeInTheDocument();
     expect(
-      within(receiveCard).getByRole("img", { name: "Filiallar 8 800 000 so'm, HQ kuryerlari 1 070 000 so'm" }),
+      within(receiveCard).getByRole("img", { name: "Filiallar 8 800 000 so'm, bosh ofis kuryerlari 1 070 000 so'm" }),
     ).toBeInTheDocument();
     expect(within(screen.getByRole("button", { name: /Berilishi kerak/ })).getByText("13,5")).toBeInTheDocument();
   });
@@ -682,7 +682,7 @@ describe("Payments — header and KPI cards", () => {
       open(superadmin);
 
       expect(pageState.paymentsMetaEnabled).toContain(true);
-      expect(within(receiveCard()).getByText("5 ta filial · 2 ta HQ kuryeri")).toBeInTheDocument();
+      expect(within(receiveCard()).getByText("5 ta filial · 2 ta bosh ofis kuryeri")).toBeInTheDocument();
       expect(within(giveCard()).getByText("6 ta marketga")).toBeInTheDocument();
       expect(
         within(giveCard()).getByRole("img", {
@@ -724,7 +724,7 @@ describe("Payments — header and KPI cards", () => {
       });
       open(superadmin);
       expect(within(receiveCard()).getByText("5 ta filial")).toBeInTheDocument();
-      expect(screen.queryByText(/HQ kuryeri$/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Bosh ofis kuryeri$/)).not.toBeInTheDocument();
       expect(within(giveCard()).queryByText(/ta marketga/)).not.toBeInTheDocument();
       expect(within(giveCard()).queryByRole("img")).not.toBeInTheDocument();
     });
@@ -739,7 +739,7 @@ describe("Payments — header and KPI cards", () => {
         payable: { markets_count: 0, amount: 0, top_markets: [], others: { count: 0, amount: 0, share: 0 } },
       });
       open(superadmin);
-      expect(within(receiveCard()).getByText("2 ta filial · 0 ta HQ kuryeri")).toBeInTheDocument();
+      expect(within(receiveCard()).getByText("2 ta filial · 0 ta bosh ofis kuryeri")).toBeInTheDocument();
       expect(within(giveCard()).getByText("0 ta marketga")).toBeInTheDocument();
       expect(within(giveCard()).queryByRole("img")).not.toBeInTheDocument();
     });
@@ -842,7 +842,7 @@ describe("Payments — header and KPI cards", () => {
     expect(within(receiveCard).getByText("Boshqa")).toBeInTheDocument();
 
     const giveCard = screen.getByRole("button", { name: /Berilishi kerak/ });
-    expect(within(giveCard).getByText("HQ'ga · kassaning 91,4%i")).toBeInTheDocument();
+    expect(within(giveCard).getByText("Bosh ofisga · kassaning 91,4%i")).toBeInTheDocument();
     expect(within(giveCard).getByText("Kassada qoladi: 325 000 so'm")).toBeInTheDocument();
     expect(within(giveCard).getByText("Yetarli")).toBeInTheDocument();
 
@@ -898,7 +898,7 @@ describe("Payments — header and KPI cards", () => {
 
   it("manager: «HQ'ga o'tkazish» is never shown (ega qarori #7 — HQ takes the branch money itself)", () => {
     open(manager);
-    expect(screen.queryByRole("button", { name: "HQ'ga o'tkazish" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^(HQ'ga|Bosh ofisga) o'tkazish$/ })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Kuryerdan qabul qilish" })).toBeInTheDocument();
   });
 
@@ -956,10 +956,10 @@ describe("Payments — 'Qabul qilinishi kerak'", () => {
       "courier:15",
     ]);
     expect(within(dialog).queryByText("HQ menejeri")).not.toBeInTheDocument();
-    expect(within(dialog).getByText("Filial menejeri yoki HQ kuryerini tanlang")).toBeInTheDocument();
+    expect(within(dialog).getByText("Filial menejeri yoki bosh ofis kuryerini tanlang")).toBeInTheDocument();
     expect(within(dialog).getByText("Filiallar")).toBeInTheDocument();
-    expect(within(dialog).getByText("HQ kuryerlari")).toBeInTheDocument();
-    expect(within(dialog).getByText("HQ kuryeri · +998 90 765 43 21")).toBeInTheDocument();
+    expect(within(dialog).getByText("Bosh ofis kuryerlari")).toBeInTheDocument();
+    expect(within(dialog).getByText("Bosh ofis kuryeri · +998 90 765 43 21")).toBeInTheDocument();
   });
 
   it("superadmin: an HQ courier opens its courier cashbox (?type=courier) — even when its id equals a branch id", async () => {
@@ -1100,7 +1100,7 @@ describe("Payments — menejer, smena yopiq (CB-2)", () => {
 
     expect(screen.getByText("Kassa va to'lovlarni boshqarish · smena yopiq")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Smenani ochish" })).toHaveAttribute("aria-haspopup", "dialog");
-    expect(screen.queryByRole("button", { name: "HQ'ga o'tkazish" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^(HQ'ga|Bosh ofisga) o'tkazish$/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Kuryerdan qabul qilish" })).not.toBeInTheDocument();
     const banner = screen.getByTestId("shift-banner");
     expect(banner).toHaveTextContent("Smena boshlanmagan");
@@ -1143,7 +1143,7 @@ describe("Payments — menejer, smena yopiq (CB-2)", () => {
     open(manager);
 
     expect(screen.getByRole("button", { name: "Kuryerdan qabul qilish" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "HQ'ga o'tkazish" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^(HQ'ga|Bosh ofisga) o'tkazish$/ })).not.toBeInTheDocument();
     expect(screen.queryByTestId("shift-banner")).not.toBeInTheDocument();
     expect(screen.getByText("Kassa va to'lovlarni boshqarish")).toBeInTheDocument();
   });
@@ -1181,7 +1181,7 @@ describe("Payments — menejer, smena yopiq (CB-2)", () => {
     await user.click(within(dialog).getByRole("button", { name: "Smenani ochish" }));
 
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Smenani ochish" })).not.toBeInTheDocument());
-    expect(screen.queryByRole("button", { name: "HQ'ga o'tkazish" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^(HQ'ga|Bosh ofisga) o'tkazish$/ })).not.toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole("button", { name: "Kuryerdan qabul qilish" })).toHaveFocus());
   });
 

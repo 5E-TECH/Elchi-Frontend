@@ -99,7 +99,7 @@ describe("BatchesPage — /batches", () => {
     renderPage();
 
     expect(await screen.findByRole("heading", { level: 1, name: "Paketlar" })).toBeInTheDocument();
-    expect(await screen.findByText("24 ta paket · filial va HQ xodimlari tomonidan yaratilgan")).toBeInTheDocument();
+    expect(await screen.findByText("24 ta paket · filial va bosh ofis xodimlari tomonidan yaratilgan")).toBeInTheDocument();
 
     const tabs = screen.getByRole("tablist", { name: "Paket turlari" });
     await waitFor(() => {

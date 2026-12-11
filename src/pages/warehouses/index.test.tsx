@@ -274,7 +274,7 @@ describe("Markaziy ombor (Pa1KaXmj; maket yo'q — eng yaqini superadmin-warehou
       "Markaziy ombor · Toshkent HQ",
       "Qarshi filiali · Qashqadaryo viloyati",
     ]);
-    expect(within(dialog).getByText("Ro'yxatda faqat ombori yo'q filiallar: HQ (markaziy ombor) va viloyat filiallari")).toBeInTheDocument();
+    expect(within(dialog).getByText("Ro'yxatda faqat ombori yo'q filiallar: bosh ofis (markaziy ombor) va viloyat filiallari")).toBeInTheDocument();
   });
 
   it("HQ tanlansa: nom «Markaziy ombor», mas'ul — «Belgilanmaydi» + izoh; POST'da manager_user_id yo'q", async () => {
@@ -336,7 +336,7 @@ describe("Markaziy ombor (Pa1KaXmj; maket yo'q — eng yaqini superadmin-warehou
     const options = await screen.findAllByRole("option");
     expect(options.map((option) => option.textContent)).toEqual(["Qarshi filiali · Qashqadaryo viloyati"]);
     // Xato emas — «HQ yo'q»: izoh odatdagi, «Qayta urinish» va xabar (toast) yo'q.
-    expect(within(dialog).getByText("Ro'yxatda faqat ombori yo'q filiallar: HQ (markaziy ombor) va viloyat filiallari")).toBeInTheDocument();
+    expect(within(dialog).getByText("Ro'yxatda faqat ombori yo'q filiallar: bosh ofis (markaziy ombor) va viloyat filiallari")).toBeInTheDocument();
     expect(within(dialog).queryByText(/Markaziy ombor filialini \(HQ\) yuklab bo'lmadi/)).not.toBeInTheDocument();
     expect(within(dialog).queryByRole("button", { name: "Qayta urinish" })).not.toBeInTheDocument();
     expect(document.querySelector("[data-toast-id]")).toBeNull();
@@ -353,7 +353,7 @@ describe("Markaziy ombor (Pa1KaXmj; maket yo'q — eng yaqini superadmin-warehou
     const options = await screen.findAllByRole("option");
     expect(options.map((option) => option.textContent)).toEqual(["Qarshi filiali · Qashqadaryo viloyati"]);
     expect(
-      within(dialog).getByText("Markaziy ombor filialini (HQ) yuklab bo'lmadi — hozir ro'yxatda faqat viloyat filiallari."),
+      within(dialog).getByText("Bosh ofisni yuklab bo'lmadi — hozir ro'yxatda faqat viloyat filiallari."),
     ).toBeInTheDocument();
     expect(within(dialog).queryByText(/Ro'yxatda faqat ombori yo'q filiallar/)).not.toBeInTheDocument();
     expect(document.querySelector("[data-toast-id]")).toBeNull();
@@ -363,7 +363,7 @@ describe("Markaziy ombor (Pa1KaXmj; maket yo'q — eng yaqini superadmin-warehou
     await waitFor(() =>
       expect(within(dialog).queryByText(/Markaziy ombor filialini \(HQ\) yuklab bo'lmadi/)).not.toBeInTheDocument(),
     );
-    expect(within(dialog).getByText("Ro'yxatda faqat ombori yo'q filiallar: HQ (markaziy ombor) va viloyat filiallari")).toBeInTheDocument();
+    expect(within(dialog).getByText("Ro'yxatda faqat ombori yo'q filiallar: bosh ofis (markaziy ombor) va viloyat filiallari")).toBeInTheDocument();
     await user.click(within(dialog).getByRole("combobox", { name: /Filial/ }));
     expect((await screen.findAllByRole("option")).map((option) => option.textContent)).toEqual([
       "Markaziy ombor · Toshkent HQ",

@@ -40,9 +40,9 @@ describe("BadgesSection", () => {
       const row = panel.querySelector("[data-kit-cancel-stages]") as HTMLElement;
       const stages = Array.from(row.querySelectorAll("[data-cancel-stage]")).map((el) => el.getAttribute("data-cancel-stage"));
       expect(stages).toEqual(["courier", "in_transit", "branch", "hq", "market"]);
-      expect(row).toHaveTextContent("Bekor · HQ'da");
-      expect(row).toHaveTextContent("Toshkent HQ · 3 kun");
-      expect(row).toHaveTextContent("→ Toshkent HQ");
+      expect(row).toHaveTextContent("Bekor · Bosh ofisda");
+      expect(row).toHaveTextContent("Bosh ofis (Toshkent) · 3 kun");
+      expect(row).toHaveTextContent("→ Bosh ofis (Toshkent)");
     }
   });
 

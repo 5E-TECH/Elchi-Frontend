@@ -60,7 +60,7 @@ test("market 390: belgi sarlavha yonida, «Tuzatilgan» birinchi; varaqada «Bog
   await page.goto("/cash-box");
 
   const replacement = page.getByRole("button", {
-    name: /^HQ'dan marketga o'tkazma, Tuzatilgan \(Oktabr, 1-hafta hisobi · #4498 o'rniga\), O'tkazma, Chiqim −2 000 000 so'm/,
+    name: /^Bosh ofisdan marketga o'tkazma, Tuzatilgan \(Oktabr, 1-hafta hisobi · #4498 o'rniga\), O'tkazma, Chiqim −2 000 000 so'm/,
   });
   await expect(replacement).toBeVisible();
   await expect(replacement).toContainText("Oktabr, 1-hafta hisobi · #4498 o'rniga · O'tkazma");
@@ -68,12 +68,12 @@ test("market 390: belgi sarlavha yonida, «Tuzatilgan» birinchi; varaqada «Bog
   await expect(reversal).toContainText("+2 400 000 so'm");
   expect(await noHorizontalScroll(page)).toBe(true);
 
-  const edited = page.getByRole("button", { name: /^HQ'dan marketga o'tkazma, Tahrirlangan \(Oktabr, 1-hafta hisobi\)/ });
+  const edited = page.getByRole("button", { name: /^Bosh ofisdan marketga o'tkazma, Tahrirlangan \(Oktabr, 1-hafta hisobi\)/ });
   await edited.scrollIntoViewIfNeeded();
   await edited.click();
   const sheet = page.getByRole("dialog", { name: "Chiqim operatsiyasi" });
   await expect(sheet.getByRole("region", { name: "Qaytarish va tahrir" })).toContainText("2 400 000 so'm → 2 000 000 so'm");
-  await sheet.getByRole("button", { name: /^Bog'liq yozuv: HQ'dan marketga o'tkazma, Tuzatilgan, #4522/ }).click();
+  await sheet.getByRole("button", { name: /^Bog'liq yozuv: Bosh ofisdan marketga o'tkazma, Tuzatilgan, #4522/ }).click();
   await expect(sheet).toContainText("Operatsiyalar tarixi · #4522");
   await expect(sheet.locator("[data-payment-correction=replacement]")).toHaveText("Tuzatilgan");
   expect(leaked).toEqual([]);

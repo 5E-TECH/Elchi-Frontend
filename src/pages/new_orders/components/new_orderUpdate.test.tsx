@@ -36,6 +36,9 @@ const idleMutation = { mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }
 const rollbackMutation = vi.hoisted(() => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }));
 // hfkhYrGk №6: `DELETE /orders/:id` — superadmin ombor buyurtmasini tafsilotdan o'chiradi.
 const deleteMutation = vi.hoisted(() => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }));
+// Rizo e2e: superadmin / admin qo'shimcha xarajat qarori (`POST orders/extra-cost-approvals/:id/approve|reject`).
+const approveMutation = vi.hoisted(() => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }));
+const rejectMutation = vi.hoisted(() => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }));
 
 // «AI izi» qatori (superadmin/admin) o'z so'rovini yuboradi — sahifa testida o'chiq, o'zi `aiTrace/OrderAiTrace.test.tsx` da.
 vi.mock("./detail/aiTrace/OrderAiTrace", () => ({ OrderAiTraceRow: () => null }));
@@ -60,6 +63,8 @@ vi.mock("../../../entities/orders", () => ({
     CancelOrder: idleMutation,
     RollbackOrder: rollbackMutation,
     deleteOrder: deleteMutation,
+    approveExtraCostApproval: approveMutation,
+    rejectExtraCostApproval: rejectMutation,
     scanMarketCancelledQr: idleMutation,
     verifyMarketCancelledPin: idleMutation,
   }),
@@ -476,7 +481,7 @@ describe("NewOrderUpdate — buyurtma ma'lumotlari (OrderMeta)", () => {
     expect(rightColumn.contains(customer)).toBe(true);
     expect(rightColumn.firstElementChild).toBe(meta);
     expect(meta.compareDocumentPosition(customer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByTestId("meta-holder")).toHaveTextContent("Bosh ofisda (HQ)");
+    expect(screen.getByTestId("meta-holder")).toHaveTextContent("Bosh ofisda");
   });
 
   it("⭐ parent_order_id bo'lsa sahifada banner va asosiy buyurtma havolasi", () => {
@@ -821,6 +826,93 @@ describe("NewOrderUpdate — mijoz havolasi va rol ko'rinishlari", () => {
     }
   });
 
+  it("Rizo e2e: superadmin — «Market tasdig'i kutilmoqda» ogohlantirishida «Tasdiqlash» → tasdiq oynasi → approve", async () => {
+    const user = userEvent.setup();
+    approveMutation.mutate.mockReset();
+    orderState.extra = {
+      order_number: "EL-1251175",
+      pending_extra_cost_approval: {
+        id: "ap-1",
+        action: "sell",
+        amount: 20000,
+        created_at: new Date().toISOString(),
+        auto_approve_at: null,
+      },
+      extra_cost_request: {
+        id: "ap-1",
+        status: "pending",
+        mode: "replay",
+        action: "sell",
+        amount: 20000,
+        items: [],
+        auto_approve_at: null,
+        created_at: new Date().toISOString(),
+      },
+    };
+    try {
+      renderAsUser("superadmin");
+      const alert = screen.getByTestId("extra-cost-admin-decision");
+      expect(alert).toHaveTextContent("Market tasdig'i kutilmoqda.");
+      await user.click(within(alert).getByRole("button", { name: "Tasdiqlash" }));
+      const dialog = await screen.findByRole("alertdialog", { name: "Qo'shimcha xarajatni tasdiqlang" });
+      expect(within(dialog).getByText(/№EL-1251175 buyurtmaga qo'shimcha xarajat yoziladi/)).toBeInTheDocument();
+      await user.click(within(dialog).getByRole("button", { name: "Tasdiqlash" }));
+      await waitFor(() => expect(approveMutation.mutate).toHaveBeenCalledWith({ id: "ap-1" }, expect.anything()));
+      expect(within(alert).getByRole("button", { name: "Rad etish" })).toBeInTheDocument();
+    } finally {
+      orderState.extra = undefined;
+    }
+  });
+
+  it("Rizo e2e: admin — kechiktirilgan (sotilgan) so'rovda alohida ogohlantirish va qaror tugmalari", () => {
+    orderState.status = "sold";
+    orderState.extra = {
+      pending_extra_cost_approval: null,
+      extra_cost_request: {
+        id: "xc-3",
+        status: "pending",
+        mode: "deferred",
+        action: "sell",
+        amount: 20000,
+        items: [],
+        auto_approve_at: null,
+        created_at: new Date().toISOString(),
+      },
+    };
+    try {
+      renderAsUser("admin");
+      const alert = screen.getByTestId("extra-cost-admin-decision");
+      expect(alert).toHaveTextContent(/Buyurtma allaqachon sotilgan\. Tasdiqlansa — 20\s000 so'm xarajat yoziladi/);
+      expect(within(alert).getByRole("button", { name: "Tasdiqlash" })).toBeInTheDocument();
+      expect(within(alert).getByRole("button", { name: "Rad etish" })).toBeInTheDocument();
+    } finally {
+      orderState.extra = undefined;
+      orderState.status = undefined;
+    }
+  });
+
+  it("Rizo e2e: menejer va market — qaror tugmalari yo'q (ogohlantirish avvalgidek)", () => {
+    orderState.extra = {
+      pending_extra_cost_approval: {
+        id: "ap-1",
+        action: "sell",
+        amount: 20000,
+        created_at: new Date().toISOString(),
+        auto_approve_at: null,
+      },
+    };
+    try {
+      const { unmount } = renderAsUser("manager", { branch: { id: "1", type: "REGIONAL" } });
+      expect(screen.queryByTestId("extra-cost-admin-decision")).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Tasdiqlash" })).not.toBeInTheDocument();
+      unmount();
+      renderAsUser("market");
+      expect(screen.queryByRole("button", { name: "Tasdiqlash" })).not.toBeInTheDocument();
+    } finally {
+      orderState.extra = undefined;
+    }
+  });
+
   it("GykuOz8f: server `null` — ogohlantirish yo'q", () => {
     orderState.extra = { pending_extra_cost_approval: null };
     try {
@@ -956,7 +1048,7 @@ describe("NewOrderUpdate — bekor bosqichi va «Qaytarish yo'li» (maketlar *-o
     renderPage("manager");
 
     const header = screen.getByRole("banner");
-    expect(within(header).getByText("Bekor · HQ'da")).toHaveAttribute("data-cancel-stage", "hq");
+    expect(within(header).getByText("Bekor · Bosh ofisda")).toHaveAttribute("data-cancel-stage", "hq");
     expect(within(header).getByTestId("detail-stage-place")).toHaveTextContent("Toshkent HQ · 3 kun");
     expect(screen.getByText(/Buyurtma bekor qilingan — mijoz, manzil/)).toBeInTheDocument();
 
@@ -977,7 +1069,7 @@ describe("NewOrderUpdate — bekor bosqichi va «Qaytarish yo'li» (maketlar *-o
 
     const header = screen.getByRole("banner");
     expect(within(header).getByText("Bekor qilingan")).toBeInTheDocument();
-    expect(within(header).queryByText("Bekor · HQ'da")).toBeNull();
+    expect(within(header).queryByText("Bekor · Bosh ofisda")).toBeNull();
     expect(within(header).queryByTestId("detail-stage-place")).toBeNull();
     expect(screen.getByText(/Buyurtma bekor qilingan — mijoz, manzil/)).toBeInTheDocument();
     expect(screen.queryByText(/filialga jo'natilgan/)).toBeNull();
@@ -1102,7 +1194,7 @@ describe("NewOrderUpdate — ombor buyurtmasi: qulf matnlari va o'chirish (hfkhY
     const lock = document.getElementById("products-lock")!;
     expect(lock).toHaveTextContent("Mahsulotlar va summa qulflangan.");
     expect(lock).toHaveTextContent("Mahsulotlar omborda band qilingan — ularni o'zgartirib bo'lmaydi.");
-    expect(screen.queryByText(/HQ qabul qilgandan keyin/)).toBeNull();
+    expect(screen.queryByText(/Bosh ofis qabul qilgandan keyin/)).toBeNull();
     // O'chiq «Tahrirlash» izohi ham ombor sababini aytadi.
     expect(screen.getByRole("button", { name: "Buyurtmani tahrirlash — qulflangan" })).toHaveAttribute(
       "title",
@@ -1162,12 +1254,12 @@ describe("NewOrderUpdate — ombor buyurtmasi: qulf matnlari va o'chirish (hfkhY
     orderState.status = "received";
     orderState.extra = { ...WAREHOUSE, warehouse: { id: "1", name: "Markaziy ombor", kind: "HQ" } };
     const central = renderPage("superadmin");
-    expect(document.getElementById("products-lock")).toHaveTextContent("HQ qabul qilgandan keyin ularni o'zgartirib bo'lmaydi.");
+    expect(document.getElementById("products-lock")).toHaveTextContent("Bosh ofis qabul qilgandan keyin ularni o'zgartirib bo'lmaydi.");
     central.unmount();
 
     orderState.extra = { fulfillment_source: "HQ" };
     renderPage("superadmin");
-    expect(document.getElementById("products-lock")).toHaveTextContent("HQ qabul qilgandan keyin ularni o'zgartirib bo'lmaydi.");
+    expect(document.getElementById("products-lock")).toHaveTextContent("Bosh ofis qabul qilgandan keyin ularni o'zgartirib bo'lmaydi.");
     expect(screen.queryByText(/omborda band qilingan/)).toBeNull();
   });
 

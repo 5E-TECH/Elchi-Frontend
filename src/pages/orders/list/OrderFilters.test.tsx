@@ -142,7 +142,7 @@ describe("OrderFilters — desktop/planshet (superadmin-orders-list)", () => {
 
     const field = within(panel()).getByText("Manba").closest("[data-field]") as HTMLElement;
     await user.click(within(field).getByRole("combobox"));
-    await user.click(await screen.findByRole("option", { name: "HQ orqali" }));
+    await user.click(await screen.findByRole("option", { name: "Bosh ofis orqali" }));
     expect(currentParams().get("fulfillment_source")).toBe("HQ");
   });
 

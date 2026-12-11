@@ -101,7 +101,7 @@ describe("OrderReturnPathCard", () => {
     expect(pending).toHaveAttribute("aria-current", "step");
     expect(pending).toHaveTextContent("Marketga topshirish");
     expect(pending).toHaveTextContent(
-      "Nur Elektronika olib ketishi yoki HQ'ga jo'natilishi kutilmoqda · Samarqand filiali · 2 kun",
+      "Nur Elektronika olib ketishi yoki bosh ofisga jo'natilishi kutilmoqda · Samarqand filiali · 2 kun",
     );
   });
 

@@ -206,13 +206,13 @@ describe("MyCashboxPage — market (ega qarori D2)", () => {
     const user = userEvent.setup();
     renderWithProviders(<MyCashboxPage />, { route: "/cash-box", preloadedState: asRole("market") });
 
-    const row = await rowOf("HQ'dan marketga o'tkazma");
+    const row = await rowOf("Bosh ofisdan marketga o'tkazma");
     expect(within(row).getByText("Chiqim")).toBeInTheDocument();
     expect(row).toHaveTextContent("−2 000 000 so'm");
     expect(row).not.toHaveTextContent("+2 000 000");
     expect(row).toHaveTextContent("Oktabr, 1-hafta hisobi");
 
-    await user.click(within(row).getByRole("button", { name: "HQ'dan marketga o'tkazma" }));
+    await user.click(within(row).getByRole("button", { name: "Bosh ofisdan marketga o'tkazma" }));
     const dialog = await screen.findByRole("dialog", { name: "Chiqim operatsiyasi" });
     expect(dialog).toHaveTextContent("−2 000 000");
     expect(dialog).not.toHaveTextContent("+2 000 000");
@@ -251,7 +251,7 @@ describe("MyCashboxPage — market (ega qarori D2)", () => {
     // 2A: balans grafigi va «kechaga nisbatan» yo'q.
     expect(card).not.toHaveTextContent("kechaga");
     expect(within(card).getByText("Qarshi tomon")).toBeInTheDocument();
-    expect(within(card).getByText("Elchi HQ")).toBeInTheDocument();
+    expect(within(card).getByText("Elchi bosh ofisi")).toBeInTheDocument();
     expect(within(card).getByText("Baraka Shop")).toBeInTheDocument();
     // Bugungi qatorlar: sotuv +185 000, HQ → market o'tkazmasi — chiqim (D2).
     expect(
@@ -789,7 +789,7 @@ describe("MyCashboxPage — to'lov tuzatish (T6)", () => {
     expect(third.querySelector(".line-through")).toBeNull();
     // Tugma nomi: «{sarlavha}, {belgi} ({sana}) tafsilotini ochish».
     expect(
-      within(third).getByRole("button", { name: "HQ'dan marketga o'tkazma, Tahrirlangan (Bugun, 13:00) tafsilotini ochish" }),
+      within(third).getByRole("button", { name: "Bosh ofisdan marketga o'tkazma, Tahrirlangan (Bugun, 13:00) tafsilotini ochish" }),
     ).toBeInTheDocument();
   });
 
@@ -819,10 +819,10 @@ describe("MyCashboxPage — to'lov tuzatish (T6)", () => {
       renderWithProviders(<MyCashboxPage />, { route: "/cash-box", preloadedState: asRole("market") });
 
       const card = await screen.findByRole("button", {
-        name: "HQ'dan marketga o'tkazma, Tuzatilgan (Oktabr, 1-hafta hisobi · #4498 o'rniga), O'tkazma, Chiqim −2 000 000 so'm, balans 5 035 000 so'm, Bugun, 15:01",
+        name: "Bosh ofisdan marketga o'tkazma, Tuzatilgan (Oktabr, 1-hafta hisobi · #4498 o'rniga), O'tkazma, Chiqim −2 000 000 so'm, balans 5 035 000 so'm, Bugun, 15:01",
       });
       const badge = within(card).getByText("Tuzatilgan");
-      expect(badge.parentElement).toHaveTextContent(/^HQ'dan marketga o'tkazmaTuzatilgan$/);
+      expect(badge.parentElement).toHaveTextContent(/^Bosh ofisdan marketga o'tkazmaTuzatilgan$/);
       expect(
         screen.getByRole("button", { name: /^To'lovni qaytarish, Teskari yozuv \(#4498 · summa tahrirlandi\), O'tkazma, Kirim \+2 400 000 so'm/ }),
       ).toBeInTheDocument();

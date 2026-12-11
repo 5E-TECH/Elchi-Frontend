@@ -64,7 +64,7 @@ describe("coverageRejectionText", () => {
   it("viloyat belgilanmagan — biriktirishda HQ, jo'natishda details.missing bo'yicha", () => {
     expect(
       coverageRejectionText(t, reject(400, "branch_region_missing", { branch_id: 1 }), { context: "assign", fallbackTitle: "x" }).description,
-    ).toBe("HQ filialiga viloyat biriktirilmagan — administrator belgilashi kerak.");
+    ).toBe("Bosh ofisga viloyat biriktirilmagan — administrator belgilashi kerak.");
     expect(
       coverageRejectionText(t, reject(400, "branch_region_missing", { missing: ["destination_branch_region", "post_region"] }), {
         context: "dispatch",
@@ -87,7 +87,7 @@ describe("coverageRejectionText", () => {
       "Pochta hali filialga qabul qilinmagan",
     );
     expect(coverageRejectionText(t, reject(403, "new_posts_hq_only"), { context: "newPosts", fallbackTitle: "x" }).title).toBe(
-      "Yangi pochtalar faqat HQ xodimlari uchun",
+      "Yangi pochtalar faqat bosh ofis xodimlari uchun",
     );
   });
 

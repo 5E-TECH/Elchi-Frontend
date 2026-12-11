@@ -71,7 +71,7 @@ describe("ro'yxat sarlavhasi va ost-qatori (maket superadmin-ai-assistant-alerts
       ["Chekda farq bor — Urgut filiali yoqilg'i xarajati, karta mos emas", "Chek yoki karta farqi · Urgut filiali"],
       ["Farg'ona filiali: yoqilg'i xarajati 1 450 000 so'm — odatdagidan 3,4 barobar", "G'ayrioddiy xarajat · Farg'ona filiali"],
       ["Nur Elektronika — 9 kundan beri to'lov yo'q, qarz 3 120 000 so'm", "Market to'lovi kechikmoqda"],
-      ["Urgut filiali kassasida 6 400 000 so'm — HQ'ga 4 kundan beri o'tkazma yo'q", "HQ'ga o'tkazma kechikmoqda · Urgut filiali"],
+      ["Urgut filiali kassasida 6 400 000 so'm — bosh ofisga 4 kundan beri o'tkazma yo'q", "Bosh ofisga o'tkazma kechikmoqda · Urgut filiali"],
       ["20.10 kuni sof foyda −380 000 so'm", "Zarar · butun tizim"],
       ["12–18 oktabr haftasida 14 ta tuzatish — 30 kunlik o'rtachadan 2,3 barobar", "Tuzatishlar ko'paydi"],
     ]);
@@ -120,7 +120,7 @@ describe("oyna sarlavhasi (maket -alert-dialog*)", () => {
     expect(title(fx.detail.r2NoHandover)).toBe("Farhod Ismoilov kassasida 860 000 so'm — 5 kundan beri topshirilmagan");
     expect(title(fx.detail.r3)).toBe("Farg'ona filiali: yoqilg'i xarajati odatdagidan 3,4 barobar ko'p");
     expect(title(fx.detail.r4)).toBe("Nur Elektronika — 9 kundan beri to'lov yo'q");
-    expect(title(fx.detail.r5)).toBe("Urgut filiali 4 kundan beri HQ'ga pul o'tkazmagan");
+    expect(title(fx.detail.r5)).toBe("Urgut filiali 4 kundan beri bosh ofisga pul o'tkazmagan");
     expect(title(fx.detail.r6)).toBe("20.10.2026 kuni zarar: sof foyda −380 000 so'm");
     expect(title(fx.detail.r6Week)).toBe("12–18 oktabr haftasida zarar: sof foyda −1 150 000 so'm");
     expect(title(fx.detail.r7)).toBe("Chekda farq bor — Urgut filiali yoqilg'i xarajati");
@@ -142,21 +142,21 @@ describe("backend dev holatlari (shartnoma v0.4 eslatmalari, #653 review, round-
     expect(alertListTitle(withCard, uz, "uz")).toBe("Chek so'mda emas — Urgut filiali yoqilg'i xarajati, karta mos emas");
   });
 
-  it("R7 o'tkazma cheki: karta farqi — «Pul HQ kartasiga tushmagan» (chek turi — `operation.kind` / `receipt_kind`)", () => {
-    expect(alertListTitle(fx.detail.r7Transfer, uz, "uz")).toBe("Pul HQ kartasiga tushmagan — Samarqand filiali kuryer topshirig'i");
+  it("R7 o'tkazma cheki: karta farqi — «Pul bosh ofis kartasiga tushmagan» (chek turi — `operation.kind` / `receipt_kind`)", () => {
+    expect(alertListTitle(fx.detail.r7Transfer, uz, "uz")).toBe("Pul bosh ofis kartasiga tushmagan — Samarqand filiali kuryer topshirig'i");
     const withAmount = {
       ...fx.detail.r7Transfer,
       facts: { ...(fx.detail.r7Transfer.facts as object), mismatch: ["amount", "card"] },
     } as unknown as AiAdvisorAlertListItem;
     expect(alertListTitle(withAmount, uz, "uz")).toBe(
-      "Chekda farq bor — Samarqand filiali kuryer topshirig'i, pul HQ kartasiga tushmagan",
+      "Chekda farq bor — Samarqand filiali kuryer topshirig'i, pul bosh ofis kartasiga tushmagan",
     );
     // `operation` yo'q — chek turi `receipt_kind` dan.
     const noOperation = {
       ...fx.detail.r7Transfer,
       facts: { ...(fx.detail.r7Transfer.facts as object), operation: null, receipt_kind: "branch_to_hq" },
     } as unknown as AiAdvisorAlertListItem;
-    expect(alertListTitle(noOperation, uz, "uz")).toBe("Pul HQ kartasiga tushmagan — Samarqand filiali HQ'ga o'tkazma");
+    expect(alertListTitle(noOperation, uz, "uz")).toBe("Pul bosh ofis kartasiga tushmagan — Samarqand filiali bosh ofisga o'tkazma");
   });
 
   it("R8 baza 0 (`ratio: null`) — «oldingi 30 kunda tuzatish bo'lmagan», fakt tashlanmaydi", () => {
@@ -203,8 +203,8 @@ describe("backend dev holatlari (shartnoma v0.4 eslatmalari, #653 review, round-
       branch: { id: "12", name: null },
       facts: { ...(r5.facts as object), branch: { id: "12", name: null } },
     } as AiAdvisorAlertListItem;
-    expect(alertListTitle(namelessBranch, uz, "uz")).toBe("#12 kassasida 6 400 000 so'm — HQ'ga 4 kundan beri o'tkazma yo'q");
-    expect(alertSubline(namelessBranch, uz)).toBe("HQ'ga o'tkazma kechikmoqda · #12");
+    expect(alertListTitle(namelessBranch, uz, "uz")).toBe("#12 kassasida 6 400 000 so'm — bosh ofisga 4 kundan beri o'tkazma yo'q");
+    expect(alertSubline(namelessBranch, uz)).toBe("Bosh ofisga o'tkazma kechikmoqda · #12");
   });
 
   it("nomi olinmagan filial kassasi (backend shakli) — «#7 kassasida», «#7da» emas", () => {

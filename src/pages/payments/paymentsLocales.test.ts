@@ -44,8 +44,8 @@ describe("payments locales", () => {
   });
 
   it("keeps the agreed Uzbek wording", () => {
-    expect(UZ.selectReceiveSourceDescription).toBe("Filial menejeri yoki HQ kuryerini tanlang");
-    expect(UZ.hqCourierLabel).toBe("HQ kuryeri");
+    expect(UZ.selectReceiveSourceDescription).toBe("Filial menejeri yoki bosh ofis kuryerini tanlang");
+    expect(UZ.hqCourierLabel).toBe("Bosh ofis kuryeri");
     expect(UZ.branchCourierNotReceivable).toBe(
       "Bu kuryer filialga tegishli — pulni filial menejeri qabul qiladi",
     );
@@ -128,8 +128,8 @@ describe("payments locales", () => {
       v2Overview: { couriers: Record<string, string> } & Record<string, unknown>;
     };
     expect(v2.v2Common.sourceType.courierPayment).toBe("Kuryer to'lovi");
-    expect(v2.v2Common.sourceType.branchToMain).toBe("Filialdan HQ'ga o'tkazma");
-    expect(v2.v2Common.sourceType.hqToMarket).toBe("HQ'dan marketga o'tkazma");
+    expect(v2.v2Common.sourceType.branchToMain).toBe("Filialdan bosh ofisga o'tkazma");
+    expect(v2.v2Common.sourceType.hqToMarket).toBe("Bosh ofisdan marketga o'tkazma");
     expect(v2.v2Common.inactive).toBe("Nofaol");
     expect(v2.v2Common.paginationOperations).toBe("{{from}}–{{to}} / {{total}} ta operatsiya");
     expect(v2.v2HistoryDetail.incomeTitle).toBe("Kirim operatsiyasi");

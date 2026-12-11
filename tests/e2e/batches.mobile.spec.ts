@@ -20,15 +20,15 @@ test.describe("Paketlar — telefon, 390px", () => {
     await expectNoHorizontalScroll(page);
     // Telefonda sarlavhadagi asosiy tugma yashirin — yagona ko'rinadigani buyurtmalar kartasi ostida (to'liq enli).
     const orders = page.getByRole("region", { name: "Paketdagi buyurtmalar" });
-    await expect(page.getByRole("button", { name: "HQ'ga yuborish — 0 ta" })).toHaveCount(1);
-    const send = orders.getByRole("button", { name: "HQ'ga yuborish — 0 ta" });
+    await expect(page.getByRole("button", { name: "Bosh ofisga yuborish — 0 ta" })).toHaveCount(1);
+    const send = orders.getByRole("button", { name: "Bosh ofisga yuborish — 0 ta" });
     await expect(send).toBeVisible();
     await expect(send).toBeDisabled();
     expect((await send.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 
     await orders.getByRole("checkbox", { name: "№10165 ni tanlash" }).check();
-    await orders.getByRole("button", { name: "HQ'ga yuborish — 1 ta" }).click();
-    await expect(page.getByText("Paket HQ'ga yuborildi", { exact: true })).toBeVisible();
+    await orders.getByRole("button", { name: "Bosh ofisga yuborish — 1 ta" }).click();
+    await expect(page.getByText("Paket bosh ofisga yuborildi", { exact: true })).toBeVisible();
     expect(sends.map((entry) => entry.body)).toEqual([{ orderIds: ["10165"] }]);
     expect(leaked).toEqual([]);
   });

@@ -272,7 +272,7 @@ describe("HQ'ga «O'tkazma» qabuli — chek rasmi (QlLf33Ma)", () => {
     await screen.findByRole("button", { name: SUBMIT });
     first.unmount();
     renderAt("branch", manager);
-    expect(await screen.findByText(/Filial pulini HQ o.zi qabul qiladi/)).toBeInTheDocument();
+    expect(await screen.findByText(/Filial pulini bosh ofis o.zi qabul qiladi/)).toBeInTheDocument();
 
     expect(http.get.mock.calls.filter(([url]) => forbidden(String(url)))).toHaveLength(0);
   });

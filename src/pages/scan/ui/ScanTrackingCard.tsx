@@ -10,6 +10,12 @@ import { Button, Card, EmptyState, ErrorState, QueryBoundary, Skeleton } from ".
 type ScanTrackingCardProps = {
   orderId: string;
   context?: TrackingContext;
+  /**
+   * Skanergacha yashirin hamkor posilkasi (`intake_hidden`, Rizo qopi): backend `GET orders/:id/tracking` ni
+   * ataylab 404 qaytaradi (mavjudligi oshkor emas). Tarix so'ralmaydi — neytral «qabul qilingandan keyin» matni,
+   * «Qayta urinish» yo'q (Rizo e2e, 2026-12-11).
+   */
+  intakeHidden?: boolean;
 };
 
 const TrackingSkeleton = () => (
@@ -32,7 +38,24 @@ const TrackingSkeleton = () => (
  * `TrackingTimeline` — buyurtma tafsilotidagi bilan bir xil yozuvlar). Sahifa bu kartani `lazy()` bilan
  * yuklaydi — kuryer telefoniga tarix kodi tushmaydi.
  */
-const ScanTrackingCard = ({ orderId, context }: ScanTrackingCardProps) => {
+const ScanTrackingCard = ({ orderId, context, intakeHidden = false }: ScanTrackingCardProps) => {
+  const { t } = useTranslation("scan");
+  if (intakeHidden) {
+    return (
+      <Card padding="none" title={t("history.title")} data-testid="scan-tracking-after-intake">
+        <EmptyState
+          icon={History}
+          title={t("history.afterIntakeTitle")}
+          description={t("history.afterIntakeText")}
+          className="p-5"
+        />
+      </Card>
+    );
+  }
+  return <ScanTrackingTimeline orderId={orderId} context={context} />;
+};
+
+const ScanTrackingTimeline = ({ orderId, context }: Omit<ScanTrackingCardProps, "intakeHidden">) => {
   const { t } = useTranslation(["scan", "orders"]);
   const currentUser = useSelector((state: RootState) => state.user.user);
   const { events, isLoading, isError, errorMessage, errorStatus, hasMore, loadMore, retry } = useOrderTracking(orderId);

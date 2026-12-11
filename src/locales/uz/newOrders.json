@@ -309,7 +309,7 @@
   "totalAmountValidation": "Summani raqam bilan kiriting. Summa 0 bo'lsa, 0 kiriting.",
   "orderActionError": "Amalni bajarib bo'lmadi. Qayta urinib ko'ring.",
   "updateError": "Ma'lumotlarni yangilab bo'lmadi.",
-  "productsLockReason": "HQ qabul qilgandan keyin summa va mahsulotlarni o'zgartirib bo'lmaydi.",
+  "productsLockReason": "Bosh ofis qabul qilgandan keyin summa va mahsulotlarni o'zgartirib bo'lmaydi.",
   "productsLockReasonWarehouse": "Mahsulotlar omborda band qilingan — summa va mahsulotlarni o'zgartirib bo'lmaydi.",
   "destinationLockReason": "Filialga jo'natilgandan keyin mijoz va manzilni o'zgartirib bo'lmaydi.",
   "note": "Izoh",
@@ -469,7 +469,7 @@
       "summaryOrders": "<strong>{{value}}</strong> ta bekor qilingan buyurtma",
       "open": "{{name}} bekor qilingan buyurtmalarini ochish",
       "emptyTitle": "Bekor qilingan buyurtma yo'q",
-      "emptyDescription": "Kuryer bekor qilgan buyurtma HQ omboriga qaytganda, uning marketi shu yerda paydo bo'ladi."
+      "emptyDescription": "Kuryer bekor qilgan buyurtma bosh ofis omboriga qaytganda, uning marketi shu yerda paydo bo'ladi."
     },
     "tabs": {
       "label": "Bekor qilinganlar bo'limlari",
@@ -513,7 +513,7 @@
       "emptyTitle": "Buyurtmalar topilmadi",
       "emptyDescription": "Bu topshirishdagi buyurtmalar o'zgargan bo'lishi mumkin.",
       "notFoundTitle": "Topshirish topilmadi",
-      "notFoundDescription": "Havola eskirgan yoki bu topshirish HQ'da qilinmagan.",
+      "notFoundDescription": "Havola eskirgan yoki bu topshirish bosh ofisda qilinmagan.",
       "backToList": "Topshirilganlarga qaytish"
     },
     "ordersCount": "{{value}} ta bekor qilingan buyurtma",
@@ -525,7 +525,7 @@
       "scannedTitle": "Market QR skanerlandi",
       "scannedBody": "Endi buyurtmalarni birma-bir skanerlang — skanerlangani darhol marketga topshiriladi va ro'yxatdan chiqadi. QR muddati tugasa, uni qayta skanerlash kerak bo'ladi.",
       "notRequiredTitle": "Market QR talab qilinmaydi",
-      "notRequiredBody": "HQ xodimlari bekor qilingan buyurtmalarni market QR kodisiz topshira oladi. Buyurtmani skanerlang — u darhol marketga topshiriladi.",
+      "notRequiredBody": "Bosh ofis xodimlari bekor qilingan buyurtmalarni market QR kodisiz topshira oladi. Buyurtmani skanerlang — u darhol marketga topshiriladi.",
       "timerLabel": "QR amal qilish vaqti",
       "timerAria": "QR amal qilish vaqti: {{minutes}} daqiqa {{seconds}} soniya",
       "pinAction": "PIN kodni kiritish",
@@ -556,7 +556,7 @@
       "loading": "Buyurtmalar yuklanmoqda",
       "emptyTitle": "Bekor qilingan buyurtma yo'q",
       "emptyDescription": "Bu marketning topshiriladigan bekor qilingan buyurtmalari qolmadi.",
-      "marketEmptyDescription": "Kuryer bekor qilgan buyurtmalaringiz HQ omboriga qaytganda shu yerda ko'rinadi.",
+      "marketEmptyDescription": "Kuryer bekor qilgan buyurtmalaringiz bosh ofis omboriga qaytganda shu yerda ko'rinadi.",
       "handing": "Topshirilmoqda…",
       "allHandedTitle": "Hammasi topshirildi",
       "allHandedDescription": "Shu sahifada {{value}} ta buyurtma marketga topshirildi."
@@ -602,7 +602,7 @@
       "qrReady": "QR chiqarishga tayyor",
       "receive": "Qabul qilish",
       "notRequiredTitle": "Market QR talab qilinmaydi",
-      "notRequiredHint": "HQ xodimlari bekor qilingan buyurtmalaringizni market QR kodisiz topshira oladi.",
+      "notRequiredHint": "Bosh ofis xodimlari bekor qilingan buyurtmalaringizni market QR kodisiz topshira oladi.",
       "listTitle": "Bekor qilingan buyurtmalar",
       "summary": "<strong>{{value}}</strong> ta bekor qilingan buyurtma",
       "summaryTotal": "jami <strong>{{sum}}</strong>"
@@ -613,7 +613,7 @@
       "transit": "Yo'lda",
       "received": "Olganlarim",
       "transitTitle": "Yo'ldagi bekor buyurtmalar",
-      "transitHint": "HQ qabul qilgach, buyurtma «Olib ketishga tayyor» ro'yxatiga o'tadi.",
+      "transitHint": "Bosh ofis qabul qilgach, buyurtma «Olib ketishga tayyor» ro'yxatiga o'tadi.",
       "receivedTitle": "Olgan bekor buyurtmalaringiz",
       "summary": "<strong>{{value}}</strong> ta buyurtma",
       "columns": {
@@ -623,7 +623,7 @@
       },
       "rangeLabel": "Olingan sana oralig'i",
       "transitEmptyTitle": "Yo'lda bekor buyurtma yo'q",
-      "transitEmptyDescription": "Kuryer bekor qilgan buyurtmalaringiz HQ'ga yetib kelguncha shu yerda ko'rinadi.",
+      "transitEmptyDescription": "Kuryer bekor qilgan buyurtmalaringiz bosh ofisga yetib kelguncha shu yerda ko'rinadi.",
       "receivedEmptyTitle": "Bu davrda olingan buyurtma yo'q",
       "receivedEmptyDescription": "Sana oralig'ini o'zgartirib ko'ring.",
       "truncated": "Ro'yxat to'liq emas — sana oralig'ini qisqartiring."
@@ -768,7 +768,7 @@
     "noneSelected": "Buyurtma tanlanmagan",
     "selectionHint": "Chop etish va qabul qilish faqat tanlanganlarga qo'llanadi",
     "selectionHintPrintOnly": "Chop etish faqat tanlanganlarga qo'llanadi",
-    "transferHint": "Qabul qilinganlar HQ'ga jo'natish uchun yangi paketga qo'shiladi — <batches>Paketlar</batches>",
+    "transferHint": "Qabul qilinganlar bosh ofisga jo'natish uchun yangi paketga qo'shiladi — <batches>Paketlar</batches>",
     "clearSelection": "Tanlovni bekor qilish",
     "printMenuTitle": "{{value}} ta yorliq · 100×60 mm",
     "printMenuLabel": "Chop etish usuli",
@@ -815,7 +815,7 @@
       "noteTitle": "Skanerlangan buyurtma darhol qabul qilinadi",
       "noteText": "U pochtaga o'tadi va ro'yxatdan chiqadi. Faqat {{market}} buyurtmalari qabul qilinadi.",
       "noteTitleTransfer": "Skan — darhol qabul",
-      "noteTextTransfer": "Har bir skanerlangan buyurtma shu zahoti qabul qilinadi va HQ'ga jo'natish paketiga qo'shiladi. Faqat {{market}} buyurtmalari qabul qilinadi.",
+      "noteTextTransfer": "Har bir skanerlangan buyurtma shu zahoti qabul qilinadi va bosh ofisga jo'natish paketiga qo'shiladi. Faqat {{market}} buyurtmalari qabul qilinadi.",
       "meter": "ta qabul qilindi",
       "listTitle": "Qabul qilinganlar",
       "statReceived": "Qabul qilindi",
@@ -852,8 +852,8 @@
   "orderEdit": {
     "backToNewOrders": "Qabul va yaratish",
     "editOpenTitle": "Tahrirlash ochiq.",
-    "editOpenBody": "Buyurtma hali qabul qilinmagan — barcha ma'lumotlarni o'zgartirish mumkin. HQ qabul qilgach, summa va mahsulotlar qulflanadi.",
-    "editOpenBodyLimited": "Buyurtma hali qabul qilinmagan — mahsulot, summa va manzilni o'zgartirish mumkin. HQ qabul qilgandan keyin summa va mahsulotlar qulflanadi.",
+    "editOpenBody": "Buyurtma hali qabul qilinmagan — barcha ma'lumotlarni o'zgartirish mumkin. Bosh ofis qabul qilgach, summa va mahsulotlar qulflanadi.",
+    "editOpenBodyLimited": "Buyurtma hali qabul qilinmagan — mahsulot, summa va manzilni o'zgartirish mumkin. Bosh ofis qabul qilgandan keyin summa va mahsulotlar qulflanadi.",
     "marketReadOnlyHint": "Xato kiritilgan bo'lsa, uni <list>Yangi buyurtmalar</list> ro'yxatidan o'chirib, qaytadan yarating."
   },
   "intake": {
