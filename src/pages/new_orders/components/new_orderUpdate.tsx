@@ -51,6 +51,7 @@ import { OrderAiTraceRow } from "./detail/aiTrace/OrderAiTrace";
 import { OrderPrintMenu } from "./detail/OrderPrintMenu";
 import { OrderQrCard } from "./detail/OrderQrCard";
 import { DetailSkeleton } from "./detail/DetailSkeleton";
+import { canAdminDecideExtraCost, readPendingExtraCostDecision } from "./detail/extraCostDecisionModel";
 import {
   getLockAlertIds,
   getOrderDetailAccess,
@@ -121,6 +122,8 @@ const NewOrderUpdate = () => {
   const order = useMemo(() => normalizeOrderDetail(orderQuery.data), [orderQuery.data]);
   const pendingApprovals = usePendingExtraCostApprovals();
   const pendingApproval = getActivePendingApproval(pendingApprovals, order) ?? null;
+  // Rizo e2e (2026-12-11): market loginisiz hamkor buyurtmasi — superadmin / admin ham qaror qiladi.
+  const adminDecisionApproval = canAdminDecideExtraCost(role) ? readPendingExtraCostDecision(order) : null;
   const access = getOrderDetailAccess({ role, branchType, canSellCancel, order });
   const lockIds = getLockAlertIds(access.productsLocked, access.destinationLocked);
 
@@ -551,6 +554,7 @@ const NewOrderUpdate = () => {
         <DetailAlerts
           layout={access.layout}
           pendingApproval={pendingApproval}
+          adminDecision={adminDecisionApproval ? { approval: adminDecisionApproval, onDecided: refreshTracking } : null}
           productsLocked={access.productsLocked}
           productsLockReason={access.productsLockReason}
           destinationLocked={access.destinationLocked}

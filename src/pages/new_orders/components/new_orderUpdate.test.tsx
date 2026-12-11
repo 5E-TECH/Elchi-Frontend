@@ -36,6 +36,9 @@ const idleMutation = { mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }
 const rollbackMutation = vi.hoisted(() => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }));
 // hfkhYrGk №6: `DELETE /orders/:id` — superadmin ombor buyurtmasini tafsilotdan o'chiradi.
 const deleteMutation = vi.hoisted(() => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }));
+// Rizo e2e: superadmin / admin qo'shimcha xarajat qarori (`POST orders/extra-cost-approvals/:id/approve|reject`).
+const approveMutation = vi.hoisted(() => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }));
+const rejectMutation = vi.hoisted(() => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }));
 
 // «AI izi» qatori (superadmin/admin) o'z so'rovini yuboradi — sahifa testida o'chiq, o'zi `aiTrace/OrderAiTrace.test.tsx` da.
 vi.mock("./detail/aiTrace/OrderAiTrace", () => ({ OrderAiTraceRow: () => null }));
@@ -60,6 +63,8 @@ vi.mock("../../../entities/orders", () => ({
     CancelOrder: idleMutation,
     RollbackOrder: rollbackMutation,
     deleteOrder: deleteMutation,
+    approveExtraCostApproval: approveMutation,
+    rejectExtraCostApproval: rejectMutation,
     scanMarketCancelledQr: idleMutation,
     verifyMarketCancelledPin: idleMutation,
   }),
@@ -816,6 +821,93 @@ describe("NewOrderUpdate — mijoz havolasi va rol ko'rinishlari", () => {
         .getAllByRole("status")
         .find((node) => node.textContent?.includes("Market tasdig'i kutilmoqda."));
       expect(alert).toHaveTextContent(/Bekor qilish: 7\s000 so'm qo'shimcha xarajat/);
+    } finally {
+      orderState.extra = undefined;
+    }
+  });
+
+  it("Rizo e2e: superadmin — «Market tasdig'i kutilmoqda» ogohlantirishida «Tasdiqlash» → tasdiq oynasi → approve", async () => {
+    const user = userEvent.setup();
+    approveMutation.mutate.mockReset();
+    orderState.extra = {
+      order_number: "EL-1251175",
+      pending_extra_cost_approval: {
+        id: "ap-1",
+        action: "sell",
+        amount: 20000,
+        created_at: new Date().toISOString(),
+        auto_approve_at: null,
+      },
+      extra_cost_request: {
+        id: "ap-1",
+        status: "pending",
+        mode: "replay",
+        action: "sell",
+        amount: 20000,
+        items: [],
+        auto_approve_at: null,
+        created_at: new Date().toISOString(),
+      },
+    };
+    try {
+      renderAsUser("superadmin");
+      const alert = screen.getByTestId("extra-cost-admin-decision");
+      expect(alert).toHaveTextContent("Market tasdig'i kutilmoqda.");
+      await user.click(within(alert).getByRole("button", { name: "Tasdiqlash" }));
+      const dialog = await screen.findByRole("alertdialog", { name: "Qo'shimcha xarajatni tasdiqlang" });
+      expect(within(dialog).getByText(/№EL-1251175 buyurtmaga qo'shimcha xarajat yoziladi/)).toBeInTheDocument();
+      await user.click(within(dialog).getByRole("button", { name: "Tasdiqlash" }));
+      await waitFor(() => expect(approveMutation.mutate).toHaveBeenCalledWith({ id: "ap-1" }, expect.anything()));
+      expect(within(alert).getByRole("button", { name: "Rad etish" })).toBeInTheDocument();
+    } finally {
+      orderState.extra = undefined;
+    }
+  });
+
+  it("Rizo e2e: admin — kechiktirilgan (sotilgan) so'rovda alohida ogohlantirish va qaror tugmalari", () => {
+    orderState.status = "sold";
+    orderState.extra = {
+      pending_extra_cost_approval: null,
+      extra_cost_request: {
+        id: "xc-3",
+        status: "pending",
+        mode: "deferred",
+        action: "sell",
+        amount: 20000,
+        items: [],
+        auto_approve_at: null,
+        created_at: new Date().toISOString(),
+      },
+    };
+    try {
+      renderAsUser("admin");
+      const alert = screen.getByTestId("extra-cost-admin-decision");
+      expect(alert).toHaveTextContent(/Buyurtma allaqachon sotilgan\. Tasdiqlansa — 20\s000 so'm xarajat yoziladi/);
+      expect(within(alert).getByRole("button", { name: "Tasdiqlash" })).toBeInTheDocument();
+      expect(within(alert).getByRole("button", { name: "Rad etish" })).toBeInTheDocument();
+    } finally {
+      orderState.extra = undefined;
+      orderState.status = undefined;
+    }
+  });
+
+  it("Rizo e2e: menejer va market — qaror tugmalari yo'q (ogohlantirish avvalgidek)", () => {
+    orderState.extra = {
+      pending_extra_cost_approval: {
+        id: "ap-1",
+        action: "sell",
+        amount: 20000,
+        created_at: new Date().toISOString(),
+        auto_approve_at: null,
+      },
+    };
+    try {
+      const { unmount } = renderAsUser("manager", { branch: { id: "1", type: "REGIONAL" } });
+      expect(screen.queryByTestId("extra-cost-admin-decision")).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Tasdiqlash" })).not.toBeInTheDocument();
+      unmount();
+      renderAsUser("market");
+      expect(screen.queryByRole("button", { name: "Tasdiqlash" })).not.toBeInTheDocument();
     } finally {
       orderState.extra = undefined;
     }
