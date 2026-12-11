@@ -12,6 +12,7 @@ import {
   useMailDetail,
   type CanceledPostActionResult,
   type CourierDestination,
+  type DispatchedPostReceipt,
   type PostOrder,
   type RequestOrderReturnResult,
   useReceiveCanceledPost,
@@ -1961,6 +1962,39 @@ const MailDetailPage = () => {
     [handlePrintOrders, selectedOrders],
   );
 
+  // Ega 2026-12-11 («Ikkalasi ham», A): filialga jo'natilgach «Pochta cheki» darhol chiqadi — manzil pochtaning
+  // o'z ma'lumoti (№, QR, «Qayerdan», viloyat, son, «Menejer telefoni») dispatch javobidan (`destination_posts`,
+  // «Eski»dagi qayta chiqarish bilan bir xil manba). Kelmasa (eski backend / o'qib bo'lmadi) — «Eski pochtalar»dan
+  // chiqarish haqida xabar. Bir nechta pochta (kam) — ketma-ket.
+  const handleBranchDispatched = useCallback(
+    (posts: DispatchedPostReceipt[] | undefined) => {
+      const printable = (posts ?? []).filter((post) => Boolean(post?.id));
+      if (printable.length === 0) {
+        notify.info(t("dispatchReceiptUnavailable"), {
+          description: t("dispatchReceiptUnavailableHint"),
+          id: "dispatch-receipt-unavailable",
+        });
+        return;
+      }
+      void (async () => {
+        for (const post of printable) {
+          const source = toPostReceiptSource({
+            postId: post.id,
+            post,
+            orders: [],
+            ordersCount: post.orders_count ?? post.order_quantity ?? 0,
+          });
+          await runReceiptPrint({
+            key: `dispatched:${post.id}`,
+            packageWithoutQr: receiptPackageWithoutQr(source),
+            print: () => printPostReceipt(source),
+          });
+        }
+      })();
+    },
+    [runReceiptPrint, t],
+  );
+
   // D16: kuryerning rad etilgan pochtasida tanlov yo'q — «Barchasini chop etish» hamma buyurtmani oladi.
   const handlePrintAll = useCallback(
     (mode: PrintMode) => {
@@ -2516,6 +2550,7 @@ const MailDetailPage = () => {
           retrying={retryingSendTarget}
           selectedIds={selectedIds}
           onSuccess={handleSendSuccess}
+          onBranchDispatched={handleBranchDispatched}
           regionName={regionLabel}
         />
       )}

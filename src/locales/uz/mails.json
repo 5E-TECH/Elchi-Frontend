@@ -115,6 +115,8 @@
   "noRecipientInRegion": "Bu viloyatda faol filial ham, HQ kuryeri ham yo'q.",
   "sendCourierSuccess": "{{value}} ta buyurtma kuryer {{name}}ga berildi.",
   "sendBranchSuccess": "Pochta {{name}} filialiga muvaffaqiyatli jo'natildi.",
+  "dispatchReceiptUnavailable": "Pochta chekini «Eski pochtalar»dan chiqaring",
+  "dispatchReceiptUnavailableHint": "Jo'natildi, lekin chek ma'lumotini olib bo'lmadi. Pochta «Eski pochtalar»da — «Chekni qayta chiqarish».",
   "couriersLoadError": "Kuryerlarni yuklab bo'lmadi.",
   "branchesLoadError": "Filiallarni yuklab bo'lmadi.",
   "branchRequired": "Filial tanlanishi shart",
