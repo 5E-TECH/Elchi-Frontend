@@ -704,6 +704,25 @@ export interface DispatchPostToBranchPayload {
 }
 
 /**
+ * Ega 2026-12-11 («Ikkalasi ham», A): filialga jo'natish javobidagi manzil pochta — pochta cheki ma'lumoti
+ * (`GET post/orders/:id` dagi `post` bilan bir xil manba, summasiz). `orders_count` — pochtadagi joriy buyurtmalar
+ * (bugun shu filialga jo'natilganlar bitta pochtaga yig'iladi — chek pochtaniki).
+ */
+export interface DispatchedPostReceipt extends MailDetailPost {
+  orders_count?: number | null;
+}
+
+/** `POST branches/posts/:id/dispatch` javobi (kerakli qismi). Eski backendda `destination_posts` yo'q. */
+export interface DispatchPostToBranchResponse {
+  data?: {
+    moved_order_ids?: string[];
+    moved_orders_count?: number;
+    destination_post_ids?: string[];
+    destination_posts?: DispatchedPostReceipt[];
+  } | null;
+}
+
+/**
  * Kuryer pochta viloyatiga NIMA uchun xizmat qiladi (`GET branches/posts/:id/courier-destinations`):
  *  - `hq_region` — pochta viloyati HQ viloyatining o'zi (har HQ kuryeri);
  *  - `home` — kuryerning o'z viloyati (`admins.region_id`);
@@ -845,7 +864,7 @@ export const useDispatchPostToBranch = () => {
       payload: DispatchPostToBranchPayload;
     }) =>
       api
-        .post(API_ENDPOINTS.BRANCHES.POST_DISPATCH(postId), {
+        .post<DispatchPostToBranchResponse>(API_ENDPOINTS.BRANCHES.POST_DISPATCH(postId), {
           destination_branch_id: payload.destinationBranchId,
           order_ids: payload.orderIds,
         })

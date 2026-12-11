@@ -103,6 +103,42 @@ describe("pochta chop etish usullari → features/print-receipts (HJ5sLHiz, TZ F
     expect(mocks.printOrderReceipts).not.toHaveBeenCalled();
   });
 
+  it("ega 2026-12-11 (A): jo'natish javobidan — qatorlarsiz, son `ordersCount` dan; menejer, «Qayerdan», QR", () => {
+    const dispatched = post({
+      id: "160",
+      courier_id: "0",
+      courier: null,
+      branch_id: "7",
+      branch: { id: "1", name: "HQ Toshkent" },
+      region: { id: "9", name: "Xorazm" },
+      qr_code_token: "POST-160",
+      recipient_branch: {
+        id: "7",
+        name: "TEST Claude E Filial",
+        phone_number: null,
+        manager: { id: "700", name: "Sardor Karimov", phone_number: "+998901234567" },
+      },
+    });
+    const source = toPostReceiptSource({ postId: "160", post: dispatched, orders: [], ordersCount: 3 });
+    expect(source).toMatchObject({
+      kind: "post",
+      id: "160",
+      token: "POST-160",
+      from: "HQ Toshkent",
+      to: "Xorazm",
+      ordersCount: 3,
+      courier: null,
+      recipientBranch: {
+        name: "TEST Claude E Filial",
+        phone_number: null,
+        manager: { name: "Sardor Karimov", phone_number: "+998901234567" },
+      },
+    });
+    expect(source).not.toHaveProperty("totalPrice");
+    // `ordersCount` berilmasa — avvalgidek qatorlar soni.
+    expect(toPostReceiptSource({ postId: "160", post: dispatched, orders: [order(), order()] }).ordersCount).toBe(2);
+  });
+
   it("sZxxo98G + ega 2026-12-11: filial o'tkazmasi — qabul qiluvchi filial (nomi, o'z raqami) va faol menejeri", () => {
     const transfer = post({
       id: "74",

@@ -138,6 +138,28 @@ describe("SendPostModal — filial (maket)", () => {
     expect(mocks.dispatchCourier).not.toHaveBeenCalled();
   });
 
+  it("ega 2026-12-11 (A): muvaffaqiyatda `destination_posts` ota sahifaga — chek darhol chiqadi", async () => {
+    const user = userEvent.setup();
+    const destinationPosts = [{ id: "160", status: "sent", qr_code_token: "POST-160", orders_count: 2 }];
+    mocks.dispatch.mockResolvedValue({ statusCode: 200, data: { destination_posts: destinationPosts } });
+    const onBranchDispatched = vi.fn();
+    const { onSuccess } = renderModal("registrator", { onBranchDispatched });
+    const dialog = screen.getByRole("dialog");
+    await user.click(within(dialog).getByRole("radio", { name: /Qarshi filiali/ }));
+    await user.click(within(dialog).getByRole("button", { name: "Filialga jo'natish — 2 ta" }));
+    await waitFor(() => expect(onBranchDispatched).toHaveBeenCalledWith(destinationPosts));
+    expect(onSuccess).toHaveBeenCalledWith(["101", "102"]);
+  });
+
+  it("eski backend (`destination_posts` yo'q) — `undefined`", async () => {
+    const user = userEvent.setup();
+    const onBranchDispatched = vi.fn();
+    renderModal("superadmin", { onBranchDispatched });
+    await user.click(screen.getByRole("radio", { name: /Qarshi filiali/ }));
+    await user.click(screen.getByRole("button", { name: "Filialga jo'natish — 2 ta" }));
+    await waitFor(() => expect(onBranchDispatched).toHaveBeenCalledWith(undefined));
+  });
+
   it("«Bekor qilish» — yopadi, so'rov ketmaydi", async () => {
     const user = userEvent.setup();
     const { onClose } = renderModal();
