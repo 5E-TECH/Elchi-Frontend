@@ -9,6 +9,7 @@ import {
   useDispatchPostToBranch,
   useDispatchPostToCourier,
   type CourierDestination,
+  type DispatchedPostReceipt,
 } from "../../../../entities/mails";
 import type { Branch } from "../../../../entities/branch";
 import { cx } from "../../../../shared/lib/cx";
@@ -52,6 +53,11 @@ interface SendPostModalProps {
   postId: string;
   selectedIds: Set<string>;
   onSuccess: (sentIds?: string[]) => void;
+  /**
+   * Ega 2026-12-11 («Ikkalasi ham», A): filialga jo'natilgach — manzil pochta(lar)i (javobdagi `destination_posts`;
+   * eski backendda `undefined`). Ota sahifa «Pochta cheki»ni darhol chiqaradi. Kuryerga berishda chaqirilmaydi.
+   */
+  onBranchDispatched?: (posts: DispatchedPostReceipt[] | undefined) => void;
   /** Viloyat nomi — ro'yxat sarlavhasi («Qashqadaryo viloyatidagi faol filiallar»). */
   regionName?: string | null;
   /** Viloyatdagi faol filiallar; `null` — olinmadi (`branchesError`). */
@@ -104,6 +110,7 @@ const SendPostModal = memo(
     postId,
     selectedIds,
     onSuccess,
+    onBranchDispatched,
     regionName,
     branches,
     branchesError,
@@ -207,8 +214,10 @@ const SendPostModal = memo(
           }),
         successMessage: t("sendBranchSuccess", { name: branch.name ?? "" }),
         errorMessage: t("sendError"),
-        onSuccess: () => {
+        onSuccess: (data) => {
+          const destinationPosts = data?.data?.destination_posts;
           reset();
+          onBranchDispatched?.(Array.isArray(destinationPosts) ? destinationPosts : undefined);
           onSuccess(orderIds);
           onClose();
         },

@@ -115,6 +115,8 @@
   "noRecipientInRegion": "В этом регионе нет ни активного филиала, ни курьера HQ.",
   "sendCourierSuccess": "Заказы ({{value}}) переданы курьеру {{name}}.",
   "sendBranchSuccess": "Почта успешно отправлена в филиал {{name}}.",
+  "dispatchReceiptUnavailable": "Распечатайте чек почты в разделе «Старая почта»",
+  "dispatchReceiptUnavailableHint": "Отправлено, но данные чека получить не удалось. Почта в разделе «Старая почта» — «Повторно распечатать чек».",
   "couriersLoadError": "Не удалось загрузить курьеров.",
   "branchesLoadError": "Не удалось загрузить филиалы.",
   "branchRequired": "Необходимо выбрать филиал",
