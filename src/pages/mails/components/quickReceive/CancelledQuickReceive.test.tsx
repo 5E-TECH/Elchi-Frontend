@@ -76,7 +76,7 @@ describe("CancelledQuickReceive", () => {
     await waitFor(() => expect(rows()[0]).toHaveAttribute("data-status", "received"));
     expect(rows()[0]).toHaveTextContent("EL-100081 · Ali Valiyev");
     expect(rows()[0]).toHaveTextContent("Samarqand filialidan qabul qilindi");
-    expect(feedback).toHaveBeenLastCalledWith("success", "EL-100081 · Ali Valiyev — HQ ga qabul qilindi", "manual", { voice: "received" });
+    expect(feedback).toHaveBeenLastCalledWith("success", "EL-100081 · Ali Valiyev — bosh ofisga qabul qilindi", "manual", { voice: "received" });
     // Maydon tozalandi — keyingi kod uchun tayyor.
     expect(screen.getByRole("textbox", { name: "Buyurtma raqami yoki QR kod" })).toHaveValue("");
   });
@@ -93,14 +93,14 @@ describe("CancelledQuickReceive", () => {
     renderWithProviders(<CancelledQuickReceive />);
     await typeManual("81");
     await waitFor(() => expect(rows()[0]).toHaveAttribute("data-status", "already"));
-    expect(rows()[0]).toHaveTextContent("Allaqachon HQ da qabul qilingan");
+    expect(rows()[0]).toHaveTextContent("Allaqachon bosh ofisda qabul qilingan");
     expect(feedback).toHaveBeenLastCalledWith("duplicate", expect.stringContaining("allaqachon"), "manual");
   });
 
   it.each([
     ["cancelled_with_courier", "Buyurtma kuryerda — kuryer filialga topshirgach skanerlang"],
     ["cancelled_in_transit_to_branch", "Buyurtma filialga ketayotgan qaytish pochtasida — filial qabul qilsin"],
-    ["order_not_cancelled", "Buyurtma bekor qilinmagan — HQ qabul qila olmaydi"],
+    ["order_not_cancelled", "Buyurtma bekor qilinmagan — bosh ofis qabul qila olmaydi"],
   ])("rad %s — o'zbekcha sabab, xato ovozi", async (reason, text) => {
     http.post.mockRejectedValue(httpError(400, { statusCode: 400, message: "x", data: { reason } }));
     renderWithProviders(<CancelledQuickReceive />);

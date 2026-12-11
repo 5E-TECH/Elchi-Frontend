@@ -72,13 +72,13 @@ describe("BranchEditModal — HQ (bosh ofis) tahriri", () => {
 
     // v2: tur — segment (radiogroup «Filial turi»): HQ tanlangan, hamma variant qulflangan.
     const type = await screen.findByRole("radiogroup", { name: "Filial turi" });
-    expect(within(type).getByRole("radio", { name: "HQ" })).toBeChecked();
+    expect(within(type).getByRole("radio", { name: "Bosh ofis" })).toBeChecked();
     for (const radio of within(type).getAllByRole("radio")) expect(radio).toBeDisabled();
-    expect(screen.getByText("HQ turini o'zgartirib bo'lmaydi")).toBeInTheDocument();
+    expect(screen.getByText("Bosh ofis turini o'zgartirib bo'lmaydi")).toBeInTheDocument();
     // Yuqori filial — qidiruvli `Select` (combobox), HQ da o'chiq.
     const parent = screen.getByRole("combobox", { name: "Yuqori filial" });
     expect(parent).toBeDisabled();
-    expect(parent).toHaveAttribute("placeholder", "HQ uchun yuqori filial kerak emas");
+    expect(parent).toHaveAttribute("placeholder", "Bosh ofis uchun yuqori filial kerak emas");
   });
 
   it("submits type HQ with no parent_id and closes on success", async () => {
@@ -98,6 +98,36 @@ describe("BranchEditModal — HQ (bosh ofis) tahriri", () => {
       address: "Toshkent sh., Chilonzor 1",
     });
     expect(payload).not.toHaveProperty("parent_id");
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+  });
+
+  it("locks the short code — the backend finds the head office by it", async () => {
+    renderModal(hqBranch);
+
+    const code = await screen.findByRole("textbox", { name: "Qisqa nom" });
+    expect(code).toBeDisabled();
+    expect(code).toHaveValue("HQ");
+    expect(
+      screen.getByText("Bosh ofisning qisqa nomini o'zgartirib bo'lmaydi — tizim bosh ofisni shu nom bilan topadi"),
+    ).toBeInTheDocument();
+  });
+
+  it("renames an HQ that has no phone and does not send an empty phone", async () => {
+    const user = userEvent.setup();
+    const { onClose } = renderModal(makeBranch({ name: "HQ Toshkent", phone_number: "" }));
+
+    const name = await screen.findByRole("textbox", { name: "Filial nomi" });
+    await user.clear(name);
+    await user.type(name, "Bosh ofis (Toshkent)");
+    await user.click(screen.getByRole("button", { name: "Saqlash" }));
+
+    await waitFor(() => expect(mocks.patch).toHaveBeenCalledTimes(1));
+    expect(mocks.patch.mock.calls[0][1]).toEqual({
+      name: "Bosh ofis (Toshkent)",
+      type: "HQ",
+      code: "HQ",
+      address: "Toshkent sh., Chilonzor 1",
+    });
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });
 
@@ -127,10 +157,10 @@ describe("BranchEditModal — oddiy filial (o'zgarmagan)", () => {
     expect(within(type).getByRole("radio", { name: "Viloyat" })).toBeEnabled();
     expect(within(type).getByRole("radio", { name: "Aralash" })).toBeEnabled();
     // HQ yagona — boshqa filialni HQ qilib bo'lmaydi.
-    expect(within(type).getByRole("radio", { name: "HQ" })).toBeDisabled();
+    expect(within(type).getByRole("radio", { name: "Bosh ofis" })).toBeDisabled();
     const parent = screen.getByRole("combobox", { name: "Yuqori filial" });
     expect(parent).toBeEnabled();
-    expect(parent).toHaveValue("Bosh ofis (HQ) · HQ");
+    expect(parent).toHaveValue("Bosh ofis (HQ) · Bosh ofis");
   });
 
   it("submits the selected type together with parent_id", async () => {
@@ -235,7 +265,7 @@ describe("BranchEditModal — PICKUP tahriri (ilgari saqlanmasdi)", () => {
 
     const parent = await screen.findByRole("combobox", { name: "Yuqori filial" });
     expect(parent).toBeEnabled();
-    expect(parent).toHaveValue("Bosh ofis (HQ) · HQ");
+    expect(parent).toHaveValue("Bosh ofis (HQ) · Bosh ofis");
   });
 
   it("yuqori filialsiz PICKUP saqlanmaydi", async () => {

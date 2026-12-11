@@ -29,8 +29,8 @@ test.describe("Paketlar — HQ'ga yuborish, 1440px", () => {
     await orders.getByRole("checkbox", { name: "№10163 ni tanlash" }).check();
     await expect(orders.getByText("2 ta buyurtma tanlandi")).toBeVisible();
 
-    await page.getByRole("button", { name: "HQ'ga yuborish — 2 ta" }).click();
-    await expect(page.getByText("Paket HQ'ga yuborildi", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Bosh ofisga yuborish — 2 ta" }).click();
+    await expect(page.getByText("Paket bosh ofisga yuborildi", { exact: true })).toBeVisible();
     expect(sends).toEqual([{ path: "transfer-batches/172/send", body: { orderIds: ["10166", "10163"] } }]);
     await expect(orders.getByRole("checkbox", { name: "№10166 ni tanlash" })).toHaveCount(0);
     await expect(orders.getByRole("checkbox", { name: "№10165 ni tanlash" })).toBeVisible();

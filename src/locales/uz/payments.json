@@ -2,8 +2,8 @@
   "v2MyCashbox": {
     "breakdown": {
       "title": "Kassa tarkibi",
-      "subtitleCourier": "Kassangizdagi summa qaysi buyurtmalardan iborat — hali filialga (yoki HQ'ga) topshirilmagan pul",
-      "subtitleManager": "Kuryerlardan olinishi va HQ'ga berilishi kerak bo'lgan summa — buyurtmalar bo'yicha",
+      "subtitleCourier": "Kassangizdagi summa qaysi buyurtmalardan iborat — hali filialga (yoki bosh ofisga) topshirilmagan pul",
+      "subtitleManager": "Kuryerlardan olinishi va bosh ofisga berilishi kerak bo'lgan summa — buyurtmalar bo'yicha",
       "fifoNote": "Topshirilgan pul eng eski buyurtmadan boshlab yopiladi. Yetmagan qism keyingi buyurtmaga o'tadi.",
       "loading": "Kassa tarkibi yuklanmoqda",
       "loadError": "Kassa tarkibini yuklab bo'lmadi",
@@ -33,13 +33,13 @@
       "emptyCourier": "Topshirilmagan buyurtma yo'q",
       "emptyCouriers": "Kuryerlarda topshirilmagan pul yo'q",
       "emptyAtCourier": "Kuryerlarda turgan buyurtma yo'q",
-      "emptyAtBranch": "Filialda HQ'ga topshirilmagan buyurtma yo'q",
+      "emptyAtBranch": "Filialda bosh ofisga topshirilmagan buyurtma yo'q",
       "truncated": "Ro'yxat juda uzun — dastlabki 2 000 ta qator ko'rsatildi; jami summa barcha qatorlar bo'yicha.",
       "fromCouriers": "Kuryerlardan olinishi kerak",
-      "toHq": "HQ'ga berilishi kerak",
-      "hqOwes": "HQ'dan olinishi kerak",
+      "toHq": "Bosh ofisga berilishi kerak",
+      "hqOwes": "Bosh ofisdan olinishi kerak",
       "atCourier": "Pul hali kuryerda",
-      "atBranch": "Pul filialda (HQ'ga topshirilmagan)",
+      "atBranch": "Pul filialda (bosh ofisga topshirilmagan)",
       "totalAtBranch": "Filialdagi pul bo'yicha",
       "branchMarketPrepaid": "Filial marketga oldindan to'lagan"
     },
@@ -77,7 +77,7 @@
       },
       "owner": "Kassa egasi",
       "counterparty": "Qarshi tomon",
-      "counterpartyHq": "Elchi HQ",
+      "counterpartyHq": "Elchi bosh ofisi",
       "cashboxType": "Kassa turi",
       "today": "Bugun",
       "todayLabel": "Bugun: kirim {{income}}, chiqim {{expense}}",
@@ -242,11 +242,11 @@
   ,"region": "Hudud"
   ,"no": "№"
   ,"currencyAmountSuffix": "so'm"
-  ,"selectReceiveSourceDescription": "Filial menejeri yoki HQ kuryerini tanlang"
-  ,"hqCourierLabel": "HQ kuryeri"
+  ,"selectReceiveSourceDescription": "Filial menejeri yoki bosh ofis kuryerini tanlang"
+  ,"hqCourierLabel": "Bosh ofis kuryeri"
   ,"branchCourierNotReceivable": "Bu kuryer filialga tegishli — pulni filial menejeri qabul qiladi"
   ,"receiveShort": "Qabul qilish"
-  ,"receiveFromBranchOrHqCourier": "Filial menejeri yoki HQ kuryeridan qabul qilish"
+  ,"receiveFromBranchOrHqCourier": "Filial menejeri yoki bosh ofis kuryeridan qabul qilish"
   ,"amountExceedsBalance": "Summa ko'rsatilgan balansdan ({{amount}} so'm) oshmasligi kerak"
   ,"paymentAlreadyRecorded": "Bu to'lov allaqachon yozilgan — kassa yangilandi, summani tekshiring"
   ,"receiveCheckFailed": "Tekshiruv xizmati javob bermadi — to'lov yuborilsa server qayta tekshiradi"
@@ -310,7 +310,7 @@
       "title": "Tezkor amallar",
       "subtitle": "Asosiy kassa bilan ishlash",
       "receive": "Pul qabul qilish",
-      "receiveHint": "Filial yoki HQ kuryeridan",
+      "receiveHint": "Filial yoki bosh ofis kuryeridan",
       "receiveCourier": "Kuryerdan qabul qilish",
       "receiveCourierHint": "Filial kuryeri kassasidagi pulni olish",
       "payMarket": "Marketga to'lov",
@@ -798,8 +798,8 @@
       "courierPayment": "Kuryer to'lovi",
       "courierToBranch": "Kuryerdan filialga o'tkazma",
       "marketPayment": "Market to'lovi",
-      "hqToMarket": "HQ'dan marketga o'tkazma",
-      "branchToMain": "Filialdan HQ'ga o'tkazma",
+      "hqToMarket": "Bosh ofisdan marketga o'tkazma",
+      "branchToMain": "Filialdan bosh ofisga o'tkazma",
       "branchToMarket": "Filialdan marketga o'tkazma",
       "branchTransfer": "Filialdan o'tkazma",
       "manualIncome": "Qo'lda kirim",
@@ -983,7 +983,7 @@
       "searchLabel": "Filial menejeri yoki kuryerni qidirish",
       "listLabel": "Qabul qilinadigan kassalar",
       "branches": "Filiallar",
-      "hqCouriers": "HQ kuryerlari"
+      "hqCouriers": "Bosh ofis kuryerlari"
     },
     "give": {
       "title": "Berilishi kerak",
@@ -1021,10 +1021,10 @@
     "card": "Karta",
     "cashSplit": "Naqd {{cash}}, karta {{card}}",
     "branches": "Filiallar",
-    "hqCouriers": "HQ kuryerlari",
-    "receiveSplit": "Filiallar {{branches}}, HQ kuryerlari {{couriers}}",
+    "hqCouriers": "Bosh ofis kuryerlari",
+    "receiveSplit": "Filiallar {{branches}}, bosh ofis kuryerlari {{couriers}}",
     "branchCount": "{{value}} ta filial",
-    "hqCourierCount": "{{value}} ta HQ kuryeri",
+    "hqCourierCount": "{{value}} ta bosh ofis kuryeri",
     "marketCount": "{{value}} ta marketga",
     "marketNumber": "Market #{{id}}",
     "otherMarkets": "Yana {{value}} ta",
@@ -1034,7 +1034,7 @@
     "otherCouriers": "Boshqa",
     "courierShare": "Kuryerlar ulushi: {{list}}",
     "giveMeta": "{{hq}}'ga · kassaning {{percent}}i",
-    "giveMetaHq": "HQ'ga · kassaning {{percent}}i",
+    "giveMetaHq": "Bosh ofisga · kassaning {{percent}}i",
     "giveMeter": "Berilishi kerak summa kassadagi summaga nisbatan",
     "remains": "Kassada qoladi: {{amount}}",
     "enough": "Yetarli",
@@ -1083,13 +1083,13 @@
   ,"v2CashDetail": {
     "back": "To'lovlar",
     "header": {
-      "hqCashbox": "HQ kassasi",
+      "hqCashbox": "Bosh ofis kassasi",
       "branchFallback": "Filial kassasi",
-      "hqCourier": "HQ kuryeri",
+      "hqCourier": "Bosh ofis kuryeri",
       "branchCourier": "{{branch}} kuryeri",
       "manager": "Menejer: {{name}}",
-      "hqTransfer": "{{branch}} kassasidan HQ oladigan pul",
-      "hqTransferFallback": "Filial kassasidan HQ oladigan pul"
+      "hqTransfer": "{{branch}} kassasidan bosh ofis oladigan pul",
+      "hqTransferFallback": "Filial kassasidan bosh ofis oladigan pul"
     },
     "settlement": {
       "title": "Hisob-kitob holati",
@@ -1104,9 +1104,9 @@
       "meterLabel": "Berilishi kerak summa kassadagi summaga nisbatan",
       "payableShare": "Berilishi kerak · {{share}}",
       "remains": "Kassada qoladi · {{amount}}",
-      "hqDebt": "HQ qarzi (filialga)",
-      "hqDebtManager": "HQ'dan olinishi kerak",
-      "hqDebtHint": "HQ qarzidan ortiq qabul qilgan — keyingi sotuvlar uni yopadi",
+      "hqDebt": "Bosh ofis qarzi (filialga)",
+      "hqDebtManager": "Bosh ofisdan olinishi kerak",
+      "hqDebtHint": "Bosh ofis qarzidan ortiq qabul qilgan — keyingi sotuvlar uni yopadi",
       "hqMarket": {
         "confirmedLabel": "Berilishi kerak · tasdiqlangan",
         "confirmedHint": "Sotilganiga {{hours}} soatdan oshgan, pochta puli ayrilgan",
@@ -1140,7 +1140,7 @@
       "market": "Market",
       "marketPlaceholder": "Market tanlang",
       "marketHint": "Market tanlanmaguncha qabul qilish tugmasi faol emas",
-      "branchToMarketInfo": "Filial pulni HQ'ga bermay, marketga o'zi o'tkazgan: summa filial kassasidan yechiladi, HQ'ning marketga qarzi shuncha kamayadi",
+      "branchToMarketInfo": "Filial pulni bosh ofisga bermay, marketga o'zi o'tkazgan: summa filial kassasidan yechiladi, bosh ofisning marketga qarzi shuncha kamayadi",
       "branchTotalShort": "Filial kassasida faqat {{amount}} bor",
       "comment": "Izoh",
       "commentPlaceholder": "Izoh...",
@@ -1148,7 +1148,7 @@
       "receiveAmount": "{{amount}} qabul qilish",
       "pay": "To'lash",
       "loading": "Yuklanmoqda…",
-      "hqReceives": "Filial pulini HQ o'zi qabul qiladi: superadmin yoki admin «To'lovlar» sahifasida «Pul qabul qilish» orqali oladi. Menejer HQ'ga pul o'tkazmaydi."
+      "hqReceives": "Filial pulini bosh ofis o'zi qabul qiladi: superadmin yoki admin «To'lovlar» sahifasida «Pul qabul qilish» orqali oladi. Menejer bosh ofisga pul o'tkazmaydi."
     },
     "confirm": {
       "title": "To'lovni tasdiqlang",
@@ -1173,7 +1173,7 @@
       "title": "Balans harakati",
       "courier": "Har operatsiyadan keyingi qoldiq: sotuv oshiradi, topshirish nolga tushiradi",
       "market": "Har operatsiyadan keyingi qoldiq: sotuv oshiradi, marketga to'lov kamaytiradi",
-      "branch": "Har operatsiyadan keyingi qoldiq: kuryerlar topshiradi, HQ'ga o'tkazma kamaytiradi",
+      "branch": "Har operatsiyadan keyingi qoldiq: kuryerlar topshiradi, bosh ofisga o'tkazma kamaytiradi",
       "viewLabel": "Balans harakati ko'rinishi",
       "chart": "Grafik",
       "table": "Jadval",
@@ -1700,7 +1700,7 @@
     },
     "settings": {
       "title": "Chek rasmi va AI tahlili",
-      "subtitle": "Qo'lda chiqim va HQ'ga o'tkazmalarda chek rasmi so'raladi, AI uni kiritilgan summa bilan solishtiradi",
+      "subtitle": "Qo'lda chiqim va bosh ofisga o'tkazmalarda chek rasmi so'raladi, AI uni kiritilgan summa bilan solishtiradi",
       "tableLabel": "Chek rasmi va AI tahlili kalitlari",
       "operation": "Operatsiya",
       "photo": "Chek rasmi majburiy",
@@ -1724,9 +1724,9 @@
           "offField": "Formada «Chek rasmi» maydoni ko'rinmaydi, xarajat cheksiz saqlanadi"
         },
         "hq_transfer": {
-          "title": "Kuryer va filialdan HQ'ga o'tkazma",
+          "title": "Kuryer va filialdan bosh ofisga o'tkazma",
           "hint": "«O'tkazma» va «Marketga o'tkazma» to'lovlarida",
-          "offDescription": "Kuryer va filialdan HQ'ga o'tkazmada («O'tkazma» va «Marketga o'tkazma») chek rasmi so'ralmaydi. O'zgarish «Saqlash» bosilganda kuchga kiradi.",
+          "offDescription": "Kuryer va filialdan bosh ofisga o'tkazmada («O'tkazma» va «Marketga o'tkazma») chek rasmi so'ralmaydi. O'zgarish «Saqlash» bosilganda kuchga kiradi.",
           "offField": "Qabul formasida «Chek rasmi» maydoni ko'rinmaydi, o'tkazma cheksiz qabul qilinadi"
         }
       },
@@ -1751,7 +1751,7 @@
     },
     "filter": {
       "label": "Chek holati",
-      "noneHint": "Faqat qo'lda chiqim va HQ'ga «O'tkazma»"
+      "noneHint": "Faqat qo'lda chiqim va bosh ofisga «O'tkazma»"
     },
     "section": {
       "title": "Chek",
@@ -1795,7 +1795,7 @@
       },
       "card_mismatch": {
         "title": "Karta mos emas",
-        "text": "Oluvchi kartasi (··{{last4}}) HQ kartalariga mos emas",
+        "text": "Oluvchi kartasi (··{{last4}}) bosh ofis kartalariga mos emas",
         "textExpense": "To'lovchi kartasi (··{{last4}}) kassa kartasiga mos emas"
       }
     },
@@ -1941,7 +1941,7 @@
         "generic": "Pul teskari yo'nalishda qaytadi. Asl yozuv o'chirilmaydi — teskari yozuv qo'shiladi.",
         "marketBranch": "Pul {{branch}} kassasiga qaytadi, {{market}}ga berilishi kerak summa {{amount}}ga ortadi.",
         "clickToMarketBranch": "{{courier}} kassasiga {{amount}} qaytadi, {{market}}ga berilishi kerak summa ham shuncha ortadi; {{branch}} kassasi o'zgarmaydi.",
-        "branchToMarket": "Pul {{branch}} kassasiga qaytadi va filialning HQ'ga topshirishi kerak summasi {{amount}}ga ortadi; {{market}}ga berilishi kerak summa ham shuncha ortadi. Asosiy kassa o'zgarmaydi."
+        "branchToMarket": "Pul {{branch}} kassasiga qaytadi va filialning bosh ofisga topshirishi kerak summasi {{amount}}ga ortadi; {{market}}ga berilishi kerak summa ham shuncha ortadi. Asosiy kassa o'zgarmaydi."
       },
       "consequence": {
         "mainOutCash": "Asosiy kassadan {{amount}} naqd chiqim yoziladi — joriy smenaga",
@@ -1953,7 +1953,7 @@
         "generic": "Pul kassalarga teskari yo'nalishda qaytadi — joriy smenaga",
         "history": "Asl yozuv o'chirilmaydi — ro'yxatda «Qaytarildi» va «Teskari yozuv» bo'lib qoladi",
         "branchIn": "{{branch}} kassasiga {{amount}} qaytadi",
-        "branchOwesHq": "{{branch}} HQ'ga yana {{amount}} topshirishi kerak bo'ladi"
+        "branchOwesHq": "{{branch}} bosh ofisga yana {{amount}} topshirishi kerak bo'ladi"
       },
       "toast": {
         "title": "To'lov qaytarildi",
@@ -2188,7 +2188,7 @@
     "picker": {
       "labelIn": "Qaysi kartaga",
       "labelOut": "Qaysi kartadan",
-      "hqLabel": "HQ kartasi (pul qaysi kartaga tushadi)",
+      "hqLabel": "Bosh ofis kartasi (pul qaysi kartaga tushadi)",
       "defaultName": "{{name}} (asosiy)",
       "loading": "Kartalar yuklanmoqda…",
       "loadError": "Kartalar yuklanmadi — pul asosiy kartaga yoziladi",

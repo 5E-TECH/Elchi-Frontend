@@ -74,14 +74,14 @@ describe("BranchFormModal — «Yangi filial» (v2)", () => {
     expect(dialog).toHaveAccessibleDescription("Filial ma'lumotlarini kiriting va uni tizimga qo'shing.");
     const type = within(dialog).getByRole("radiogroup", { name: "Filial turi" });
     expect(within(type).getAllByRole("radio").map((radio) => radio.textContent)).toEqual([
-      "HQ",
+      "Bosh ofis",
       "Qabul punkti",
       "Viloyat",
       "Aralash",
     ]);
-    expect(within(type).getByRole("radio", { name: "HQ" })).toBeDisabled();
+    expect(within(type).getByRole("radio", { name: "Bosh ofis" })).toBeDisabled();
     expect(within(type).getByRole("radio", { name: "Viloyat" })).toBeChecked();
-    expect(within(dialog).getByText("HQ allaqachon mavjud")).toBeInTheDocument();
+    expect(within(dialog).getByText("Bosh ofis allaqachon mavjud")).toBeInTheDocument();
     expect(within(dialog).getByText("Qabul punktlari yuqori filial bo'la olmaydi")).toBeInTheDocument();
     expect(within(dialog).getByLabelText(/^Qisqa nom/)).toHaveAttribute("placeholder", "Masalan: TSH-CHL");
     expect(within(dialog).getByRole("combobox", { name: /^Tuman/ })).toBeDisabled();

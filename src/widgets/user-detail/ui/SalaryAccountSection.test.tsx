@@ -260,7 +260,7 @@ describe("SalaryAccountSection — ko'rsatkichlar", () => {
     expect(summary()).toHaveTextContent("200 000");
     expect(summary()).not.toHaveTextContent("−200 000");
     expect(summary()).toHaveTextContent("Ortiqcha to'langan — keyingi hisoblashdan ayriladi");
-    expect(summary()).toHaveTextContent("HQ");
+    expect(summary()).toHaveTextContent("Bosh ofis");
     expect(summary()).not.toHaveTextContent("avtomatik");
     expect(summary()).not.toHaveTextContent("Kompaniya qarzi");
     unmount();

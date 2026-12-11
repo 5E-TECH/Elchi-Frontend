@@ -58,8 +58,8 @@ describe("Chek rasmi va AI tahlili kartasi (QlLf33Ma)", () => {
 
     expect(toggle("Qo'lda chiqim: chek rasmi majburiy")).toHaveAttribute("aria-checked", "true");
     expect(toggle("Qo'lda chiqim: AI tahlili")).toBeEnabled();
-    expect(toggle("Kuryer va filialdan HQ'ga o'tkazma: chek rasmi majburiy")).toHaveAttribute("aria-checked", "false");
-    expect(toggle("Kuryer va filialdan HQ'ga o'tkazma: AI tahlili")).toBeDisabled();
+    expect(toggle("Kuryer va filialdan bosh ofisga o'tkazma: chek rasmi majburiy")).toHaveAttribute("aria-checked", "false");
+    expect(toggle("Kuryer va filialdan bosh ofisga o'tkazma: AI tahlili")).toBeDisabled();
     expect(screen.getAllByText("Avval chek rasmini yoqing").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Chek majburiy, AI tekshiradi").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Chek so'ralmaydi").length).toBeGreaterThan(0);
@@ -102,10 +102,10 @@ describe("Chek rasmi va AI tahlili kartasi (QlLf33Ma)", () => {
     const user = userEvent.setup();
     await open();
 
-    await user.click(toggle("Kuryer va filialdan HQ'ga o'tkazma: chek rasmi majburiy"));
+    await user.click(toggle("Kuryer va filialdan bosh ofisga o'tkazma: chek rasmi majburiy"));
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-    expect(toggle("Kuryer va filialdan HQ'ga o'tkazma: AI tahlili")).toHaveAttribute("aria-checked", "false");
-    expect(toggle("Kuryer va filialdan HQ'ga o'tkazma: AI tahlili")).toBeEnabled();
+    expect(toggle("Kuryer va filialdan bosh ofisga o'tkazma: AI tahlili")).toHaveAttribute("aria-checked", "false");
+    expect(toggle("Kuryer va filialdan bosh ofisga o'tkazma: AI tahlili")).toBeEnabled();
     expect(screen.getAllByText("Chek majburiy, summa qo'lda tekshiriladi").length).toBeGreaterThan(0);
 
     await user.click(toggle("Qo'lda chiqim: AI tahlili"));

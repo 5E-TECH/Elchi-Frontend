@@ -863,13 +863,13 @@ export const createAdvisorFixtures = (now: Date = new Date()) => {
   } as AiAdvisorAlertDetail;
 
   /**
-   * R7 kuryer → HQ o'tkazma cheki, pul HQ kartasiga tushmagan (`card`): `cashbox` — jo'natuvchi (kuryer kassasi),
+   * R7 kuryer → HQ o'tkazma cheki, pul bosh ofis kartasiga tushmagan (`card`): `cashbox` — jo'natuvchi (kuryer kassasi),
    * `operation.history_id` — jo'natuvchining chiqim oyog'i, `operation.kind` — chek turi.
    */
   const r7TransferDetail: AiAdvisorAlertDetail = {
     ...r7Detail,
     id: "1051",
-    title: "Samarqand filiali · kuryer → HQ o'tkazma cheki: Pul HQ kartasiga tushmagan",
+    title: "Samarqand filiali · kuryer → HQ o'tkazma cheki: Pul bosh ofis kartasiga tushmagan",
     branch: { id: "7", name: "Samarqand filiali" },
     subject: { kind: "cashbox", id: "377", name: "Jasur Tursunov" },
     headline_amount: 0,

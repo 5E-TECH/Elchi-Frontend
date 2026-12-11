@@ -20,7 +20,7 @@
     "courier": "Bekor · kuryerda",
     "in_transit": "Bekor · yo'lda",
     "branch": "Bekor · filialda",
-    "hq": "Bekor · HQ'da",
+    "hq": "Bekor · Bosh ofisda",
     "market": "Marketga topshirildi",
     "warehouse": "Omborga qaytdi"
   },
@@ -29,7 +29,7 @@
     "days": "{{count}} kun",
     "escalated": "Eskalatsiya",
     "notified": "Marketga eslatildi ({{date}})",
-    "hq": "HQ",
+    "hq": "Bosh ofis",
     "method": {
       "qr": "QR orqali",
       "manual": "Qo'lda tasdiq — {{reason}}",

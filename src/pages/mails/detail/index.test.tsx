@@ -265,7 +265,7 @@ describe("MailDetailPage — pochtani jo'natish (filial yoki HQ kuryeri)", () =>
 
     await selectAllAndSend(user);
 
-    expect(await screen.findByText("Bu viloyatda faol filial ham, HQ kuryeri ham yo'q.")).toBeInTheDocument();
+    expect(await screen.findByText("Bu viloyatda faol filial ham, bosh ofis kuryeri ham yo'q.")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
@@ -279,7 +279,7 @@ describe("MailDetailPage — pochtani jo'natish (filial yoki HQ kuryeri)", () =>
 
     const dialog = await screen.findByRole("dialog", { name: "Manzilni tanlang" });
     const tabs = within(dialog).getByRole("radiogroup", { name: "Manzil turi" });
-    expect(within(tabs).getByRole("radio", { name: "HQ kuryeriga · 1" })).toHaveAttribute("aria-checked", "true");
+    expect(within(tabs).getByRole("radio", { name: "Bosh ofis kuryeriga · 1" })).toHaveAttribute("aria-checked", "true");
     expect(within(dialog).getByText("Tashqi: «BeePost»")).toBeInTheDocument();
     await user.click(within(dialog).getByRole("radio", { name: /Ali Valiyev/ }));
     await user.click(within(dialog).getByRole("button", { name: "Kuryerga berish — 2 ta" }));
@@ -307,7 +307,7 @@ describe("MailDetailPage — pochtani jo'natish (filial yoki HQ kuryeri)", () =>
     const dialog = await screen.findByRole("dialog", { name: "Manzilni tanlang" });
     const tabs = within(dialog).getByRole("radiogroup", { name: "Manzil turi" });
     expect(within(tabs).getByRole("radio", { name: "Filialga · 1" })).toHaveAttribute("aria-checked", "true");
-    await user.click(within(tabs).getByRole("radio", { name: "HQ kuryeriga" }));
+    await user.click(within(tabs).getByRole("radio", { name: "Bosh ofis kuryeriga" }));
     expect(within(dialog).getByText("Kuryerlarni yuklab bo'lmadi.")).toBeInTheDocument();
 
     // «Qayta urinish» — faqat kuryerlar qayta so'raladi.

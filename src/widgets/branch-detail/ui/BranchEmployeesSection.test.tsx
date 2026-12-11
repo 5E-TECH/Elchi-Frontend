@@ -55,12 +55,12 @@ describe("BranchEmployeesSection — kuryer qatori: chiqarish yo'q, faqat o'tkaz
 
   it("rol kichik harfda kelsa ham kuryer taniladi; lavozim nomi o'zbekcha", () => {
     renderWithProviders(
-      <BranchEmployeesSection branchId="1" query={{ data: [employee("263", "HQ kuryeri", "courier")] }} />,
+      <BranchEmployeesSection branchId="1" query={{ data: [employee("263", "Bosh ofis kuryeri", "courier")] }} />,
       asRole("admin"),
     );
 
     expect(screen.queryByRole("button", { name: /filialdan olib tashlash/ })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "HQ kuryerini boshqa filialga o'tkazish" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Bosh ofis kuryerini boshqa filialga o'tkazish" })).toBeInTheDocument();
     expect(screen.getByText("Kuryer")).toBeInTheDocument();
   });
 

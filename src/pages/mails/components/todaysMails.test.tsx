@@ -469,7 +469,7 @@ describe("TodaysMails", () => {
 
       renderToday("card", "superadmin");
 
-      const state = screen.getByText("Yangi pochtalar faqat HQ xodimlari uchun").closest("[data-error-kind]");
+      const state = screen.getByText("Yangi pochtalar faqat bosh ofis xodimlari uchun").closest("[data-error-kind]");
       expect(state).toHaveAttribute("data-error-kind", "forbidden");
       expect(state).toHaveAttribute("role", "status");
       expect(state).toHaveTextContent("Filialga kelgan pochtalar «Eski» va «Rad etilgan» bo'limlarida.");

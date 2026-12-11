@@ -46,6 +46,24 @@ describe("branchEditSchema — HQ (bosh ofis) filiali", () => {
   });
 });
 
+describe("branchEditSchema — bosh ofis telefoni ixtiyoriy", () => {
+  it.each(["", "+998", "+998 "])("accepts an HQ without a phone (%j)", async (phone_number) => {
+    expect(await validationErrors({ ...baseValues, type: "HQ", phone_number }, { isHqBranch: true })).toEqual({});
+  });
+
+  it("still rejects a half-typed HQ phone", async () => {
+    const errors = await validationErrors({ ...baseValues, type: "HQ", phone_number: "+99890" }, { isHqBranch: true });
+
+    expect(errors.phone_number).toEqual([i18n.t("branches:validation.phoneFormat")]);
+  });
+
+  it("keeps the phone required for an ordinary branch", async () => {
+    const errors = await validationErrors({ ...baseValues, type: "REGIONAL", parent_id: "1", phone_number: "" });
+
+    expect(errors.phone_number).toContain(i18n.t("branches:validation.phone"));
+  });
+});
+
 describe("branchEditSchema — oddiy filiallar (o'zgarmagan)", () => {
   it.each([undefined, { isHqBranch: false }])("rejects type HQ (context %j)", async (context) => {
     const errors = await validationErrors({ ...baseValues, type: "HQ", parent_id: "1" }, context);

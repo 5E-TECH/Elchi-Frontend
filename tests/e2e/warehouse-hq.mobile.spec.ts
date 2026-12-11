@@ -21,7 +21,7 @@ test.describe("Markaziy ombor — ochish va kirim (superadmin, 390px)", () => {
     expect(mock.created).toEqual([{ branch_id: "1", name: "Markaziy ombor", low_stock_default: 5 }]);
     const header = page.locator("header").filter({ has: heading });
     await expect(header.getByText("Markaziy", { exact: true })).toBeVisible();
-    await expect(header.getByText("Markaziy ombor · HQ")).toBeVisible();
+    await expect(header.getByText("Markaziy ombor · Bosh ofis")).toBeVisible();
     await expectNoHorizontalScroll(page);
 
     await stockInOneProduct(page);

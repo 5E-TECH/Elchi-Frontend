@@ -72,10 +72,10 @@
     }
   },
   "quick": {
-    "noteTitle": "Skanerlang — HQ darhol qabul qiladi",
-    "noteText": "Bekor qilingan va filialda turgan buyurtma HQ ga o'tadi: viloyati va qaytish pochtasiga solingan-solinmaganidan qat'i nazar. Boshqa holatdagi buyurtma o'zgarmaydi.",
+    "noteTitle": "Skanerlang — bosh ofis darhol qabul qiladi",
+    "noteText": "Bekor qilingan va filialda turgan buyurtma bosh ofisga o'tadi: viloyati va qaytish pochtasiga solingan-solinmaganidan qat'i nazar. Boshqa holatdagi buyurtma o'zgarmaydi.",
     "cameraTitle": "Universal qabul",
-    "cameraContext": "Bekor qilingan buyurtmalar → HQ",
+    "cameraContext": "Bekor qilingan buyurtmalar → Bosh ofis",
     "manualLabel": "Buyurtma raqami yoki QR kod",
     "manualPlaceholder": "EL-100081 yoki QR kod",
     "manualInvalid": "Buyurtma raqamini (EL-100081) yoki QR kodni kiriting",
@@ -94,10 +94,10 @@
     "fromBranch": "{{branch}} filialidan qabul qilindi",
     "fromPost": "Pochta №{{id}} dan qabul qilindi",
     "fromPostClosed": "Pochta №{{id}} dan qabul qilindi — pochta yopildi",
-    "receivedPlain": "HQ ga qabul qilindi",
-    "receivedMessage": "{{title}} — HQ ga qabul qilindi",
-    "already": "Allaqachon HQ da qabul qilingan",
-    "alreadyMessage": "{{title}} allaqachon HQ da qabul qilingan",
+    "receivedPlain": "Bosh ofisga qabul qilindi",
+    "receivedMessage": "{{title}} — bosh ofisga qabul qilindi",
+    "already": "Allaqachon bosh ofisda qabul qilingan",
+    "alreadyMessage": "{{title}} allaqachon bosh ofisda qabul qilingan",
     "alreadyShort": "{{code}} — hozirgina qabul qilindi",
     "inFlight": "{{code}} — qabul qilinmoqda, kuting",
     "notFound": "Buyurtma topilmadi",
@@ -107,7 +107,7 @@
     "retry": "Server javob bermadi — qayta skanerlang",
     "offline": "Internet yo'q — ulangach qayta skanerlang",
     "reasons": {
-      "order_not_cancelled": "Buyurtma bekor qilinmagan — HQ qabul qila olmaydi",
+      "order_not_cancelled": "Buyurtma bekor qilinmagan — bosh ofis qabul qila olmaydi",
       "cancelled_with_courier": "Buyurtma kuryerda — kuryer filialga topshirgach skanerlang",
       "cancelled_before_pickup": "Buyurtma marketdan olinmasdan bekor qilingan — posilka filialga kelmagan",
       "cancelled_in_transit_to_branch": "Buyurtma filialga ketayotgan qaytish pochtasida — filial qabul qilsin",
@@ -116,7 +116,7 @@
       "cancelled_post_missing": "Buyurtma pochtasi topilmadi — qayta skanerlang",
       "hq_cancelled_receive_conflict": "Buyurtma shu orada o'zgardi — qayta skanerlang",
       "canceled_post_conflict": "Pochta shu orada o'zgardi — qayta skanerlang",
-      "hq_scan_receive_hq_only": "Universal qabul faqat HQ xodimlari uchun"
+      "hq_scan_receive_hq_only": "Universal qabul faqat bosh ofis xodimlari uchun"
     }
   }
 }

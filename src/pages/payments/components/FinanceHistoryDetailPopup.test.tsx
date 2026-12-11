@@ -174,7 +174,7 @@ describe("FinanceHistoryDetailPopup (v2)", () => {
 
     const dialog = await screen.findByRole("dialog", { name: "Chiqim operatsiyasi" });
     expect(dialog.querySelector("[data-history-amount]")).toHaveTextContent("−2 000 000so'm");
-    expect(valueOf(dialog, "Manba turi")).toHaveTextContent("HQ'dan marketga o'tkazma");
+    expect(valueOf(dialog, "Manba turi")).toHaveTextContent("Bosh ofisdan marketga o'tkazma");
   });
 
   it("other roles keep the row direction for market_payment", async () => {
@@ -214,7 +214,7 @@ describe("FinanceHistoryDetailPopup (v2)", () => {
 
     const dialog = await screen.findByRole("dialog", { name: "Chiqim operatsiyasi" });
     expect(detailState.calls.every((call) => call.id === null && call.enabled === false)).toBe(true);
-    expect(valueOf(dialog, "Manba turi")).toHaveTextContent("Filialdan HQ'ga o'tkazma");
+    expect(valueOf(dialog, "Manba turi")).toHaveTextContent("Filialdan bosh ofisga o'tkazma");
     // Menejer uchun filial kassasi — uning «Asosiy kassa»si.
     expect(valueOf(dialog, "Kassa turi")).toHaveTextContent("Asosiy kassa");
   });
@@ -559,7 +559,7 @@ describe("FinanceHistoryDetailPopup — to'lov tuzatish (T6)", () => {
     const { unmount } = open(editedRow({ cashbox_type: "markets", cashbox_id: "55" }), "market");
     const dialog = await screen.findByRole("dialog");
     expect(
-      within(section(dialog)).getByRole("button", { name: /^Bog'liq yozuv: HQ'dan marketga o'tkazma, Tuzatilgan, #4522/ }),
+      within(section(dialog)).getByRole("button", { name: /^Bog'liq yozuv: Bosh ofisdan marketga o'tkazma, Tuzatilgan, #4522/ }),
     ).toBeInTheDocument();
     unmount();
 

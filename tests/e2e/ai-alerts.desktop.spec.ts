@@ -326,7 +326,7 @@ test("chuqur havola ?tab=alerts&alert=1039 (R7): chek tekshiruvi; Esc — `alert
   expect(advisorCalls(advisor, "ai/advisor/alerts/1039")).toHaveLength(1);
 });
 
-test("backend dev holatlari: R7 chek so'mda emas («100 USD», «Farq» —), o'tkazma («HQ kartasiga tushmagan»), R8 baza 0", async ({
+test("backend dev holatlari: R7 chek so'mda emas («100 USD», «Farq» —), o'tkazma («Bosh ofis kartasiga tushmagan»), R8 baza 0", async ({
   page,
 }) => {
   const { advisor, advisorFixtures } = await mockAiAssistantApi(page, { advisor: "on" });
@@ -352,7 +352,7 @@ test("backend dev holatlari: R7 chek so'mda emas («100 USD», «Farq» —), o'
   await expect(currency).toHaveCount(0);
 
   await page.goto("/ai-assistant?tab=alerts&alert=1051");
-  const transfer = page.getByRole("dialog", { name: "Pul HQ kartasiga tushmagan — Samarqand filiali kuryer topshirig'i" });
+  const transfer = page.getByRole("dialog", { name: "Pul bosh ofis kartasiga tushmagan — Samarqand filiali kuryer topshirig'i" });
   await expect(transfer).toBeVisible({ timeout: 60_000 });
   await expect(transfer.getByRole("group", { name: "Asosiy ma'lumotlar" }).getByRole("term")).toHaveText([
     "Operatsiya",
@@ -362,8 +362,8 @@ test("backend dev holatlari: R7 chek so'mda emas («100 USD», «Farq» —), o'
     "Kiritgan",
   ]);
   const check = transfer.getByRole("region", { name: "Chek tekshiruvi" });
-  await expect(check).toContainText("HQ kartasiga tushmagan");
-  await expect(check).toContainText("··1209HQ kartasi emas");
+  await expect(check).toContainText("Bosh ofis kartasiga tushmagan");
+  await expect(check).toContainText("··1209Bosh ofis kartasi emas");
   await expect(transfer.getByRole("link", { name: "Operatsiyaga o'tish" })).toHaveAttribute("href", "/payments/main-cashbox?history=99301");
   await page.keyboard.press("Escape");
 
@@ -432,14 +432,14 @@ test("R2–R6, R8: ro'yxatdan ochiladi — har qoidaning faktlari, o'lchagich / 
   await expect(dialog.getByRole("link", { name: "Market kassasini ochish" })).toHaveAttribute("href", "/payments/cash-detail/55?type=market");
   await close(dialog);
 
-  // R5 «HQ'ga o'tkazma kechikmoqda» — o'lchagich, oxirgi o'tkazmalar.
+  // R5 «Bosh ofisga o'tkazma kechikmoqda» — o'lchagich, oxirgi o'tkazmalar.
   dialog = await open(
     "1033",
     "Urgut filiali kassasida 6 400 000 so'm — HQ'ga 4 kundan beri o'tkazma yo'q",
-    "Urgut filiali 4 kundan beri HQ'ga pul o'tkazmagan",
+    "Urgut filiali 4 kundan beri bosh ofisga pul o'tkazmagan",
   );
   await expect(dialog.getByRole("meter", { name: "Filial kassasida 6 400 000 so'm, qoida chegarasi 5 000 000 so'm" })).toBeVisible();
-  const transfers = dialog.getByRole("table", { name: "HQ'ga oxirgi o'tkazmalar · 4 ta" });
+  const transfers = dialog.getByRole("table", { name: "Bosh ofisga oxirgi o'tkazmalar · 4 ta" });
   await expect(transfers.getByRole("row").last()).toContainText("4 kun o'tkazmasiz");
   await expect(dialog.getByRole("link", { name: "Filial kassasini ochish" })).toHaveAttribute("href", "/payments/cash-detail/12?type=branch");
   await close(dialog);

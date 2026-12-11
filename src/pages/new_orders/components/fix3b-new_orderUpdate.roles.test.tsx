@@ -173,7 +173,7 @@ describe("NewOrderUpdate — buyurtmani tahrirlash huquqi (fix3b FE-ORD-12)", ()
     expect(productsEdit).toHaveAccessibleName("Buyurtmani tahrirlash — qulflangan");
     expect(productsEdit).toHaveAttribute(
       "title",
-      "HQ qabul qilgandan keyin summa va mahsulotlarni o'zgartirib bo'lmaydi.",
+      "Bosh ofis qabul qilgandan keyin summa va mahsulotlarni o'zgartirib bo'lmaydi.",
     );
     // Tugma sahifadagi qulf ogohlantirishiga bog'langan; manzil hali tahrirlanadi.
     expect(productsEdit).toHaveAttribute("aria-describedby", "products-lock");

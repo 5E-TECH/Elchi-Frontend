@@ -408,11 +408,11 @@ describe("2026-11-26 — filial ishtirokidagi to'lovni qaytarish (A, B, C)", () 
       to: { title: "Market kassasi", meta: "Baraka Shop" },
     });
     expect(plain(texts.note)).toBe(
-      "Pul Urgut filiali kassasiga qaytadi va filialning HQ'ga topshirishi kerak summasi 250 000 so'mga ortadi; Baraka Shopga berilishi kerak summa ham shuncha ortadi. Asosiy kassa o'zgarmaydi.",
+      "Pul Urgut filiali kassasiga qaytadi va filialning bosh ofisga topshirishi kerak summasi 250 000 so'mga ortadi; Baraka Shopga berilishi kerak summa ham shuncha ortadi. Asosiy kassa o'zgarmaydi.",
     );
     expect(plain(texts.confirm.consequences.map((item) => item.text)).slice(0, 4)).toEqual([
       "Urgut filiali kassasiga 250 000 so'm qaytadi",
-      "Urgut filiali HQ'ga yana 250 000 so'm topshirishi kerak bo'ladi",
+      "Urgut filiali bosh ofisga yana 250 000 so'm topshirishi kerak bo'ladi",
       "Baraka Shopga berilishi kerak summa 250 000 so'mga ortadi",
       "Asosiy kassa o'zgarmaydi",
     ]);

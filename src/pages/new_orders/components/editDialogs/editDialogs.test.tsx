@@ -538,7 +538,7 @@ describe("EditOrderDialog (maket *-orders-detail-edit-order-dialog, manager-…-
     const total = screen.getByLabelText(/^Umumiy summa/);
     expect(total).toBeDisabled();
     expect(total).toHaveAccessibleDescription(
-      "HQ qabul qilgandan keyin summa va mahsulotlarni o'zgartirib bo'lmaydi.",
+      "Bosh ofis qabul qilgandan keyin summa va mahsulotlarni o'zgartirib bo'lmaydi.",
     );
   });
 });

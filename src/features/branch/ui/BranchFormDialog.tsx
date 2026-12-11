@@ -51,6 +51,13 @@ export type BranchFormDialogProps<T extends BranchFormDialogValues> = {
   typeOptions: readonly BranchTypeOption[];
   /** HQ tahriri: tur qulflangan (backend o'zgartirishni rad etadi). */
   typeLocked?: boolean;
+  /** Bosh ofis tahriri: telefon ixtiyoriy (yulduzchasiz). */
+  phoneOptional?: boolean;
+  /**
+   * Bosh ofis tahriri: «Qisqa nom» qulflangan — backend bosh ofisni shu kod bilan topadi
+   * (`BRANCH_HQ_CODE`, gateway'da `HQ-TSHKNT`), o'zgarsa jo'natish va hisob buziladi.
+   */
+  codeLocked?: boolean;
   parentOptions: readonly SelectOption[];
   parentLoading?: boolean;
   parentDisabled?: boolean;
@@ -111,6 +118,8 @@ export const BranchFormDialog = <T extends BranchFormDialogValues>({
   submitLabel,
   typeOptions,
   typeLocked = false,
+  phoneOptional = false,
+  codeLocked = false,
   parentOptions,
   parentLoading = false,
   parentDisabled = false,
@@ -223,7 +232,13 @@ export const BranchFormDialog = <T extends BranchFormDialogValues>({
           control={control}
           name={name("code")}
           render={({ field, fieldState }) => (
-            <Field label={t("fields.code")} required error={errorOf(fieldState.error?.message)}>
+            <Field
+              label={t("fields.code")}
+              required={!codeLocked}
+              hint={codeLocked ? t("v2.form.hqCodeLocked") : undefined}
+              error={errorOf(fieldState.error?.message)}
+              disabled={codeLocked}
+            >
               <TextInput
                 ref={field.ref}
                 name={field.name}
@@ -241,7 +256,7 @@ export const BranchFormDialog = <T extends BranchFormDialogValues>({
           control={control}
           name={name("phone_number")}
           render={({ field, fieldState }) => (
-            <Field label={t("fields.phone")} required error={errorOf(fieldState.error?.message)}>
+            <Field label={t("fields.phone")} required={!phoneOptional} error={errorOf(fieldState.error?.message)}>
               <TextInput
                 ref={field.ref}
                 name={field.name}

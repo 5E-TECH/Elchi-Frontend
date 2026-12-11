@@ -28,7 +28,7 @@ test.describe("Bekor bosqichi, 2-bosqich — 1440px", () => {
 
     // 8 kun (received_at; last_handover_at — 1 kun): sariq + ikonka, «Eskalatsiya», «Marketga eslatildi (sana)».
     const hqRow = table.getByRole("row").filter({ has: page.getByRole("link", { name: "№10188" }) });
-    await expect(hqRow.getByText("Bekor · HQ'da")).toBeVisible();
+    await expect(hqRow.getByText("Bekor · Bosh ofisda")).toBeVisible();
     await expect(hqRow.getByTestId("cancel-return-place")).toHaveText("Toshkent HQ · 8 kun");
     await expect(hqRow.getByTestId("cancel-return-age")).toHaveAttribute("data-level", "alert");
     await expect(hqRow.getByTestId("cancel-return-age")).toHaveClass(/text-warning-fg/);
@@ -45,10 +45,10 @@ test.describe("Bekor bosqichi, 2-bosqich — 1440px", () => {
     await expect(handedRow.getByTestId("cancel-return-place")).toHaveText(/^Toshkent HQ · 03\.10\.2026, \d\d:\d\d · Parol orqali$/);
 
     const chips = page.getByRole("group", { name: "Bekor bosqichi bo'yicha" });
-    await expect(chips.getByRole("button")).toHaveText(["Barchasi", "Kuryerda", "Yo'lda", "Filialda", "HQ'da", "Topshirilgan"]);
+    await expect(chips.getByRole("button")).toHaveText(["Barchasi", "Kuryerda", "Yo'lda", "Filialda", "Bosh ofisda", "Topshirilgan"]);
     await expect(chips.getByRole("button", { name: "Barchasi" })).toHaveAttribute("aria-pressed", "true");
 
-    await chips.getByRole("button", { name: "HQ'da" }).click();
+    await chips.getByRole("button", { name: "Bosh ofisda" }).click();
     await expect(page).toHaveURL(/cancel_stage=hq/);
     await expect(table.getByRole("link", { name: "№10214" })).toHaveCount(0);
     await expect(table.getByRole("link", { name: "№10188" })).toBeVisible();

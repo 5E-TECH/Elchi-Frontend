@@ -130,7 +130,7 @@ describe("UpdateUserModal — maosh shartlari faqat superadmin'da (ega 2026-12-0
     await user.click(paymentDay());
     await user.click(screen.getByRole("option", { name: "10" }));
     await user.click(payer());
-    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Avtomatik", "HQ", "Filial"]);
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Avtomatik", "Bosh ofis", "Filial"]);
     await user.click(screen.getByRole("option", { name: "Filial" }));
     await user.type(reason(), "  Lavozimi oshdi ");
     await save(user);
@@ -166,7 +166,7 @@ describe("UpdateUserModal — maosh shartlari faqat superadmin'da (ega 2026-12-0
     const user = userEvent.setup();
     renderModal(makeUser({ role: "manager", salary: 5_000_000, payment_day: "5", salary_payer: "hq" }), SUPERADMIN);
 
-    expect(payer()).toHaveTextContent("HQ");
+    expect(payer()).toHaveTextContent("Bosh ofis");
     const name = screen.getByRole("textbox", { name: /^Ism familiya/ });
     await user.clear(name);
     await user.type(name, "Sherzod Alimov Yangi");

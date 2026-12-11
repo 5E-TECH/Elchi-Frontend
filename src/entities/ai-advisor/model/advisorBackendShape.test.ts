@@ -150,7 +150,7 @@ const r7Receipt = {
   id: "2007",
   rule_key: "R7",
   severity: "critical",
-  title: "#12 · filial → HQ o'tkazma cheki: chek so'mda emas (100 USD), kiritilgan 1 250 000 so'm. Pul HQ kartasiga tushmagan",
+  title: "#12 · filial → HQ o'tkazma cheki: chek so'mda emas (100 USD), kiritilgan 1 250 000 so'm. Pul bosh ofis kartasiga tushmagan",
   branch: { id: "12", name: null },
   subject: { kind: "cashbox", id: "12", name: null },
   headline_amount: null,

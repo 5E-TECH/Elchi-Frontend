@@ -18,7 +18,7 @@ test.describe("Markaziy ombor — ochish va kirim (superadmin, desktop)", () => 
 
     const header = page.locator("header").filter({ has: heading });
     await expect(header.getByText("Markaziy", { exact: true })).toBeVisible();
-    await expect(header.getByText("Markaziy ombor · HQ")).toBeVisible();
+    await expect(header.getByText("Markaziy ombor · Bosh ofis")).toBeVisible();
     await expect(header.getByText("Mas'ul: belgilanmagan")).toBeVisible();
     await expect(page.getByText(/Markaziy ombor qoldig'i buyurtmalarga keyingi bosqichda ulanadi/)).toBeVisible();
 
