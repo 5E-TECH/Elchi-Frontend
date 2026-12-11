@@ -6,11 +6,13 @@ import {
   formatReplacementOrderRef,
   type OrderReplacementInfo,
 } from "../../../../entities/order/model/orderReplacement";
+import type { ExtraCostApproval } from "../../../../entities/orders";
 import { isExtraCostAction, type PendingExtraCostApproval } from "../../../../entities/orders/extraCostApproval";
 import { formatDateTimeLocalized } from "../../../../shared/lib/formatDateTime";
 import { formatMoneyLocalized } from "../../../../shared/lib/formatMoney";
 import { OrderParentBanner } from "../../../../widgets/order-meta";
 import { DetailAlert } from "./DetailAlert";
+import { ExtraCostDecisionAlert, ExtraCostDecisionButtons } from "./ExtraCostDecision";
 import { LOCK_ALERT_ID, type OrderDetailLayout, type ProductsLockReason } from "./orderDetailAccess";
 
 const ACTION_LABEL_KEYS = {
@@ -22,6 +24,12 @@ const ACTION_LABEL_KEYS = {
 type DetailAlertsProps = {
   layout: OrderDetailLayout;
   pendingApproval: PendingExtraCostApproval | null;
+  /**
+   * Rizo e2e (2026-12-11): superadmin / admin uchun hal qilinmagan qo'shimcha xarajat so'rovi
+   * (`readPendingExtraCostDecision`) — «Tasdiqlash / Rad etish». Eski (`replay`) so'rovda tugmalar «Market tasdig'i
+   * kutilmoqda» ogohlantirishining o'ng ustunida; kechiktirilgan so'rovda — alohida ogohlantirish.
+   */
+  adminDecision?: { approval: ExtraCostApproval; onDecided?: () => void } | null;
   productsLocked: boolean;
   /**
    * Mahsulot qulfi sababi: `hq` — «HQ qabul qilgandan keyin …», `warehouse` — viloyat ombori buyurtmasi HQ'dan
@@ -76,6 +84,7 @@ const RETURN_STATE_KEYS = {
 export const DetailAlerts = ({
   layout,
   pendingApproval,
+  adminDecision = null,
   productsLocked,
   productsLockReason = "hq",
   destinationLocked,
@@ -92,7 +101,11 @@ export const DetailAlerts = ({
   const language = i18n.resolvedLanguage ?? i18n.language;
 
   const approval = (() => {
-    if (!pendingApproval) return null;
+    if (!pendingApproval) {
+      return adminDecision ? (
+        <ExtraCostDecisionAlert approval={adminDecision.approval} onDecided={adminDecision.onDecided} />
+      ) : null;
+    }
     const amount = formatMoneyLocalized(pendingApproval.amount, { language });
     const time = formatDateTimeLocalized(pendingApproval.requestedAt, { language });
     const sent = isExtraCostAction(pendingApproval.action)
@@ -105,6 +118,12 @@ export const DetailAlerts = ({
         role="status"
         title={t("orderDetail.approvalTitle")}
         className={layout === "courier" ? "max-md:hidden" : undefined}
+        aside={
+          adminDecision ? (
+            <ExtraCostDecisionButtons approval={adminDecision.approval} onDecided={adminDecision.onDecided} />
+          ) : undefined
+        }
+        data-testid={adminDecision ? "extra-cost-admin-decision" : undefined}
       >
         {t("orderDetail.approvalBody", { sent })}
       </DetailAlert>

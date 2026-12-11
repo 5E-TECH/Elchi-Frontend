@@ -15,5 +15,11 @@ export {
   useDispatchBasketScope,
 } from "./model/dispatchBasket";
 export type { AddToDispatchBasketResult, DispatchBasketItem, DispatchBasketScope } from "./model/dispatchBasket";
-export { normalizeDispatchOrder, readDeliveryKind, sanitizeDispatchOrder } from "./model/dispatchOrder";
-export type { DispatchDeliveryKind, DispatchOrder } from "./model/dispatchOrder";
+export {
+  dispatchStatusLabel,
+  getDispatchStatusBlock,
+  normalizeDispatchOrder,
+  readDeliveryKind,
+  sanitizeDispatchOrder,
+} from "./model/dispatchOrder";
+export type { DispatchDeliveryKind, DispatchOrder, DispatchStatusBlock } from "./model/dispatchOrder";

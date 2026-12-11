@@ -74,7 +74,9 @@
   },
   "history": {
     "title": "Status history",
-    "subtitle": "Newest first"
+    "subtitle": "Newest first",
+    "afterIntakeTitle": "History appears after intake",
+    "afterIntakeText": "The parcel has not been received at a branch yet — once it is scanned in, its status history will appear here."
   },
   "manager": {
     "title": "Actions",

@@ -29,6 +29,7 @@ import {
   getBranchStem,
   getDispatchErrorMessage,
   getDispatchStats,
+  getDispatchStatusRejection,
   normalizeDispatchOrder,
   type DispatchCourier,
 } from "./model/dispatchModel";
@@ -93,7 +94,7 @@ const CARRIER_LINK_ROLES: ReadonlySet<string> = new Set(["superadmin", "admin", 
  * «topilmadi» emas, sababi bilan.
  */
 const DispatchPage = () => {
-  const { t, i18n } = useTranslation(["dispatch", "orders"]);
+  const { t, i18n } = useTranslation(["dispatch", "orders", "status"]);
   const language = i18n.resolvedLanguage ?? i18n.language;
   const isPhone = useIsPhone();
   const { assignCourier } = useOrders();
@@ -216,6 +217,16 @@ const DispatchPage = () => {
 
         const nextOrder = normalizeDispatchOrder(detail.data, normalizedToken);
         if (!nextOrder) throw new Error(t("scanErrors.lookup"));
+
+        // Rizo e2e (2026-12-11): sotilgan / bekor qilingan va boshqa mos bo'lmagan holat — savatga qo'shilmaydi,
+        // sababi skan paytida aytiladi (avval server faqat «Biriktirish» bosilganda rad etardi).
+        const statusRejection = getDispatchStatusRejection(t, nextOrder);
+        if (statusRejection) {
+          setScanNotice({ tone: "danger", text: statusRejection });
+          rejectScan(normalizedToken, t("camera.rejectedOrder", { id: nextOrder.id }), statusRejection);
+          void playScanFeedback("error", statusRejection);
+          return true;
+        }
 
         // Savatda bor (boshqa token bilan skanerlangan) — qayta qo'shilmaydi, faqat tanlanadi.
         if (addToBasket(nextOrder) === "duplicate") {
