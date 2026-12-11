@@ -402,8 +402,9 @@ describe("OldMails — xodim (pochtalar)", () => {
       token: "POST-91",
       to: "Andijon",
       ordersCount: 1,
-      totalPrice: 100_000,
     });
+    // Ega 2026-12-11: pochta chekida summa yo'q (server jamlari kelsa ham).
+    expect(mocks.printPostReceipt.mock.calls[0][0]).not.toHaveProperty("totalPrice");
     expect(screen.getByTestId("path").textContent).toBe("/mails/old");
   });
 
@@ -481,9 +482,9 @@ describe("OldMails — xodim (pochtalar)", () => {
       from: "HQ Toshkent",
       to: "Buxoro",
       ordersCount: 1,
-      totalPrice: 185_000,
       courier: { name: "Buxaro Courier", phone_number: "+998901234567" },
     });
+    expect(mocks.printPostReceipt.mock.calls[0][0]).not.toHaveProperty("totalPrice");
     // Pochta tokeni bor — «QR yo'q» ogohlantirishi yo'q.
     expect(screen.queryByText("Pochta chekida QR yo'q")).not.toBeInTheDocument();
   });

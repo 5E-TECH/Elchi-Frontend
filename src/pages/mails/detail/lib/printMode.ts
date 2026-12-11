@@ -4,6 +4,7 @@ import {
   printPackageReceipt,
   type ReceiptPackageSource,
   type ReceiptPrintResult,
+  type ReceiptRecipientBranchSource,
 } from "../../../../features/print-receipts";
 
 /**
@@ -28,65 +29,39 @@ export const printOrders = (
     output: mode === "pdf_100x60" ? "pdf" : "browser",
   });
 
-/** Pochta javobidagi jami (`homeOrders` + `centerOrders`). */
-export interface PostTotals {
-  homeOrders?: { homeOrdersTotalPrice?: number | null } | null;
-  centerOrders?: { centerOrdersTotalPrice?: number | null } | null;
-}
-
-/**
- * Qatorlardan jamlar — backend `getPostOrders` hisobi bilan bir xil (`where_deliver: "address"` — uy, qolgani —
- * markaz). Javob tarix (`view=all`) bo'lsa server jamlari sobiq a'zolarni ham qo'shadi; ish rejimida jami shu bilan
- * faqat hozir pochtadagi qatorlardan olinadi (vaICniE4).
- */
-export const postTotalsFromOrders = (
-  orders: ReadonlyArray<Pick<PostOrder, "where_deliver" | "total_price">>,
-): PostTotals => {
-  let homeOrdersTotalPrice = 0;
-  let centerOrdersTotalPrice = 0;
-  for (const order of orders) {
-    const price = Number(order.total_price ?? 0) || 0;
-    if (order.where_deliver === "address") homeOrdersTotalPrice += price;
-    else centerOrdersTotalPrice += price;
-  }
-  return { homeOrders: { homeOrdersTotalPrice }, centerOrders: { centerOrdersTotalPrice } };
-};
-
-const totalOf = (totals?: PostTotals | null): number | null => {
-  const home = totals?.homeOrders?.homeOrdersTotalPrice;
-  const center = totals?.centerOrders?.centerOrdersTotalPrice;
-  if (home == null && center == null) return null;
-  return (Number(home) || 0) + (Number(center) || 0);
-};
-
 const filledText = (value: unknown): string | null =>
   typeof value === "string" && value.trim() ? value : null;
 
 /**
- * sZxxo98G — filial o'tkazmasining qabul qiluvchisi: filial nomi va raqami — filialning o'z raqami, bo'sh bo'lsa faol
- * menejer raqami (BE `postRecipientBranchPhone` bilan bir xil qaror). Yo'q — `undefined` (chekda qator chiqmaydi).
+ * sZxxo98G — filial o'tkazmasining qabul qiluvchisi: filial (nomi, o'z raqami) va faol menejeri (ismi, raqami). Chekda —
+ * menejer raqami, yo'q bo'lsa filialniki (ega 2026-12-11, `printReceiptPackage`). Yo'q — `undefined` (qator chiqmaydi).
  */
 const recipientBranchOf = (
   branch: MailDetailPost["recipient_branch"],
-): { name: string | null; phone_number: string | null } | undefined =>
+): ReceiptRecipientBranchSource | undefined =>
   branch
     ? {
         name: filledText(branch.name),
-        phone_number: filledText(branch.phone_number) ?? filledText(branch.manager?.phone_number),
+        phone_number: filledText(branch.phone_number),
+        manager: branch.manager
+          ? {
+              name: filledText(branch.manager.name),
+              phone_number: filledText(branch.manager.phone_number),
+            }
+          : null,
       }
     : undefined;
 
 /**
  * Pochta → pochta cheki manbasi (TZ F8): №{post.id}, vaqt, «Qayerdan» — `post.branch` (BE-2, kelmasa qator yo'q),
- * «Qayerga» — pochta viloyati, «Buyurtmalar» — pochtadagi qatorlar soni, «Jami summa» — `homeOrders` + `centerOrders`,
- * kuryer yoki (kuryersiz filial o'tkazmasida) qabul qiluvchi filial — `post.recipient_branch` (sZxxo98G),
- * QR — `post.qr_code_token`.
+ * «Qayerga» — pochta viloyati, «Buyurtmalar» — pochtadagi qatorlar soni, kuryer yoki (kuryersiz filial o'tkazmasida)
+ * qabul qiluvchi filial menejeri — `post.recipient_branch` (sZxxo98G), QR — `post.qr_code_token`. Summa yo'q (ega
+ * 2026-12-11: «umumiy summa kerak emas»).
  */
 export const toPostReceiptSource = (input: {
   postId: string;
   post?: MailDetailPost | null;
   orders: ReadonlyArray<PostOrder>;
-  totals?: PostTotals | null;
   /** Zaxiralar (eski backendda `post` meta'si yo'q): ro'yxat qatoridagi viloyat, sana, kuryer. */
   regionName?: string | null;
   createdAt?: string | null;
@@ -106,7 +81,6 @@ export const toPostReceiptSource = (input: {
       orders[0]?.region?.name ??
       null,
     ordersCount: orders.length,
-    totalPrice: totalOf(input.totals),
     courier: post?.courier ?? input.courier ?? null,
     recipientBranch: recipientBranchOf(post?.recipient_branch),
   };

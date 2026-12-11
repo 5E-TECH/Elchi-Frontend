@@ -27,11 +27,21 @@ import { cleanReceiptValue, formatReceiptPhone } from "./receiptContact";
  *
  * Bo'sh maydon chiqmaydi: «Qayerdan» (pochtada BE-2 — `post.branch`), haydovchi, avtomobil, kuryer, qabul qiluvchi
  * filial, jami summa; telefon bo'lmasa qatorda faqat ism.
+ *
+ * POCHTA CHEKI (ega 2026-12-11: «manager telefon raqami chiqishi kerak … umumiy summa kerak emas»): summa yo'q;
+ * «Buyurtmalar» kattaroq, uning yonida — «Jami summa» o'rnida — qabul qiluvchining telefoni katta harfda: filial
+ * o'tkazmasida qabul qiluvchi filial MENEJERINIKI («Menejer telefoni»), kuryer pochtasida kuryerniki; pastdagi qatorda
+ * kim ekani («Menejer: Ism · Filial»). Menejer raqami yo'q bo'lsa — filialning o'z raqami («Filial telefoni»).
  */
 
 export interface ReceiptPersonSource {
   name?: string | null;
   phone_number?: string | null;
+}
+
+/** Filial o'tkazmasi qabul qiluvchisi: filial (nomi, o'z raqami) va uning faol menejeri. */
+export interface ReceiptRecipientBranchSource extends ReceiptPersonSource {
+  manager?: ReceiptPersonSource | null;
 }
 
 /** Kirish turi — sahifalar o'z ma'lumotini shu shaklga keltiradi (`pages/*` dan import yo'q). */
@@ -49,27 +59,31 @@ export interface ReceiptPackageSource {
   /** «Qayerga»: qabul qiluvchi filial yoki pochta viloyati. */
   to?: string | null;
   ordersCount?: number | string | null;
-  /** Kelmasa «Jami summa» chiqmaydi. */
+  /** Faqat filial paketi: kelmasa «Jami summa» chiqmaydi. Pochta chekida summa hech qachon chiqmaydi (ega 2026-12-11). */
   totalPrice?: number | string | null;
   driver?: ReceiptPersonSource | null;
   vehiclePlate?: string | null;
   /** Pochta kuryeri. */
   courier?: ReceiptPersonSource | null;
   /**
-   * sZxxo98G — filial o'tkazmasi (kuryersiz pochta) qabul qiluvchisi: filial nomi va raqami («Filial: Nomi · telefon»).
-   * Kuryer bo'lsa — kuryer qatori ustun, bu chiqmaydi.
+   * sZxxo98G — filial o'tkazmasi (kuryersiz pochta) qabul qiluvchisi: filial va uning faol menejeri. Chekda menejer
+   * («Menejer: Ism · Filial», raqami — menejerniki); menejer raqami yo'q — filial («Filial: Nomi», o'z raqami).
+   * Kuryer bo'lsa — kuryer ustun, bu chiqmaydi.
    */
-  recipientBranch?: ReceiptPersonSource | null;
+  recipientBranch?: ReceiptRecipientBranchSource | null;
 }
 
 export interface ReceiptPackagePerson {
-  /** «Haydovchi» / «Kuryer» / «Filial» (filial o'tkazmasi qabul qiluvchisi). */
+  /** «Haydovchi» / «Kuryer» / «Menejer» yoki «Filial» (filial o'tkazmasi qabul qiluvchisi). */
   role: string;
   name: string;
   phone: string;
+  /** «Menejer» qatorida — qabul qiluvchi filial nomi («Menejer: Ism · Filial»); boshqalarda `""`. */
+  place: string;
 }
 
 export interface ReceiptPackageModel {
+  kind: ReceiptPackageSource["kind"];
   id: string;
   /** Qora yorliq: «FILIAL PAKETI», «QAYTARISH PAKETI», «POCHTA». */
   badge: string;
@@ -81,7 +95,7 @@ export interface ReceiptPackageModel {
   to: string;
   /** «48 ta». */
   orders: string;
-  /** «8 640 000 so'm»; kelmasa — `null`. */
+  /** «8 640 000 so'm»; kelmasa va pochtada — `null`. */
   total: string | null;
   person: ReceiptPackagePerson | null;
   vehicle: string;
@@ -100,6 +114,9 @@ export const RECEIPT_PACKAGE_TEXT = Object.freeze({
   vehicle: "Avtomobil",
   courier: "Kuryer",
   branch: "Filial",
+  manager: "Menejer",
+  /** Pochta chekida telefon ustuni sarlavhasi: «Menejer telefoni», «Kuryer telefoni», «Filial telefoni». */
+  phoneSuffix: "telefoni",
   scan: ["Qabul qilishda", "skanerlang"] as const,
   received: "Qabul qildi:",
   signature: "Imzo:",
@@ -129,7 +146,17 @@ const personOf = (
 ): ReceiptPackagePerson | null => {
   const name = textOf(source?.name);
   const phone = formatReceiptPhone(source?.phone_number);
-  return name || phone ? { role, name, phone } : null;
+  return name || phone ? { role, name, phone, place: "" } : null;
+};
+
+/**
+ * Filial o'tkazmasi qabul qiluvchisi (ega 2026-12-11): menejerning raqami bo'lsa — «Menejer» (ismi, raqami, filial
+ * nomi); aks holda — avvalgidek «Filial» (nomi, o'z raqami).
+ */
+const recipientOf = (source?: ReceiptRecipientBranchSource | null): ReceiptPackagePerson | null => {
+  const manager = personOf(RECEIPT_PACKAGE_TEXT.manager, source?.manager);
+  if (manager?.phone) return { ...manager, place: textOf(source?.name) };
+  return personOf(RECEIPT_PACKAGE_TEXT.branch, source);
 };
 
 /** Manba → paket cheki maydonlari (TZ F8). */
@@ -141,9 +168,11 @@ export const toReceiptPackageModel = (source: ReceiptPackageSource): ReceiptPack
       ? RECEIPT_PACKAGE_TEXT.returnBatch
       : RECEIPT_PACKAGE_TEXT.batch;
   const count = Math.max(0, Math.round(toNumber(source.ordersCount) ?? 0));
-  const total = toNumber(source.totalPrice);
+  // Pochta cheki — summasiz (ega 2026-12-11); filial paketi — avvalgidek.
+  const total = isPost ? null : toNumber(source.totalPrice);
   const token = typeof source.token === "string" ? source.token.trim() : "";
   return {
+    kind: isPost ? "post" : "batch",
     id: String(source.id),
     badge: badge.toLocaleUpperCase("en-US"),
     ref: packageRef(source),
@@ -152,10 +181,10 @@ export const toReceiptPackageModel = (source: ReceiptPackageSource): ReceiptPack
     to: textOf(source.to),
     orders: `${formatNumberLocalized(count, { language: "uz" })} ta`,
     total: total === null ? null : formatMoneyLocalized(Math.max(0, total), { language: "uz" }),
-    // sZxxo98G: kuryersiz pochta (filial o'tkazmasi) — qabul qiluvchi filial va uning raqami.
+    // sZxxo98G: kuryersiz pochta (filial o'tkazmasi) — qabul qiluvchi filial menejeri (raqami yo'q — filial).
     person: isPost
       ? (personOf(RECEIPT_PACKAGE_TEXT.courier, source.courier) ??
-        personOf(RECEIPT_PACKAGE_TEXT.branch, source.recipientBranch))
+        recipientOf(source.recipientBranch))
       : personOf(RECEIPT_PACKAGE_TEXT.driver, source.driver),
     vehicle: isPost ? "" : textOf(source.vehiclePlate),
     qrToken: token || null,
@@ -303,6 +332,11 @@ export const PACKAGE_RECEIPT_SPECS: Readonly<Record<ReceiptPackageSheet, Package
   Object.freeze({ thermal: THERMAL_PACKAGE_SPEC, a5: A5_PACKAGE_SPEC });
 
 const EPS = 1e-6;
+
+/** Pochta cheki (termal): «Buyurtmalar» soni — 20 pt (paketda 14). */
+const POST_ORDERS_PT = 20;
+/** Pochta cheki (termal): qabul qiluvchi telefoni — sig'guncha eng kattasi. */
+const POST_PHONE_PTS: readonly number[] = [13, 12, 11, 10, 9, 8];
 
 interface Ctx {
   measure: ReceiptMeasure;
@@ -622,13 +656,38 @@ const layoutThermal = (
   routeRows(model, spec, ruleY + spec.rule.h + 1.2, ctx);
 
   // «Buyurtmalar» va «Jami summa» — ikki ustun, pastki chetlari bir qatorda (maket: y 32,4).
+  // Pochta (ega 2026-12-11): summa yo'q — «Buyurtmalar» 20 pt, yonida qabul qiluvchi telefoni (sig'guncha katta,
+  // 13 → 8 pt); ikkala qiymat bitta bazaviy chiziqda.
   const statsTop = 32.4;
   const valueLine = 5.6;
   const { label } = spec;
+  const isPost = model.kind === "post";
+  const ordersPt = isPost ? POST_ORDERS_PT : 14;
+  const columnGap = 4;
+  const ordersWidth = Math.max(
+    ctx.measure(RECEIPT_PACKAGE_TEXT.orders, label.pt, 500),
+    ctx.measure(model.orders, ordersPt, 700),
+  );
+  const phoneRoom = spec.width1 - ordersWidth - columnGap;
+  const phone = isPost ? (model.person?.phone ?? "") : "";
+  const phonePt =
+    POST_PHONE_PTS.find((pt) => ctx.measure(phone, pt, 700) <= phoneRoom + EPS) ??
+    POST_PHONE_PTS[POST_PHONE_PTS.length - 1];
   const columns = [
-    { title: RECEIPT_PACKAGE_TEXT.orders, value: model.orders, pt: 14 },
+    { title: RECEIPT_PACKAGE_TEXT.orders, value: model.orders, pt: ordersPt },
     ...(model.total ? [{ title: RECEIPT_PACKAGE_TEXT.total, value: model.total, pt: 11 }] : []),
+    ...(phone && model.person
+      ? [
+          {
+            title: `${model.person.role} ${RECEIPT_PACKAGE_TEXT.phoneSuffix}`,
+            value: ellipsizeReceiptChars(phone, phoneRoom, phonePt, 700, ctx.measure),
+            pt: phonePt,
+          },
+        ]
+      : []),
   ];
+  const valueBaseline = (pt: number) =>
+    receiptBaseline(statsTop + label.lineHeight, valueLine, isPost ? ordersPt : pt);
   let x = spec.x;
   for (const column of columns) {
     text(
@@ -639,32 +698,30 @@ const layoutThermal = (
       label.pt,
       500,
     );
-    text(
-      ctx,
-      column.value,
-      x,
-      receiptBaseline(statsTop + label.lineHeight, valueLine, column.pt),
-      column.pt,
-      700,
-    );
+    text(ctx, column.value, x, valueBaseline(column.pt), column.pt, 700);
     x +=
       Math.max(
         ctx.measure(column.title, label.pt, 500),
         ctx.measure(column.value, column.pt, 700),
-      ) + 4;
+      ) + columnGap;
   }
 
-  // Haydovchi (avtomobil) yoki kuryer: 8 pt, 3,6 mm qator (maket: y 42,4).
-  const peopleTop = 42.4;
+  // Haydovchi (avtomobil) yoki kuryer: 8 pt, 3,6 mm qator (maket: y 42,4). Pochtada telefon yuqorida — bu qatorda
+  // kim ekani: «Menejer: Ism · Filial» / «Kuryer: Ism»; 20 pt son ostida 1 mm ko'proq havo (y 43,4).
+  const peopleTop = isPost ? 43.4 : 42.4;
   const peopleLine = 3.6;
   const peoplePt = 8;
   const rows: Array<{ label: string; value: string }> = [];
   if (model.person) {
     const rowLabel = `${model.person.role}:`;
-    rows.push({
-      label: rowLabel,
-      value: personLine(rowLabel, model.person, spec.width1, peoplePt, ctx.measure),
-    });
+    const person = isPost
+      ? { name: [model.person.name, model.person.place].filter(Boolean).join(" · "), phone: "" }
+      : model.person;
+    if (person.name || person.phone)
+      rows.push({
+        label: rowLabel,
+        value: personLine(rowLabel, person, spec.width1, peoplePt, ctx.measure),
+      });
   }
   if (model.vehicle) {
     const rowLabel = `${RECEIPT_PACKAGE_TEXT.vehicle}:`;
@@ -753,7 +810,7 @@ const layoutA5 = (
   group(RECEIPT_PACKAGE_TEXT.orders, [{ value: model.orders, pt: 24, lineHeight: 10 }]);
   if (model.total)
     group(RECEIPT_PACKAGE_TEXT.total, [{ value: model.total, pt: 18, lineHeight: 26 / 3 }]);
-  const personLines = [model.person?.name, model.person?.phone, model.vehicle]
+  const personLines = [model.person?.name, model.person?.phone, model.person?.place, model.vehicle]
     .filter((value): value is string => Boolean(value))
     .map((value) => ({ value, pt: 14, lineHeight: 20 / 3 }));
   if (personLines.length) {

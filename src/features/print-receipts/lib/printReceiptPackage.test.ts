@@ -80,14 +80,18 @@ describe("package receipt model (TZ F8)", () => {
       date: "23.10.2026, 14:15",
       orders: "48 ta",
       total: "8 640 000 so'm",
-      person: { role: "Haydovchi", name: "Aziz Rahimov", phone: "+998 90 123 45 67" },
+      person: { role: "Haydovchi", name: "Aziz Rahimov", phone: "+998 90 123 45 67", place: "" },
       vehicle: "30 A 456 BC",
     });
     expect(toReceiptPackageModel({ ...BATCH, direction: "return" }).badge).toBe("QAYTARISH PAKETI");
     expect(toReceiptPackageModel(POST)).toMatchObject({
+      kind: "post",
       badge: "POCHTA",
       ref: "№2493",
-      person: { role: "Kuryer", name: "Jasur Tursunov" },
+      orders: "40 ta",
+      // Ega 2026-12-11: pochta chekida summa yo'q — manbada kelsa ham.
+      total: null,
+      person: { role: "Kuryer", name: "Jasur Tursunov", phone: "+998 90 555 44 33" },
       vehicle: "",
     });
     expect(toReceiptPackageModel({ ...BATCH, id: "B-9" }).ref).toBe("B-9");
@@ -112,7 +116,7 @@ describe("package receipt model (TZ F8)", () => {
     ).toMatchObject({ person: null, vehicle: "" });
     expect(
       toReceiptPackageModel({ ...POST, courier: { name: "Jasur", phone_number: " — " } }).person,
-    ).toEqual({ role: "Kuryer", name: "Jasur", phone: "" });
+    ).toEqual({ role: "Kuryer", name: "Jasur", phone: "", place: "" });
     expect(model).toMatchObject({
       from: "",
       to: "",
@@ -172,13 +176,41 @@ describe("thermal 100×60 — mockup 02 «Yangi — termal»", () => {
     expect(rects(label)).toContainEqual({ kind: "rect", x: 76, y: 57, w: 22, h: 0.2 });
   });
 
-  it("pochta №2493: «Kuryer:» line, no vehicle; POST- token → V3", () => {
+  it("pochta №2493: no total; big count, courier phone in the total's place, «Kuryer:» line; POST- token → V3", () => {
     const label = layout(POST);
     expect(text(label, "POCHTA").paper).toBe(true);
     expect(text(label, "№2493").pt).toBe(24);
-    expect(text(label, "Jasur Tursunov · +998 90 555 44 33").weight).toBe(700);
-    expect(texts(label).map((op) => op.text)).not.toContain("Avtomobil:");
+    const all = texts(label).map((op) => op.text);
+    // Ega 2026-12-11: «umumiy summa kerak emas» — na sarlavha, na summa (manbada 7 420 000 bo'lsa ham).
+    expect(all).not.toContain("Jami summa");
+    expect(all.some((value) => value.includes("so'm") || value.includes("7 420 000"))).toBe(false);
+    expect(all).not.toContain("Avtomobil:");
+    // «Buyurtmalar» 20 pt (avval 14), telefon — «Jami summa» o'rnida, ikkala qiymat bitta bazaviy chiziqda.
+    const count = text(label, "40 ta");
+    expect(count).toMatchObject({ pt: 20, weight: 700, x: 2 });
+    near(count.baseline, baseline(35.6, 5.6, 20));
+    const title = text(label, "Kuryer telefoni");
+    expect(title).toMatchObject({ pt: 7.5, weight: 500 });
+    near(title.baseline, text(label, "Buyurtmalar").baseline, 1e-6);
+    const phone = text(label, "+998 90 555 44 33");
+    expect(phone).toMatchObject({ weight: 700, x: title.x });
+    expect(phone.pt).toBeGreaterThanOrEqual(11);
+    near(phone.baseline, count.baseline, 1e-6);
+    expect(phone.x).toBeGreaterThan(count.x + measure(count.text, 20, 700));
+    expect(phone.x + measure(phone.text, phone.pt, 700)).toBeLessThanOrEqual(67 + 1e-6);
+    // Pastda kim ekani (telefon takrorlanmaydi).
+    near(text(label, "Kuryer:").baseline, baseline(43.4, 3.6, 8));
+    expect(text(label, "Jasur Tursunov")).toMatchObject({ pt: 8, weight: 700 });
+    expect(all.filter((value) => value.includes("555 44 33"))).toHaveLength(1);
     expect(label.ops.find((op): op is ReceiptQrOp => op.kind === "qr")!.symbol.version).toBe(3);
+  });
+
+  it("pochta: a 4-digit count still leaves the phone whole inside the text column", () => {
+    const label = layout({ ...POST, ordersCount: 1248 });
+    const count = text(label, "1 248 ta");
+    const phone = text(label, "+998 90 555 44 33");
+    expect(phone.x).toBeGreaterThan(count.x + measure(count.text, 20, 700));
+    expect(phone.x + measure(phone.text, phone.pt, 700)).toBeLessThanOrEqual(67 + 1e-6);
   });
 
   it("long branch name is shortened with «…», the driver's phone stays whole, every op stays on the label", () => {
@@ -328,21 +360,40 @@ describe("sZxxo98G — kuryersiz pochta: qabul qiluvchi filial va telefoni", () 
     from: "HQ Toshkent",
     to: "Xorazm",
     courier: null,
-    recipientBranch: { name: "Shahriyor Xorazm", phone_number: "+998912222222" },
+    recipientBranch: {
+      name: "Shahriyor Xorazm",
+      phone_number: "+998912222222",
+      manager: { name: "Sardor Karimov", phone_number: "998901234567" },
+    },
+  };
+  const BRANCH_ONLY: ReceiptPackageSource = {
+    ...TRANSFER,
+    recipientBranch: { name: "Shahriyor Xorazm", phone_number: "+998912222222", manager: null },
   };
 
-  it("model: «Filial» — nom va mavjud cheklar formatidagi raqam; kuryer bo'lsa kuryer ustun", () => {
+  it("model (ega 2026-12-11): «Menejer» — ism, MENEJER raqami va filial nomi; kuryer bo'lsa kuryer ustun", () => {
+    // Filialning o'z raqami bor bo'lsa ham — menejerniki.
     expect(toReceiptPackageModel(TRANSFER).person).toEqual({
-      role: "Filial",
-      name: "Shahriyor Xorazm",
-      phone: "+998 91 222 22 22",
+      role: "Menejer",
+      name: "Sardor Karimov",
+      phone: "+998 90 123 45 67",
+      place: "Shahriyor Xorazm",
     });
+    // Menejer yo'q yoki raqamsiz — avvalgidek filial va uning o'z raqami.
+    const branchOnly = { role: "Filial", name: "Shahriyor Xorazm", phone: "+998 91 222 22 22", place: "" };
+    expect(toReceiptPackageModel(BRANCH_ONLY).person).toEqual(branchOnly);
+    expect(
+      toReceiptPackageModel({
+        ...TRANSFER,
+        recipientBranch: { ...TRANSFER.recipientBranch, manager: { name: "Sardor Karimov", phone_number: " — " } },
+      }).person,
+    ).toEqual(branchOnly);
     expect(
       toReceiptPackageModel({ ...TRANSFER, courier: { name: "Jasur", phone_number: "998905554433" } }).person,
-    ).toEqual({ role: "Kuryer", name: "Jasur", phone: "+998 90 555 44 33" });
+    ).toEqual({ role: "Kuryer", name: "Jasur", phone: "+998 90 555 44 33", place: "" });
     // Bo'sh kuryer (faqat bo'sh joy tutuvchi) — filialga o'tadi.
     expect(toReceiptPackageModel({ ...TRANSFER, courier: { name: " ", phone_number: "—" } }).person?.role).toBe(
-      "Filial",
+      "Menejer",
     );
     // Filial paketida (batch) bu maydon ishlatilmaydi — haydovchi.
     expect(toReceiptPackageModel({ ...BATCH, recipientBranch: TRANSFER.recipientBranch }).person?.role).toBe(
@@ -353,45 +404,65 @@ describe("sZxxo98G — kuryersiz pochta: qabul qiluvchi filial va telefoni", () 
   it("raqam yo'q — faqat filial nomi, «-» yo'q; filial ham yo'q — qator yo'q", () => {
     expect(
       toReceiptPackageModel({ ...TRANSFER, recipientBranch: { name: "Shahriyor Xorazm", phone_number: null } }).person,
-    ).toEqual({ role: "Filial", name: "Shahriyor Xorazm", phone: "" });
-    const empty = layout({ ...TRANSFER, recipientBranch: { name: "—", phone_number: "-" } });
+    ).toEqual({ role: "Filial", name: "Shahriyor Xorazm", phone: "", place: "" });
+    const empty = layout({ ...TRANSFER, recipientBranch: { name: "—", phone_number: "-", manager: null } });
     const all = texts(empty).map((op) => op.text);
     expect(all).not.toContain("Filial:");
+    expect(all).not.toContain("Menejer:");
+    expect(all).not.toContain("Filial telefoni");
     expect(all).not.toContain("-");
     expect(toReceiptPackageModel({ ...TRANSFER, recipientBranch: null }).person).toBeNull();
   });
 
-  it("termal 100×60: «Filial:» qatori kuryer qatori joyida (y 42,4), QR va imzo o'zgarmaydi", () => {
+  it("termal 100×60: «Menejer telefoni» — «Jami summa» o'rnida, «Menejer: Ism · Filial» kuryer qatori joyida", () => {
     const label = layout(TRANSFER);
     expect([label.width, label.height]).toEqual([100, 60]);
-    const role = text(label, "Filial:");
+    const all = texts(label).map((op) => op.text);
+    expect(all).not.toContain("Jami summa");
+    // Filialning o'z raqami chiqmaydi — menejerniki.
+    expect(all.some((value) => value.includes("222 22 22"))).toBe(false);
+    const title = text(label, "Menejer telefoni");
+    expect(title).toMatchObject({ pt: 7.5, weight: 500 });
+    const phone = text(label, "+998 90 123 45 67");
+    expect(phone).toMatchObject({ weight: 700, x: title.x });
+    expect(phone.pt).toBeGreaterThanOrEqual(11);
+    near(phone.baseline, text(label, "40 ta").baseline, 1e-6);
+    expect(phone.x + measure(phone.text, phone.pt, 700)).toBeLessThanOrEqual(67 + 1e-6);
+    const role = text(label, "Menejer:");
     expect(role).toMatchObject({ pt: 8, weight: 500, x: 2 });
-    near(role.baseline, baseline(42.4, 3.6, 8));
-    const value = text(label, "Shahriyor Xorazm · +998 91 222 22 22");
+    near(role.baseline, baseline(43.4, 3.6, 8));
+    const value = text(label, "Sardor Karimov · Shahriyor Xorazm");
     expect(value).toMatchObject({ pt: 8, weight: 700 });
     near(value.baseline, role.baseline, 1e-6);
-    expect(value.x + measure(value.text, 8, 700)).toBeLessThanOrEqual(67 + 1e-6);
     // QR — avvalgi joyida (x 70,8 y 4,4, 25,4 mm), imzo qatori 54,4–58 mm.
     const qr = label.ops.find((op): op is ReceiptQrOp => op.kind === "qr")!;
     near(qr.x, 70.8, 0.05);
     near(qr.y, 4.4, 0.05);
     near(qr.module * qr.symbol.count, 25.4, 0.05);
     near(text(label, "Qabul qildi:").baseline, baseline(54.4, 3.6, 8));
-    // Kuryerli pochta bilan bir xil soni ops (bitta odam qatori) — yangi qator qo'shilmaydi.
-    expect(texts(label).length).toBe(texts(layout(POST)).length);
   });
 
-  it("uzun filial nomi «…» bilan qisqaradi, telefon to'liq qoladi, hammasi chek ichida", () => {
+  it("menejer yo'q — «Filial telefoni» (filialning o'z raqami) va «Filial: Nomi»", () => {
+    const label = layout(BRANCH_ONLY);
+    expect(text(label, "Filial telefoni").pt).toBe(7.5);
+    expect(text(label, "+998 91 222 22 22").weight).toBe(700);
+    expect(text(label, "Filial:").pt).toBe(8);
+    expect(text(label, "Shahriyor Xorazm").pt).toBe(8);
+  });
+
+  it("uzun ism va filial nomi «…» bilan qisqaradi, telefon to'liq qoladi, hammasi chek ichida", () => {
     const label = layout({
       ...TRANSFER,
       recipientBranch: {
         name: "Qoraqalpog'iston Respublikasi Nukus shahar markaziy qabul filiali",
         phone_number: "998912222222",
+        manager: { name: "Abdurahmonov Abdulaziz Abdulazizxon o'g'li", phone_number: "998901234567" },
       },
     });
-    const value = texts(label).find((op) => op.text.endsWith("+998 91 222 22 22"))!;
+    const value = texts(label).find((op) => op.text.startsWith("Abdurahmonov"))!;
     expect(value.text).toContain("…");
     expect(value.x + measure(value.text, 8, 700)).toBeLessThanOrEqual(67 + 1e-6);
+    expect(text(label, "+998 90 123 45 67").weight).toBe(700);
     for (const op of texts(label)) {
       expect(op.x).toBeGreaterThanOrEqual(2 - 1e-6);
       expect(op.x + measure(op.text, op.pt, op.weight)).toBeLessThanOrEqual(98 + 1e-6);
@@ -399,12 +470,14 @@ describe("sZxxo98G — kuryersiz pochta: qabul qiluvchi filial va telefoni", () 
     }
   });
 
-  it("A5: «Filial» guruhi — nom va telefon alohida qatorlarda", () => {
+  it("A5: «Menejer» guruhi — ism, telefon va filial alohida qatorlarda, summa yo'q", () => {
     const label = layout(TRANSFER, "a5");
     expect([label.width, label.height]).toEqual([148, 210]);
-    expect(texts(label).map((op) => op.text)).toEqual(
-      expect.arrayContaining(["Filial", "Shahriyor Xorazm", "+998 91 222 22 22"]),
+    const all = texts(label).map((op) => op.text);
+    expect(all).toEqual(
+      expect.arrayContaining(["Menejer", "Sardor Karimov", "+998 90 123 45 67", "Shahriyor Xorazm"]),
     );
-    expect(text(label, "+998 91 222 22 22").pt).toBe(14);
+    expect(all).not.toContain("Jami summa");
+    expect(text(label, "+998 90 123 45 67").pt).toBe(14);
   });
 });
