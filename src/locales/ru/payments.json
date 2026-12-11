@@ -58,6 +58,11 @@
     "loadError": "Не удалось загрузить данные кассы",
     "balance": {
       "title": "Общий баланс",
+      "marketTitle": "Состояние расчётов",
+      "marketHint": "Сумма, которую Elchi выплатит вам",
+      "marketConfirmedLabel": "Подтверждённая сумма",
+      "marketSoldLabel": "Сумма продаж · {{count}} шт.",
+      "marketConfirmedHint": "С момента продажи прошло более {{hours}} ч, почтовый сбор вычтен — Elchi выплатит эту сумму",
       "hint": {
         "market": "Сумма, которую Elchi должен вам выплатить",
         "courier": "Деньги на руках",

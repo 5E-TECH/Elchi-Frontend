@@ -58,6 +58,11 @@
     "loadError": "Could not load the cashbox data",
     "balance": {
       "title": "Total balance",
+      "marketTitle": "Settlement status",
+      "marketHint": "The amount Elchi pays you",
+      "marketConfirmedLabel": "Confirmed amount",
+      "marketSoldLabel": "Sold amount · {{count}}",
+      "marketConfirmedHint": "Sold more than {{hours}} h ago, postage deducted — Elchi pays this amount",
       "hint": {
         "market": "The amount Elchi owes you",
         "courier": "Cash on hand",
