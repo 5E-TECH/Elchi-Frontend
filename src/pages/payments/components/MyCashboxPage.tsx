@@ -421,7 +421,9 @@ const MarketSaleSummary = ({ sale, hidden, language }: { sale: MarketSaleAmounts
   return (
     <div className="flex flex-col gap-2" data-testid="market-cashbox-sale">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-sm font-semibold text-text">
-        <span>{t("v2CashDetail.settlement.hqMarket.sold", { count: sale.soldCount })}</span>
+        <span>
+          {t("v2CashDetail.settlement.hqMarket.sold", { count: formatNumberLocalized(sale.soldCount, { language }) })}
+        </span>
         <span className="whitespace-nowrap" data-testid="market-cashbox-sold">
           {shown(sale.soldNet)}
         </span>
@@ -502,10 +504,13 @@ const BalanceCard = ({
             ) : null}
           </div>
 
-          {isMarket ? (
+          {/* Yuklanayotganda (undefined) yorliq yo'q — toggle holati hali noma'lum. */}
+          {isMarket && marketSale !== undefined ? (
             <span className="-mb-2 text-[13px] font-semibold text-text-muted" data-testid="market-cashbox-headline-label">
               {marketSale?.confirmEnabled === false
-                ? t("v2MyCashbox.balance.marketSoldLabel", { count: marketSale.soldCount })
+                ? t("v2MyCashbox.balance.marketSoldLabel", {
+                    count: formatNumberLocalized(marketSale.soldCount, { language }),
+                  })
                 : t("v2MyCashbox.balance.marketConfirmedLabel")}
             </span>
           ) : null}
@@ -515,7 +520,11 @@ const BalanceCard = ({
               data-balance-value=""
               className="whitespace-nowrap text-[28px] leading-9 font-bold tracking-[-.01em] text-text proportional-nums max-md:text-[22px] max-md:leading-[30px]"
             >
-              {headline === null ? (
+              {isMarket && marketSale === undefined ? (
+                <span data-testid="market-cashbox-headline-loading">
+                  <Skeleton width={160} height={28} />
+                </span>
+              ) : headline === null ? (
                 <span aria-label={t("v2CashDetail.settlement.hqMarket.unavailable")}>—</span>
               ) : visible ? (
                 <>
@@ -550,7 +559,9 @@ const BalanceCard = ({
                     ? t("v2CashDetail.settlement.hqMarket.unavailable")
                     : marketSale.confirmEnabled
                       ? t("v2MyCashbox.balance.marketConfirmedHint", { hours: marketHoursText(marketSale) })
-                      : t("v2CashDetail.settlement.hqMarket.soldHint", { count: marketSale.soldCount })}
+                      : t("v2CashDetail.settlement.hqMarket.soldHint", {
+                          count: formatNumberLocalized(marketSale.soldCount, { language }),
+                        })}
               </span>
               {marketSale && marketSale.confirmEnabled ? (
                 <MarketSaleSummary sale={marketSale} hidden={!visible} language={language} />
@@ -637,11 +648,13 @@ const MyCashboxPage = () => {
 
   // Market kartasi summalari — market bosh sahifasi bilan bitta manba (`myStat.amounts`, hamma vaqt bo'yicha).
   const { getDashboard } = useDashboard();
-  // Kesh kaliti foydalanuvchiga bog'langan (bosh sahifadagidek) — bir brauzerda boshqa market kirsa eski raqam chiqmaydi.
+  // Kesh doirasi bosh sahifadagi bilan bir xil (`rol:userId`) — bir brauzerda boshqa market kirsa eski raqam chiqmaydi;
+  // sahifa har ochilganda yangidan so'raladi (to'lovdan keyin 30 s eski raqam qolmasin).
   const marketSaleQuery = getDashboard(
     undefined,
     role === "market",
-    `my-cashbox:${roleState.role || "unknown"}:${profile?.id || roleState.id || "unknown"}`,
+    `${roleState.role ?? "unknown"}:${profile?.id ?? "unknown"}`,
+    { refetchOnMount: "always" },
   );
   const marketSale: MarketSaleAmounts | null | undefined =
     role !== "market" || marketSaleQuery.isPending
@@ -692,7 +705,8 @@ const MyCashboxPage = () => {
     const range = toDailyRange({ from: dateFrom, to: dateTo }, isCourier ? 8 : 14);
     return { from_date: range.from, to_date: range.to };
   }, [dateFrom, dateTo, isCourier]);
-  const dailyQuery = useFinanceHistoryDaily(dailyParams);
+  // Market kartasida kunlik grafik/delta yo'q (ega 2026-12-11, 2A) — so'rov yuborilmaydi.
+  const dailyQuery = useFinanceHistoryDaily(dailyParams, role !== "market");
 
   const todayData = todayQuery.data as CashboxResponse | undefined;
   const todayTotals = useMemo(

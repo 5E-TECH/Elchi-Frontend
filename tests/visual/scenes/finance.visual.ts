@@ -51,6 +51,25 @@ defineScene({
   api: {
     "GET finance/cashbox/my-cashbox": fixture("cash-box/my-cashbox.json"),
     "GET finance/history/daily": fixture("finance/history-daily.json"),
+    // Ega 2026-12-11: market kartasi — «Tasdiqlangan» / «Sotilgan» summalari (bosh sahifa bilan bitta manba).
+    "GET analytics/dashboard": {
+      statusCode: 200,
+      message: "ok",
+      data: {
+        myStat: {
+          amounts: {
+            in_process: 1_950_000,
+            in_process_net: 1_700_000,
+            in_process_count: 7,
+            sold_net: 4_200_000,
+            sold_count: 12,
+            confirmed: 2_820_000,
+            confirm_hours: 48,
+            confirm_enabled: true,
+          },
+        },
+      },
+    },
   },
 });
 
