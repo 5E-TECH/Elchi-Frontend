@@ -38,7 +38,8 @@ export type ReceiveAccess = {
   /** Oddiy pochtada qabul rejimi («Pochtani qabul qilish»). */
   canReceive: boolean;
   /**
-   * Jo'natilgan (`sent`) o'tkazma, ko'ruvchi — manzil filial menejeri emas (HQ menejeri, boshqa filial): faqat o'qish.
+   * Jo'natilgan (`sent`) o'tkazma, ko'ruvchi — manzil filial menejeri emas (HQ menejeri, boshqa filial) yoki
+   * registrator (ega 2026-12-11, B): faqat o'qish.
    */
   isReadOnlyForeignTransfer: boolean;
 };
@@ -68,8 +69,13 @@ export const resolveReceiveAccess = ({ role, branchType, myBranchId, viewerId, p
   // Menejer: o'tkazmada — faqat manzil menejeri; kuryer pochtasida — o'zgarmagan. Pochta hali yuklanmagan bo'lsa
   // menejerda rejim ochilmaydi (o'tkazmami — noma'lum).
   const canReceive = isCourier || (isKnownBranchManager && Boolean(post) && (isTransferPost ? isDestinationManager : true));
+  // Ega 2026-12-11 («Ikkalasi ham», B): HQ registratori ham HQ jo'natgan o'tkazmani ochadi (backend #912) — u hech
+  // qachon qabul qilmaydi va jo'natilgan pochtani qayta jo'nata olmaydi: holatsiz havolada ham faqat o'qish.
   const isReadOnlyForeignTransfer =
-    isManager && isTransferPost && !isDestinationManager && toText(post?.status).toLowerCase() === "sent";
+    (isManager || role === "registrator") &&
+    isTransferPost &&
+    !isDestinationManager &&
+    toText(post?.status).toLowerCase() === "sent";
 
   return { isTransferPost, isDestinationManager, isPostReceiver, canReceive, isReadOnlyForeignTransfer };
 };
