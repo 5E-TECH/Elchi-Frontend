@@ -27,7 +27,7 @@ test.describe("Bekor bosqichi — 1440px", () => {
     await expect(table.getByRole("link", { name: "№10235" })).toBeVisible({ timeout: 60_000 });
 
     const hqRow = table.getByRole("row").filter({ has: page.getByRole("link", { name: "№10235" }) });
-    await expect(hqRow.getByText("Bekor · HQ'da")).toBeVisible();
+    await expect(hqRow.getByText("Bekor · Bosh ofisda")).toBeVisible();
     await expect(hqRow.getByTestId("cancel-return-place")).toHaveText("Toshkent HQ · 2 kun");
 
     const transitRow = table.getByRole("row").filter({ has: page.getByRole("link", { name: "№10231" }) });
@@ -63,7 +63,7 @@ test.describe("Bekor bosqichi — 1440px", () => {
     await page.goto("/orders/edit/10235");
     // Sahifa sarlavhasi (`PageHeader`, `main` ichidagi `header`; `banner` — shell topbar).
     const header = page.locator("main header").first();
-    await expect(header.getByText("Bekor · HQ'da")).toBeVisible({ timeout: 60_000 });
+    await expect(header.getByText("Bekor · Bosh ofisda")).toBeVisible({ timeout: 60_000 });
     await expect(header.getByTestId("detail-stage-place")).toHaveText("Toshkent HQ · 2 kun");
     await expect(page.getByText("Buyurtma bekor qilingan — mijoz, manzil, summa va mahsulotlarni o'zgartirib bo'lmaydi.")).toBeVisible();
 
@@ -81,7 +81,7 @@ test.describe("Bekor bosqichi — 1440px", () => {
       "Baraka Shop olib ketishi kutilmoqda · Toshkent HQ · 2 kun",
     );
     // «Hozir kimda» bosqich bilan birlashgan.
-    await expect(page.getByTestId("meta-holder")).toContainText("Bekor · HQ'da — Toshkent HQ · 2 kun");
+    await expect(page.getByTestId("meta-holder")).toContainText("Bekor · Bosh ofisda — Toshkent HQ · 2 kun");
     // Tarixda joy nomi (desktopda tarix ochiq): «… bekor qilingan buyurtmani qabul qildi — Toshkent HQ».
     await expect(page.getByTestId("tracking-event").filter({ hasText: "qabul qildi — Toshkent HQ" })).toContainText(
       "Ro'yxatchi Bobur Xolmatov bekor qilingan buyurtmani qabul qildi — Toshkent HQ",

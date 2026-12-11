@@ -481,7 +481,7 @@ describe("NewOrderUpdate — buyurtma ma'lumotlari (OrderMeta)", () => {
     expect(rightColumn.contains(customer)).toBe(true);
     expect(rightColumn.firstElementChild).toBe(meta);
     expect(meta.compareDocumentPosition(customer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByTestId("meta-holder")).toHaveTextContent("Bosh ofisda (HQ)");
+    expect(screen.getByTestId("meta-holder")).toHaveTextContent("Bosh ofisda");
   });
 
   it("⭐ parent_order_id bo'lsa sahifada banner va asosiy buyurtma havolasi", () => {
@@ -1048,7 +1048,7 @@ describe("NewOrderUpdate — bekor bosqichi va «Qaytarish yo'li» (maketlar *-o
     renderPage("manager");
 
     const header = screen.getByRole("banner");
-    expect(within(header).getByText("Bekor · HQ'da")).toHaveAttribute("data-cancel-stage", "hq");
+    expect(within(header).getByText("Bekor · Bosh ofisda")).toHaveAttribute("data-cancel-stage", "hq");
     expect(within(header).getByTestId("detail-stage-place")).toHaveTextContent("Toshkent HQ · 3 kun");
     expect(screen.getByText(/Buyurtma bekor qilingan — mijoz, manzil/)).toBeInTheDocument();
 
@@ -1069,7 +1069,7 @@ describe("NewOrderUpdate — bekor bosqichi va «Qaytarish yo'li» (maketlar *-o
 
     const header = screen.getByRole("banner");
     expect(within(header).getByText("Bekor qilingan")).toBeInTheDocument();
-    expect(within(header).queryByText("Bekor · HQ'da")).toBeNull();
+    expect(within(header).queryByText("Bekor · Bosh ofisda")).toBeNull();
     expect(within(header).queryByTestId("detail-stage-place")).toBeNull();
     expect(screen.getByText(/Buyurtma bekor qilingan — mijoz, manzil/)).toBeInTheDocument();
     expect(screen.queryByText(/filialga jo'natilgan/)).toBeNull();
@@ -1194,7 +1194,7 @@ describe("NewOrderUpdate — ombor buyurtmasi: qulf matnlari va o'chirish (hfkhY
     const lock = document.getElementById("products-lock")!;
     expect(lock).toHaveTextContent("Mahsulotlar va summa qulflangan.");
     expect(lock).toHaveTextContent("Mahsulotlar omborda band qilingan — ularni o'zgartirib bo'lmaydi.");
-    expect(screen.queryByText(/HQ qabul qilgandan keyin/)).toBeNull();
+    expect(screen.queryByText(/Bosh ofis qabul qilgandan keyin/)).toBeNull();
     // O'chiq «Tahrirlash» izohi ham ombor sababini aytadi.
     expect(screen.getByRole("button", { name: "Buyurtmani tahrirlash — qulflangan" })).toHaveAttribute(
       "title",
@@ -1254,12 +1254,12 @@ describe("NewOrderUpdate — ombor buyurtmasi: qulf matnlari va o'chirish (hfkhY
     orderState.status = "received";
     orderState.extra = { ...WAREHOUSE, warehouse: { id: "1", name: "Markaziy ombor", kind: "HQ" } };
     const central = renderPage("superadmin");
-    expect(document.getElementById("products-lock")).toHaveTextContent("HQ qabul qilgandan keyin ularni o'zgartirib bo'lmaydi.");
+    expect(document.getElementById("products-lock")).toHaveTextContent("Bosh ofis qabul qilgandan keyin ularni o'zgartirib bo'lmaydi.");
     central.unmount();
 
     orderState.extra = { fulfillment_source: "HQ" };
     renderPage("superadmin");
-    expect(document.getElementById("products-lock")).toHaveTextContent("HQ qabul qilgandan keyin ularni o'zgartirib bo'lmaydi.");
+    expect(document.getElementById("products-lock")).toHaveTextContent("Bosh ofis qabul qilgandan keyin ularni o'zgartirib bo'lmaydi.");
     expect(screen.queryByText(/omborda band qilingan/)).toBeNull();
   });
 

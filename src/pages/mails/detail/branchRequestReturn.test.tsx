@@ -186,7 +186,7 @@ describe("MailDetailPage — filial menejeri: «Bu buyurtma kelmagan — qaytari
     expect(checkbox("103")).toBeNull();
     // Menejer: so'rov HQ ro'yxatiga tushadi (filialning o'z «Qaytarish»ida yo'q) — izoh shuni aytadi.
     expect(screen.getByTestId("mail-requested-notice")).toHaveTextContent(
-      "1 ta buyurtma uchun qaytarish so'rovi yuborilgan: №103 — HQ ko'rib chiqadi",
+      "1 ta buyurtma uchun qaytarish so'rovi yuborilgan: №103 — bosh ofis ko'rib chiqadi",
     );
     expect(screen.getByTestId("mail-requested-notice")).not.toHaveTextContent("«Qaytarish»da ko'rib chiqiladi");
     expect(screen.getByRole("region", { name: "Pochtadagi buyurtmalar" })).toHaveTextContent("2 ta");
@@ -219,7 +219,7 @@ describe("MailDetailPage — filial menejeri: «Bu buyurtma kelmagan — qaytari
     );
     expect(dialog).toHaveTextContent("№101 · Mijoz 101");
     expect(dialog).toHaveTextContent(
-      "So'rovni HQ ko'rib chiqadi — tasdiqlansa buyurtma HQ omboriga qaytadi (filialingiz «Qaytarish» bo'limida ko'rinmaydi)",
+      "So'rovni bosh ofis ko'rib chiqadi — tasdiqlansa buyurtma bosh ofis omboriga qaytadi (filialingiz «Qaytarish» bo'limida ko'rinmaydi)",
     );
     expect(dialog).not.toHaveTextContent("So'rov «Qaytarish» bo'limiga tushadi");
     expect(dialog).toHaveTextContent("Qolgan 1 ta buyurtmani odatdagidek qabul qilasiz");
@@ -234,7 +234,7 @@ describe("MailDetailPage — filial menejeri: «Bu buyurtma kelmagan — qaytari
     expect(checkbox("102")).toBeInTheDocument();
     expect(mocks.refetchDetail).toHaveBeenCalled();
     expect(screen.getByTestId("mail-requested-notice")).toHaveTextContent(
-      "1 ta buyurtma uchun qaytarish so'rovi yuborilgan: №101 — HQ ko'rib chiqadi",
+      "1 ta buyurtma uchun qaytarish so'rovi yuborilgan: №101 — bosh ofis ko'rib chiqadi",
     );
     expect(screen.getByTestId("location")).toHaveTextContent(`/mails/${POST_ID}`);
   });
@@ -402,7 +402,7 @@ describe("MailDetailPage — filial menejeri: «Bu buyurtma kelmagan — qaytari
     expect(dialog).toHaveTextContent(
       "So'rov «Qaytarish» bo'limiga tushadi: tasdiqlansa buyurtma sizdan olinib omborga qaytadi, rad etilsa yoki hali ko'rilmagan bo'lsa — sizda qoladi va uni sota olasiz",
     );
-    expect(dialog).not.toHaveTextContent("HQ ko'rib chiqadi");
+    expect(dialog).not.toHaveTextContent("bosh ofis ko'rib chiqadi");
   });
 
   it("kuryer — o'zgarmagan: izohda «Qaytarish»da ko'rib chiqiladi", () => {

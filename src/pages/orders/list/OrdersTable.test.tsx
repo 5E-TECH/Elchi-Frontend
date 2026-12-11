@@ -529,7 +529,7 @@ describe("OrdersTable", () => {
     );
 
     const hqRow = screen.getByRole("link", { name: "№c-1" }).closest("tr") as HTMLElement;
-    expect(within(hqRow).getByText("Bekor · HQ'da")).toHaveAttribute("data-cancel-stage", "hq");
+    expect(within(hqRow).getByText("Bekor · Bosh ofisda")).toHaveAttribute("data-cancel-stage", "hq");
     expect(within(hqRow).getByTestId("cancel-return-place")).toHaveTextContent("Toshkent HQ · 2 kun");
     const doneRow = screen.getByRole("link", { name: "№c-2" }).closest("tr") as HTMLElement;
     expect(within(doneRow).getByText("Marketga topshirildi")).toHaveClass("bg-sunken", "text-text-muted");

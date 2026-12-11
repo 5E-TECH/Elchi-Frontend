@@ -312,7 +312,7 @@ describe("«Chek» bo'limi (QlLf33Ma)", () => {
     expect(within(box).getByText("Takroriy rasm")).toBeInTheDocument();
     expect(within(box).getByText("Takroriy tranzaksiya raqami")).toBeInTheDocument();
     expect(within(box).getByText("Sana uzoq")).toBeInTheDocument();
-    expect(within(box).getByText(/Oluvchi kartasi \(··9902\) HQ kartalariga mos emas/)).toBeInTheDocument();
+    expect(within(box).getByText(/Oluvchi kartasi \(··9902\) bosh ofis kartalariga mos emas/)).toBeInTheDocument();
     expect(within(box).getByText("Mos keldi")).toBeInTheDocument();
   });
 

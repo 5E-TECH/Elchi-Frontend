@@ -138,7 +138,7 @@ describe("TrackingTimelineItem — marketga qaytarish", () => {
         <TrackingTimelineItem event={event} isLast />
       </ol>,
     );
-    expect(screen.getByTestId("tracking-event")).toHaveTextContent("marketga topshirish uchun HQ'da qabul qildi");
+    expect(screen.getByTestId("tracking-event")).toHaveTextContent("marketga topshirish uchun bosh ofisda qabul qildi");
   });
 
   it("⭐ filial registratori o'z filialida qabul qildi (`received_by_hq: false`) — HQ nomi emas, filial", () => {

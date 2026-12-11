@@ -186,7 +186,7 @@ const RECEIVE_SUCCESS = "Kuryerdan to'lov muvaffaqiyatli qabul qilindi";
 const TO_MARKET = "Marketga o'tkazma";
 const CONFIRM_TITLE = "To'lovni tasdiqlang";
 /** Menejer → HQ tugmasi endi yo'q (ega qarori #7) — qaytmasligini tekshirish uchun. */
-const TRANSFER_TO_HQ = /HQ'ga o'tkazish$/;
+const TRANSFER_TO_HQ = /(HQ'ga|Bosh ofisga) o'tkazish$/;
 const RECEIVE = /qabul qilish$/i;
 const CARD_PICKER = "Kartani tanlang";
 
@@ -247,7 +247,7 @@ describe("Ega qarori #7 (IjqTYQks, 2026-10-25) — menejer HQ'ga pul o'tkazmaydi
   it("forma, «HQ'ga o'tkazish» tugmasi va POST yo'q — «HQ o'zi qabul qiladi» izohi; tarix haqiqiy filial (16) bo'yicha", () => {
     renderAt("/payments/cash-detail/16?type=branch", manager);
 
-    expect(screen.getByText(/Filial pulini HQ o'zi qabul qiladi/)).toBeInTheDocument();
+    expect(screen.getByText(/Filial pulini bosh ofis o'zi qabul qiladi/)).toBeInTheDocument();
     expect(screen.queryByPlaceholderText("0")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: TRANSFER_TO_HQ })).not.toBeInTheDocument();
     expect(screen.queryByRole("radio", { name: "Naqd" })).not.toBeInTheDocument();
@@ -354,8 +354,8 @@ describe("Dizayn v2 — menejer → HQ sahifasi", () => {
     );
 
     expect(screen.getByRole("heading", { level: 1, name: "Toshkent HQ" })).toBeInTheDocument();
-    expect(screen.getByText("HQ kassasi")).toBeInTheDocument();
-    expect(screen.getByText("E2E REGIONAL Samarqand kassasidan HQ oladigan pul")).toBeInTheDocument();
+    expect(screen.getByText("Bosh ofis kassasi")).toBeInTheDocument();
+    expect(screen.getByText("E2E REGIONAL Samarqand kassasidan bosh ofis oladigan pul")).toBeInTheDocument();
     expect(screen.getByText("Qarshi tomon: Toshkent HQ")).toBeInTheDocument();
     expect(screen.getByText("Kassa yetarli")).toBeInTheDocument();
     expect(screen.getByRole("meter", { name: "Berilishi kerak summa kassadagi summaga nisbatan" })).toHaveAttribute(
@@ -363,8 +363,8 @@ describe("Dizayn v2 — menejer → HQ sahifasi", () => {
       "91.4",
     );
     expect(screen.getByText(/^Kassada qoladi · 325\D000 so'm$/)).toBeInTheDocument();
-    expect(screen.getByText(/Filial pulini HQ o'zi qabul qiladi/)).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "HQ'ga o'tkazish" })).not.toBeInTheDocument();
+    expect(screen.getByText(/Filial pulini bosh ofis o'zi qabul qiladi/)).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /^(HQ'ga|Bosh ofisga) o'tkazish$/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: TRANSFER_TO_HQ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Excel/ })).not.toBeInTheDocument();
     expect(screen.getByText("E2E REGIONAL Samarqand kassasidagi kirim va chiqimlar")).toBeInTheDocument();

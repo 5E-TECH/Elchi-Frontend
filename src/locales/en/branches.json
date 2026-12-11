@@ -204,6 +204,7 @@
     },
     "form": {
       "hqTypeLocked": "The HQ type can't be changed",
+      "hqCodeLocked": "The HQ short name can't be changed — the system finds HQ by it",
       "parentHint": "A pickup point can't be a parent branch",
       "parentEmpty": "No branch found"
     },

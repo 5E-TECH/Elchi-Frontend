@@ -926,7 +926,7 @@ describe("CashDetail — dizayn v2", () => {
 
     expect(screen.getByRole("heading", { level: 1, name: "Ali Valiyev" })).toBeInTheDocument();
     expect(screen.getByText("Kuryer kassasi")).toBeInTheDocument();
-    expect(screen.getByText("HQ kuryeri · +998 90 123 45 67")).toBeInTheDocument();
+    expect(screen.getByText("Bosh ofis kuryeri · +998 90 123 45 67")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Hisob-kitob holati" })).toBeInTheDocument();
     expect(screen.getByText("Qarshi tomon: Asosiy kassa")).toBeInTheDocument();
     // Kassadagi summa: naqd / o'tkazma bo'linmasi.
@@ -1274,7 +1274,7 @@ describe("CashDetail — dizayn v2", () => {
 
 /**
  * 2026-12-03 (Dilshod: «yashillar kerak emas, faqat chiqim bo'lgani ko'rinsa bo'ldi»): superadmin/admin filial
- * sahifasida tarix faqat filial kassasidan — «Filialdan HQ'ga o'tkazma» bitta qator (filialdan chiqim −X), asosiy
+ * sahifasida tarix faqat filial kassasidan — «Filialdan bosh ofisga o'tkazma» bitta qator (filialdan chiqim −X), asosiy
  * kassa jufti (+X) yo'q. J2LZT8tG: kechikkan tuzatish ta'sir qilgan eski qatorda qayta hisoblangan qoldiq.
  */
 describe("CashDetail — HQ filial sahifasi: faqat filial kassasi qatorlari (2026-12-03)", () => {
@@ -1662,7 +1662,7 @@ describe("CashDetail — smena qulfi (CB-2)", () => {
     openWithoutState("/payments/cash-detail/16?type=branch", manager);
 
     expect(screen.queryByTestId("shift-locked-card")).not.toBeInTheDocument();
-    expect(screen.getByText(/Filial pulini HQ o'zi qabul qiladi/)).toBeInTheDocument();
+    expect(screen.getByText(/Filial pulini bosh ofis o'zi qabul qiladi/)).toBeInTheDocument();
     expect(screen.queryByPlaceholderText("0")).not.toBeInTheDocument();
   });
 
@@ -1887,7 +1887,7 @@ describe("CashDetail — to'lovda karta tanlash (cards1111b)", () => {
     setAmount("800000");
     await chooseMethod("O'tkazma");
     expect(screen.queryByRole("combobox", { name: /Filial kartasi/ })).not.toBeInTheDocument();
-    await chooseCard(/HQ kartasi/, /Humo virtual/);
+    await chooseCard(/Bosh ofis kartasi/, /Humo virtual/);
     // Filial kartasi bo'lagi bo'yicha «kartada yetmaydi» yo'q — 800 000 (filialning 900 000 jamisidan) o'tadi.
     expect(screen.queryByText(/kartasida faqat/)).not.toBeInTheDocument();
 
@@ -2289,13 +2289,13 @@ describe("Filialdan «Marketga o'tkazma» — superadmin/admin (ega 2026-11-11)"
     setAmount("250000");
     await chooseMethod("O'tkazma");
     // P0 63HO6cBU: «O'tkazma» da faqat HQ kartasi — filial kartasi tanlovi yo'q.
-    expect(screen.getByRole("combobox", { name: /HQ kartasi/ })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: /Bosh ofis kartasi/ })).toBeInTheDocument();
     expect(screen.queryByRole("combobox", { name: /Filial kartasi/ })).not.toBeInTheDocument();
     await chooseMethod("Marketga o'tkazma");
     // Karta tanlovi ishtirok etmaydi; izoh — pul filial kassasidan, HQ'ning marketga qarzi kamayadi.
     expect(screen.queryByRole("combobox", { name: /Filial kartasi/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("combobox", { name: /HQ kartasi/ })).not.toBeInTheDocument();
-    expect(screen.getByText(/Filial pulni HQ'ga bermay, marketga o'zi o'tkazgan: summa filial kassasidan/)).toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: /Bosh ofis kartasi/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/Filial pulni bosh ofisga bermay, marketga o'zi o'tkazgan: summa filial kassasidan/)).toBeInTheDocument();
     // Market tanlanmaguncha tugma faol emas.
     expect(screen.getByRole("button", { name: RECEIVE_BUTTON })).toBeDisabled();
     await chooseMarket("Yandex");

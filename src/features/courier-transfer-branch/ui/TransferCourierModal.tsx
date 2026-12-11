@@ -62,7 +62,7 @@ const buildTransferTargets = (
   const targets: TransferTarget[] = [];
 
   if (check.hqBranch && check.hqBranch.id !== currentBranchId) {
-    targets.push({ id: check.hqBranch.id, name: check.hqBranch.name, typeLabel: "HQ", disabled: false });
+    targets.push({ id: check.hqBranch.id, name: check.hqBranch.name, typeLabel: t("branchTypes.HQ"), disabled: false });
   }
 
   destinations

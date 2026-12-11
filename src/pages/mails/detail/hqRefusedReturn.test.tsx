@@ -88,7 +88,7 @@ const BRANCH_SENT_POST = {
 const HQ_COURIER_POST = {
   ...BRANCH_SENT_POST,
   courier_id: "93",
-  courier: { id: "93", name: "HQ kuryeri" },
+  courier: { id: "93", name: "Bosh ofis kuryeri" },
   branch: { id: HQ_BRANCH_ID, name: "Toshkent HQ" },
 };
 
@@ -381,7 +381,7 @@ describe("MailDetailPage — HQ: «Filialga qaytarish»", () => {
     const dialog = await screen.findByRole("alertdialog", {
       name: "Buyurtmalarni filialga qaytarish",
     });
-    expect(within(dialog).getByText("HQ")).toBeInTheDocument();
+    expect(within(dialog).getByText("Bosh ofis")).toBeInTheDocument();
     expect(within(dialog).getByText("Samarqand filiali")).toBeInTheDocument();
     expect(dialog).toHaveTextContent(
       "1 ta buyurtma «Samarqand filiali» filialiga qaytadi — filial ularni «Rad etilgan pochtalar» bo'limidan qabul qiladi",

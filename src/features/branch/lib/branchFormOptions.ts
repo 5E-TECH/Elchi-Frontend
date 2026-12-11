@@ -25,7 +25,7 @@ export const filterParentCandidates = (branches: Branch[] | undefined): Branch[]
   (branches ?? []).filter((branch) => String(branch.type ?? "").toUpperCase() !== "PICKUP");
 
 export const getBranchTypeOptions = (t: TFunction) => [
-  { value: "HQ", label: "HQ", disabled: true },
+  { value: "HQ", label: t("branchTypes.HQ"), disabled: true },
   { value: "PICKUP", label: t("branchTypes.pickup") },
   { value: "REGIONAL", label: t("branchTypes.regional") },
   { value: "HYBRID", label: t("branchTypes.hybrid") },
@@ -38,7 +38,7 @@ const getIndent = (level?: number) => {
 
 const getTypeLabel = (branch: Branch, t: TFunction) => {
   if (!branch.type) return t("branchTypes.unknown");
-  if (branch.type === "HQ") return "HQ";
+  if (branch.type === "HQ") return t("branchTypes.HQ");
 
   const branchTypeKey = branch.type.toLowerCase();
   return t(`branchTypes.${branchTypeKey}`);

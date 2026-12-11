@@ -42,7 +42,7 @@ test.describe("Pochta → Qaytarish — 1440px", () => {
     await expect(page.getByRole("region", { name: "Tanlangan so'rovlar" })).toContainText("1 ta so'rov tanlandi");
     const dialog = await openActionDialog(page, "approve");
     expect(actions).toEqual([]);
-    await expect(dialog).toContainText("1 ta buyurtma kuryerlardan olinadi va HQ omboriga qaytariladi.");
+    await expect(dialog).toContainText("1 ta buyurtma kuryerlardan olinadi va bosh ofis omboriga qaytariladi.");
 
     const response = page.waitForResponse(
       (res) => res.url().endsWith("/post/return-requests/approve") && res.request().method() === "POST",
@@ -92,7 +92,7 @@ test.describe("Pochta → Qaytarish — 1440px", () => {
     await page.getByRole("checkbox", { name: "Barcha so'rovlarni tanlash" }).check();
     const dialog = await openActionDialog(page, "approve");
 
-    await expect(dialog).toContainText("7 ta buyurtma kuryerlardan olinadi va HQ omboriga qaytariladi.");
+    await expect(dialog).toContainText("7 ta buyurtma kuryerlardan olinadi va bosh ofis omboriga qaytariladi.");
     await expect(dialog).toContainText("+ 1 ta buyurtma kuryersiz");
     const groups = dialog.getByRole("list", { name: "Kuryerlar bo'yicha" });
     await expect(groups).toContainText("Jasur Tursunov");

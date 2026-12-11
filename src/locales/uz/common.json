@@ -316,12 +316,12 @@
       "text": "Avval partiyadan chiqaring — kuryerga berilmaydi: {{ids}}"
     },
     "hq_courier_region_only": {
-      "title": "HQ viloyatidan emas",
-      "text": "HQ kuryeri faqat HQ viloyati buyurtmasini oladi: {{ids}}"
+      "title": "Bosh ofis viloyatidan emas",
+      "text": "Bosh ofis kuryeri faqat bosh ofis viloyati buyurtmasini oladi: {{ids}}"
     },
     "branch_region_missing": {
       "title": "Viloyat belgilanmagan",
-      "hq": "HQ filialiga viloyat biriktirilmagan — administrator belgilashi kerak.",
+      "hq": "Bosh ofisga viloyat biriktirilmagan — administrator belgilashi kerak.",
       "destination": "Manzil filialga viloyat biriktirilmagan.",
       "post": "Pochtaning viloyati belgilanmagan."
     },
@@ -338,7 +338,7 @@
       "text": "Filial menejeri qabul qilgach, pochta sizga ko'rinadi."
     },
     "new_posts_hq_only": {
-      "title": "Yangi pochtalar faqat HQ xodimlari uchun",
+      "title": "Yangi pochtalar faqat bosh ofis xodimlari uchun",
       "text": "Filialga kelgan pochtalar «Eski» va «Rad etilgan» bo'limlarida."
     },
     "order_not_in_your_branch": {

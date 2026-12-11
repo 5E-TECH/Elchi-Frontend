@@ -220,9 +220,9 @@ describe("toHqCourierOptions", () => {
     const options = toHqCourierOptions(hqCouriersResponse, t);
 
     expect(options.map((option) => [option.key, option.name, option.subtitle, option.amount])).toEqual([
-      ["courier:263", "Ali Valiyev", "HQ kuryeri · +998901234567", 250000],
-      ["courier:14", "+998907654321", "HQ kuryeri · +998907654321", 50000],
-      ["courier:300", "Foydalanuvchi", "HQ kuryeri", 1000],
+      ["courier:263", "Ali Valiyev", "Bosh ofis kuryeri · +998901234567", 250000],
+      ["courier:14", "+998907654321", "Bosh ofis kuryeri · +998907654321", 50000],
+      ["courier:300", "Foydalanuvchi", "Bosh ofis kuryeri", 1000],
     ]);
     expect(options.every((option) => option.kind === "courier")).toBe(true);
   });
@@ -322,7 +322,7 @@ describe("useReceiveOptions", () => {
       "courier:14",
       "courier:300",
     ]);
-    expect(result.current.description).toBe("Filial menejeri yoki HQ kuryerini tanlang");
+    expect(result.current.description).toBe("Filial menejeri yoki bosh ofis kuryerini tanlang");
     expect(queries.enabled.couriers.every((enabled) => !enabled)).toBe(true);
   });
 

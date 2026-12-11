@@ -116,10 +116,10 @@ describe("Orders — bekor qilinganlarni HQ'ga yuborish", () => {
       ),
     ).toBeInTheDocument();
 
-    await user.click(within(bar).getByRole("button", { name: "HQ'ga yuborish" }));
+    await user.click(within(bar).getByRole("button", { name: "Bosh ofisga yuborish" }));
 
     expect(sendToPost).toHaveBeenCalledWith(["10298", "10296"], expect.anything());
-    expect(await screen.findByText("Bekor qilingan buyurtmalar HQ'ga yuborildi")).toBeInTheDocument();
+    expect(await screen.findByText("Bekor qilingan buyurtmalar bosh ofisga yuborildi")).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Tanlangan buyurtmalar" })).not.toBeInTheDocument();
   });
 
@@ -150,7 +150,7 @@ describe("Orders — bekor qilinganlarni HQ'ga yuborish", () => {
 
     expect(getActiveScanTarget()).toMatchObject({
       id: "orders:cancelled-to-hq",
-      title: "HQ'ga yuborish",
+      title: "Bosh ofisga yuborish",
       context: "Bekor qilingan buyurtmalar · 2 ta",
       progress: { done: 0, total: 2, label: "ta tanlandi" },
     });
@@ -303,7 +303,7 @@ describe("Orders — «Bekor qilingan» tabida skan: sahifadan mustaqil, faqat a
     expect(await screen.findByText("Allaqachon tanlangan")).toBeInTheDocument();
     expect(get).not.toHaveBeenCalled();
 
-    await user.click(within(bar).getByRole("button", { name: "HQ'ga yuborish" }));
+    await user.click(within(bar).getByRole("button", { name: "Bosh ofisga yuborish" }));
     expect(sendToPost).toHaveBeenLastCalledWith(["10400"], expect.anything());
   });
 
@@ -421,7 +421,7 @@ describe("Orders — «Bekor qilingan» tabida skan: sahifadan mustaqil, faqat a
 
     const bar = screen.getByRole("region", { name: "Tanlangan buyurtmalar" });
     await waitFor(() => expect(within(bar).getByText("1 ta buyurtma tanlandi")).toBeInTheDocument());
-    await user.click(within(bar).getByRole("button", { name: "HQ'ga yuborish" }));
+    await user.click(within(bar).getByRole("button", { name: "Bosh ofisga yuborish" }));
     expect(sendToPost).toHaveBeenLastCalledWith(["10296"], expect.anything());
   });
 });

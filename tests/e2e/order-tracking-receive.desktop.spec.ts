@@ -29,11 +29,11 @@ test.describe("Buyurtma tarixi — pochta qabuli (1440)", () => {
       const all = texts.join("\n");
 
       expect(all).toContain("Menejer Ravshan Ortiqov pochtani qabul qildi — TEST Claude Surxondaryo filiali");
-      expect(all).toContain("HQ'dan TEST Claude Surxondaryo filialiga jo'natdi");
+      expect(all).toContain("bosh ofisdan TEST Claude Surxondaryo filialiga jo'natdi");
       expect(all).not.toMatch(/filiali filialiga/);
       expect(all).not.toMatch(/kutilmoqda holatiga qaytardi/);
 
-      expect(all).toContain("Kimdan: Bosh ofis (HQ)");
+      expect(all).toContain("Kimdan: Bosh ofis");
       expect(all).toContain("Jo'natuvchi: Filial");
       expect(all).toContain("Jo'natuvchi roli: Menejer");
       expect(all).not.toMatch(/From Holder Type|Received By|Source Type|BRANCH|101/);

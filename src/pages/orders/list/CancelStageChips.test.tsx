@@ -16,10 +16,10 @@ describe("CancelStageChips", () => {
       "Kuryerda",
       "Yo'lda",
       "Filialda",
-      "HQ'da",
+      "Bosh ofisda",
       "Topshirilgan",
     ]);
-    expect(screen.getByRole("button", { name: "HQ'da" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Bosh ofisda" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "Barchasi" })).toHaveAttribute("aria-pressed", "false");
 
     fireEvent.click(screen.getByRole("button", { name: "Topshirilgan" }));

@@ -298,7 +298,7 @@ export const RECEIPT_PACKAGE_SAMPLES = {
     direction: "forward",
     token: "BTB-1a2b3c4d5e6f7a8b",
     createdAt: "2026-10-23T09:15:00.000Z",
-    from: "Toshkent HQ",
+    from: "Bosh ofis (Toshkent)",
     to: "Samarqand filiali",
     ordersCount: 48,
     totalPrice: 8_640_000,
@@ -310,7 +310,7 @@ export const RECEIPT_PACKAGE_SAMPLES = {
     id: "2493",
     token: "POST-1a2b3c4d5e6f7a8b9c",
     createdAt: "2026-10-23T11:40:00.000Z",
-    from: "Toshkent HQ",
+    from: "Bosh ofis (Toshkent)",
     to: "Samarqand viloyati",
     ordersCount: 40,
     // Ega 2026-12-11: summa yo'q; HQ → filial o'tkazmasi — qabul qiluvchi filial menejeri va uning raqami.

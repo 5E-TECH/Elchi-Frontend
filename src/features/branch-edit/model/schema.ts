@@ -1,6 +1,9 @@
 import * as yup from "yup";
 import i18n from "../../../i18n";
-import { isCompleteUzbekistanPhone } from "../../../shared/lib/phone";
+import { getUzbekistanPhoneDigits, isCompleteUzbekistanPhone } from "../../../shared/lib/phone";
+
+/** Bo'sh yoki faqat «+998» — raqam yozilmagan. */
+export const isBlankUzbekistanPhone = (value?: string | null) => getUzbekistanPhoneDigits(value ?? "").length === 0;
 
 /**
  * `useForm({ context })` orqali beriladi. HQ (bosh ofis) filialining turi
@@ -32,9 +35,21 @@ export const branchEditSchema = yup.object({
     })
     .required(i18n.t("branches:validation.type")),
   code: yup.string().trim().required(i18n.t("branches:validation.code")),
-  phone_number: yup
-    .string()
-    .required(i18n.t("branches:validation.phone"))
-    .test("uz-phone", i18n.t("branches:validation.phoneFormat"), isCompleteUzbekistanPhone),
+  // Bosh ofisda telefon ixtiyoriy: backend uni majburlamaydi (`phone_number?`), bosh ofis esa
+  // ishga tushishda telefonsiz yaratiladi — majburiy bo'lsa, nomini ham o'zgartirib bo'lmasdi.
+  // Raqam yozilgan bo'lsa — baribir to'liq bo'lishi kerak.
+  phone_number: yup.string().default("").defined().when("$isHqBranch", {
+    is: (isHqBranch?: boolean) => Boolean(isHqBranch),
+    then: (schema) =>
+      schema.test(
+        "uz-phone-optional",
+        i18n.t("branches:validation.phoneFormat"),
+        (value) => isBlankUzbekistanPhone(value) || isCompleteUzbekistanPhone(value),
+      ),
+    otherwise: (schema) =>
+      schema
+        .required(i18n.t("branches:validation.phone"))
+        .test("uz-phone", i18n.t("branches:validation.phoneFormat"), isCompleteUzbekistanPhone),
+  }),
   address: yup.string().required(i18n.t("branches:validation.address")),
 });

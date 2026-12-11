@@ -248,6 +248,13 @@ const formatMetadataValue = (t: T, normalizedKey: string, value: string) => {
   if (HOLDER_TYPE_VALUE_KEYS.has(normalizedKey)) {
     return t(`tracking.holderValue.${normalizeKey(value)}`, { defaultValue: "" }) || humanize(value.toLowerCase());
   }
+  // Ega 2026-12-11: foydalanuvchiga «HQ» emas, «Bosh ofis». `from_branch: "HQ"` (bekor buyurtma filialga qaytarildi)
+  // jumlada allaqachon bor («bosh ofisdan … qaytardi») — alohida xom «HQ» qatori chiqmaydi; boshqa kalitdagi
+  // «HQ» belgisi — `tracking.holderValue.hq`.
+  if (value.trim().toUpperCase() === "HQ") {
+    if (normalizedKey === "from_branch" || normalizedKey === "to_branch") return "";
+    return t("tracking.holderValue.hq");
+  }
   if (ROLE_VALUE_KEYS.has(normalizedKey)) return getRoleLabel(t, value);
   return value;
 };

@@ -25,7 +25,7 @@ test.describe("Bekor bosqichi — 390px", () => {
     await page.goto("/orders");
     const hqCard = page.getByRole("link").filter({ hasText: "Malika Yusupova" });
     await expect(hqCard).toBeVisible({ timeout: 60_000 });
-    await expect(hqCard.getByText("Bekor · HQ'da")).toBeVisible();
+    await expect(hqCard.getByText("Bekor · Bosh ofisda")).toBeVisible();
     await expect(hqCard.getByTestId("cancel-return-place")).toHaveText("Toshkent HQ · 2 kun");
 
     const transitCard = page.getByRole("link").filter({ hasText: "Shahnoza Ergasheva" });
