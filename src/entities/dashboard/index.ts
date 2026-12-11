@@ -901,7 +901,12 @@ export const normalizeRevenueResponse = (payload: unknown): RevenueResponse => {
   };
 };
 
-const useGetDashboard = (params?: AnalyticsDateParams, enabled = true, scope = "anonymous") =>
+const useGetDashboard = (
+  params?: AnalyticsDateParams,
+  enabled = true,
+  scope = "anonymous",
+  options?: { refetchOnMount?: boolean | "always" },
+) =>
   useQuery<DashboardResponse>({
     queryKey: [...DASHBOARD_QUERY_KEY, scope, cleanAnalyticsParams(params)],
     queryFn: () =>
@@ -911,6 +916,7 @@ const useGetDashboard = (params?: AnalyticsDateParams, enabled = true, scope = "
     enabled,
     staleTime: 30_000,
     refetchOnWindowFocus: false,
+    ...(options?.refetchOnMount === undefined ? {} : { refetchOnMount: options.refetchOnMount }),
     // Dashboard bloklari xatoni o'zi ko'rsatadi (`ErrorState`); oldingi davr so'rovi — faqat delta yashirinadi.
     meta: { silentError: true },
   });

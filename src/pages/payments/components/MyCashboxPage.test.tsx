@@ -20,11 +20,16 @@ const api = vi.hoisted(() => ({
 }));
 
 // qzjTMWPb: kunlik agregatlar bu testda emas — 403 holati: bloklar chizilmaydi, sahifa o'zgarmaydi.
+const daily = vi.hoisted(() => ({ enabled: [] as boolean[] }));
+
 vi.mock("../../../entities/payments/financeDaily", async (importOriginal) => {
   const forbidden = () => ({ isError: true, error: { response: { status: 403 } }, isLoading: false, refetch: vi.fn() });
   return {
     ...(await importOriginal<object>()),
-    useFinanceHistoryDaily: forbidden,
+    useFinanceHistoryDaily: (_params: unknown, enabled = true) => {
+      daily.enabled.push(enabled);
+      return forbidden();
+    },
     useFinancialBalanceDaily: forbidden,
   };
 });
@@ -168,6 +173,7 @@ beforeEach(() => {
   dash.isPending = false;
   dash.isError = false;
   dash.calls.length = 0;
+  daily.enabled.length = 0;
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2026, 9, 8, 18, 0));
 });
@@ -215,7 +221,8 @@ describe("MyCashboxPage — market (ega qarori D2)", () => {
   });
 
   it("sarlavha, balans kartasi («Qarshi tomon: Elchi HQ»), ko'z tugmasi va «Bugun» bloki", async () => {
-    respond("markets", 2_820_000, MARKET_ROWS);
+    // Kassa balansi (5 035 000) ataylab «Tasdiqlangan»dan (2 820 000) farqli — katta son balans emasligini tekshiradi.
+    respond("markets", 5_035_000, MARKET_ROWS);
     const user = userEvent.setup();
     renderWithProviders(<MyCashboxPage />, { route: "/cash-box", preloadedState: asRole("market") });
 
@@ -225,9 +232,14 @@ describe("MyCashboxPage — market (ega qarori D2)", () => {
     // Ega 2026-12-11: market kartasi — HQ kartasidagi summalar (bosh sahifa bilan bitta manba), kassa balansi emas.
     const card = await screen.findByRole("region", { name: "Hisob-kitob holati" });
     expect(screen.queryByRole("region", { name: "Umumiy balans" })).toBeNull();
-    expect(dash.calls).toContainEqual([undefined, true, "my-cashbox:market:263"]);
+    // Bosh sahifa bilan bir xil kesh doirasi, sahifa ochilganda har doim yangidan.
+    expect(dash.calls).toContainEqual([undefined, true, "market:unknown", { refetchOnMount: "always" }]);
+    // Market kartasida kunlik grafik yo'q — `history/daily` so'ralmaydi.
+    expect(daily.enabled.length).toBeGreaterThan(0);
+    expect(daily.enabled.every((enabled) => enabled === false)).toBe(true);
     expect(within(card).getByTestId("market-cashbox-headline-label")).toHaveTextContent("Tasdiqlangan summa");
     expect(card).toHaveTextContent("2 820 000so'm");
+    expect(card).not.toHaveTextContent("5 035 000");
     expect(within(card).getByTestId("market-cashbox-headline-hint")).toHaveTextContent(
       "Sotilganiga 48 soatdan oshgan, pochta puli ayrilgan — Elchi shu summani to'laydi",
     );
@@ -255,19 +267,34 @@ describe("MyCashboxPage — market (ega qarori D2)", () => {
   });
 
   it("market toggle o'chiq: katta raqam «Sotilgan summa · N ta», o'lchagich yo'q (HQ kartasidek)", async () => {
-    dash.amounts = saleAmounts({ confirmEnabled: false });
-    respond("markets", 2_820_000, MARKET_ROWS);
+    // Son bosh sahifadagidek guruhlanadi: «1 234 ta».
+    dash.amounts = saleAmounts({ confirmEnabled: false, soldCount: 1234 });
+    respond("markets", 5_035_000, MARKET_ROWS);
     renderWithProviders(<MyCashboxPage />, { route: "/cash-box", preloadedState: asRole("market") });
 
     const card = await screen.findByRole("region", { name: "Hisob-kitob holati" });
-    expect(within(card).getByTestId("market-cashbox-headline-label")).toHaveTextContent("Sotilgan summa · 12 ta");
+    expect(within(card).getByTestId("market-cashbox-headline-label")).toHaveTextContent(/^Sotilgan summa · 1\s234 ta$/);
     expect(card).toHaveTextContent("4 200 000so'm");
     expect(card).not.toHaveTextContent("2 820 000");
+    expect(card).not.toHaveTextContent("5 035 000");
     expect(within(card).getByTestId("market-cashbox-headline-hint")).toHaveTextContent(
-      "12 ta sotilgan buyurtma, pochta puli ayrilgan",
+      /^1\s234 ta sotilgan buyurtma, pochta puli ayrilgan$/,
     );
     expect(within(card).queryByRole("meter")).toBeNull();
     expect(within(card).queryByTestId("market-cashbox-sale")).toBeNull();
+  });
+
+  it("market summalari yuklanayotganda: skelet, yorliq va «hisoblab bo'lmadi» yo'q", async () => {
+    dash.isPending = true;
+    respond("markets", 5_035_000, MARKET_ROWS);
+    renderWithProviders(<MyCashboxPage />, { route: "/cash-box", preloadedState: asRole("market") });
+
+    const card = await screen.findByRole("region", { name: "Hisob-kitob holati" });
+    expect(within(card).getByTestId("market-cashbox-headline-loading")).toBeInTheDocument();
+    expect(within(card).queryByTestId("market-cashbox-headline-label")).toBeNull();
+    expect(card).not.toHaveTextContent("Summani hisoblab bo'lmadi");
+    expect(card).not.toHaveTextContent("5 035 000");
+    expect(within(card).queryByRole("meter")).toBeNull();
   });
 
   it("market summalari yuklanmasa: «—» va izoh, kassa balansi ko'rsatilmaydi", async () => {
@@ -289,6 +316,8 @@ describe("MyCashboxPage — market (ega qarori D2)", () => {
     expect(card).toHaveTextContent("1 250 000so'm");
     expect(within(card).queryByTestId("market-cashbox-headline-label")).toBeNull();
     expect(dash.calls.every(([, enabled]) => enabled === false)).toBe(true);
+    // Kuryerda kunlik grafik avvalgidek so'raladi.
+    expect(daily.enabled).toContain(true);
   });
 
   it("bekor qilish qatori: «Tuzatish» badge'i va «Buyurtma №10203 · Mijoz qaytardi»", async () => {
