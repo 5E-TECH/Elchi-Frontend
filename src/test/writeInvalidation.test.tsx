@@ -117,11 +117,55 @@ describe("amaldan keyin boshqa ekranlar ham yangilanadi", () => {
     expect(keys()).toEqual([JSON.stringify(["batches"])]);
   });
 
-  it("pochtani filialga jo'natish — «Bugungi», «Eski» va buyurtmalar", async () => {
+  it("pochtani filialga jo'natish — «Bugungi», «Eski» va buyurtmalar; tana { destination_branch_id, order_ids }; 125 s", async () => {
+    apiMock.post.mockClear();
     const keys = await run(useDispatchPostToBranch, (m) =>
       m.mutateAsync({ postId: "7", payload: { destinationBranchId: "9", orderIds: ["1"] } }),
     );
+    // Ombor auditi reg-18 (2026-12-12): gateway 120 s kutadi + «Pochta cheki» yuklanadi (BE #912) — 20 s sukutida
+    // katta pochta «xatolik» ko'rsatardi, holbuki buyurtmalar filialga ketgan bo'lardi.
+    expect(apiMock.post).toHaveBeenCalledWith(
+      "branches/posts/7/dispatch",
+      { destination_branch_id: "9", order_ids: ["1"] },
+      { timeout: 125_000 },
+    );
     expectKeys(keys, [["mails", "detail", "7"], ["mails", "new"], ["mails", "old"], ["orders"]]);
+  });
+
+  it("filialga jo'natish javobsiz qolsa (vaqt tugadi / tarmoq) — natija noma'lum: pochta va buyurtmalar qayta o'qiladi", async () => {
+    for (const error of [
+      { isAxiosError: true, code: "ECONNABORTED", message: "So'rov vaqti tugadi", request: {} },
+      { isAxiosError: true, code: "ERR_NETWORK", message: "Network Error", request: {} },
+    ]) {
+      apiMock.post.mockRejectedValueOnce(error);
+      const keys = await run(useDispatchPostToBranch, (m) =>
+        m.mutateAsync({ postId: "7", payload: { destinationBranchId: "9", orderIds: ["1"] } }).catch(() => undefined),
+      );
+      expectKeys(keys, [["mails", "detail", "7"], ["mails", "new"], ["mails", "old"], ["orders"]]);
+    }
+  });
+
+  it("filialga jo'natish rad etilsa: 404 yoki eskirgan tanlov — faqat tafsilot; boshqa rad — hech narsa", async () => {
+    const rejectWith = (status: number, reason?: string) =>
+      apiMock.post.mockRejectedValueOnce({
+        response: { status, data: { message: "x", data: reason ? { reason } : {} } },
+      });
+    for (const [status, reason] of [
+      [404, undefined],
+      [409, "order_not_in_post"],
+      [400, "post_not_sendable"],
+    ] as const) {
+      rejectWith(status, reason);
+      const stale = await run(useDispatchPostToBranch, (m) =>
+        m.mutateAsync({ postId: "7", payload: { destinationBranchId: "9", orderIds: ["1"] } }).catch(() => undefined),
+      );
+      expect(stale).toEqual([JSON.stringify(["mails", "detail", "7"])]);
+    }
+    rejectWith(400, "region_mismatch");
+    const other = await run(useDispatchPostToBranch, (m) =>
+      m.mutateAsync({ postId: "7", payload: { destinationBranchId: "9", orderIds: ["1"] } }).catch(() => undefined),
+    );
+    expect(other).toEqual([]);
   });
 
   it("pochtani HQ kuryeriga berish — filialga jo'natish bilan bir xil kalitlar; tana { courier_id, order_ids }; 125 s", async () => {
