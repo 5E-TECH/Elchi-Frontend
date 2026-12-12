@@ -91,7 +91,8 @@
     "moreTitle": "Boshqa amallar",
     "dispatchSub": "Buyurtma biriktirish savatiga qo'shiladi",
     "detailTitle": "Buyurtma tafsiloti",
-    "detailSub": "Tarix, to'lovlar va tahrirlash"
+    "detailSub": "Tarix, to'lovlar va tahrirlash",
+    "detailAfterIntake": "Buyurtma sahifasi posilka filialga qabul qilingandan keyin ochiladi."
   },
   "package": {
     "title": "Paket {{code}}",
