@@ -93,7 +93,8 @@
     "moreTitle": "More actions",
     "dispatchSub": "The order is added to the assignment list",
     "detailTitle": "Order details",
-    "detailSub": "History, payments and editing"
+    "detailSub": "History, payments and editing",
+    "detailAfterIntake": "The order page opens once the parcel is received at a branch."
   },
   "package": {
     "title": "Package {{code}}",

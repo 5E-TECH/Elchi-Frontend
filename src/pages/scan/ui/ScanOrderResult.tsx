@@ -424,14 +424,20 @@ const CourierHeldAlert = ({ name }: { name: string | null }) => {
 type ManagerPanelProps = {
   view: ScanOrderView;
   actions: ManagerScanActions;
+  /**
+   * Skanergacha yashirin hamkor posilkasi (Rizo qopi): `GET orders/:id` ataylab 404 — «Tafsilot» havolasi
+   * yo'q (u «Buyurtma topilmadi» ochardi), o'rniga «qabul qilingandan keyin ochiladi» izohi.
+   */
+  intakeHidden: boolean;
   onSell: () => void;
   onCancel: () => void;
   onDispatch: () => void;
 };
 
-const ManagerAside = ({ view, actions, onSell, onCancel, onDispatch }: ManagerPanelProps) => {
+const ManagerAside = ({ view, actions, intakeHidden, onSell, onCancel, onDispatch }: ManagerPanelProps) => {
   const { t } = useTranslation("scan");
   const hints = [
+    ...(intakeHidden ? [{ icon: FileText, text: t("manager.detailAfterIntake") }] : []),
     ...(actions.hasSellPermission ? [{ icon: Info, text: t("manager.rulesHint") }] : []),
     { icon: Usb, text: t("usbHint") },
   ];
@@ -440,10 +446,12 @@ const ManagerAside = ({ view, actions, onSell, onCancel, onDispatch }: ManagerPa
     <ScanActionCard
       title={t("manager.title")}
       headerAction={
-        <Link to={orderDetailRoute(view.id)} className={buttonClasses({ variant: "ghost", size: "sm" })}>
-          <ExternalLink size={16} aria-hidden="true" className="shrink-0" />
-          {t("manager.detail")}
-        </Link>
+        intakeHidden ? undefined : (
+          <Link to={orderDetailRoute(view.id)} className={buttonClasses({ variant: "ghost", size: "sm" })}>
+            <ExternalLink size={16} aria-hidden="true" className="shrink-0" />
+            {t("manager.detail")}
+          </Link>
+        )
       }
       text={actions.canSell ? t("manager.text") : null}
       hints={hints}
@@ -475,11 +483,14 @@ const ManagerAside = ({ view, actions, onSell, onCancel, onDispatch }: ManagerPa
 const ManagerMoreCard = ({
   view,
   actions,
+  intakeHidden,
   dispatchInList,
   onDispatch,
 }: {
   view: ScanOrderView;
   actions: ManagerScanActions;
+  /** Yashirin posilka: «Buyurtma tafsiloti» qatori yo'q (`ManagerPanelProps.intakeHidden`). */
+  intakeHidden: boolean;
   /** «Kuryerga biriktirish» shu ro'yxatda (pastki panelda sotish/bekor bo'lsa). */
   dispatchInList: boolean;
   onDispatch: () => void;
@@ -505,25 +516,41 @@ const ManagerMoreCard = ({
     );
   };
 
+  const showDetailRow = !intakeHidden;
+  const hasRows = dispatchInList || showDetailRow;
+  const notes = [
+    ...(intakeHidden ? [t("manager.detailAfterIntake")] : []),
+    ...(!actions.hasSellPermission && !actions.courierHeld ? [t("manager.noPermission")] : []),
+  ];
+
   return (
     <Card padding="none" title={t("manager.moreTitle")}>
-      <ul className="m-0 flex list-none flex-col p-0">
-        {dispatchInList ? (
-          <li className="border-b border-border">
-            <Pressable className={cx(rowClass, "border-b-0")} onClick={onDispatch}>
-              {rowBody(Truck, t("manager.dispatch"), t("manager.dispatchSub"))}
-            </Pressable>
-          </li>
-        ) : null}
-        <li>
-          <Link to={orderDetailRoute(view.id)} className={cx(rowClass, "border-b-0")}>
-            {rowBody(FileText, t("manager.detailTitle"), t("manager.detailSub"))}
-          </Link>
-        </li>
-      </ul>
-      {!actions.hasSellPermission && !actions.courierHeld ? (
-        <p className="border-t border-border px-4 py-3 text-xs text-text-muted">{t("manager.noPermission")}</p>
+      {hasRows ? (
+        <ul className="m-0 flex list-none flex-col p-0">
+          {dispatchInList ? (
+            <li className={cx(showDetailRow && "border-b border-border")}>
+              <Pressable className={cx(rowClass, "border-b-0")} onClick={onDispatch}>
+                {rowBody(Truck, t("manager.dispatch"), t("manager.dispatchSub"))}
+              </Pressable>
+            </li>
+          ) : null}
+          {showDetailRow ? (
+            <li>
+              <Link to={orderDetailRoute(view.id)} className={cx(rowClass, "border-b-0")}>
+                {rowBody(FileText, t("manager.detailTitle"), t("manager.detailSub"))}
+              </Link>
+            </li>
+          ) : null}
+        </ul>
       ) : null}
+      {notes.map((note, index) => (
+        <p
+          key={note}
+          className={cx("px-4 py-3 text-xs text-text-muted", (hasRows || index > 0) && "border-t border-border")}
+        >
+          {note}
+        </p>
+      ))}
     </Card>
   );
 };
@@ -593,7 +620,8 @@ export const ScanOrderResult = ({
           : "readonly";
   const showTracking = roleKind === "staff";
   // Skanergacha yashirin hamkor posilkasi (Rizo qopi): `GET orders/:id` va `/tracking` ataylab 404 — tarix
-  // so'ralmaydi, buyurtma sahifasiga havola yo'q (u «topilmadi» ko'rsatardi).
+  // so'ralmaydi, buyurtma sahifasiga havola yo'q (u «topilmadi» ko'rsatardi) — xodimda ham, menejerda ham
+  // («Tafsilot» / «Buyurtma tafsiloti», 2026-12-12).
   const intakeHidden = (order as { intake_hidden?: unknown }).intake_hidden === true;
   // Rizo e2e (2026-12-11): market loginisiz hamkor — superadmin / admin ham qaror qiladi.
   const adminDecision =
@@ -774,6 +802,7 @@ export const ScanOrderResult = ({
     const panel = {
       view,
       actions: managerActions,
+      intakeHidden,
       onSell: () => setDialog("sell"),
       onCancel: () => setDialog("cancel"),
       onDispatch: goDispatch,
@@ -786,6 +815,7 @@ export const ScanOrderResult = ({
           <ManagerMoreCard
             view={view}
             actions={managerActions}
+            intakeHidden={intakeHidden}
             dispatchInList={managerActions.canDispatch && hasSellOrCancel}
             onDispatch={goDispatch}
           />
