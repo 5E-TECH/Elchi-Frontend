@@ -276,8 +276,9 @@ const ReturnMails = ({ layout = "card" }: ReturnMailsProps) => {
     const total = orderIds.length;
     const mutation = type === "approve" ? approveReturnRequests : rejectReturnRequests;
     // Ombor — ro'yxat doirasidan (`scope.type` → `action`): filial yoki HQ.
-    // Filialga kelmagan (o'tkazma) qatorlar boshqacha qaytadi: «Qabul qilindi» + HQ'ning yangi pochtasi (qayta
-    // jo'natish uchun), kuryerdagilar esa «Kutilmoqda» (backend `approveReturnRequests` → `returnDtoOf`).
+    // HQ doirasi (filial o'tkazmasi ham, kuryerdagilar ham — hodisa 2026-12-12, BE #919): «Qabul qilindi» +
+    // viloyatning yangi pochtasi (qayta jo'natish uchun). Filial doirasida kuryerdagilar «Kutilmoqda»
+    // (backend `approveReturnRequests` → `returnDtoOf`).
     const transferCount = selectedItems.filter(isBranchTransfer).length;
     const scopeKey =
       transferCount === selectedItems.length
