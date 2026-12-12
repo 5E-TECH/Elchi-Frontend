@@ -543,6 +543,54 @@ describe("ScanDetailPage — Rizo e2e (2026-12-11)", () => {
     expect(screen.queryByTestId("scan-extra-cost-decision")).not.toBeInTheDocument();
   });
 
+  describe("menejer: skanergacha yashirin posilkada buyurtma sahifasiga havola yo'q (2026-12-12)", () => {
+    const HIDDEN = { ...ORDER, status: "new", intake_hidden: true, post_id: "78", where_deliver: "address" };
+    const originalMatchMedia = window.matchMedia;
+    const setBelowLg = () => {
+      window.matchMedia = ((query: string) => ({
+        matches: query === "(max-width: 1023px)",
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })) as unknown as typeof window.matchMedia;
+    };
+    afterEach(() => {
+      window.matchMedia = originalMatchMedia;
+    });
+
+    it("desktop «Amallar» kartasi: «Tafsilot» o'rniga izoh, biriktirish qoladi", async () => {
+      fetchMock.mockResolvedValue({ type: "order", data: HIDDEN });
+      renderDetail("manager", { user: { branch: { id: "15", type: "REGIONAL" } } });
+
+      expect(await screen.findByRole("button", { name: "Kuryerga biriktirish" })).toBeInTheDocument();
+      expect(screen.getByText("Buyurtma sahifasi posilka filialga qabul qilingandan keyin ochiladi.")).toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: "Tafsilot" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: /Buyurtma sahifasi|Buyurtma tafsiloti/ })).not.toBeInTheDocument();
+    });
+
+    it("planshet / telefon «Boshqa amallar»: «Buyurtma tafsiloti» qatori yo'q, izoh bor", async () => {
+      setBelowLg();
+      fetchMock.mockResolvedValue({ type: "order", data: HIDDEN });
+      renderDetail("manager", { user: REGIONAL_MANAGER });
+
+      expect(await screen.findByRole("heading", { name: "Boshqa amallar" })).toBeInTheDocument();
+      expect(screen.getByText("Buyurtma sahifasi posilka filialga qabul qilingandan keyin ochiladi.")).toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: /Buyurtma tafsiloti/ })).not.toBeInTheDocument();
+    });
+
+    it("odatdagi buyurtma: «Tafsilot» havolasi joyida", async () => {
+      fetchMock.mockResolvedValue({ type: "order", data: { ...HIDDEN, intake_hidden: false } });
+      renderDetail("manager", { user: { branch: { id: "15", type: "REGIONAL" } } });
+
+      expect(await screen.findByRole("link", { name: "Tafsilot" })).toHaveAttribute("href", "/orders/edit/1251175");
+      expect(screen.queryByText("Buyurtma sahifasi posilka filialga qabul qilingandan keyin ochiladi.")).not.toBeInTheDocument();
+    });
+  });
+
   it("menejer: sotilgan buyurtmada «Kuryerga biriktirish» yo'q (`/dispatch` qoidasi)", async () => {
     fetchMock.mockResolvedValue({
       type: "order",
