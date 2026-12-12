@@ -88,7 +88,7 @@
   "placeholders": {
     "name": "Filial nomini kiriting",
     "parent": "Yuqori filialni tanlang",
-    "parentForHq": "HQ uchun yuqori filial kerak emas",
+    "parentForHq": "Bosh ofis uchun yuqori filial kerak emas",
     "code": "Masalan: TSH-CHL",
     "phone": "90 123 45 67",
     "region": "Viloyatni tanlang",
@@ -96,7 +96,7 @@
     "address": "Filial manzilini kiriting"
   },
   "branchTypes": {
-    "HQ": "HQ",
+    "HQ": "Bosh ofis",
     "CITY": "Shahar",
     "REGIONAL": "Viloyat",
     "DISTRICT": "Tuman",
@@ -152,7 +152,7 @@
     "name": "Filial nomini kiriting",
     "parent": "Yuqori filialni tanlang",
     "type": "Filial turini tanlang",
-    "hqDisabled": "HQ allaqachon mavjud",
+    "hqDisabled": "Bosh ofis allaqachon mavjud",
     "code": "Qisqa nomni kiriting",
     "phone": "Telefon raqamini kiriting",
     "phoneFormat": "Telefon raqam 9 ta raqamdan iborat bo'lishi kerak",
@@ -199,7 +199,8 @@
       "description": "{{name}} filiallar ro'yxatidan o'chiriladi."
     },
     "form": {
-      "hqTypeLocked": "HQ turini o'zgartirib bo'lmaydi",
+      "hqTypeLocked": "Bosh ofis turini o'zgartirib bo'lmaydi",
+      "hqCodeLocked": "Bosh ofisning qisqa nomini o'zgartirib bo'lmaydi — tizim bosh ofisni shu nom bilan topadi",
       "parentHint": "Qabul punktlari yuqori filial bo'la olmaydi",
       "parentEmpty": "Filial topilmadi"
     },
@@ -214,7 +215,7 @@
       "notFoundHint": "Filial o'chirilgan yoki havola noto'g'ri. Filiallar ro'yxatiga qayting.",
       "cashboxTitle": "Kassa sozlamalari",
       "cashboxDebt": "Kassa qarzga ishlaydi",
-      "cashboxDebtHint": "Yoqiq bo'lsa, HQ filialdan qarzidan ortiq pul qabul qila oladi — filial kassasi minusga tushadi, ortig'i «HQ qarzi» bo'lib qoladi va keyingi sotuvlar uni yopadi. O'chiq bo'lsa, kassadagidan ortiq qabul qilib bo'lmaydi",
+      "cashboxDebtHint": "Yoqiq bo'lsa, bosh ofis filialdan qarzidan ortiq pul qabul qila oladi — filial kassasi minusga tushadi, ortig'i «Bosh ofis qarzi» bo'lib qoladi va keyingi sotuvlar uni yopadi. O'chiq bo'lsa, kassadagidan ortiq qabul qilib bo'lmaydi",
       "cashboxDebtOn": "Filial kassasi qarzga ishlashi yoqildi",
       "cashboxDebtOff": "Filial kassasi qarzga ishlashi o'chirildi",
       "cashboxDebtError": "Sozlamani saqlab bo'lmadi",
@@ -240,7 +241,7 @@
     "addEmployee": {
       "description": "{{branch}}ga foydalanuvchini biriktiring.",
       "hint": "Faqat hech qaysi filialga biriktirilmagan faol menejer, ro'yxatchi va kuryerlar ko'rsatiladi",
-      "hintHq": "Faqat hech qaysi filialga biriktirilmagan faol ro'yxatchi va kuryerlar ko'rsatiladi — HQ da menejer bo'lmaydi",
+      "hintHq": "Faqat hech qaysi filialga biriktirilmagan faol ro'yxatchi va kuryerlar ko'rsatiladi — bosh ofisda menejer bo'lmaydi",
       "hintPickup": "Faqat hech qaysi filialga biriktirilmagan faol menejer va ro'yxatchilar ko'rsatiladi — qabul punktida kuryer bo'lmaydi",
       "listLabel": "Foydalanuvchilar",
       "empty": "Foydalanuvchi topilmadi",
@@ -290,7 +291,7 @@
   },
   "telegram": {
     "title": "Kassa hisoboti · Telegram",
-    "hint": "Kassa (smena) yopilganda — qo'lda yoki kun oxirida avtomatik — hisobot xabar va Excel fayl sifatida filial Telegram guruhiga yoki menejerlarning shaxsiy chatiga yuboriladi. Asosiy kassa smenasi yopilganda ham shu yerga faqat filialning o'zi HQ'ga topshirgan puli boradi.",
+    "hint": "Kassa (smena) yopilganda — qo'lda yoki kun oxirida avtomatik — hisobot xabar va Excel fayl sifatida filial Telegram guruhiga yoki menejerlarning shaxsiy chatiga yuboriladi. Asosiy kassa smenasi yopilganda ham shu yerga faqat filialning o'zi bosh ofisga topshirgan puli boradi.",
     "groupTitle": "Filial guruhi",
     "connected": "Ulangan",
     "inactive": "Nofaol",

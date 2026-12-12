@@ -62,6 +62,11 @@ export const toPostReceiptSource = (input: {
   postId: string;
   post?: MailDetailPost | null;
   orders: ReadonlyArray<PostOrder>;
+  /**
+   * Buyurtmalar soni qatorlarsiz ma'lum bo'lsa (jo'natish javobidagi `destination_posts[].orders_count`, ega
+   * 2026-12-11) — shu son; aks holda `orders.length`.
+   */
+  ordersCount?: number | null;
   /** Zaxiralar (eski backendda `post` meta'si yo'q): ro'yxat qatoridagi viloyat, sana, kuryer. */
   regionName?: string | null;
   createdAt?: string | null;
@@ -80,7 +85,7 @@ export const toPostReceiptSource = (input: {
       orders[0]?.district?.region?.name ??
       orders[0]?.region?.name ??
       null,
-    ordersCount: orders.length,
+    ordersCount: input.ordersCount ?? orders.length,
     courier: post?.courier ?? input.courier ?? null,
     recipientBranch: recipientBranchOf(post?.recipient_branch),
   };

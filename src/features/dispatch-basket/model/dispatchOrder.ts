@@ -1,3 +1,10 @@
+import {
+  humanizeOrderStatus,
+  normalizeOrderStatus,
+  ORDER_STATUS_REGISTRY,
+} from "../../../entities/order/model/statusRegistry";
+import type { OrderStatus } from "../../../entities/order/types/order";
+
 /**
  * Biriktirish savatidagi buyurtma — `GET orders/qr-code/:token` (skan) javobidan. `/dispatch` sahifasi va
  * `/scan/:token` dagi «Kuryerga biriktirish» bir xil shaklni savatga qo'yadi (avval `pages/dispatch/model`
@@ -99,4 +106,46 @@ export const sanitizeDispatchOrder = (value: unknown): DispatchOrder | null => {
     createdAt: nullableText(source.createdAt),
     status: nullableText(source.status),
   };
+};
+
+/**
+ * KURYERGA BIRIKTIRISH MUMKIN BO'LGAN HOLAT — backend `assignOrdersToCourier` (logistics) bilan AYNAN bir xil: faqat
+ * yangi, qabul qilingan yoki kutilayotgan buyurtma. Boshqa holatdagi buyurtma savatga qo'shilmaydi (Rizo e2e,
+ * 2026-12-11: sotilgan №588 savatga jimgina tushib, server faqat «Biriktirish» bosilganda rad etardi).
+ *
+ *  - `sold` — sotilgan / to'langan («Sotilgan buyurtmani kuryerga biriktirib bo'lmaydi»);
+ *  - `cancelled` — bekor qilingan / marketga qaytarilgan;
+ *  - `other` — qolgani (yaratilgan, yo'lda, mijoz kutilmoqda, yopilgan, noma'lum yangi holat) — matnda holat nomi.
+ * Holat kelmagan (bo'sh) javob — `null`: rad etilmaydi, biriktirishda server o'zi aytadi.
+ */
+export type DispatchStatusBlock = "sold" | "cancelled" | "other";
+
+const DISPATCHABLE_STATUSES: ReadonlySet<OrderStatus> = new Set<OrderStatus>(["new", "received", "waiting"]);
+const SOLD_STATUSES: ReadonlySet<OrderStatus> = new Set<OrderStatus>(["sold", "paid", "partly_paid"]);
+const CANCELLED_STATUSES: ReadonlySet<OrderStatus> = new Set<OrderStatus>([
+  "cancelled",
+  "cancelled (sent)",
+  "returned_to_market",
+]);
+
+export const getDispatchStatusBlock = (status: unknown): DispatchStatusBlock | null => {
+  if (status === null || status === undefined || (typeof status === "string" && !status.trim())) return null;
+  const normalized = normalizeOrderStatus(status);
+  if (normalized && DISPATCHABLE_STATUSES.has(normalized)) return null;
+  if (normalized && SOLD_STATUSES.has(normalized)) return "sold";
+  if (normalized && CANCELLED_STATUSES.has(normalized)) return "cancelled";
+  return "other";
+};
+
+/**
+ * Rad etish matni uchun holat nomi: ma'lum holat — `status` nomlar fazosidagi kalit (`t(key, { ns: "status" })`),
+ * noma'lum — o'qiladigan xom qiymat (`humanizeOrderStatus`).
+ */
+export const dispatchStatusLabel = (
+  status: unknown,
+  translateStatus: (labelKey: string) => string,
+): string => {
+  const normalized = normalizeOrderStatus(status);
+  if (normalized) return translateStatus(ORDER_STATUS_REGISTRY[normalized].labelKey);
+  return humanizeOrderStatus(status) ?? String(status ?? "");
 };

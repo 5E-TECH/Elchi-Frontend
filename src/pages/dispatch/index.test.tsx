@@ -389,6 +389,44 @@ describe("DispatchPage — skanerlash va biriktirish", () => {
     expect(screen.queryByRole("checkbox", { name: /ni tanlash/ })).not.toBeInTheDocument();
   });
 
+  it("Rizo e2e: sotilgan buyurtma savatga qo'shilmaydi — skan paytida aniq o'zbekcha sabab", async () => {
+    mocks.fetchScanDetail.mockResolvedValue(orderDetail("588", "Rizo mijozi", { status: "sold" }));
+    renderWithProviders(<DispatchPage />, { preloadedState: hqRegistrator });
+
+    await scan("tok-588");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "№588 — sotilgan buyurtmani kuryerga biriktirib bo'lmaydi",
+    );
+    expect(screen.queryByRole("checkbox", { name: "№588 ni tanlash" })).not.toBeInTheDocument();
+    expect(screen.getByText("Hali buyurtma qo'shilmagan")).toBeInTheDocument();
+    expect(mocks.feedback).toHaveBeenCalledWith("error", "№588 — sotilgan buyurtmani kuryerga biriktirib bo'lmaydi");
+    expect(window.localStorage.getItem(dispatchBasketStorageKey(HQ_SCOPE))).toBeNull();
+  });
+
+  it("bekor qilingan va boshqa mos bo'lmagan holat ham rad etiladi; kutilayotgan buyurtma qo'shiladi", async () => {
+    mocks.fetchScanDetail
+      .mockResolvedValueOnce(orderDetail("601", "Bekor mijoz", { status: "cancelled" }))
+      .mockResolvedValueOnce(orderDetail("602", "Yo'ldagi mijoz", { status: "on the road" }))
+      .mockResolvedValueOnce(orderDetail("603", "Kutayotgan mijoz", { status: "waiting" }));
+    renderWithProviders(<DispatchPage />, { preloadedState: hqRegistrator });
+
+    await scan("tok-601");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "№601 — bekor qilingan buyurtmani kuryerga biriktirib bo'lmaydi",
+    );
+
+    await scan("tok-602");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "№602 — «Yo'lda» holatidagi buyurtmani kuryerga biriktirib bo'lmaydi. Faqat yangi, qabul qilingan yoki kutilayotgan buyurtma biriktiriladi",
+    );
+
+    await scan("tok-603");
+    expect(await screen.findByRole("checkbox", { name: "№603 ni tanlash" })).toBeChecked();
+    expect(screen.queryByRole("checkbox", { name: "№601 ni tanlash" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: "№602 ni tanlash" })).not.toBeInTheDocument();
+  });
+
   it("noma'lum sababli xato — avvalgidek backend matni", async () => {
     mocks.fetchScanDetail.mockRejectedValue({ response: { status: 400, data: { message: "Buyurtma bekor qilingan" } } });
     renderWithProviders(<DispatchPage />, { preloadedState: hqRegistrator });

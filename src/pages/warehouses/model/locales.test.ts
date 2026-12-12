@@ -43,7 +43,7 @@ describe("warehouses — uz/ru/en", () => {
     // viloyat filiallari» kengaytirildi (maket yo'q — eng yaqini superadmin-warehouse-list / -create-dialog).
     expect(uz.list.description).toBe("Markaziy va viloyat omborlari: qoldiq, band va harakatlar");
     expect(uz.create.title).toBe("Ombor ochish");
-    expect(uz.create.branchHint).toBe("Ro'yxatda faqat ombori yo'q filiallar: HQ (markaziy ombor) va viloyat filiallari");
+    expect(uz.create.branchHint).toBe("Ro'yxatda faqat ombori yo'q filiallar: bosh ofis (markaziy ombor) va viloyat filiallari");
     expect(uz.stockIn.title).toBe("Omborga mahsulot qo'shish");
     expect(uz.stockIn.description).toBe("Kirim — mahsulot darhol qoldiqqa qo'shiladi");
     expect(uz.stockIn.usbReady).toBe("USB skaner tayyor");

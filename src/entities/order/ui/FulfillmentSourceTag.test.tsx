@@ -13,7 +13,7 @@ describe("FulfillmentSourceTag", () => {
     expect(screen.getByTestId("fulfillment-source-badge")).toHaveTextContent("Ombordan · Samarqand filiali ombori");
     expect(screen.getByTestId("fulfillment-source-badge")).toHaveAttribute(
       "title",
-      "Ombordan · Samarqand filiali ombori. Buyurtma viloyat omboridan ketadi — HQ va pochtasiz",
+      "Ombordan · Samarqand filiali ombori. Buyurtma viloyat omboridan ketadi — bosh ofis va pochtasiz",
     );
     view.unmount();
 

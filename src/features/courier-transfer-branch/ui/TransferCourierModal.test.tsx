@@ -262,7 +262,7 @@ describe("TransferCourierModal — yangi filial tanlovi", () => {
     expect(sirdaryo).toBeEnabled();
     expect(sirdaryo).toHaveAccessibleName(/Viloyat$/);
     expect(target("Bosh ofis")).toBeEnabled();
-    expect(target("Bosh ofis")).toHaveAccessibleName(/HQ$/);
+    expect(target("Bosh ofis")).toHaveAccessibleName(/Bosh ofis.*Bosh ofis$/);
     // Menejersiz filial ko'rinadi, lekin tanlanmaydi — sababi radio izohida.
     const buxoro = target("Buxoro");
     expect(buxoro).toBeDisabled();

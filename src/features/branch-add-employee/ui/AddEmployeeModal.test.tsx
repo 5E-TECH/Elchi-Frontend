@@ -180,7 +180,7 @@ describe("AddEmployeeModal (v2)", () => {
     const dialog = await screen.findByRole("dialog", { name: "Xodim qo'shish" });
     expect(
       within(dialog).getByText(
-        "Faqat hech qaysi filialga biriktirilmagan faol ro'yxatchi va kuryerlar ko'rsatiladi — HQ da menejer bo'lmaydi",
+        "Faqat hech qaysi filialga biriktirilmagan faol ro'yxatchi va kuryerlar ko'rsatiladi — bosh ofisda menejer bo'lmaydi",
       ),
     ).toBeInTheDocument();
     const list = within(dialog).getByRole("listbox", { name: "Foydalanuvchilar" });

@@ -141,9 +141,9 @@ describe("«Qayerdan yuboriladi» — superadmin", () => {
     expect(stock).toHaveAttribute("title", "Mavjud dona — Samarqand filiali ombori");
     expect(screen.getByTestId("summary-source")).toHaveTextContent("Samarqand filiali ombori");
 
-    await user.click(within(sourceCard()).getByRole("radio", { name: /Toshkent HQ/ }));
-    expect(within(sourceCard()).getByRole("radio", { name: /Toshkent HQ/ })).toBeChecked();
-    expect(screen.getByTestId("summary-source")).toHaveTextContent("Toshkent HQ");
+    await user.click(within(sourceCard()).getByRole("radio", { name: /Bosh ofis \(Toshkent\)/ }));
+    expect(within(sourceCard()).getByRole("radio", { name: /Bosh ofis \(Toshkent\)/ })).toBeChecked();
+    expect(screen.getByTestId("summary-source")).toHaveTextContent("Bosh ofis (Toshkent)");
     expect(within(sourceCard()).getByText(/Omborda band qilinmaydi/)).toBeInTheDocument();
 
     await user.type(screen.getByRole("combobox", { name: /^Telefon/ }), "901234567");
@@ -180,17 +180,17 @@ describe("«Qayerdan yuboriladi» — superadmin", () => {
     );
   });
 
-  it("yetmaydi — kartalar o'rnida «Omborda yetmaydi — butun buyurtma HQ'dan ketadi» va sababi; «Omborda: 0» ogohlantirish tonida", async () => {
+  it("yetmaydi — kartalar o'rnida «Omborda yetmaydi — butun buyurtma bosh ofisdan ketadi» va sababi; «Omborda: 0» ogohlantirish tonida", async () => {
     resolveReply = SHORT;
     const user = userEvent.setup();
     renderWithProviders(<OrderCreate />, { preloadedState: stateOf("registrator", { branch: { id: "1", type: "HQ" } }) });
     await toStep2(user);
     await fillAreaAndProduct(user);
-    expect(await within(sourceCard()).findByText("Omborda yetmaydi — butun buyurtma HQ'dan ketadi")).toBeInTheDocument();
+    expect(await within(sourceCard()).findByText("Omborda yetmaydi — butun buyurtma bosh ofisdan ketadi")).toBeInTheDocument();
     expect(within(sourceCard()).getByText(/Telefon ushlagich: kerak 1, bor 0/)).toBeInTheDocument();
     expect(within(sourceCard()).queryByRole("radio")).not.toBeInTheDocument();
     expect(screen.getByTestId("item-warehouse-stock")).toHaveTextContent("Omborda: 0");
-    expect(screen.getByTestId("summary-source")).toHaveTextContent("Toshkent HQ");
+    expect(screen.getByTestId("summary-source")).toHaveTextContent("Bosh ofis (Toshkent)");
   });
 
   it("tuman ombori to'xtatilgan — o'chiq karta «To'xtatilgan», HQ tanlangan", async () => {
@@ -202,19 +202,19 @@ describe("«Qayerdan yuboriladi» — superadmin", () => {
     const paused = await within(sourceCard()).findByRole("radio", { name: /Urgut filiali ombori/ });
     expect(paused).toBeDisabled();
     expect(within(sourceCard()).getByText("To'xtatilgan")).toBeInTheDocument();
-    expect(within(sourceCard()).getByText("Yangi buyurtma tushmaydi — buyurtma HQ'dan ketadi")).toBeInTheDocument();
-    expect(within(sourceCard()).getByRole("radio", { name: /Toshkent HQ/ })).toBeChecked();
+    expect(within(sourceCard()).getByText("Yangi buyurtma tushmaydi — buyurtma bosh ofisdan ketadi")).toBeInTheDocument();
+    expect(within(sourceCard()).getByRole("radio", { name: /Bosh ofis \(Toshkent\)/ })).toBeChecked();
   });
 
   it("katalogda yo'q mahsulot — so'rovsiz «butun buyurtma HQ'dan ketadi»", async () => {
     const user = userEvent.setup();
     renderWithProviders(<OrderCreate />, { preloadedState: stateOf("superadmin") });
     await toStep2(user);
-    expect(screen.getByText("Omborda yo'q mahsulot qo'shilsa, butun buyurtma HQ'dan ketadi")).toBeInTheDocument();
+    expect(screen.getByText("Omborda yo'q mahsulot qo'shilsa, butun buyurtma bosh ofisdan ketadi")).toBeInTheDocument();
     await pickOption(user, "customer.region_id", "Samarqand viloyati • 1718");
     await pickOption(user, "customer.district_id", "Urgut • 1718236");
     await user.type(screen.getByPlaceholderText("Mahsulot nomi"), "Qo'lda mahsulot{Enter}");
-    expect(await within(sourceCard()).findByText("Katalogda yo'q mahsulot bor — butun buyurtma HQ'dan ketadi")).toBeInTheDocument();
+    expect(await within(sourceCard()).findByText("Katalogda yo'q mahsulot bor — butun buyurtma bosh ofisdan ketadi")).toBeInTheDocument();
     expect(resolveCalls()).toHaveLength(0);
   });
 

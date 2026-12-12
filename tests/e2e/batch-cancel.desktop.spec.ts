@@ -80,7 +80,7 @@ test.describe("Paketni bekor qilish — 1440px", () => {
     const { leaked } = await mockBatchesApi(page, { branchId: "1" });
     await page.goto("/batches/172");
     await expect(page.getByRole("heading", { level: 1, name: "Paket B-172" })).toBeVisible({ timeout: 60_000 });
-    await expect(page.getByRole("button", { name: "HQ'ga yuborish — 0 ta" }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Bosh ofisga yuborish — 0 ta" }).first()).toBeVisible();
     await expect(page.getByRole("button", { name: "Paketni bekor qilish" })).toHaveCount(0);
     expect(leaked).toEqual([]);
   });

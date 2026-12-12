@@ -59,8 +59,22 @@ describe("resolveReceiveAccess", () => {
     expect(result.isPostReceiver).toBe(false);
   });
 
-  it("registrator, superadmin, admin — qabul yo'q (o'zgarmagan), faqat o'qish bayrog'i ham yo'q", () => {
-    for (const role of ["registrator", "superadmin", "admin"]) {
+  it("ega 2026-12-11 (B): HQ registratori — jo'natilgan o'tkazmada faqat o'qish (qabul ham, qayta jo'natish ham yo'q)", () => {
+    expect(access({ role: "registrator", branchType: "HQ", myBranchId: "1", post: transfer("7") })).toMatchObject({
+      isDestinationManager: false,
+      canReceive: false,
+      isReadOnlyForeignTransfer: true,
+    });
+    // Qabul qilingan o'tkazma va kuryer pochtasi — avvalgidek (bayroq yo'q).
+    expect(access({ role: "registrator", branchType: "HQ", post: transfer("7", "received") }).isReadOnlyForeignTransfer).toBe(false);
+    expect(
+      access({ role: "registrator", branchType: "HQ", post: { courier_id: "209", branch_id: "1", status: "sent" } })
+        .isReadOnlyForeignTransfer,
+    ).toBe(false);
+  });
+
+  it("superadmin, admin — qabul yo'q (o'zgarmagan), faqat o'qish bayrog'i ham yo'q", () => {
+    for (const role of ["superadmin", "admin"]) {
       expect(access({ role, branchType: "HQ" })).toMatchObject({
         isDestinationManager: false,
         canReceive: false,

@@ -142,7 +142,7 @@ describe("MainCashbox — receive quick action", () => {
     open(superadmin);
 
     const action = screen.getByRole("button", { name: /Pul qabul qilish/ });
-    expect(action).toHaveTextContent("Filial yoki HQ kuryeridan");
+    expect(action).toHaveTextContent("Filial yoki bosh ofis kuryeridan");
     await user.click(action);
 
     const dialog = await screen.findByRole("dialog", { name: "Qabul qilinishi kerak" });
@@ -151,7 +151,7 @@ describe("MainCashbox — receive quick action", () => {
       "branch:15",
       "courier:263",
     ]);
-    expect(within(dialog).getByText("Filial menejeri yoki HQ kuryerini tanlang")).toBeInTheDocument();
+    expect(within(dialog).getByText("Filial menejeri yoki bosh ofis kuryerini tanlang")).toBeInTheDocument();
 
     await user.click(within(dialog).getByRole("option", { name: /Ali Valiyev/ }));
     await user.click(within(dialog).getByRole("button", { name: "Tanlash" }));

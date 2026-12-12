@@ -105,16 +105,16 @@ describe("SendButton (v2)", () => {
     expect(screen.getByRole("button", { name: "Pochtani qabul qilish — 0 ta" })).toBeDisabled();
   });
 
-  it("berilgan matn AYNAN chiqadi (paket: «HQ'ga yuborish — 2 ta»); band — spinner va busyLabel", () => {
+  it("berilgan matn AYNAN chiqadi (paket: «Bosh ofisga yuborish — 2 ta»); band — spinner va busyLabel", () => {
     const first = renderWithProviders(
-      <SendButton selectedCount={2} isCourier={false} sendLabel="HQ'ga yuborish — 2 ta" onSend={vi.fn()} onReceive={vi.fn()} />,
+      <SendButton selectedCount={2} isCourier={false} sendLabel="Bosh ofisga yuborish — 2 ta" onSend={vi.fn()} onReceive={vi.fn()} />,
     );
-    expect(screen.getByRole("button", { name: "HQ'ga yuborish — 2 ta" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Bosh ofisga yuborish — 2 ta" })).toBeInTheDocument();
     first.unmount();
     renderWithProviders(
-      <SendButton selectedCount={2} isCourier={false} isBusy busyLabel="HQ'ga yuborilmoqda…" onSend={vi.fn()} onReceive={vi.fn()} />,
+      <SendButton selectedCount={2} isCourier={false} isBusy busyLabel="Bosh ofisga yuborilmoqda…" onSend={vi.fn()} onReceive={vi.fn()} />,
     );
-    const busy = screen.getByRole("button", { name: "HQ'ga yuborilmoqda…" });
+    const busy = screen.getByRole("button", { name: "Bosh ofisga yuborilmoqda…" });
     expect(busy).toHaveAttribute("aria-busy", "true");
   });
 });

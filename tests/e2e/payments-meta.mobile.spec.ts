@@ -20,7 +20,7 @@ test("superadmin: sanoqlar, segbar va uzun nom gorizontal toshishsiz", async ({ 
 
   const receive = page.getByRole("button", { name: /Qabul qilinishi kerak/ });
   const give = page.getByRole("button", { name: /Berilishi kerak/ });
-  await expect(receive).toContainText("5 ta filial · 2 ta HQ kuryeri");
+  await expect(receive).toContainText("5 ta filial · 2 ta bosh ofis kuryeri");
   await expect(give).toContainText("6 ta marketga");
   await expect(give.getByRole("img")).toBeVisible();
   await expect(give).toContainText("Yana 3 ta");
@@ -38,5 +38,5 @@ test("superadmin: 403 — kartalar ishlaydi, sanoq yo'q", async ({ page }) => {
   await openPayments(page);
 
   await expect(page.getByRole("button", { name: /Berilishi kerak/ })).toContainText("13,5");
-  await expect(page.getByText(/ta filial|ta HQ kuryeri|ta marketga/)).toHaveCount(0);
+  await expect(page.getByText(/ta filial|ta bosh ofis kuryeri|ta marketga/)).toHaveCount(0);
 });

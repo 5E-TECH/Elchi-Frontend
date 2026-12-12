@@ -19,9 +19,9 @@ const sentence = (v: ReturnType<typeof view>) =>
   `${v.sentence.before}${v.roleLabel} ${v.actor}${v.sentence.after}`;
 
 describe("describeTrackingEvent", () => {
-  it("⭐ new → received: «Ro'yxatchi Bobur Xolmatov buyurtmani HQ'da qabul qildi» (maket)", () => {
+  it("⭐ new → received: «Ro'yxatchi Bobur Xolmatov buyurtmani bosh ofisda qabul qildi» (maket)", () => {
     const v = view({ action: "status_change", old_value: { status: "new" }, new_value: { status: "received" } });
-    expect(sentence(v)).toBe("Ro'yxatchi Bobur Xolmatov buyurtmani HQ'da qabul qildi");
+    expect(sentence(v)).toBe("Ro'yxatchi Bobur Xolmatov buyurtmani bosh ofisda qabul qildi");
     expect(v.oldStatus).toBe("new");
     expect(v.newStatus).toBe("received");
   });
@@ -45,7 +45,7 @@ describe("describeTrackingEvent", () => {
       old_value: { status: "received" },
       new_value: { status: "on the road", branch_name: "Urgut", post_name: "Pochta №2041" },
     });
-    expect(sentence(v)).toBe("Ro'yxatchi Bobur Xolmatov Pochta №2041ni HQ'dan Urgut filialiga jo'natdi");
+    expect(sentence(v)).toBe("Ro'yxatchi Bobur Xolmatov Pochta №2041ni bosh ofisdan Urgut filialiga jo'natdi");
     expect(v.details.map((detail) => detail.value)).not.toContain("Urgut");
   });
 
@@ -54,7 +54,7 @@ describe("describeTrackingEvent", () => {
       { action: "status_change", old_value: { status: "received" }, new_value: { status: "on the road" } },
       { branchName: "Urgut" },
     );
-    expect(sentence(v)).toBe("Ro'yxatchi Bobur Xolmatov pochtani HQ'dan Urgut filialiga jo'natdi");
+    expect(sentence(v)).toBe("Ro'yxatchi Bobur Xolmatov pochtani bosh ofisdan Urgut filialiga jo'natdi");
   });
 
   it("⭐ D-04: tizim hodisasi — «Tizim» (inglizcha «System» yoki boshqa odam emas)", () => {
@@ -68,7 +68,7 @@ describe("describeTrackingEvent", () => {
     });
     expect(v.actor).toBe("Tizim");
     expect(v.roleLabel).toBe("Tizim");
-    expect(`${v.sentence.before}${v.actor}${v.sentence.after}`).toBe("Tizim buyurtmani HQ'da qabul qildi");
+    expect(`${v.sentence.before}${v.actor}${v.sentence.after}`).toBe("Tizim buyurtmani bosh ofisda qabul qildi");
   });
 
   it("D-04: kuryer qaytargan tizim hodisasi joriy foydalanuvchiga (menejer) yozilmaydi", () => {
@@ -202,7 +202,7 @@ describe("describeTrackingEvent — pochta qabuli va metadata (vbu7Wr3o)", () =>
       note: "Post #35 HQ'dan branch #12 ga dispatch qilindi",
       metadata: { post_id: "35", branch_name: "TEST Claude Surxondaryo filiali" },
     });
-    expect(sentence(v)).toBe("Ro'yxatchi Bobur Xolmatov pochtani HQ'dan TEST Claude Surxondaryo filialiga jo'natdi");
+    expect(sentence(v)).toBe("Ro'yxatchi Bobur Xolmatov pochtani bosh ofisdan TEST Claude Surxondaryo filialiga jo'natdi");
     expect(sentence(v)).not.toMatch(/filiali filialiga/);
   });
 
@@ -213,7 +213,7 @@ describe("describeTrackingEvent — pochta qabuli va metadata (vbu7Wr3o)", () =>
       new_value: { status: "on the road" },
       metadata: { post_id: "35", branch_name: "Urgut" },
     });
-    expect(sentence(plain)).toBe("Ro'yxatchi Bobur Xolmatov pochtani HQ'dan Urgut filialiga jo'natdi");
+    expect(sentence(plain)).toBe("Ro'yxatchi Bobur Xolmatov pochtani bosh ofisdan Urgut filialiga jo'natdi");
 
     // Holat o'tishisiz, faqat izoh («dispatch qilindi») bilan kelgan yozuv.
     const viaNote = view({
@@ -223,7 +223,7 @@ describe("describeTrackingEvent — pochta qabuli va metadata (vbu7Wr3o)", () =>
       note: "Post #35 HQ'dan branch #12 ga dispatch qilindi",
       metadata: { branch_name: "Qarshi filiali" },
     });
-    expect(sentence(viaNote)).toBe("Ro'yxatchi Bobur Xolmatov pochtani HQ'dan Qarshi filialiga jo'natdi");
+    expect(sentence(viaNote)).toBe("Ro'yxatchi Bobur Xolmatov pochtani bosh ofisdan Qarshi filialiga jo'natdi");
   });
 
   it("⭐ metadata kalitlari o'zbekcha, ichki id'lar yashirin (xom «From Holder Type: HQ / Received By: 101 / Source Type: BRANCH» emas)", () => {
@@ -244,7 +244,7 @@ describe("describeTrackingEvent — pochta qabuli va metadata (vbu7Wr3o)", () =>
       },
     });
     expect(v.details).toEqual([
-      { label: "Kimdan", value: "Bosh ofis (HQ)" },
+      { label: "Kimdan", value: "Bosh ofis" },
       { label: "Kimga", value: "Kuryer" },
       { label: "Jo'natuvchi", value: "Filial" },
       { label: "Jo'natuvchi roli", value: "Menejer" },
@@ -429,26 +429,27 @@ describe("describeTrackingEvent — HQ bekor buyurtmani filialga qaytardi", () =
       metadata,
     });
 
-  it("«Ro'yxatchi … bekor qilingan buyurtmani HQ'dan Samarqand filialiga qaytardi», belgi «Filialga qaytarildi», izoh takrorlanmaydi", () => {
+  it("«Ro'yxatchi … bekor qilingan buyurtmani bosh ofisdan Samarqand filialiga qaytardi», belgi «Filialga qaytarildi», izoh takrorlanmaydi", () => {
     const v = event({ post_id: "2115", return_post_id: "2140", from_branch: "HQ", to_branch_id: "14", to_branch_name: "Samarqand" });
-    expect(sentence(v)).toBe("Ro'yxatchi Bobur Xolmatov bekor qilingan buyurtmani HQ'dan Samarqand filialiga qaytardi");
+    expect(sentence(v)).toBe("Ro'yxatchi Bobur Xolmatov bekor qilingan buyurtmani bosh ofisdan Samarqand filialiga qaytardi");
     expect(v.actionName).toBe("Filialga qaytarildi");
     expect(v.note).toBe("");
     expect(v.oldStatus).toBe("cancelled (sent)");
     expect(v.newStatus).toBe("cancelled (sent)");
-    // Jumladagi «HQ» va filial nomi alohida qator bo'lib takrorlanmaydi.
+    // Jumladagi bosh ofis va filial nomi alohida qator bo'lib takrorlanmaydi (xom «HQ» ham chiqmaydi).
     expect(v.details.map((detail) => detail.value)).not.toContain("HQ");
+    expect(v.details.map((detail) => detail.value)).not.toContain("Bosh ofis");
     expect(v.details.map((detail) => detail.value)).not.toContain("Samarqand");
   });
 
   it("nomida «filial» bor — «… filiali filialiga» emas", () => {
     const v = event({ post_id: "2115", to_branch_id: "14", to_branch_name: "Samarqand filiali (SM, ID: 14)" });
-    expect(sentence(v)).toBe("Ro'yxatchi Bobur Xolmatov bekor qilingan buyurtmani HQ'dan Samarqand filialiga qaytardi");
+    expect(sentence(v)).toBe("Ro'yxatchi Bobur Xolmatov bekor qilingan buyurtmani bosh ofisdan Samarqand filialiga qaytardi");
   });
 
   it("filial nomi yo'q — qisqa jumla", () => {
     const v = event({ post_id: "2115" });
-    expect(sentence(v)).toBe("Ro'yxatchi Bobur Xolmatov bekor qilingan buyurtmani HQ'dan jo'natgan filialga qaytardi");
+    expect(sentence(v)).toBe("Ro'yxatchi Bobur Xolmatov bekor qilingan buyurtmani bosh ofisdan jo'natgan filialga qaytardi");
   });
 });
 

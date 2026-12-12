@@ -37,7 +37,12 @@ vi.mock("./lib/scanResource", async () => ({
 }));
 
 // «Holat tarixi» o'z testlarida (`features/order-tracking`, `widgets/order-tracking`); bu yerda faqat joyi.
-vi.mock("./ui/ScanTrackingCard", () => ({ default: () => <div data-testid="scan-tracking" /> }));
+// Rizo e2e: skanergacha yashirin posilkada `intakeHidden` beriladi (karta tarixni so'ramaydi — o'z testida).
+vi.mock("./ui/ScanTrackingCard", () => ({
+  default: ({ intakeHidden }: { intakeHidden?: boolean }) => (
+    <div data-testid="scan-tracking" data-intake-hidden={intakeHidden ? "true" : "false"} />
+  ),
+}));
 
 // Paket tafsiloti (`GET transfer-batches/:id`) — xodim uchun; testda so'rov yo'q.
 vi.mock("../../entities/batch", async () => ({
@@ -444,6 +449,158 @@ describe("ScanDetailPage — rol bo'yicha mazmun (spec G3 §2.3)", () => {
     expect(screen.getByRole("link", { name: "Skanerga qaytish" })).toHaveAttribute("href", "/scan");
     await user.click(screen.getByRole("button", { name: "Qayta urinish" }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+  });
+});
+
+describe("ScanDetailPage — Rizo e2e (2026-12-11)", () => {
+  const PENDING = {
+    ...ORDER,
+    order_number: "EL-1251175",
+    pending_extra_cost_approval: {
+      id: "xc-9",
+      action: "sell",
+      amount: 20000,
+      created_at: "2026-12-11T04:19:00.000Z",
+      auto_approve_at: "2026-12-12T04:19:00.000Z",
+    },
+    extra_cost_request: {
+      id: "xc-9",
+      status: "pending",
+      mode: "replay",
+      action: "sell",
+      amount: 20000,
+      items: [],
+      auto_approve_at: "2026-12-12T04:19:00.000Z",
+      created_at: "2026-12-11T04:19:00.000Z",
+    },
+  };
+
+  it("skanergacha yashirin hamkor posilkasi: tarix kartasi `intakeHidden`, buyurtma sahifasiga havola yo'q", async () => {
+    fetchMock.mockResolvedValue({ type: "order", data: { ...ORDER, status: "new", intake_hidden: true } });
+    renderDetail("superadmin");
+    await orderHeading();
+
+    expect(await screen.findByTestId("scan-tracking")).toHaveAttribute("data-intake-hidden", "true");
+    expect(screen.queryByRole("link", { name: "Buyurtma sahifasi" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Yana skanerlash" })).toHaveAttribute("href", "/scan");
+  });
+
+  it("odatdagi buyurtma: tarix odatdagidek (`intakeHidden` yo'q)", async () => {
+    renderDetail("superadmin");
+    await orderHeading();
+
+    expect(await screen.findByTestId("scan-tracking")).toHaveAttribute("data-intake-hidden", "false");
+    expect(screen.getByRole("link", { name: "Buyurtma sahifasi" })).toBeInTheDocument();
+  });
+
+  it("superadmin: kutilayotgan qo'shimcha xarajat — «Tasdiqlash» tasdiq oynasi orqali POST approve, natija qayta so'raladi", async () => {
+    const user = userEvent.setup();
+    const post = vi.spyOn(api, "post").mockResolvedValue({ data: { statusCode: 200, data: {} } } as AxiosResponse);
+    fetchMock.mockResolvedValue({ type: "order", data: PENDING });
+    renderDetail("superadmin");
+
+    const card = await screen.findByTestId("scan-extra-cost-decision");
+    expect(within(card).getByText("Market tasdig'i kutilmoqda")).toBeInTheDocument();
+    expect(within(card).getByText("Tasdiqlansa — buyurtma sotiladi")).toBeInTheDocument();
+    await user.click(within(card).getByRole("button", { name: "Tasdiqlash" }));
+
+    const dialog = await screen.findByRole("alertdialog", { name: "Qo'shimcha xarajatni tasdiqlang" });
+    expect(within(dialog).getByText(/№EL-1251175 buyurtmaga qo'shimcha xarajat yoziladi/)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "Tasdiqlash" }));
+
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith("orders/extra-cost-approvals/xc-9/approve", { comment: undefined }),
+    );
+    expect(await screen.findByText("Qo'shimcha xarajat tasdiqlandi")).toBeInTheDocument();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    post.mockRestore();
+  });
+
+  it("admin: «Rad etish» — sabab oynasi, POST reject", async () => {
+    const user = userEvent.setup();
+    const post = vi.spyOn(api, "post").mockResolvedValue({ data: { statusCode: 200, data: {} } } as AxiosResponse);
+    fetchMock.mockResolvedValue({ type: "order", data: PENDING });
+    renderDetail("admin");
+
+    const card = await screen.findByTestId("scan-extra-cost-decision");
+    await user.click(within(card).getByRole("button", { name: "Rad etish" }));
+    const dialog = await screen.findByRole("dialog", { name: "So'rovni rad etish" });
+    expect(dialog).toHaveTextContent("№EL-1251175");
+    expect(post).not.toHaveBeenCalled();
+    post.mockRestore();
+  });
+
+  it("registrator va market — qaror tugmalari yo'q (faqat superadmin / admin)", async () => {
+    fetchMock.mockResolvedValue({ type: "order", data: PENDING });
+    const { unmount } = renderDetail("registrator");
+    await orderHeading();
+    expect(await screen.findByTestId("scan-tracking")).toBeInTheDocument();
+    expect(screen.queryByTestId("scan-extra-cost-decision")).not.toBeInTheDocument();
+    unmount();
+
+    renderDetail("market");
+    await orderHeading();
+    expect(screen.queryByTestId("scan-extra-cost-decision")).not.toBeInTheDocument();
+  });
+
+  describe("menejer: skanergacha yashirin posilkada buyurtma sahifasiga havola yo'q (2026-12-12)", () => {
+    const HIDDEN = { ...ORDER, status: "new", intake_hidden: true, post_id: "78", where_deliver: "address" };
+    const originalMatchMedia = window.matchMedia;
+    const setBelowLg = () => {
+      window.matchMedia = ((query: string) => ({
+        matches: query === "(max-width: 1023px)",
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })) as unknown as typeof window.matchMedia;
+    };
+    afterEach(() => {
+      window.matchMedia = originalMatchMedia;
+    });
+
+    it("desktop «Amallar» kartasi: «Tafsilot» o'rniga izoh, biriktirish qoladi", async () => {
+      fetchMock.mockResolvedValue({ type: "order", data: HIDDEN });
+      renderDetail("manager", { user: { branch: { id: "15", type: "REGIONAL" } } });
+
+      expect(await screen.findByRole("button", { name: "Kuryerga biriktirish" })).toBeInTheDocument();
+      expect(screen.getByText("Buyurtma sahifasi posilka filialga qabul qilingandan keyin ochiladi.")).toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: "Tafsilot" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: /Buyurtma sahifasi|Buyurtma tafsiloti/ })).not.toBeInTheDocument();
+    });
+
+    it("planshet / telefon «Boshqa amallar»: «Buyurtma tafsiloti» qatori yo'q, izoh bor", async () => {
+      setBelowLg();
+      fetchMock.mockResolvedValue({ type: "order", data: HIDDEN });
+      renderDetail("manager", { user: REGIONAL_MANAGER });
+
+      expect(await screen.findByRole("heading", { name: "Boshqa amallar" })).toBeInTheDocument();
+      expect(screen.getByText("Buyurtma sahifasi posilka filialga qabul qilingandan keyin ochiladi.")).toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: /Buyurtma tafsiloti/ })).not.toBeInTheDocument();
+    });
+
+    it("odatdagi buyurtma: «Tafsilot» havolasi joyida", async () => {
+      fetchMock.mockResolvedValue({ type: "order", data: { ...HIDDEN, intake_hidden: false } });
+      renderDetail("manager", { user: { branch: { id: "15", type: "REGIONAL" } } });
+
+      expect(await screen.findByRole("link", { name: "Tafsilot" })).toHaveAttribute("href", "/orders/edit/1251175");
+      expect(screen.queryByText("Buyurtma sahifasi posilka filialga qabul qilingandan keyin ochiladi.")).not.toBeInTheDocument();
+    });
+  });
+
+  it("menejer: sotilgan buyurtmada «Kuryerga biriktirish» yo'q (`/dispatch` qoidasi)", async () => {
+    fetchMock.mockResolvedValue({
+      type: "order",
+      data: { ...ORDER, status: "sold", post_id: "78", where_deliver: "address", total_price: 245000 },
+    });
+    renderDetail("manager", { user: { branch: { id: "15", type: "REGIONAL" } } });
+    await orderHeading();
+
+    expect(await screen.findByRole("link", { name: "Buyurtma sahifasi" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Kuryerga biriktirish" })).not.toBeInTheDocument();
   });
 });
 

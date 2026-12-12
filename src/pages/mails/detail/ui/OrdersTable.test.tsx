@@ -180,7 +180,7 @@ describe("OrdersTable (v2)", () => {
         title="Paketdagi buyurtmalar"
         ariaLabel="Paketdagi buyurtmalar"
         columns={["order", "customer", "address", "delivery", "status", "amount"]}
-        selectionHint="HQ'ga faqat tanlangan buyurtmalar yuboriladi"
+        selectionHint="Bosh ofisga faqat tanlangan buyurtmalar yuboriladi"
         selectedIds={new Set(["101"])}
         someSelected
       />,
@@ -191,7 +191,7 @@ describe("OrdersTable (v2)", () => {
         .getAllByRole("columnheader")
         .map((th) => th.textContent?.trim()),
     ).toEqual(["", "Buyurtma", "Mijoz", "Manzil", "Yetkazish", "Holat", "Summa"]);
-    expect(screen.getByText("HQ'ga faqat tanlangan buyurtmalar yuboriladi")).toBeInTheDocument();
+    expect(screen.getByText("Bosh ofisga faqat tanlangan buyurtmalar yuboriladi")).toBeInTheDocument();
   });
   it("qator bosilsa — tanlov (v1 dagidek); havola va belgi o'z ishini qiladi; faqat o'qishda — yo'q", async () => {
     const user = userEvent.setup();

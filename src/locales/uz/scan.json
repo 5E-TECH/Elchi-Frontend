@@ -72,7 +72,9 @@
   },
   "history": {
     "title": "Holat tarixi",
-    "subtitle": "Eng yangisi tepada"
+    "subtitle": "Eng yangisi tepada",
+    "afterIntakeTitle": "Tarix qabul qilingandan keyin ko'rinadi",
+    "afterIntakeText": "Posilka hali filialga qabul qilinmagan — skaner bilan qabul qilinganda holat tarixi shu yerda paydo bo'ladi."
   },
   "manager": {
     "title": "Amallar",
@@ -89,7 +91,8 @@
     "moreTitle": "Boshqa amallar",
     "dispatchSub": "Buyurtma biriktirish savatiga qo'shiladi",
     "detailTitle": "Buyurtma tafsiloti",
-    "detailSub": "Tarix, to'lovlar va tahrirlash"
+    "detailSub": "Tarix, to'lovlar va tahrirlash",
+    "detailAfterIntake": "Buyurtma sahifasi posilka filialga qabul qilingandan keyin ochiladi."
   },
   "package": {
     "title": "Paket {{code}}",

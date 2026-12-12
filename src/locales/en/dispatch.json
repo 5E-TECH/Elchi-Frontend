@@ -60,7 +60,10 @@
     "wrongType": "Only order QR codes can be scanned",
     "lookup": "Failed to fetch order details",
     "checking": "This order is still being checked — wait for the result",
-    "tooMany": "Scanning too fast — wait a second and scan again"
+    "tooMany": "Scanning too fast — wait a second and scan again",
+    "statusSold": "№{{id}} — a sold order can't be assigned to a courier",
+    "statusCancelled": "№{{id}} — a cancelled order can't be assigned to a courier",
+    "statusOther": "№{{id}} — an order with status “{{status}}” can't be assigned to a courier. Only new, received or waiting orders can be assigned"
   },
   "couriers": {
     "loadError": "Could not load the courier list. You can still scan, but retry before assigning.",
@@ -111,6 +114,7 @@
     "rejectedPost": "Mail {{code}}",
     "rejectedMarketQr": "Market QR {{code}}",
     "rejectedWrongType": "not an order QR code",
-    "rejected": "Rejected · {{reason}}"
+    "rejected": "Rejected · {{reason}}",
+    "rejectedOrder": "Order №{{id}}"
   }
 }

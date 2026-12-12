@@ -30,7 +30,12 @@ import { hidesMarketMoney } from "../../../entities/order/model/marketMoney";
 import { Link, useNavigate } from "react-router-dom";
 import type { RootState } from "../../../app/config/store";
 import { canViewDispatchPage } from "../../../app/lib/access";
-import { addToDispatchBasket, normalizeDispatchOrder, useDispatchBasketScope } from "../../../features/dispatch-basket";
+import {
+  addToDispatchBasket,
+  getDispatchStatusBlock,
+  normalizeDispatchOrder,
+  useDispatchBasketScope,
+} from "../../../features/dispatch-basket";
 import { isWaitingWithCourier, OrderStatusBadge, ReplacementTag } from "../../../entities/order";
 import { ExtraCostRequestTag } from "../../../entities/orders/ui/ExtraCostRequestTag";
 import { copyToClipboard } from "../../../shared/lib/clipboard";
@@ -54,6 +59,10 @@ import {
   buttonClasses,
 } from "../../../shared/ui/primitives";
 import { buildTrackingContext, type OrderDetail } from "../../new_orders/components/detail/orderDetailModel";
+import {
+  canAdminDecideExtraCost,
+  readPendingExtraCostDecision,
+} from "../../new_orders/components/detail/extraCostDecisionModel";
 import { getBackendErrorMessage, invalidateAfterScanAction, scanAssignOrder } from "../lib/scanResource";
 // Modul yo'li bilan: `features/tg-scan` indeksi Mini App UI'sini ham olib keladi.
 import { isAssignRetryable } from "../../../features/tg-scan/model/scanError";
@@ -79,6 +88,8 @@ import { ScanStickyBar } from "./ScanStickyBar";
 
 /** Og'ir qismlar alohida chunk'da: kuryer telefoni tarix va sotish/bekor oynalarini yuklamaydi (spec G3 §8). */
 const ScanTrackingCard = lazy(() => import("./ScanTrackingCard"));
+/** Superadmin / admin: qo'shimcha xarajat qarori (tasdiq va rad etish oynalari bilan) — faqat kerak bo'lganda. */
+const ScanExtraCostDecisionCard = lazy(() => import("./ScanExtraCostDecisionCard"));
 const ManagerOrderDialogs = lazy(() => import("./ManagerOrderDialogs"));
 
 type ScanOrderResultProps = {
@@ -413,14 +424,20 @@ const CourierHeldAlert = ({ name }: { name: string | null }) => {
 type ManagerPanelProps = {
   view: ScanOrderView;
   actions: ManagerScanActions;
+  /**
+   * Skanergacha yashirin hamkor posilkasi (Rizo qopi): `GET orders/:id` ataylab 404 — «Tafsilot» havolasi
+   * yo'q (u «Buyurtma topilmadi» ochardi), o'rniga «qabul qilingandan keyin ochiladi» izohi.
+   */
+  intakeHidden: boolean;
   onSell: () => void;
   onCancel: () => void;
   onDispatch: () => void;
 };
 
-const ManagerAside = ({ view, actions, onSell, onCancel, onDispatch }: ManagerPanelProps) => {
+const ManagerAside = ({ view, actions, intakeHidden, onSell, onCancel, onDispatch }: ManagerPanelProps) => {
   const { t } = useTranslation("scan");
   const hints = [
+    ...(intakeHidden ? [{ icon: FileText, text: t("manager.detailAfterIntake") }] : []),
     ...(actions.hasSellPermission ? [{ icon: Info, text: t("manager.rulesHint") }] : []),
     { icon: Usb, text: t("usbHint") },
   ];
@@ -429,10 +446,12 @@ const ManagerAside = ({ view, actions, onSell, onCancel, onDispatch }: ManagerPa
     <ScanActionCard
       title={t("manager.title")}
       headerAction={
-        <Link to={orderDetailRoute(view.id)} className={buttonClasses({ variant: "ghost", size: "sm" })}>
-          <ExternalLink size={16} aria-hidden="true" className="shrink-0" />
-          {t("manager.detail")}
-        </Link>
+        intakeHidden ? undefined : (
+          <Link to={orderDetailRoute(view.id)} className={buttonClasses({ variant: "ghost", size: "sm" })}>
+            <ExternalLink size={16} aria-hidden="true" className="shrink-0" />
+            {t("manager.detail")}
+          </Link>
+        )
       }
       text={actions.canSell ? t("manager.text") : null}
       hints={hints}
@@ -464,11 +483,14 @@ const ManagerAside = ({ view, actions, onSell, onCancel, onDispatch }: ManagerPa
 const ManagerMoreCard = ({
   view,
   actions,
+  intakeHidden,
   dispatchInList,
   onDispatch,
 }: {
   view: ScanOrderView;
   actions: ManagerScanActions;
+  /** Yashirin posilka: «Buyurtma tafsiloti» qatori yo'q (`ManagerPanelProps.intakeHidden`). */
+  intakeHidden: boolean;
   /** «Kuryerga biriktirish» shu ro'yxatda (pastki panelda sotish/bekor bo'lsa). */
   dispatchInList: boolean;
   onDispatch: () => void;
@@ -494,25 +516,41 @@ const ManagerMoreCard = ({
     );
   };
 
+  const showDetailRow = !intakeHidden;
+  const hasRows = dispatchInList || showDetailRow;
+  const notes = [
+    ...(intakeHidden ? [t("manager.detailAfterIntake")] : []),
+    ...(!actions.hasSellPermission && !actions.courierHeld ? [t("manager.noPermission")] : []),
+  ];
+
   return (
     <Card padding="none" title={t("manager.moreTitle")}>
-      <ul className="m-0 flex list-none flex-col p-0">
-        {dispatchInList ? (
-          <li className="border-b border-border">
-            <Pressable className={cx(rowClass, "border-b-0")} onClick={onDispatch}>
-              {rowBody(Truck, t("manager.dispatch"), t("manager.dispatchSub"))}
-            </Pressable>
-          </li>
-        ) : null}
-        <li>
-          <Link to={orderDetailRoute(view.id)} className={cx(rowClass, "border-b-0")}>
-            {rowBody(FileText, t("manager.detailTitle"), t("manager.detailSub"))}
-          </Link>
-        </li>
-      </ul>
-      {!actions.hasSellPermission && !actions.courierHeld ? (
-        <p className="border-t border-border px-4 py-3 text-xs text-text-muted">{t("manager.noPermission")}</p>
+      {hasRows ? (
+        <ul className="m-0 flex list-none flex-col p-0">
+          {dispatchInList ? (
+            <li className={cx(showDetailRow && "border-b border-border")}>
+              <Pressable className={cx(rowClass, "border-b-0")} onClick={onDispatch}>
+                {rowBody(Truck, t("manager.dispatch"), t("manager.dispatchSub"))}
+              </Pressable>
+            </li>
+          ) : null}
+          {showDetailRow ? (
+            <li>
+              <Link to={orderDetailRoute(view.id)} className={cx(rowClass, "border-b-0")}>
+                {rowBody(FileText, t("manager.detailTitle"), t("manager.detailSub"))}
+              </Link>
+            </li>
+          ) : null}
+        </ul>
       ) : null}
+      {notes.map((note, index) => (
+        <p
+          key={note}
+          className={cx("px-4 py-3 text-xs text-text-muted", (hasRows || index > 0) && "border-t border-border")}
+        >
+          {note}
+        </p>
+      ))}
     </Card>
   );
 };
@@ -557,7 +595,14 @@ export const ScanOrderResult = ({
       canSellCancel,
       order,
     });
-    return getManagerScanActions({ access, canSellCancel, courierHeld: view.courierHeld, canViewDispatch });
+    return getManagerScanActions({
+      access,
+      canSellCancel,
+      courierHeld: view.courierHeld,
+      // Rizo e2e (2026-12-11): sotilgan / bekor qilingan buyurtma biriktirish savatiga qo'shilmaydi (`/dispatch`
+      // bilan bir xil qoida) — «Kuryerga biriktirish» tugmasi yo'q.
+      canViewDispatch: canViewDispatch && getDispatchStatusBlock(order.status) === null,
+    });
   }, [accessRules, canViewDispatch, order, role, user, view.courierHeld]);
 
   // `pending` — menejer qoidalari hali yuklanmoqda (bir lahza): amallar chizilmaydi.
@@ -574,6 +619,13 @@ export const ScanOrderResult = ({
           ? "detail"
           : "readonly";
   const showTracking = roleKind === "staff";
+  // Skanergacha yashirin hamkor posilkasi (Rizo qopi): `GET orders/:id` va `/tracking` ataylab 404 — tarix
+  // so'ralmaydi, buyurtma sahifasiga havola yo'q (u «topilmadi» ko'rsatardi) — xodimda ham, menejerda ham
+  // («Tafsilot» / «Buyurtma tafsiloti», 2026-12-12).
+  const intakeHidden = (order as { intake_hidden?: unknown }).intake_hidden === true;
+  // Rizo e2e (2026-12-11): market loginisiz hamkor — superadmin / admin ham qaror qiladi.
+  const adminDecision =
+    roleKind === "staff" && canAdminDecideExtraCost(role) ? readPendingExtraCostDecision(order) : null;
   const trackingContext = useMemo(() => (showTracking ? buildTrackingContext(order) : undefined), [order, showTracking]);
 
   const { mutation: assignMutation, result: assignResult } = useCourierAssign(token, onChanged);
@@ -639,12 +691,12 @@ export const ScanOrderResult = ({
       sub={t("order.sub")}
       alertText={t("order.alertText")}
       titleAction={<IconButton size="sm" icon={Copy} label={t("order.copyNumber")} onClick={copyNumber} />}
-      phoneDetailHref={layout === "readonly" ? null : orderDetailRoute(view.id)}
+      phoneDetailHref={layout === "readonly" || intakeHidden ? null : orderDetailRoute(view.id)}
       phoneDetailLabel={t("order.openDetail")}
       actions={
         layout === "detail" ? (
           <>
-            {orderPageLink("md")}
+            {intakeHidden ? null : orderPageLink("md")}
             <ScanAgainLink variant="primary" />
           </>
         ) : undefined
@@ -750,6 +802,7 @@ export const ScanOrderResult = ({
     const panel = {
       view,
       actions: managerActions,
+      intakeHidden,
       onSell: () => setDialog("sell"),
       onCancel: () => setDialog("cancel"),
       onDispatch: goDispatch,
@@ -762,6 +815,7 @@ export const ScanOrderResult = ({
           <ManagerMoreCard
             view={view}
             actions={managerActions}
+            intakeHidden={intakeHidden}
             dispatchInList={managerActions.canDispatch && hasSellOrCancel}
             onDispatch={goDispatch}
           />
@@ -797,17 +851,31 @@ export const ScanOrderResult = ({
   }
 
   if (layout === "detail") {
-    const tracking = showTracking ? (
-      <Suspense fallback={<TrackingFallback />}>
-        <ScanTrackingCard orderId={view.id} context={trackingContext} />
+    const decision = adminDecision ? (
+      <Suspense fallback={null}>
+        <ScanExtraCostDecisionCard approval={adminDecision} onDecided={onChanged} />
       </Suspense>
     ) : null;
-    if (isBelowLg) mainExtras = tracking;
-    else aside = tracking;
+    const tracking = showTracking ? (
+      <Suspense fallback={<TrackingFallback />}>
+        <ScanTrackingCard orderId={view.id} context={trackingContext} intakeHidden={intakeHidden} />
+      </Suspense>
+    ) : null;
+    const extras =
+      decision && tracking ? (
+        <div className="flex flex-col gap-4">
+          {decision}
+          {tracking}
+        </div>
+      ) : (
+        (decision ?? tracking)
+      );
+    if (isBelowLg) mainExtras = extras;
+    else aside = extras;
     if (isPhone) {
       sticky = (
         <ScanStickyBar>
-          {orderPageLink("lg", true)}
+          {intakeHidden ? null : orderPageLink("lg", true)}
           <ScanAgainLink variant="primary" size="lg" compact />
         </ScanStickyBar>
       );

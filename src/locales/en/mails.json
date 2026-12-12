@@ -115,6 +115,8 @@
   "noRecipientInRegion": "No active branch or HQ courier in this region.",
   "sendCourierSuccess": "{{value}} orders given to courier {{name}}.",
   "sendBranchSuccess": "Mail was successfully sent to branch {{name}}.",
+  "dispatchReceiptUnavailable": "Print the mail receipt from «Old mails»",
+  "dispatchReceiptUnavailableHint": "Sent, but the receipt data could not be loaded. The mail is in «Old mails» — «Reprint receipt».",
   "couriersLoadError": "Couldn't load couriers.",
   "branchesLoadError": "Failed to load branches.",
   "branchRequired": "Branch must be selected",

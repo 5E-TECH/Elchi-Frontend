@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Pencil } from "lucide-react";
 import type { Branch } from "../../../entities/branch";
 import { notify } from "../../../shared/lib/notify";
-import { branchEditSchema, type BranchEditSchemaContext } from "../model/schema";
+import { branchEditSchema, isBlankUzbekistanPhone, type BranchEditSchemaContext } from "../model/schema";
 import type { UpdateBranchDto, UpdateBranchPayload } from "../model/types";
 import { useUpdateBranch } from "../api/useUpdateBranch";
 import { applyBranchBackendErrors } from "../../branch/lib/backendBranchErrors";
@@ -80,13 +80,14 @@ const BranchEditModal = ({
     if (!initialData) return;
     try {
       const code = values.code.trim();
-      // HQ: tur doim HQ, `parent_id` yuborilmaydi (yuqori filial o'zgarmaydi).
+      // HQ: tur doim HQ, `parent_id` yuborilmaydi (yuqori filial o'zgarmaydi). Telefon
+      // ixtiyoriy — yozilmagan bo'lsa yuborilmaydi (backend borini saqlaydi).
       const payload: UpdateBranchPayload = isHqBranch
         ? {
             name: values.name,
             type: "HQ",
             code,
-            phone_number: values.phone_number,
+            ...(isBlankUzbekistanPhone(values.phone_number) ? {} : { phone_number: values.phone_number }),
             address: values.address,
           }
         : {
@@ -118,6 +119,8 @@ const BranchEditModal = ({
       submitLabel={t("actions.save")}
       typeOptions={branchTypeOptions}
       typeLocked={isHqBranch}
+      phoneOptional={isHqBranch}
+      codeLocked={isHqBranch}
       parentOptions={parentOptions}
       parentLoading={parentBranchesLoading}
       parentDisabled={isParentDisabled}

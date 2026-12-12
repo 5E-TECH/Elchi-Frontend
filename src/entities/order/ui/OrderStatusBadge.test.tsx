@@ -143,7 +143,7 @@ describe("OrderStatusBadge — bekor bosqichi (tizim-states-data §09)", () => {
     ["courier", "cancelled", { holder_type: "COURIER" }, "Bekor · kuryerda"],
     ["in_transit", "cancelled (sent)", {}, "Bekor · yo'lda"],
     ["branch", "cancelled", { holder_type: "BRANCH", post_id: "41" }, "Bekor · filialda"],
-    ["hq", "cancelled", { holder_type: "HQ", post_id: "41" }, "Bekor · HQ'da"],
+    ["hq", "cancelled", { holder_type: "HQ", post_id: "41" }, "Bekor · Bosh ofisda"],
   ] as const)("%s — danger, ikonka bilan: «%s»", (stage, status, order, label) => {
     renderStage(status, order);
     const el = screen.getByTestId("badge");
@@ -216,7 +216,7 @@ describe("OrderStatusBadge — bekor bosqichining joy qatori", () => {
   it("joy qatori: «Toshkent HQ · 2 kun»", () => {
     const twoDaysAgo = new Date(Date.now() - 2 * 86_400_000 - 3_600_000).toISOString();
     renderStage("cancelled", { holder_type: "HQ", post_id: "41", branch: { id: "1", name: "Toshkent HQ" }, last_handover_at: twoDaysAgo }, true);
-    expect(screen.getByTestId("badge")).toHaveTextContent("Bekor · HQ'da");
+    expect(screen.getByTestId("badge")).toHaveTextContent("Bekor · Bosh ofisda");
     expect(screen.getByTestId("cancel-return-place")).toHaveTextContent("Toshkent HQ · 2 kun");
   });
 
@@ -232,7 +232,7 @@ describe("OrderStatusBadge — bekor bosqichining joy qatori", () => {
   });
 
   it.each([
-    ["ru", "Отменён · в HQ", "Toshkent HQ · 3 дня"],
+    ["ru", "Отменён · в головном офисе", "Toshkent HQ · 3 дня"],
     ["en", "Cancelled · at HQ", "Toshkent HQ · 3 days"],
   ] as const)("%s: bosqich va kun ko'plik shakli", async (lang, label, place) => {
     await i18n.changeLanguage(lang);

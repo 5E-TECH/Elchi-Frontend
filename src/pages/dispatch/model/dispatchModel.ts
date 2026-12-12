@@ -1,4 +1,9 @@
-import type { DispatchOrder } from "../../../features/dispatch-basket";
+import type { TFunction } from "i18next";
+import {
+  dispatchStatusLabel,
+  getDispatchStatusBlock,
+  type DispatchOrder,
+} from "../../../features/dispatch-basket";
 import { getBackendErrorMessage } from "../../scan/lib/scanResource";
 
 /**
@@ -157,4 +162,24 @@ export const getDispatchErrorMessage = (error: unknown, fallback: string) => {
   }
 
   return getBackendErrorMessage(error) ?? fallback;
+};
+
+/**
+ * Skan paytidagi holat tekshiruvi (Rizo e2e, 2026-12-11): kuryerga biriktirib bo'lmaydigan buyurtma (sotilgan,
+ * bekor qilingan, yo'lda …) savatga qo'shilmaydi — sababi aniq o'zbekcha matn bilan («№588 — sotilgan buyurtmani
+ * kuryerga biriktirib bo'lmaydi»). Qoida — backend bilan bir xil (`getDispatchStatusBlock`). `null` — qo'shsa bo'ladi.
+ * `t` — `dispatch` va `status` nomlar fazolari yuklangan tarjimachi.
+ */
+export const getDispatchStatusRejection = (
+  t: TFunction,
+  order: Pick<DispatchOrder, "id" | "status">,
+): string | null => {
+  const block = getDispatchStatusBlock(order.status);
+  if (!block) return null;
+  if (block === "sold") return t("dispatch:scanErrors.statusSold", { id: order.id });
+  if (block === "cancelled") return t("dispatch:scanErrors.statusCancelled", { id: order.id });
+  return t("dispatch:scanErrors.statusOther", {
+    id: order.id,
+    status: dispatchStatusLabel(order.status, (labelKey) => t(labelKey, { ns: "status" })),
+  });
 };
