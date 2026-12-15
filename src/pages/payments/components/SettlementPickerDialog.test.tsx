@@ -89,6 +89,24 @@ const optionNames = (dialog: HTMLElement, names: readonly string[]) =>
     .map((option) => names.find((name) => option.textContent?.includes(name)) ?? option.textContent);
 
 describe("SettlementPickerDialog", () => {
+  it("give (HQ): jami — barcha kassalarning imzoli yig'indisi; katta avans jamini manfiy qiladi, 0 kassa sanalmaydi", async () => {
+    state.markets = {
+      data: {
+        data: [
+          { id: "301", name: "Baraka Shop", status: "active", cashbox: { balance: 300_000 } },
+          { id: "302", name: "Bo'sh market", status: "active", cashbox: { balance: -500_000 } },
+          { id: "303", name: "Nol market", status: "active", cashbox: { balance: 0 } },
+        ],
+      },
+      isLoading: false,
+      isError: false,
+    };
+    open("give");
+
+    const dialog = await screen.findByRole("dialog", { name: "Berilishi kerak" });
+    expect(within(dialog).getByText("2 ta market, jami −200 000 so'm")).toBeInTheDocument();
+  });
+
   it("give: mockup texts, list without status=active, negative amount with the minus sign, select → market cashbox", async () => {
     state.markets = {
       data: {
@@ -104,7 +122,8 @@ describe("SettlementPickerDialog", () => {
 
     const dialog = await screen.findByRole("dialog", { name: "Berilishi kerak" });
     expect(within(dialog).getByText("Pul to'lanadigan marketni tanlang")).toBeInTheDocument();
-    expect(within(dialog).getByText("1 ta market, jami 4 820 000 so'm")).toBeInTheDocument();
+    // 2026-12-15: jami — imzoli yig'indi (/payments «Berilishi kerak» kartasi bilan bir xil), manfiy kassa ham ayriladi.
+    expect(within(dialog).getByText("2 ta market, jami 4 735 000 so'm")).toBeInTheDocument();
     expect(within(dialog).getByPlaceholderText("Qidirish...")).toBeInTheDocument();
     expect(within(dialog).getByRole("combobox", { name: "Marketni nomi bo'yicha qidirish" })).toBeInTheDocument();
     expect(state.marketParams.at(-1)).toEqual({ limit: 10000 });

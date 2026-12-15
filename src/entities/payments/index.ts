@@ -207,7 +207,7 @@ export interface PaymentsMetaTopMarket {
   /** identity javob bermasa `null`. */
   name: string | null;
   amount: number;
-  /** % ulush (`payable.amount` ga nisbatan). */
+  /** Segbar ulushi (%): Σ top + max(others, 0) ga nisbatan (manfiy «yana N ta» chiziqda yo'q). */
   share: number;
 }
 
@@ -222,7 +222,9 @@ export interface PaymentsMetaResponse {
       hq_couriers: PaymentsMetaTotals | null;
     };
     payable: {
+      /** Nol bo'lmagan market kassalari soni (top + `others.count`). */
       markets_count: number;
+      /** == all-info `berilishi_kerak`: barcha market kassalarining imzoli yig'indisi (avanslar ayrilgan). */
       amount: number;
       top_markets: PaymentsMetaTopMarket[];
       others: PaymentsMetaTotals & { share: number };
