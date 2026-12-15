@@ -717,6 +717,24 @@ describe("Payments — header and KPI cards", () => {
       expect(within(giveCard()).queryByText(/^Yana/)).not.toBeInTheDocument();
     });
 
+    it("2026-12-15: signed total — a negative «Yana N ta» (advances) is in the legend, not in the bar; the card shows the minus", () => {
+      pageState.paymentsMeta = paymentsMeta({
+        ...fullMeta,
+        payable: {
+          markets_count: 5,
+          amount: -1_200_000,
+          top_markets: [{ market_id: "101", cashbox_id: "55", name: "Baraka Shop", amount: 4_820_000, share: 100 }],
+          others: { count: 4, amount: -6_020_000, share: 0 },
+        },
+      });
+      open(superadmin);
+      expect(within(giveCard()).getByText("5 ta marketga")).toBeInTheDocument();
+      const bar = within(giveCard()).getByRole("img", { name: "Baraka Shop 100%, yana 4 ta market 0%" });
+      expect(bar.children).toHaveLength(1);
+      expect(within(giveCard()).getByText("Yana 4 ta")).toBeInTheDocument();
+      expect(within(giveCard()).getByText("−6 mln")).toBeInTheDocument();
+    });
+
     it("a backend `null` block is skipped, not shown as 0", () => {
       pageState.paymentsMeta = paymentsMeta({
         receivable: { amount: 8_770_000, branches: { count: 5, amount: 8_770_000 }, hq_couriers: null },
