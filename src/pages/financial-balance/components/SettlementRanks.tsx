@@ -23,10 +23,20 @@ interface RankRow {
   value: number;
   /** Meter ulushi, 0..100. */
   share: number;
-  /** O'ngdagi kichik matn: ulush yoki «manfiy balans». */
+  /** O'ngdagi kichik matn: ulush, «bizga qarzdor · ulush» yoki «manfiy balans». */
   sub: string;
-  tone?: "danger" | "muted";
+  tone?: "success" | "danger" | "muted";
 }
+
+/** Qator summasining rangi (`tone` bo'yicha; tonsiz — oddiy matn). «Jami» rangi alohida: manfiy — qizil, aks holda oddiy. */
+const toneClass = (tone: RankRow["tone"]) =>
+  tone === "danger"
+    ? TONE_FG.danger
+    : tone === "success"
+      ? TONE_FG.success
+      : tone === "muted"
+        ? "text-text-muted"
+        : "text-text";
 
 interface RankCardProps {
   title: string;
@@ -106,12 +116,7 @@ const RankCard = ({ title, subtitle, rows, total, shareLabel, emptyIcon, emptyTe
                   </div>
                 </div>
                 <div className="flex min-w-32 flex-col items-end max-md:min-w-0">
-                  <span
-                    className={cx(
-                      "whitespace-nowrap text-sm font-bold",
-                      row.tone === "danger" ? TONE_FG.danger : row.tone === "muted" ? "text-text-muted" : "text-text",
-                    )}
-                  >
+                  <span className={cx("whitespace-nowrap text-sm font-bold", toneClass(row.tone))}>
                     {formatMoneyLocalized(row.value, { language })}
                   </span>
                   <span className="whitespace-nowrap text-xs text-text-muted">{row.sub}</span>
@@ -142,10 +147,18 @@ const RankCard = ({ title, subtitle, rows, total, shareLabel, emptyIcon, emptyTe
   );
 };
 
+/** Kassa ishorasi: normalizatsiyadan keyin `items[].balance` = −kassa (`financialBalance.ts`). */
+const toCashboxSign = (value: number) => (value === 0 ? 0 : -value);
+
 /**
  * Umumiy ko'rinish: «Marketlar bilan hisob-kitob» va «Kuryerlar bilan hisob-kitob» (desktopda yonma-yon).
- * Marketlar — qarz bo'yicha kamayish tartibida, ulush = qarz / jami qarz. Kuryerlar — qoldiq bo'yicha;
- * ulush = musbat qoldiq / musbat qoldiqlar jami, manfiy kuryer — «manfiy balans», meter bo'sh.
+ * Marketlar (2026-12-15, Dilshod: «Beepostdagidey qilib ber, dizaynini buzmagan holatda») — summa BeePost
+ * `/m-balance` dagidek MARKET KASSASI ishorasida (ishora /payments «Berilishi kerak» oynasidagi bilan bir xil): musbat —
+ * biz marketga to'laymiz (yashil, BeePost kabi), manfiy — market bizga qarzdor (qizil, «bizga qarzdor»). Tartib —
+ * |summa| bo'yicha, ulush = |summa| / Σ|summa|. «Jami» — BeePost'dagidek va shu sahifadagi «Marketlar qarzi» KPI /
+ * «Balans tarkibi» bilan bir xil: `marketsTotalBalans` (−Σ kassa; odatda manfiy, qizil — marketlarga qarzmiz), ro'yxat
+ * to'liq bo'lsa qatorlar yig'indisiga teskari ishorada.
+ * Kuryerlar — qoldiq bo'yicha; ulush = musbat qoldiq / musbat qoldiqlar jami, manfiy kuryer — «manfiy balans», meter bo'sh.
  */
 const SettlementRanks = ({ data }: { data: FinancialBalanceData }) => {
   const { t, i18n } = useTranslation("payments");
@@ -156,18 +169,20 @@ const SettlementRanks = ({ data }: { data: FinancialBalanceData }) => {
     const items = [...data.markets.items].sort((a, b) => Math.abs(b.balance) - Math.abs(a.balance));
     const base = items.reduce((sum, item) => sum + Math.abs(item.balance), 0);
     return items.map((item: FinancialBalanceParty) => {
-      const share = sharePercent(Math.abs(item.balance), base);
+      const cashbox = toCashboxSign(item.balance);
+      const share = sharePercent(Math.abs(cashbox), base);
+      const percent = formatPercentLocalized(share, { language });
       return {
         id: item.id,
         name: item.name,
         location: item.location,
-        value: item.balance,
+        value: cashbox,
         share,
-        sub: formatPercentLocalized(share, { language }),
-        tone: item.balance < 0 ? "danger" : item.balance === 0 ? "muted" : undefined,
+        sub: cashbox < 0 ? t("v2Balance.markets.debtor", { share: percent }) : percent,
+        tone: cashbox > 0 ? "success" : cashbox < 0 ? "danger" : "muted",
       };
     });
-  }, [data.markets.items, language]);
+  }, [data.markets.items, language, t]);
 
   const courierStats = useMemo(() => {
     const items = [...data.couriers.items].sort((a, b) => b.balance - a.balance);
