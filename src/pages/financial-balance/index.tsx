@@ -126,7 +126,10 @@ const FinancialBalance = () => {
   const compact = (value: number) => splitCompact(formatCompactMoneyLocalized(value, { language }));
   const total = data?.currentSituation ?? 0;
   const isNegative = total < 0;
-  const marketsDebt = -Math.abs(data?.markets.marketsTotalBalans ?? 0);
+  // Imzoli (backend `marketsTotalBalans` = −Σ market kassalari): manfiy — marketlarga qarzmiz (odatiy, qizil),
+  // musbat — avanslar ko'p, marketlar bizga qarzdor (/payments «Berilishi kerak» manfiy bo'lgan holat, 2026-12-15).
+  const marketsBalance = data?.markets.marketsTotalBalans ?? 0;
+  const marketsOweUs = marketsBalance > 0;
 
   const kpis = [
     {
@@ -148,12 +151,15 @@ const FinancialBalance = () => {
     {
       // Delta — qarz MIQDORI bo'yicha: qarz o'sishi (+) yomon (maket `.is-up.is-bad`).
       key: "markets",
-      label: t("v2Balance.kpi.marketsDebt"),
+      label: t(marketsOweUs ? "v2Balance.kpi.marketsOwe" : "v2Balance.kpi.marketsDebt"),
       icon: Store,
-      value: marketsDebt,
-      goodWhen: "down" as const,
-      pick: (snapshot: BalanceSnapshot) => (snapshot.marketsDebt === null ? null : Math.abs(snapshot.marketsDebt)),
-      live: Math.abs(marketsDebt),
+      value: marketsBalance,
+      // Trend — kartadagi miqdorning o'zi: odatda marketlarga qarzimiz (−marketsTotalBalans, o'sishi yomon — avvalgi
+      // |x| bilan bir xil), marketlar bizga qarzdor bo'lsa — ularning qarzi (marketsTotalBalans, o'sishi yaxshi).
+      goodWhen: marketsOweUs ? ("up" as const) : ("down" as const),
+      pick: (snapshot: BalanceSnapshot) =>
+        snapshot.marketsDebt === null ? null : marketsOweUs ? snapshot.marketsDebt : -snapshot.marketsDebt,
+      live: marketsOweUs ? marketsBalance : -marketsBalance,
     },
   ];
 
@@ -253,7 +259,7 @@ const FinancialBalance = () => {
         </section>
         <p className="m-0 flex items-start gap-2 text-xs leading-[18px] text-text-subtle">
           <Info aria-hidden="true" size={16} className="shrink-0" />
-          <span>{t("v2Balance.kpi.formula")}</span>
+          <span>{t(marketsOweUs ? "v2Balance.kpi.formulaMarketsOwe" : "v2Balance.kpi.formula")}</span>
         </p>
       </div>
     );

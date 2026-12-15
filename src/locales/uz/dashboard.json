@@ -234,6 +234,7 @@
       "positive": "Ijobiy",
       "negative": "Manfiy",
       "formula": "Joriy holat = kassa + yo'ldagi pul − marketlar",
+      "formulaMarketsOwe": "Joriy holat = kassa + yo'ldagi pul + marketlarning bizga qarzi",
       "main": "Pochta kassasi",
       "transit": "Yo'ldagi pul",
       "markets": "Marketlar",
@@ -241,7 +242,8 @@
       "current": "Joriy holat",
       "open": "Balansni ochish",
       "empty": "Kassa ma'lumoti kelmadi",
-      "aria": "Joriy holat {{current}}: pochta kassasi {{main}}, yo'ldagi pul qo'shiladi {{transit}}, marketlar balansi ayriladi {{markets}}"
+      "aria": "Joriy holat {{current}}: pochta kassasi {{main}}, yo'ldagi pul qo'shiladi {{transit}}, marketlar balansi ayriladi {{markets}}",
+      "ariaMarketsOwe": "Joriy holat {{current}}: pochta kassasi {{main}}, yo'ldagi pul qo'shiladi {{transit}}, marketlarning bizga qarzi qo'shiladi {{markets}}"
     },
     "top": {
       "markets": "Top marketlar",

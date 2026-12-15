@@ -27,7 +27,8 @@ export interface CashFinance {
 /**
  * Hozirgi xarita (eski `FinancialAnalysis.tsx:411-433`) AYNAN saqlanadi: pochta kassasi = `main.balance`,
  * yo'ldagi pul = `branchReceivable ?? couriersTotalBalanse`, marketlar = `marketsTotalBalans`,
- * joriy holat = `currentSituation`.
+ * joriy holat = `currentSituation`. `marketsTotalBalans` IMZOLI (backend: −Σ market kassalari): manfiy — marketlarga
+ * qarzmiz (odatiy), musbat — avanslar ko'p, marketlar bizga qarzdor (/payments «Berilishi kerak» manfiy, 2026-12-15).
  */
 const toCashFinance = (finance: NonNullable<RevenueResponse["data"]["finance"]>): CashFinance => ({
   main: Number(finance.main?.balance ?? 0),
@@ -54,6 +55,8 @@ const CashBalanceCard = ({ query, className }: CashBalanceCardProps) => {
   const positive = (cash?.current ?? 0) >= 0;
   const asOf = query.dataUpdatedAt ? formatDateTimeLocalized(query.dataUpdatedAt) : null;
   const compact = (value: number) => formatCompactMoneyLocalized(value, { language, withCurrency: false });
+  // Marketlar bizga qarzdor (avanslar marketlarga qarzimizdan ko'p) — joriy holatga QO'SHILADI.
+  const marketsOweUs = (cash?.markets ?? 0) > 0;
 
   return (
     <Card
@@ -82,7 +85,9 @@ const CashBalanceCard = ({ query, className }: CashBalanceCardProps) => {
           cash ? (
             <div className="flex flex-1 flex-col gap-4">
               <div className="flex flex-col gap-1">
-                <span className="text-xs text-text-muted">{t("v2Dashboard.cash.formula")}</span>
+                <span className="text-xs text-text-muted">
+                  {t(marketsOweUs ? "v2Dashboard.cash.formulaMarketsOwe" : "v2Dashboard.cash.formula")}
+                </span>
                 <span
                   className={cx(
                     "whitespace-nowrap text-[28px] leading-9 font-bold tracking-[-.01em] proportional-nums max-md:text-[22px] max-md:leading-[30px]",
@@ -94,16 +99,22 @@ const CashBalanceCard = ({ query, className }: CashBalanceCardProps) => {
                 </span>
               </div>
               <Waterfall
-                ariaLabel={t("v2Dashboard.cash.aria", {
+                ariaLabel={t(marketsOweUs ? "v2Dashboard.cash.ariaMarketsOwe" : "v2Dashboard.cash.aria", {
                   current: compact(cash.current),
                   main: compact(cash.main),
                   transit: compact(cash.transit),
-                  markets: compact(cash.markets),
+                  // Ishora so'zda («ayriladi» / «qo'shiladi») — son moduli («ayriladi −4,7 mln» emas).
+                  markets: compact(Math.abs(cash.markets)),
                 })}
                 steps={[
                   { key: "main", label: t("v2Dashboard.cash.main"), value: cash.main, kind: "start" },
                   { key: "transit", label: t("v2Dashboard.cash.transit"), value: cash.transit, kind: "up" },
-                  { key: "markets", label: t("v2Dashboard.cash.markets"), value: cash.markets, kind: "down" },
+                  {
+                    key: "markets",
+                    label: t("v2Dashboard.cash.markets"),
+                    value: cash.markets,
+                    kind: marketsOweUs ? "up" : "down",
+                  },
                   { key: "current", label: t("v2Dashboard.cash.current"), value: cash.current, kind: "total" },
                 ]}
               />
@@ -114,8 +125,9 @@ const CashBalanceCard = ({ query, className }: CashBalanceCardProps) => {
                   {
                     key: "markets",
                     label: t("v2Dashboard.cash.marketsBalance"),
-                    value: formatSignedMoneyLocalized(-Math.abs(cash.markets), { language }),
-                    keyClass: "bg-chart-8",
+                    // Imzoli: odatda «−X» (marketlarga qarzmiz), avanslar ko'p bo'lsa «+X».
+                    value: formatSignedMoneyLocalized(cash.markets, { language }),
+                    keyClass: marketsOweUs ? "bg-chart-1" : "bg-chart-8",
                     negative: true,
                   },
                 ].map((row) => (
@@ -125,7 +137,7 @@ const CashBalanceCard = ({ query, className }: CashBalanceCardProps) => {
                   >
                     <LegendKey tone="neutral" className={row.keyClass} />
                     <span className="truncate">{row.label}</span>
-                    <span className={cx("whitespace-nowrap text-right font-bold", row.negative && cash.markets !== 0 && "text-danger-fg")}>
+                    <span className={cx("whitespace-nowrap text-right font-bold", row.negative && cash.markets < 0 && "text-danger-fg")}>
                       {row.value}
                     </span>
                   </li>
