@@ -564,6 +564,7 @@
       "title": "Settlements with markets",
       "subtitle": "What we owe markets · by debt",
       "share": "{{name}}: share of the debt",
+      "debtor": "owes us · {{share}}",
       "empty": "Nothing is owed to markets"
     },
     "couriers": {

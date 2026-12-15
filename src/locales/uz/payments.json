@@ -564,6 +564,7 @@
       "title": "Marketlar bilan hisob-kitob",
       "subtitle": "Marketlarga to'lashimiz kerak · qarz bo'yicha",
       "share": "{{name}}: qarz ulushi",
+      "debtor": "bizga qarzdor · {{share}}",
       "empty": "Marketlarga qarz yo'q"
     },
     "couriers": {
