@@ -102,7 +102,8 @@ const CashStateCard = ({ cash, receive, give, loading, isError, error, onRetry, 
                 key: "give",
                 label: t("v2Daily.state.giveFull"),
                 value: signed(-give),
-                color: "bg-chart-8",
+                // Grafikdagi qadam bilan bir rang: manfiy «berilishi kerak» — «up» (chart-1).
+                color: give < 0 ? "bg-chart-1" : "bg-chart-8",
                 tone: give > 0 ? "text-danger-fg" : "text-text",
               },
             ].map((row) => (

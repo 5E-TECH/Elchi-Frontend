@@ -29,6 +29,9 @@ describe("CashStateCard (qzjTMWPb)", () => {
     expect(card).toHaveTextContent("+500 000 so'm");
     expect(card).not.toHaveTextContent("−−");
     expect(card).not.toHaveTextContent("−500");
+    // Izoh belgisi grafikdagi «up» qadam rangida.
+    const giveRow = screen.getByText("Berilishi kerak").closest("div");
+    expect(giveRow?.querySelector("dt > span")).toHaveClass("bg-chart-1");
   });
 
   it("xato — raqamlar va «Ijobiy» chizilmaydi (0 emas)", () => {
