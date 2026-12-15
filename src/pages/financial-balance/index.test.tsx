@@ -4,6 +4,8 @@ import { useLocation } from "react-router-dom";
 import { beforeEach, vi } from "vitest";
 import FinancialBalance from "./index";
 import { renderWithProviders } from "../../test/test-utils";
+import { shiftDay } from "../../entities/payments/financeDaily";
+import { businessToday } from "../../shared/lib/businessDay";
 
 const LocationProbe = () => {
   const { search } = useLocation();
@@ -17,6 +19,8 @@ const mocks = vi.hoisted(() => ({
     isLoading: false,
     isError: false,
   },
+  /** Kunlik snapshot'lar (KPI trend); `null` — 403 (bloklar chizilmaydi). */
+  daily: null as unknown,
 }));
 
 // Tizim P&L kartasi (Tahlil tepasi) bu testda emas — 403: karta chizilmaydi.
@@ -31,7 +35,7 @@ vi.mock("../../entities/payments/financeDaily", async (importOriginal) => {
   return {
     ...(await importOriginal<object>()),
     useFinanceHistoryDaily: forbidden,
-    useFinancialBalanceDaily: forbidden,
+    useFinancialBalanceDaily: () => mocks.daily ?? forbidden(),
   };
 });
 
@@ -70,6 +74,7 @@ const toISODate = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
 beforeEach(() => {
+  mocks.daily = null;
   mocks.download.mockClear();
   mocks.balance = {
     data: { data: { balance: 1000, main: { balance: 1000 } } },
@@ -147,6 +152,87 @@ describe("FinancialBalance header (dizayn v2)", () => {
     expect(screen.getByText("Umumiy balans = kassa + yo'ldagi pul − marketlar qarzi.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Excelga yuklash" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Yozuv qo'shish" })).toBeInTheDocument();
+  });
+
+  it("2026-12-15: avanslar ko'p — «Marketlar bizga qarzdor», musbat va qizil emas (−|x| emas)", () => {
+    mocks.balance = {
+      data: {
+        data: {
+          currentSituation: 26_348_889,
+          main: { balance: 24_000_000 },
+          chain: { chainReceivable: 1_000_000, providerReceivable: 0 },
+          markets: { marketsTotalBalans: 1_348_889 },
+          couriers: { couriersTotalBalanse: 0 },
+        },
+      },
+      isLoading: false,
+      isError: false,
+    };
+    open("/financial-balance?tab=analysis");
+
+    const kpis = screen.getByRole("region", { name: "Balans ko'rsatkichlari" });
+    expect(within(kpis).queryByText("Marketlar qarzi")).not.toBeInTheDocument();
+    expect(within(kpis).getByText("Marketlar bizga qarzdor")).toBeInTheDocument();
+    expect(within(kpis).getByText("1,3")).not.toHaveClass("text-danger-fg");
+    expect(within(kpis).queryByText("−1,3")).not.toBeInTheDocument();
+    expect(screen.getByText("Umumiy balans = kassa + yo'ldagi pul + marketlarning bizga qarzi.")).toBeInTheDocument();
+    expect(screen.queryByText("Umumiy balans = kassa + yo'ldagi pul − marketlar qarzi.")).not.toBeInTheDocument();
+  });
+
+  /** KPI «Marketlar …» trendi: kecha snapshot `markets_debt` (imzoli, = marketsTotalBalans) → bugun jonli qiymat. */
+  const withTrend = (yesterdayMarketsDebt: number, todayMarketsTotalBalans: number) => {
+    const today = businessToday();
+    const snapshot = (marketsDebt: number) => ({
+      source: "live" as const,
+      mainBalance: 24_000_000,
+      inTransit: 1_000_000,
+      marketsDebt,
+      currentSituation: 25_000_000 + marketsDebt,
+    });
+    const ledger = { openingBalance: 0, closingBalance: 0, income: 0, expense: 0, net: 0 };
+    mocks.daily = {
+      data: {
+        days: [
+          { date: shiftDay(today, -2), snapshot: snapshot(yesterdayMarketsDebt), ledger },
+          { date: shiftDay(today, -1), snapshot: snapshot(yesterdayMarketsDebt), ledger },
+          { date: today, snapshot: null, ledger },
+        ],
+      },
+      isLoading: false,
+      isError: false,
+    };
+    mocks.balance = {
+      data: {
+        data: {
+          currentSituation: 25_000_000 + todayMarketsTotalBalans,
+          main: { balance: 24_000_000 },
+          chain: { chainReceivable: 1_000_000, providerReceivable: 0 },
+          markets: { marketsTotalBalans: todayMarketsTotalBalans },
+          couriers: { couriersTotalBalanse: 0 },
+        },
+      },
+      isLoading: false,
+      isError: false,
+    };
+    open("/financial-balance?tab=analysis");
+    return screen.getByRole("region", { name: "Balans ko'rsatkichlari" });
+  };
+
+  it("KPI trend, odatiy holat: marketlarga qarzimiz o'sdi — «+» va yomon (avvalgidek |x| bo'yicha)", () => {
+    const kpis = withTrend(-600_000_000, -700_766_000);
+    expect(within(kpis).getByText("Marketlar qarzi")).toBeInTheDocument();
+    expect(within(kpis).getByText("+16,8%")).toBeInTheDocument();
+    expect(within(kpis).getByRole("img", { name: /^Marketlar qarzi.*700,8 mln/ })).toBeInTheDocument();
+    expect(within(kpis).queryByRole("img", { name: /^Marketlar qarzi.*−700,8 mln/ })).not.toBeInTheDocument();
+  });
+
+  it("KPI trend, marketlar bizga qarzdor: kartadagi miqdor o'sdi — «+» (teskari «−34,9%» emas), chiziq ham shu ishorada", () => {
+    const kpis = withTrend(1_000_000, 1_348_889);
+    expect(within(kpis).getByText("Marketlar bizga qarzdor")).toBeInTheDocument();
+    expect(within(kpis).getByText("+34,9%")).toBeInTheDocument();
+    expect(within(kpis).queryByText("−34,9%")).not.toBeInTheDocument();
+    expect(within(kpis).getByRole("img", { name: /^Marketlar bizga qarzdor.*1,3 mln/ })).toBeInTheDocument();
+    expect(within(kpis).queryByRole("img", { name: /^Marketlar bizga qarzdor.*−1,3 mln/ })).not.toBeInTheDocument();
   });
 
   it("a failed balance request shows an error with retry, but the tabs keep working", () => {

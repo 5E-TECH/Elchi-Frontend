@@ -236,6 +236,7 @@
       "positive": "Positive",
       "negative": "Negative",
       "formula": "Current position = cash + money in transit − markets",
+      "formulaMarketsOwe": "Current position = cash + money in transit + what markets owe us",
       "main": "Post cash desk",
       "transit": "Money in transit",
       "markets": "Markets",
@@ -243,7 +244,8 @@
       "current": "Current position",
       "open": "Open balance",
       "empty": "No cash desk data received",
-      "aria": "Current position {{current}}: post cash desk {{main}}, plus money in transit {{transit}}, minus markets balance {{markets}}"
+      "aria": "Current position {{current}}: post cash desk {{main}}, plus money in transit {{transit}}, minus markets balance {{markets}}",
+      "ariaMarketsOwe": "Current position {{current}}: post cash desk {{main}}, plus money in transit {{transit}}, plus what markets owe us {{markets}}"
     },
     "top": {
       "markets": "Top markets",

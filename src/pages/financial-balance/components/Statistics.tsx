@@ -34,6 +34,8 @@ interface Segment {
  * «Pul qayerda» (kassa + yo'ldagi pul: zanjir va kargo) va «Kimga tegishli» (marketlar qarzi + umumiy balans).
  * Ikkalasining jami bir xil: kassa + yo'ldagi pul = marketlar qarzi + umumiy balans. Umumiy balans manfiy
  * bo'lsa ikkinchi chiziq chizilmaydi (manfiy bo'lakni chiziqqa joylab bo'lmaydi) — o'rnida izoh.
+ * `marketsTotalBalans` imzoli: musbat bo'lsa (avanslar ko'p, marketlar bizga qarzdor, 2026-12-15) u «Pul qayerda»
+ * tomonida bo'lak bo'ladi va «Kimga tegishli» da marketlar qarzi yo'q — tenglik shunda ham saqlanadi.
  */
 const Statistics = ({ data, updatedAt }: StatisticsProps) => {
   const { t, i18n } = useTranslation("payments");
@@ -46,9 +48,23 @@ const Statistics = ({ data, updatedAt }: StatisticsProps) => {
 
   const total = data.currentSituation;
   const isNegative = total < 0;
-  const marketsDebt = Math.abs(data.markets.marketsTotalBalans);
+  const marketsBalance = data.markets.marketsTotalBalans;
+  const marketsOweUs = marketsBalance > 0;
+  /** HQ'ning marketlarga qarzi (≥ 0); marketlar bizga qarzdor bo'lsa — 0. */
+  const marketsDebt = marketsOweUs ? 0 : -marketsBalance;
 
   const where = useMemo<Segment[]>(() => {
+    const marketsOwe: Segment[] = marketsOweUs
+      ? [
+          {
+            key: "marketsOwe",
+            name: t("v2Balance.composition.marketsOwe"),
+            icon: Store,
+            colorClass: "bg-chart-4",
+            value: marketsBalance,
+          },
+        ]
+      : [];
     const cash: Segment = {
       key: "cash",
       name: t("v2Balance.composition.cash"),
@@ -73,6 +89,7 @@ const Statistics = ({ data, updatedAt }: StatisticsProps) => {
           colorClass: "bg-chart-3",
           value: data.chain.providerReceivable,
         },
+        ...marketsOwe,
       ];
     }
     return [
@@ -84,23 +101,29 @@ const Statistics = ({ data, updatedAt }: StatisticsProps) => {
         colorClass: "bg-chart-2",
         value: data.receivable,
       },
+      ...marketsOwe,
     ];
-  }, [data, t]);
+  }, [data, marketsBalance, marketsOweUs, t]);
 
   const owner = useMemo<Segment[]>(
     () => [
-      {
-        key: "markets",
-        name: t("v2Balance.composition.marketsDebt"),
-        icon: Store,
-        colorClass: "bg-chart-8",
-        value: -marketsDebt,
-        tone: "danger",
-      },
+      // Marketlar bizga qarzdor bo'lsa marketlarniki yo'q — bo'lak «Pul qayerda» da.
+      ...(marketsOweUs
+        ? []
+        : [
+            {
+              key: "markets",
+              name: t("v2Balance.composition.marketsDebt"),
+              icon: Store,
+              colorClass: "bg-chart-8",
+              value: -marketsDebt,
+              tone: "danger" as const,
+            },
+          ]),
       // `--chart-total` tokeni ilovada yo'q (CODE-MAP 0.1) — jami rangi `text-muted`.
       { key: "total", name: t("v2Balance.composition.total"), icon: Scale, colorClass: "bg-text-muted", value: total },
     ],
-    [marketsDebt, t, total],
+    [marketsDebt, marketsOweUs, t, total],
   );
 
   const whereTotal = where.reduce((sum, segment) => sum + segment.value, 0);
@@ -184,7 +207,13 @@ const Statistics = ({ data, updatedAt }: StatisticsProps) => {
     >
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap gap-x-10 gap-y-6">
-          {renderBlock("where", t("v2Balance.composition.where"), t("v2Balance.composition.whereSub"), where, whereBase)}
+          {renderBlock(
+            "where",
+            t("v2Balance.composition.where"),
+            t(marketsOweUs ? "v2Balance.composition.whereSubMarkets" : "v2Balance.composition.whereSub"),
+            where,
+            whereBase,
+          )}
           {isNegative ? (
             <div className="flex min-w-0 flex-[1_1_340px] flex-col gap-3">
               <div className="flex min-w-0 flex-col gap-0.5">
@@ -197,7 +226,13 @@ const Statistics = ({ data, updatedAt }: StatisticsProps) => {
               </p>
             </div>
           ) : (
-            renderBlock("owner", t("v2Balance.composition.owner"), t("v2Balance.composition.ownerSub"), owner, ownerBase)
+            renderBlock(
+              "owner",
+              t("v2Balance.composition.owner"),
+              t(marketsOweUs ? "v2Balance.composition.ownerSubOurs" : "v2Balance.composition.ownerSub"),
+              owner,
+              ownerBase,
+            )
           )}
         </div>
         <p className="m-0 flex items-start gap-2 text-xs leading-[18px] text-text-subtle">

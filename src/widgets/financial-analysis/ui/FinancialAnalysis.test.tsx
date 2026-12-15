@@ -44,7 +44,8 @@ const current = {
     finance: {
       currentSituation: 22_543_000,
       main: { balance: 24_615_000 },
-      markets: { marketsTotalBalans: 13_458_000 },
+      // Backend imzoli: manfiy — marketlarga qarzmiz (prod 12-15: −700 766 000).
+      markets: { marketsTotalBalans: -13_458_000 },
       branches: { branchReceivable: 11_386_000 },
       couriers: { couriersTotalBalanse: 0 },
     },
@@ -379,7 +380,44 @@ describe("Kassa balansi (o'sha revenue javobidan)", () => {
     expect(within(card).getByRole("img", { name: /Joriy holat 22,5 mln/ })).toBeInTheDocument();
     expect(card).toHaveTextContent("+11 386 000 so'm");
     expect(card).toHaveTextContent("−13 458 000 so'm");
+    expect(within(card).getByText("−13 458 000 so'm")).toHaveClass("text-danger-fg");
+    expect(within(card).getByText("Joriy holat = kassa + yo'ldagi pul − marketlar")).toBeInTheDocument();
+    // Ishora so'zda — «ayriladi −13,5 mln» (ikki minus) emas.
+    expect(
+      within(card).getByRole("img", { name: /marketlar balansi ayriladi 13,5 mln$/ }),
+    ).toBeInTheDocument();
     expect(within(card).getByRole("link", { name: /Balansni ochish/ })).toHaveAttribute("href", "/financial-balance");
+  });
+
+  it("2026-12-15: avanslar ko'p (marketlar bizga qarzdor) — marketlar QO'SHILADI, «+» va qizil emas", () => {
+    const owe = {
+      data: {
+        ...current.data,
+        finance: {
+          currentSituation: 1_000_000 + 2_000_000 + 1_348_889,
+          main: { balance: 1_000_000 },
+          markets: { marketsTotalBalans: 1_348_889 },
+          branches: { branchReceivable: 2_000_000 },
+          couriers: { couriersTotalBalanse: 0 },
+        },
+      },
+    };
+    getRevenueMock.mockImplementation((params: { start_day: string }) => ({
+      data: params.start_day === "2026-09-01" ? owe : previous,
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+      dataUpdatedAt: Date.now(),
+    }));
+    renderWithProviders(<FinancialAnalysis startDate="2026-09-01" endDate="2026-09-15" />);
+    const card = screen.getByRole("heading", { name: "Kassa balansi" }).closest("section") as HTMLElement;
+    expect(card).toHaveTextContent("4 348 889so'm");
+    expect(within(card).getByText("+1 348 889 so'm")).not.toHaveClass("text-danger-fg");
+    expect(card).not.toHaveTextContent("−1 348 889");
+    expect(within(card).getByText("Joriy holat = kassa + yo'ldagi pul + marketlarning bizga qarzi")).toBeInTheDocument();
+    expect(
+      within(card).getByRole("img", { name: /marketlarning bizga qarzi qo'shiladi 1,3 mln$/ }),
+    ).toBeInTheDocument();
   });
 });
 
