@@ -430,6 +430,11 @@ const SettlementPickerDialog = ({
     const positiveCount = rows.filter((row) => row.amount > 0).length;
     // Menejer: jami — server `total_payable` («To'lash mumkin» yig'indisi), bo'lmasa qatorlardan.
     const payableTotal = managerMarketsQuery.data?.totalPayable ?? positiveSum;
+    // HQ (2026-12-15): jami — barcha market kassalarining IMZOLI yig'indisi, /payments «Berilishi kerak» kartasi
+    // bilan AYNI son: avans / ortiqcha to'langan (manfiy) kassalar ham ayriladi. Soni — ro'yxatdagi nol bo'lmagan
+    // kassalar (karta izohidagi «N ta marketga» bilan bir xil).
+    const signedSum = rows.reduce((sum, row) => sum + row.amount, 0);
+    const nonZeroCount = rows.filter((row) => row.amount !== 0).length;
     description = (
       <>
         <span>{t("v2Picker.give.description")}</span>
@@ -442,7 +447,7 @@ const SettlementPickerDialog = ({
                     t("v2Picker.give.payableSummary", { count: positiveCount, amount: money(payableTotal) }),
                     money(payableTotal),
                   )
-                : t("v2Picker.give.summary", { count: positiveCount, amount: money(positiveSum) })}
+                : t("v2Picker.give.summary", { count: nonZeroCount, amount: money(signedSum) })}
             </span>
           </>
         ) : null}
