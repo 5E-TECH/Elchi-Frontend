@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatOrderRef, orderIdFromSearch, orderNumberOf, toOrderSearchTerm } from "./orderNumber";
+import { formatOrderRef, orderIdFromSearch, orderNumberFromId, orderNumberOf, toOrderSearchTerm } from "./orderNumber";
 
 describe("buyurtma raqami — order_number (rwAy8Qyk)", () => {
   it("order_number bor — «№EL-100081», nusxa «EL-100081»", () => {
@@ -17,6 +17,14 @@ describe("buyurtma raqami — order_number (rwAy8Qyk)", () => {
     expect(formatOrderRef({ id: 81, order_number: "" })).toBe("№81");
     expect(formatOrderRef({ id: "81", order_number: null })).toBe("№81");
     expect(formatOrderRef({ id: "81", order_number: 100081 })).toBe("№81");
+  });
+
+  it("faqat id ma'lum bog'liq buyurtma (qisman sotuv asosi) — «EL-» + (id + 100000)", () => {
+    expect(orderNumberFromId("95")).toBe("EL-100095");
+    expect(orderNumberFromId(81)).toBe("EL-100081");
+    expect(orderNumberFromId(" 7175 ")).toBe("EL-107175");
+    expect(orderNumberFromId("abc")).toBe("abc");
+    expect(orderNumberFromId("0")).toBe("0");
   });
 
   it("buyurtma hali yuklanmagan — URL'dagi id", () => {

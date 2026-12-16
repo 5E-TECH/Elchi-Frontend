@@ -1,5 +1,5 @@
 // dizayn-v2: (maket yo'q) superadmin-orders-detail
-import { memo, useState, type ReactNode } from "react";
+import { memo, useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import {
@@ -15,6 +15,7 @@ import {
   Store,
   Truck,
   UserRound,
+  Wallet,
 } from "lucide-react";
 import { copyToClipboard } from "../../../shared/lib/clipboard";
 import { cx } from "../../../shared/lib/cx";
@@ -23,8 +24,10 @@ import { formatPhone } from "../../../shared/lib/formatPhone";
 import { notify } from "../../../shared/lib/notify";
 import { Card, IconButton } from "../../../shared/ui/primitives";
 import { formatTrackingDate } from "../../../features/order-tracking";
+import { cashHandoverBadge, readOrderCashHandover } from "../../../entities/orders/handover";
 import {
   cancelStageMetaFor,
+  normalizeOrderStatus,
   resolveCancelReturnPlace,
   resolveCancelReturnStage,
   useCancelReturnPlaceText,
@@ -48,8 +51,8 @@ import { useOrderMetaLookups, type PersonContact } from "../model/useOrderMetaLo
  * buyurtmadan qancha?" — ilgari detal sahifa bularga javob bermasdi (yaratilgan
  * sana va aktyorlar faqat tarix timeline'ida bilvosita ko'rinardi).
  *
- * Tarif / ulush ROL bo'yicha va sukut bo'yicha XIRALASHTIRILGAN — ekranni
- * kimgadir ko'rsatganda raqam tasodifan ochilib qolmasin; ko'z tugmasi ochadi.
+ * Tarif / ulush ROL bo'yicha va sukut bo'yicha YOPIQ (qatorlar chizilmaydi) — ekranni kimgadir ko'rsatganda raqam
+ * tasodifan ochilib qolmasin; ko'z tugmasi ochadi.
  */
 
 interface OrderMetaProps {
@@ -70,6 +73,13 @@ interface OrderMetaProps {
    * va oyna `features/order-operator-assign` da); berilmasa qator faqat ko'rsatadi.
    */
   operatorAction?: ReactNode;
+  /**
+   * «Buyurtma raqami» qatori (nusxalash bilan). Tafsilot sahifasida `false` — raqam sarlavhada nusxalash tugmasi bilan
+   * turibdi (ega 2026-12-16, UX tahlili: bir ma'lumot uch joyda edi).
+   */
+  showOrderNumber?: boolean;
+  /** «Yetkazish turi» qatori. Tafsilot sahifasida `false` — u Mahsulotlar / Manzil kartasida yoki sarlavhada bor. */
+  showDelivery?: boolean;
   className?: string;
 }
 
@@ -127,6 +137,9 @@ const PhoneLink = ({ phone }: { phone: string }) => (
 const contactTitle = (value: { name: string | null; phone: string | null } | null | undefined) =>
   [value?.name, value?.phone ? formatPhone(value.phone) || value.phone : null].filter(Boolean).join(" · ") || undefined;
 
+/** Posilka mijozga yetkazilgan holatlar — «Hozir kimda» o'rnida «Mijozga yetkazildi». */
+const DELIVERED_STATUSES = new Set(["sold", "paid", "partly_paid"]);
+
 const TARIFF_LABEL: Record<TariffField, string> = {
   marketTariff: "metaTariffMarket",
   courierTariff: "metaTariffCourier",
@@ -134,9 +147,20 @@ const TARIFF_LABEL: Record<TariffField, string> = {
   branchShare: "metaShareBranch",
 };
 
-const OrderMeta = ({ order, role, self, canOpenMails = false, handoverAt, operatorAction, className }: OrderMetaProps) => {
-  const { t } = useTranslation("orders");
+const OrderMeta = ({
+  order,
+  role,
+  self,
+  canOpenMails = false,
+  handoverAt,
+  operatorAction,
+  showOrderNumber = true,
+  showDelivery = true,
+  className,
+}: OrderMetaProps) => {
+  const { t, i18n } = useTranslation("orders");
   const [showTariffs, setShowTariffs] = useState(false);
+  const tariffsId = useId();
   const meta = readOrderMeta(order);
   const placeText = useCancelReturnPlaceText();
 
@@ -213,7 +237,25 @@ const OrderMeta = ({ order, role, self, canOpenMails = false, handoverAt, operat
    * nomi, u ham bo'lmasa faqat bosqich.
    */
   const stage = resolveCancelReturnStage(order);
+  /**
+   * Ega 2026-12-16 (UX tahlili, 1-bosqich): sotilgan buyurtmada posilka mijozda — «Hozir kimda: Kuryerda: …»
+   * chalg'itardi. Endi «Pul kimda» — sarlavhadagi «Pul …» belgisi bilan bir xil matn (BE `handover`). `handover` yo'q
+   * bo'lsa (market roli, eski javob) — «Hozir kimda: Mijozga yetkazildi».
+   */
+  const delivered =
+    !stage && DELIVERED_STATUSES.has(normalizeOrderStatus((order as { status?: unknown } | null)?.status) ?? "");
+  const cashView = delivered ? cashHandoverBadge(readOrderCashHandover(order), role) : null;
+  const holderLabel = cashView ? t("metaMoneyHolder") : t("metaHolder");
   const holderValue = (() => {
+    if (cashView) {
+      const money = (value: number) => formatMoneyLocalized(value, { language: i18n.resolvedLanguage ?? i18n.language });
+      return t(cashView.key, {
+        handed: money(cashView.values.handed),
+        amount: money(cashView.values.amount),
+        open: money(cashView.values.open),
+      });
+    }
+    if (delivered) return t("metaHolderDelivered");
     if (!stage) return holderText;
     const label = t(cancelStageMetaFor(order, stage).labelKey, { ns: "status" });
     const place = placeText(resolveCancelReturnPlace(order, stage, { handoverAt }));
@@ -244,6 +286,7 @@ const OrderMeta = ({ order, role, self, canOpenMails = false, handoverAt, operat
       bodyClassName="flex flex-col gap-3 px-5 py-2"
     >
       <div>
+        {showOrderNumber ? (
         <Row icon={<Hash size={15} aria-hidden="true" />} label={t("metaId")} testId="meta-id">
           <span className="inline-flex shrink-0 items-center gap-1">
             <span className="tabular-nums">#{meta.orderNumber}</span>
@@ -257,6 +300,7 @@ const OrderMeta = ({ order, role, self, canOpenMails = false, handoverAt, operat
             />
           </span>
         </Row>
+        ) : null}
 
         {meta.soldAt ? (
           <Row icon={<CalendarCheck size={15} aria-hidden="true" />} label={t("metaSoldAt")} testId="meta-sold-at">
@@ -365,7 +409,12 @@ const OrderMeta = ({ order, role, self, canOpenMails = false, handoverAt, operat
           )}
         </Row>
 
-        <Row icon={<PackageCheck size={15} aria-hidden="true" />} label={t("metaHolder")} testId="meta-holder" title={holderValue}>
+        <Row
+          icon={cashView ? <Wallet size={15} aria-hidden="true" /> : <PackageCheck size={15} aria-hidden="true" />}
+          label={holderLabel}
+          testId="meta-holder"
+          title={holderValue}
+        >
           {stage ? (
             // Bosqich + joy + vaqt uzun: telefonda kesilmasin — 2 qatorgacha o'raladi (`title` sensorda yordam bermaydi).
             <span className="line-clamp-2 min-w-0 whitespace-normal">{holderValue}</span>
@@ -374,7 +423,7 @@ const OrderMeta = ({ order, role, self, canOpenMails = false, handoverAt, operat
           )}
         </Row>
 
-        {meta.whereDeliver ? (
+        {showDelivery && meta.whereDeliver ? (
           <Row icon={<MapPinned size={15} aria-hidden="true" />} label={t("metaDelivery")} testId="meta-delivery">
             {/* Sahifadagi «Yetkazish turi» bilan bir xil yorliq: «Uygacha» / «Markazgacha». */}
             {meta.whereDeliver === "center" ? t("deliveryToCenter") : t("deliveryToHome")}
@@ -384,38 +433,35 @@ const OrderMeta = ({ order, role, self, canOpenMails = false, handoverAt, operat
 
       {tariffFields.length > 0 ? (
         <div className="mb-3 rounded-xl bg-sunken px-3 py-2.5" data-testid="meta-tariffs">
-          <div className="mb-1.5 flex items-center justify-between gap-2">
+          <div className={cx("flex items-center justify-between gap-2", showTariffs && "mb-1.5")}>
             <span className="text-xs font-semibold uppercase tracking-[.05em] text-text-muted">{t("metaTariffs")}</span>
             <IconButton
               size="sm"
               icon={showTariffs ? EyeOff : Eye}
               label={showTariffs ? t("metaTariffsHide") : t("metaTariffsShow")}
-              aria-pressed={showTariffs}
+              aria-expanded={showTariffs}
+              aria-controls={tariffsId}
               onClick={() => setShowTariffs((value) => !value)}
               className="-my-1 -mr-1.5"
             />
           </div>
-          <dl className="m-0 flex flex-col gap-1.5">
+          {/* Ega 2026-12-16: yopiq tariflar joy egallamaydi — faqat sarlavha va ko'z tugmasi (avval 4 ta xira qator). */}
+          {showTariffs ? (
+          <dl className="m-0 flex flex-col gap-1.5" id={tariffsId}>
             {tariffFields.map((field) => {
               const value = meta.tariffs[field];
               return (
                 <div key={field} className="flex min-w-0 items-center justify-between gap-3" data-tariff={field}>
                   <dt className="shrink-0 whitespace-nowrap text-[13px] text-text-muted">{t(TARIFF_LABEL[field])}</dt>
-                  <dd
-                    className={cx(
-                      "m-0 whitespace-nowrap text-right text-sm font-bold text-text transition-[filter] duration-150 motion-reduce:transition-none",
-                      !showTariffs && "select-none blur-sm",
-                    )}
-                    aria-hidden={!showTariffs}
-                  >
+                  <dd className="m-0 whitespace-nowrap text-right text-sm font-bold text-text">
                     {/* O'lchanmagan qiymat "—", hech qachon 0 emas. */}
                     {value === null ? "—" : formatMoneyLocalized(value)}
                   </dd>
-                  {!showTariffs ? <span className="sr-only">{t("metaTariffsHidden")}</span> : null}
                 </div>
               );
             })}
           </dl>
+          ) : null}
         </div>
       ) : null}
     </Card>

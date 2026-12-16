@@ -134,12 +134,14 @@ describe("NewOrderUpdate — buyurtmani tahrirlash huquqi (fix3b FE-ORD-12)", ()
     expect(screen.queryByText("Tahrirlash")).not.toBeInTheDocument();
   });
 
-  it("market — «Faqat ko'rish uchun» ogohlantirishida rol sababi", () => {
+  // Ega 2026-12-16 (UX tahlili, 1-bosqich): bitta qisqa qator — ichki rollar ro'yxati marketga ko'rsatilmaydi.
+  it("market — «Faqat ko'rish uchun» qisqa qator, rollar nomisiz", () => {
     renderAs("market");
 
     const note = screen.getByRole("note");
     expect(note).toHaveTextContent("Faqat ko'rish uchun");
-    expect(note).toHaveTextContent(ROLE_LOCK);
+    expect(note).not.toHaveTextContent(ROLE_LOCK);
+    expect(note).not.toHaveTextContent("registrator");
   });
 
   // fix #2: menejer endi (superadmin/admin/registrator qatorida) yangi buyurtmani

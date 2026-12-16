@@ -25,6 +25,15 @@ export const formatOrderRef = (order: OrderNumberSource, fallbackId?: string | n
 const ORDER_NUMBER_OFFSET = 100_000;
 const ORDER_NUMBER_SEARCH = /^[#№]?\s*EL[-\s]?(\d{6,15})$/iu;
 
+/**
+ * Ichki id'dan ko'rinadigan raqam («81» → «EL-100081») — javobda faqat id bo'lgan bog'liq buyurtma uchun (masalan
+ * qisman sotuvning asosiy buyurtmasi, `parent_order_id`). Butun musbat son bo'lmasa — id o'zi (o'zgarishsiz).
+ */
+export const orderNumberFromId = (id: string | number): string => {
+  const numeric = typeof id === "number" ? id : /^\d+$/u.test(id.trim()) ? Number(id.trim()) : Number.NaN;
+  return Number.isSafeInteger(numeric) && numeric > 0 ? `EL-${numeric + ORDER_NUMBER_OFFSET}` : String(id).trim();
+};
+
 /** Ko'rinadigan raqam («EL-100081», «#EL-100081», «№EL-100081», «el 100081») bo'lsa — uning ichki id'si, aks holda `null`. */
 export const orderIdFromSearch = (search: string): string | null => {
   const match = ORDER_NUMBER_SEARCH.exec(search.trim());

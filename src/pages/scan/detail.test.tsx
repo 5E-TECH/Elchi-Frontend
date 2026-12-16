@@ -203,8 +203,8 @@ describe("ScanDetailPage — O'ZIMGA OLISH rad etilganda", () => {
     expect(screen.getByRole("button", { name: "Bekor qilish" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /O'zimga olish/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Qabul qilish" })).not.toBeInTheDocument();
-    // Holat «Kuryerda» (Yo'lda emas).
-    expect(screen.getByText("Kuryerda")).toBeInTheDocument();
+    // Holat «Kutilmoqda · kuryerda» (Yo'lda emas).
+    expect(screen.getByText("Kutilmoqda · kuryerda")).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(2);
     await new Promise((resolve) => setTimeout(resolve, 1700));
     expect(navigateMock).not.toHaveBeenCalled();

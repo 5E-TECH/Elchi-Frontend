@@ -150,12 +150,11 @@ export const DetailAlerts = ({
     if (layout === "courier") return null;
     if (layout === "market") {
       return (
-        <DetailAlert tone="info" icon={Lock} role="note" title={t("orderDetail.readOnlyTitle")} titleBlock>
-          {t("orderEditRoleOnly", { ns: "newOrders" })}
-          {destinationLocked ? ` ${t("orderDetail.readOnlyLocked")}` : null}
+        // Ega 2026-12-16 (UX tahlili, 1-bosqich): bitta qisqa qator — ichki rollar ro'yxati va qulf izohi olib tashlandi
+        // (market buyurtmani baribir o'zgartira olmaydi). Yangi buyurtmada — xato kiritilgan bo'lsa nima qilish kerakligi.
+        <DetailAlert tone="info" icon={Lock} role="note" title={t("orderDetail.readOnlyTitle")} data-testid="market-read-only">
           {marketListHref ? (
             <>
-              {" "}
               <Trans
                 t={t}
                 ns="newOrders"

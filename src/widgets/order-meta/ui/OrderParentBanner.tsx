@@ -3,6 +3,7 @@ import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { GitBranch } from "lucide-react";
+import { orderNumberFromId } from "../../../entities/order";
 
 /**
  * QISMAN SOTUVDAN TUG'ILGAN BUYURTMA — asosiy (ota) buyurtmaga havola.
@@ -24,7 +25,7 @@ const OrderParentBanner = ({ parentOrderId }: { parentOrderId: string | null | u
       <GitBranch size={18} aria-hidden="true" className="mt-0.5 shrink-0" />
       {/* Boshlang'ich kenglik 12rem: tor ekranda matn siqilmaydi, havola keyingi qatorga o'tadi. */}
       <span className="min-w-0 flex-[1_1_12rem] text-text" data-testid="order-parent-banner-text">
-        {t("metaParentBanner", { id: parentOrderId })}
+        {t("metaParentBanner", { id: orderNumberFromId(parentOrderId) })}
       </span>
       <Link
         to={`/orders/edit/${parentOrderId}`}
