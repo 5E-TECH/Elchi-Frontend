@@ -133,6 +133,16 @@ const loadAppLocales = (): Promise<void> => {
 const startsOnLogin = () =>
   typeof window !== "undefined" && /^\/login\/?$/i.test(window.location.pathname);
 
+/**
+ * `<html lang>` — ilova tili (index.html da doim "uz" edi). Ruscha tanlangan sahifani Chrome «o'zbekcha» deb tarjima
+ * qilmaydi: tarjima matn tugunlarini almashtirib, React'ni yiqitardi (`shared/lib/browserTranslateGuard.ts`).
+ */
+const syncDocumentLanguage = (language?: string) => {
+  if (typeof document === "undefined") return;
+  document.documentElement.lang = normalizeLanguage(language);
+};
+i18n.on("languageChanged", syncDocumentLanguage);
+
 /** Boshlang'ich til (ru/en bo'lsa — uning fayllari) va (`/login` dan boshqa joyda) barcha uz tarjimalar yuklangach. */
 const i18nReady = i18n.use(lazyLocaleBackend).use(initReactI18next).init({
   resources,

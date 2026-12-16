@@ -90,18 +90,19 @@ describe("OrderMeta", () => {
     await expect(navigator.clipboard.readText()).resolves.toBe("EL-100095");
   });
 
-  it("⭐ tarif sukut bo'yicha XIRA, ko'z tugmasi ochadi va yopadi (admin — hammasi)", () => {
+  it("⭐ tarif sukut bo'yicha YOPIQ (qatorlar yo'q), ko'z tugmasi ochadi va yopadi (admin — hammasi)", () => {
     renderWithProviders(<OrderMeta order={ORDER_95} role="admin" />);
     const block = screen.getByTestId("meta-tariffs");
-    expect(block.querySelectorAll("[data-tariff]")).toHaveLength(4);
-
-    expect(tariffValue("marketTariff")).toHaveClass("blur-sm");
-    expect(tariffValue("marketTariff")).toHaveAttribute("aria-hidden", "true");
-    const toggle = block.querySelector<HTMLButtonElement>("button[aria-pressed]")!;
+    // Ega 2026-12-16: yopiq tariflar joy egallamaydi (avval 4 ta xira qator edi).
+    expect(block.querySelectorAll("[data-tariff]")).toHaveLength(0);
+    const toggle = block.querySelector<HTMLButtonElement>("button[aria-expanded]")!;
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(toggle).toHaveAttribute("aria-label", "Tarifni ko'rsatish");
 
     fireEvent.click(toggle);
-    expect(tariffValue("marketTariff")).not.toHaveClass("blur-sm");
+    expect(block.querySelectorAll("[data-tariff]")).toHaveLength(4);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(block.querySelector(`#${CSS.escape(toggle.getAttribute("aria-controls")!)}`)).toBeTruthy();
     expect(tariffValue("marketTariff").textContent).toMatch(/70\s000 so'm/);
     expect(tariffValue("courierTariff").textContent).toMatch(/25\s000 so'm/);
     // Haqiqiy 0 — "0 so'm", yo'q qiymat emas.
@@ -109,12 +110,12 @@ describe("OrderMeta", () => {
     expect(toggle).toHaveAttribute("aria-label", "Tarifni yashirish");
 
     fireEvent.click(toggle);
-    expect(tariffValue("marketTariff")).toHaveClass("blur-sm");
+    expect(block.querySelectorAll("[data-tariff]")).toHaveLength(0);
   });
 
   it("⭐ superadmin — 70 000 / 25 000 (market va kuryer tarifi) ko'rinadi", () => {
     renderWithProviders(<OrderMeta order={ORDER_95} role="superadmin" />);
-    fireEvent.click(screen.getByTestId("meta-tariffs").querySelector("button[aria-pressed]")!);
+    fireEvent.click(screen.getByTestId("meta-tariffs").querySelector("button[aria-expanded]")!);
     expect(tariffValue("marketTariff").textContent).toMatch(/^70\s000 so'm$/);
     expect(tariffValue("courierTariff").textContent).toMatch(/^25\s000 so'm$/);
   });
@@ -142,6 +143,7 @@ describe("OrderMeta", () => {
   it("market — faqat market tarifi; kuryer kontakti so'ralmaydi (403 bo'lardi), #id ko'rinadi", () => {
     renderWithProviders(<OrderMeta order={ORDER_95} role="market" />);
     const block = screen.getByTestId("meta-tariffs");
+    fireEvent.click(block.querySelector("button[aria-expanded]")!);
     expect(Array.from(block.querySelectorAll("[data-tariff]")).map((el) => el.getAttribute("data-tariff"))).toEqual([
       "marketTariff",
     ]);
@@ -156,6 +158,7 @@ describe("OrderMeta", () => {
     renderWithProviders(
       <OrderMeta order={ORDER_95} role="courier" self={{ id: "93", name: "Men Kuryer", phone_number: "+998901112233" }} />,
     );
+    fireEvent.click(screen.getByTestId("meta-tariffs").querySelector("button[aria-expanded]")!);
     expect(
       Array.from(screen.getByTestId("meta-tariffs").querySelectorAll("[data-tariff]")).map((el) =>
         el.getAttribute("data-tariff"),
@@ -173,7 +176,7 @@ describe("OrderMeta", () => {
 
   it("o'lchanmagan tarif \"—\", 0 emas", () => {
     renderWithProviders(<OrderMeta order={{ ...ORDER_95, market_tariff: null }} role="admin" />);
-    fireEvent.click(screen.getByTestId("meta-tariffs").querySelector("button[aria-pressed]")!);
+    fireEvent.click(screen.getByTestId("meta-tariffs").querySelector("button[aria-expanded]")!);
     expect(tariffValue("marketTariff").textContent).toBe("—");
   });
 
@@ -213,6 +216,31 @@ describe("OrderMeta", () => {
 
     renderWithProviders(<OrderMeta order={{ ...ORDER_95, status: "returned_to_market", holder_type: "MARKET" }} role="market" />);
     expect(row("meta-holder")).toHaveTextContent(/Marketga topshirildi — HQ Toshkent$/);
+  });
+
+  it("ega 2026-12-16: tafsilot sahifasida raqam va yetkazish turi qatorlari yo'q (sarlavhada / kartalarda bor)", () => {
+    renderWithProviders(<OrderMeta order={ORDER_95} role="admin" showOrderNumber={false} showDelivery={false} />);
+    expect(screen.queryByTestId("meta-id")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("meta-delivery")).not.toBeInTheDocument();
+    expect(row("meta-holder")).toBeInTheDocument();
+  });
+
+  it("ega 2026-12-16: sotilgan — «Pul kimda» (sarlavhadagi belgi matni); `handover` yo'q — «Mijozga yetkazildi»", () => {
+    const handover = {
+      courier: { stage: "open", amount: 100000, handed: 0, open: 100000, to: "branch" },
+      branch: { stage: "at_courier", amount: 100000, handed: 0, open: 100000, paid_to_market_by_branch: 0 },
+    };
+    const { unmount } = renderWithProviders(
+      <OrderMeta order={{ ...ORDER_95, status: "sold", handover }} role="admin" />,
+    );
+    expect(row("meta-holder")).toHaveTextContent("Pul kimda");
+    expect(row("meta-holder")).toHaveTextContent("Pul kuryerda");
+    expect(row("meta-holder")).not.toHaveTextContent("Kuryerda: ");
+    unmount();
+
+    renderWithProviders(<OrderMeta order={{ ...ORDER_95, status: "sold" }} role="market" />);
+    expect(row("meta-holder")).toHaveTextContent("Hozir kimda");
+    expect(row("meta-holder")).toHaveTextContent("Mijozga yetkazildi");
   });
 
   it("kuryer biriktirilmagan — \"Hali biriktirilmagan\"", () => {
@@ -327,7 +355,8 @@ describe("OrderParentBanner", () => {
   it("parent_order_id bo'lsa — matn va asosiy buyurtmaga havola", () => {
     renderWithProviders(<OrderParentBanner parentOrderId="95" />);
     const banner = screen.getByTestId("order-parent-banner");
-    expect(banner).toHaveTextContent("Bu buyurtma #95 ning qisman sotuvidan qolgan qismi");
+    // Ega 2026-12-16: ichki id emas — yorliqdagi raqam («EL-» + (id + 100000)).
+    expect(banner).toHaveTextContent("Bu buyurtma №EL-100095 ning qisman sotuvidan qolgan qismi");
     expect(banner.querySelector("a")!.getAttribute("href")).toBe("/orders/edit/95");
   });
 

@@ -297,6 +297,14 @@
   "paymentSubtitle": "Amount details",
   "toBePaid": "To be paid",
   "collectFromCustomer": "Collect from customer",
+  "paymentRow": {
+    "collected": "Collected from customer",
+    "amount": "Order amount",
+    "toMarket": "Payable to market",
+    "paidToMarket": "Paid to market",
+    "toYou": "Payable to you",
+    "paidToYou": "Paid to you"
+  },
   "paidOnline": "Paid online",
   "cashStatus": "Cash status",
   "viewOrderDetails": "Order details",

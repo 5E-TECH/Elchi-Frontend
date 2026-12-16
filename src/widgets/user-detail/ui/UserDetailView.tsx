@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { RootState } from "../../../app/config/store";
-import { OrderStatusBadge } from "../../../entities/order";
+import { orderDisplayStatus, OrderStatusBadge } from "../../../entities/order";
 import { useUser } from "../../../entities/user/api/userApi";
 import { hasActivity, lastActivityAt } from "../../../entities/user/lib/activity";
 import { getUserRoleLabelKey } from "../../../entities/user/lib/role";
@@ -909,7 +909,7 @@ const CustomerOrdersCard = ({ orders, onOpen }: { orders: readonly Order[]; onOp
     {
       id: "status",
       header: t("v2.detail.orderColumns.status"),
-      cell: (order) => <OrderStatusBadge status={order.status} />,
+      cell: (order) => <OrderStatusBadge status={orderDisplayStatus(order)} />,
     },
   ];
 
@@ -941,7 +941,7 @@ const CustomerOrdersCard = ({ orders, onOpen }: { orders: readonly Order[]; onOp
                   {order.createdAt ? formatDateTimeLocalized(order.createdAt, { language }) : "—"}
                 </span>
                 <span>
-                  <OrderStatusBadge status={order.status} />
+                  <OrderStatusBadge status={orderDisplayStatus(order)} />
                 </span>
               </span>
             </Pressable>

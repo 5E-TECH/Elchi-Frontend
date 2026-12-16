@@ -470,17 +470,22 @@ describe("NewOrderUpdate — buyurtma ma'lumotlari (OrderMeta)", () => {
     orderState.extra = undefined;
   });
 
-  it("⭐ o'ng ustunda Mijoz kartasidan YUQORIDA turadi", () => {
+  // Ega 2026-12-16 (UX tahlili, 1-bosqich): yon ustunda avval Mijoz + Manzil, To'lov, keyin «Buyurtma ma'lumotlari».
+  it("⭐ yon ustunda Mijoz va To'lovdan KEYIN turadi; raqam va yetkazish turi qatorlari yo'q", () => {
     orderState.extra = { post_id: "78", courier_id: null, holder_type: "HQ", branch: { id: "1", name: "HQ Toshkent" } };
     renderPage();
     const meta = screen.getByTestId("order-meta");
     const customer = screen.getByRole("heading", { name: "Mijoz" });
-    // Bitta ustun (RIGHT): widgetning ota elementi Mijoz kartasini ham o'z ichiga oladi,
-    // va widget ustunning BIRINCHI bolasi — Mijozdan oldin.
-    const rightColumn = meta.parentElement!;
-    expect(rightColumn.contains(customer)).toBe(true);
-    expect(rightColumn.firstElementChild).toBe(meta);
-    expect(meta.compareDocumentPosition(customer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const payment = screen.getByRole("heading", { name: "To'lov" });
+    const sideColumn = meta.parentElement!;
+    expect(sideColumn.contains(customer)).toBe(true);
+    expect(sideColumn.contains(payment)).toBe(true);
+    expect(customer.compareDocumentPosition(meta) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(payment.compareDocumentPosition(meta) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Telefonda ham tartib: Mijoz + Manzil → To'lov → Mahsulotlar → Buyurtma ma'lumotlari.
+    expect(meta).toHaveClass("max-md:order-4");
+    expect(screen.queryByTestId("meta-id")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("meta-delivery")).not.toBeInTheDocument();
     expect(screen.getByTestId("meta-holder")).toHaveTextContent("Bosh ofisda");
   });
 
@@ -488,7 +493,7 @@ describe("NewOrderUpdate — buyurtma ma'lumotlari (OrderMeta)", () => {
     orderState.extra = { parent_order_id: "95" };
     renderPage();
     const banner = screen.getByTestId("order-parent-banner");
-    expect(banner).toHaveTextContent("#95");
+    expect(banner).toHaveTextContent("№EL-100095");
     expect(banner.querySelector("a")!.getAttribute("href")).toBe("/orders/edit/95");
   });
 
@@ -1061,6 +1066,10 @@ describe("NewOrderUpdate — bekor bosqichi va «Qaytarish yo'li» (maketlar *-o
 
     const card = await screen.findByTestId("order-return-path");
     expect(within(card).getByRole("heading", { name: "Qaytarish yo'li" })).toBeInTheDocument();
+    // Ega 2026-12-16 (UX tahlili, 1-bosqich): «posilka qayerda» — ikki ustundan oldin, Mijoz va Mahsulotlardan yuqorida.
+    for (const name of ["Mijoz", "To'lov"]) {
+      expect(card.compareDocumentPosition(screen.getByRole("heading", { name })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
     expect(await within(card).findAllByTestId("return-path-step")).toHaveLength(2);
     expect(card).toHaveTextContent("Kuryer Jasur Tursunov");
     expect(card).toHaveTextContent("Toshkent HQ · Ro'yxatchi Bobur Xolmatov");
@@ -1174,7 +1183,12 @@ describe("NewOrderUpdate — ombor buyurtmasi: qulf matnlari va o'chirish (hfkhY
 
   it("№3: omborga qaytgan (returned_to_market + WAREHOUSE) — «Mahsulot omborga qaytarilgan», «marketga topshirilgan» emas", () => {
     orderState.status = "returned_to_market";
-    orderState.extra = { ...WAREHOUSE, holder_type: "MARKET" };
+    orderState.extra = {
+      ...WAREHOUSE,
+      holder_type: "MARKET",
+      display_status: "returned_to_warehouse",
+      returned_to_warehouse_at: "2026-12-16T09:00:00+05:00",
+    };
     renderPage("superadmin");
 
     const lock = document.getElementById("edit-lock")!;

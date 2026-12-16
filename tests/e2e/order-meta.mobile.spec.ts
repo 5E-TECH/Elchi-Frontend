@@ -4,12 +4,12 @@ import { mockOrderDetailApi, openOrderDetail, ORDER_96 } from "./support/orderDe
 /**
  * BUYURTMA MA'LUMOTLARI (OrderMeta) — 390px.
  * Gorizontal skroll yo'q, telefon havolalari va tarif bloki ekranga sig'adi,
- * tarif sukut bo'yicha xira va ko'z tugmasi ochadi.
+ * tarif sukut bo'yicha yopiq (qatorlar yo'q) va ko'z tugmasi ochadi.
  */
 test.describe("Buyurtma ma'lumotlari — 390px", () => {
   test.describe.configure({ timeout: 90_000 });
 
-  test("hammasi ekranga sig'adi; tarif xira → ko'z bilan ochiladi", async ({ page }) => {
+  test("hammasi ekranga sig'adi; tarif yopiq → ko'z bilan ochiladi", async ({ page }) => {
     const { leaked } = await mockOrderDetailApi(page);
     await openOrderDetail(page);
 
@@ -25,9 +25,8 @@ test.describe("Buyurtma ma'lumotlari — 390px", () => {
     expect(inside).toEqual([]);
 
     const value = meta.locator('[data-tariff="marketTariff"] dd');
-    await expect(value).toHaveClass(/blur-sm/);
-    await meta.locator("button[aria-pressed]").click();
-    await expect(value).not.toHaveClass(/blur-sm/);
+    await expect(value).toHaveCount(0);
+    await meta.locator("button[aria-expanded]").click();
     await expect(value).toContainText(/70\D?000 so'm/);
 
     const overflow = await page
@@ -44,7 +43,7 @@ test.describe("Buyurtma ma'lumotlari — 390px", () => {
     const banner = page.getByTestId("order-parent-banner");
     const text = page.getByTestId("order-parent-banner-text");
     const link = banner.locator("a");
-    await expect(text).toHaveText("Bu buyurtma #95 ning qisman sotuvidan qolgan qismi");
+    await expect(text).toHaveText("Bu buyurtma №EL-100095 ning qisman sotuvidan qolgan qismi");
     const [bannerBox, textBox, linkBox] = await Promise.all([banner.boundingBox(), text.boundingBox(), link.boundingBox()]);
     // Matn bannerning deyarli butun kengligini oladi (ilgari ~50px ustun bo'lib qolardi).
     expect(textBox!.width).toBeGreaterThan(bannerBox!.width * 0.6);

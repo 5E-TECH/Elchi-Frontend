@@ -33,7 +33,8 @@ const t = (key: string, options?: Record<string, unknown>) =>
   key === "tracking.audit.items" ? `${String(options?.count)} ta` : key;
 
 describe("TrackingTimelineItem — audit (ega 2026-12-07, #7175)", () => {
-  it("⭐ qisman sotuv: «Umumiy summa: 820 000 so'm → 420 000 so'm», IP va qurilma (admin)", () => {
+  it("⭐ qisman sotuv: «Umumiy summa: 820 000 so'm → 420 000 so'm», IP va qurilma (admin) — «Batafsil» ostida", async () => {
+    const user = userEvent.setup();
     render({
       action: "partly_sold",
       from_status: "waiting",
@@ -52,9 +53,32 @@ describe("TrackingTimelineItem — audit (ega 2026-12-07, #7175)", () => {
     expect(row.querySelector("del")).toHaveTextContent("820 000 so'm");
     expect(row).toHaveTextContent("420 000 so'm");
 
+    // Ega 2026-12-16: qurilma va IP sukut bo'yicha yashirin — «Batafsil» bosilganda chiqadi.
+    expect(document.querySelector("[data-tracking-audit-client]")).toBeNull();
+    const more = screen.getByRole("button", { name: "Batafsil" });
+    expect(more).toHaveAttribute("aria-expanded", "false");
+    await user.click(more);
     const client = document.querySelector("[data-tracking-audit-client]") as HTMLElement;
     expect(client).toHaveTextContent("Windows · Chrome · IP 2a05:45c2:2148:8b01:dd7d:3a55:dcd:9ee1");
     expect(client).toHaveAttribute("title", ua);
+    expect(screen.getByRole("button", { name: "Yopish" })).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("ega 2026-12-16: bajaruvchi telefoni ham «Batafsil» ostida; qo'shimcha ma'lumot yo'q — tugma yo'q", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render({
+      action: "sold",
+      old_value: { status: "waiting" },
+      new_value: { status: "sold" },
+      actor: { name: "Ilhomjon", role: "manager", phone_number: "+998901112233" },
+    } as Partial<TrackingEvent>);
+    expect(screen.queryByRole("link", { name: /90 111 22 33/ })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Batafsil" }));
+    expect(screen.getByRole("link", { name: /90 111 22 33/ })).toHaveAttribute("href", "tel:+998901112233");
+    unmount();
+
+    render({ action: "sold", old_value: { status: "waiting" }, new_value: { status: "sold" } });
+    expect(screen.queryByRole("button", { name: "Batafsil" })).toBeNull();
   });
 
   it("⭐ qisman sotuv jumlasi — «… buyurtmani qisman sotdi» (oddiy sotuv emas)", () => {
@@ -124,6 +148,7 @@ describe("TrackingTimelineItem — audit (ega 2026-12-07, #7175)", () => {
       audit: { changes: [], client: null },
     });
     expect(document.querySelector("[data-tracking-audit-client]")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Batafsil" })).toBeNull();
     expect(document.querySelector("[data-tracking-audit-changes]")).toBeNull();
   });
 

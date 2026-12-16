@@ -4,8 +4,8 @@ import { useDispatch, useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
 import { ListFilter, X } from "lucide-react";
 import type { RootState } from "../../../app/config/store";
-import { ORDER_STATUS_NS, ORDER_STATUS_REGISTRY } from "../../../entities/order";
-import type { OrderStatus } from "../../../entities/order/types/order";
+import { ORDER_STATUS_NS, orderListStatusLabelKey } from "../../../entities/order";
+import type { OrderListStatus } from "../../../entities/order/types/order";
 import { cx } from "../../../shared/lib/cx";
 import { formatNumberLocalized } from "../../../shared/lib/formatMoney";
 import { extractScannerToken } from "../../../shared/lib/scanToken";
@@ -350,7 +350,7 @@ const OrderFilters = memo(({ statusTabs = true }: Props) => {
   const all = t("select.all", { ns: "ui" });
   const withAll = (items: FilterOption[]) => [{ value: "", label: all }, ...items];
   const nameOf = (items: FilterOption[], id: string) => items.find((item) => item.value === id)?.label ?? `#${id}`;
-  const statusLabel = (status: OrderStatus) => t(ORDER_STATUS_REGISTRY[status].labelKey, { ns: ORDER_STATUS_NS });
+  const statusLabel = (status: OrderListStatus) => t(orderListStatusLabelKey(status), { ns: ORDER_STATUS_NS });
   // Ega 2026-12-07: filial xodimiga «To'langan» / «Qisman to'langan» filtri yo'q.
   const statusOptions = visibleFilterStatuses(role).map((status) => ({ value: status, label: statusLabel(status) }));
   const deliveryOptions = [

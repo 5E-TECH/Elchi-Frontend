@@ -49,6 +49,28 @@ describe("orderFilterModel", () => {
     expect(params).not.toHaveProperty("status");
   });
 
+  it("ega 2026-12-16 (BE #936): «Omborga qaytdi» — virtual `status=returned_to_warehouse`, `cancel_stage` emas", () => {
+    expect(FILTER_STATUSES.indexOf("returned_to_warehouse")).toBe(FILTER_STATUSES.indexOf("returned_to_market") + 1);
+    expect(parseStatusValues("returned_to_warehouse,bogus")).toEqual(["returned_to_warehouse"]);
+    expect(matchOrderStatusTab(["returned_to_warehouse"])).toBe("returned_to_warehouse");
+    for (const role of ["superadmin", "manager", "market"]) {
+      const params = buildOrderListParams({ ...EMPTY_ORDER_FILTERS, statuses: ["returned_to_warehouse"] }, role, {
+        page: 1,
+        limit: 25,
+      });
+      expect(params.status).toEqual(["returned_to_warehouse"]);
+      expect(params).not.toHaveProperty("cancel_stage");
+    }
+    // Boshqa holatlar bilan aralash — vergulli ro'yxat (backend shu qiymatni boshqalar bilan qabul qiladi).
+    expect(
+      buildOrderListParams(
+        { ...EMPTY_ORDER_FILTERS, statuses: ["returned_to_market", "returned_to_warehouse"] },
+        "superadmin",
+        { page: 1, limit: 25 },
+      ).status,
+    ).toEqual(["returned_to_market", "returned_to_warehouse"]);
+  });
+
   it("keeps only the «Holat» filter options when the status filter changes", () => {
     expect(normalizeFilterStatuses(["cancelled (sent)", "sold", "new"])).toEqual(["new", "sold"]);
   });

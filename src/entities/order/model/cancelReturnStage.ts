@@ -7,7 +7,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { Tone } from "../../../shared/ui/primitives/tone";
-import { normalizeOrderStatus } from "./statusRegistry";
+import type { OrderListStatus } from "../types/order";
+import { normalizeOrderStatus, ORDER_STATUS_REGISTRY } from "./statusRegistry";
 
 /**
  * ────────────────────────────────────────────────────────────────────────────
@@ -176,16 +177,46 @@ export const resolveCancelReturnStage = (order: unknown): CancelReturnStage | nu
 };
 
 /**
- * 6kHnNH9j (backend Elchi-Backend#568): ombor buyurtmasi bekor bo'lib, posilka ombor filialiga qaytib qabul qilinganda
- * backend uni `status: returned_to_market`, `holder_type: MARKET` bilan yopadi (tracking `action: warehouse_returned`) —
- * mahsulot marketga emas, O'SHA OMBORGA qaytgan. Shunday buyurtmada «Marketga topshirildi» o'rniga «Omborga qaytdi».
+ * «Omborga qaytdi» — virtual ko'rinish holati (ega 2026-12-16, «faqat ekranda»; BE #936). Ichkarida holat
+ * `returned_to_market` qoladi; backend `display_status: "returned_to_warehouse"` va `returned_to_warehouse_at` beradi,
+ * ro'yxat filtri `status=returned_to_warehouse`, sonlar `by_status.returned_to_warehouse`.
+ */
+export const RETURNED_TO_WAREHOUSE = "returned_to_warehouse";
+
+const statusKey = (value: unknown) =>
+  text(value)
+    .toLowerCase()
+    .replace(/[\s-]+/g, "_");
+
+/** Xom holat qiymatining o'zi virtual «Omborga qaytdi»mi (`status={order.display_status}` bilan chizilganda). */
+export const isReturnedToWarehouseStatus = (status: unknown): boolean => statusKey(status) === RETURNED_TO_WAREHOUSE;
+
+/**
+ * «OMBORGA QAYTDI» — YAGONA MANBA (ega 2026-12-16): ombor buyurtmasi bekor bo'lib, mahsulot omborga qaytgan —
+ * «Marketga topshirildi» emas. Backend `display_status` beradi (bor bo'lsa — faqat shu hal qiladi); zaxira —
+ * `status: returned_to_market` + `returned_to_warehouse_at`. `fulfillment_source` TEKSHIRILMAYDI (koordinator,
+ * 2026-12-16): manba ombor bo'lgan, lekin marketga topshirilgan buyurtma «Marketga topshirildi» bo'lib qoladi.
  */
 export const isWarehouseReturn = (order: unknown): boolean => {
   const record = asRecord(order);
+  const display = record.display_status ?? record.displayStatus;
+  if (text(display)) return isReturnedToWarehouseStatus(display);
   return (
-    text(record.fulfillment_source).toUpperCase() === "WAREHOUSE" && resolveCancelReturnStage(record) === "market"
+    normalizeOrderStatus(record.status) === "returned_to_market" &&
+    Boolean(text(record.returned_to_warehouse_at ?? record.returnedToWarehouseAt))
   );
 };
+
+/**
+ * Badge va matn uchun holat: «Omborga qaytdi» bo'lsa — `returned_to_warehouse`, aks holda xom `status`. Faqat `status`
+ * qabul qiladigan joylarda: `<OrderStatusBadge status={orderDisplayStatus(row)} />`.
+ */
+export const orderDisplayStatus = (order: unknown): unknown =>
+  isWarehouseReturn(order) ? RETURNED_TO_WAREHOUSE : asRecord(order).status;
+
+/** Filtr / tab holati yorlig'i (`status` nomlar fazosi): virtual «Omborga qaytdi» — bosqich belgisi bilan bir matn. */
+export const orderListStatusLabelKey = (status: OrderListStatus): string =>
+  status === RETURNED_TO_WAREHOUSE ? "cancelStage.warehouse" : ORDER_STATUS_REGISTRY[status].labelKey;
 
 /** «Omborga qaytdi» — yakuniy bosqich (`market` o'rnida): neytral, `Warehouse` ikonkasi. */
 export const WAREHOUSE_RETURN_META = {

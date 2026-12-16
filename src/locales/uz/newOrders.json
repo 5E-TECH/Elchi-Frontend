@@ -293,6 +293,14 @@
   "paymentSubtitle": "Summa tafsilotlari",
   "toBePaid": "To'lanishi kerak",
   "collectFromCustomer": "Mijozdan olinadi",
+  "paymentRow": {
+    "collected": "Mijozdan olingan",
+    "amount": "Buyurtma summasi",
+    "toMarket": "Marketga to'lanadi",
+    "paidToMarket": "Marketga to'langan",
+    "toYou": "Sizga to'lanadi",
+    "paidToYou": "Sizga to'langan"
+  },
   "paidOnline": "Onlayn to'langan",
   "cashStatus": "Pul holati",
   "viewOrderDetails": "Buyurtma tafsilotlari",

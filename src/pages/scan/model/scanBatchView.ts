@@ -1,4 +1,5 @@
 import type { BatchDetail, BatchStatus } from "../../../entities/batch";
+import { isWarehouseReturn, orderDisplayStatus, RETURNED_TO_WAREHOUSE } from "../../../entities/order";
 import { getBackendErrorMessage, type ScanResourceType } from "../lib/scanResource";
 
 /**
@@ -66,7 +67,8 @@ const toOrderRow = (raw: unknown, index: number): ScanListOrderRow => {
     customer: text(first(customerRecord.name, order.receiver, row.receiver, row.customer_name, row.name)),
     phone: text(first(customerRecord.phone_number, customerRecord.phone, row.phone, row.phone_number)),
     amount: amount(first(order.total_price, row.total_price, row.snapshot_price, row.price, row.amount)),
-    status: text(first(order.status, row.status)),
+    // «Omborga qaytdi» (BE #936) — yagona helper; xom holat `returned_to_market`.
+    status: text(isWarehouseReturn(order) || isWarehouseReturn(row) ? RETURNED_TO_WAREHOUSE : first(order.status, row.status)),
   };
 };
 
@@ -110,7 +112,7 @@ const fromBatchDetail = (detail: BatchDetail): Partial<ScanPackageView> => ({
     customer: text(order.receiver),
     phone: text(order.phone),
     amount: Number.isFinite(order.price) ? order.price : null,
-    status: text(order.status),
+    status: text(orderDisplayStatus(order)),
   })),
 });
 

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   cancelStageMetaFor,
   isWarehouseReturn,
+  orderDisplayStatus,
   OrderStatusBadge,
   readCancelHandoverInfo,
   type TrackingEvent,
@@ -32,8 +33,17 @@ const WAREHOUSE_ORDER = {
   fulfillment_source: "WAREHOUSE",
   warehouse: { id: "3", name: "Samarqand filiali ombori", branch_id: "11" },
   branch: { id: "11", name: "Samarqand filiali" },
+  // BE #936 (ega 2026-12-16): virtual ko'rinish holati.
+  display_status: "returned_to_warehouse",
+  returned_to_warehouse_at: "2026-10-25T12:30:00+05:00",
 };
-const HQ_ORDER = { ...WAREHOUSE_ORDER, fulfillment_source: "HQ", warehouse: null };
+const HQ_ORDER = {
+  ...WAREHOUSE_ORDER,
+  fulfillment_source: "HQ",
+  warehouse: null,
+  display_status: "returned_to_market",
+  returned_to_warehouse_at: null,
+};
 
 const RETURN_EVENT = {
   id: "t9",
@@ -53,12 +63,30 @@ const RETURN_EVENT = {
 } as unknown as TrackingEvent;
 
 describe("ombor buyurtmasi omborga qaytdi — model", () => {
-  it("isWarehouseReturn / cancelStageMetaFor: faqat WAREHOUSE + yakuniy bosqich", () => {
+  it("isWarehouseReturn / cancelStageMetaFor: faqat backend `display_status` (yoki `returned_to_warehouse_at`)", () => {
     expect(isWarehouseReturn(WAREHOUSE_ORDER)).toBe(true);
     expect(isWarehouseReturn(HQ_ORDER)).toBe(false);
-    expect(isWarehouseReturn({ ...WAREHOUSE_ORDER, status: "cancelled", holder_type: "BRANCH" })).toBe(false);
     expect(cancelStageMetaFor(WAREHOUSE_ORDER, "market").labelKey).toBe("cancelStage.warehouse");
     expect(cancelStageMetaFor(HQ_ORDER, "market").labelKey).toBe("cancelStage.market");
+    // `display_status` bo'lsa — faqat u hal qiladi.
+    expect(isWarehouseReturn({ ...WAREHOUSE_ORDER, display_status: "cancelled", status: "cancelled" })).toBe(false);
+    // Zaxira (`display_status` yo'q): `returned_to_market` + `returned_to_warehouse_at`.
+    const withoutDisplay = { ...WAREHOUSE_ORDER, display_status: undefined };
+    expect(isWarehouseReturn(withoutDisplay)).toBe(true);
+    expect(isWarehouseReturn({ ...withoutDisplay, returned_to_warehouse_at: null })).toBe(false);
+    expect(isWarehouseReturn({ ...withoutDisplay, status: "cancelled" })).toBe(false);
+  });
+
+  it("koordinator 2026-12-16: `fulfillment_source` taxmin qilinmaydi — marketga topshirilgan ombor buyurtmasi «Marketga topshirildi»", () => {
+    const handedToMarket = {
+      ...WAREHOUSE_ORDER,
+      display_status: "returned_to_market",
+      returned_to_warehouse_at: null,
+    };
+    expect(isWarehouseReturn(handedToMarket)).toBe(false);
+    // Eski backend (yangi maydonlar yo'q) — ombor manbasi bo'lsa ham taxmin yo'q.
+    const legacy = { ...WAREHOUSE_ORDER, display_status: undefined, returned_to_warehouse_at: undefined };
+    expect(isWarehouseReturn(legacy)).toBe(false);
   });
 
   it("`warehouse_returned` — marketga topshirish hodisasi EMAS (usul yo'q)", () => {
@@ -81,6 +109,26 @@ describe("ombor buyurtmasi omborga qaytdi — belgilar", () => {
     expect(within(screen.getByTestId("warehouse")).getByText("Omborga qaytdi")).toBeInTheDocument();
     expect(screen.getByTestId("warehouse").querySelector("[data-cancel-stage]")).toHaveAttribute("data-cancel-stage", "warehouse");
     expect(within(screen.getByTestId("hq")).getByText("Marketga topshirildi")).toBeInTheDocument();
+  });
+
+  it("`order` siz: `status={display_status}` — «Omborga qaytdi» (skaner, partiya, qidiruv kartalari)", () => {
+    renderWithProviders(
+      <>
+        <span data-testid="display">
+          <OrderStatusBadge status="returned_to_warehouse" />
+        </span>
+        <span data-testid="helper">
+          <OrderStatusBadge status={orderDisplayStatus(WAREHOUSE_ORDER)} />
+        </span>
+        <span data-testid="market">
+          <OrderStatusBadge status={orderDisplayStatus(HQ_ORDER)} />
+        </span>
+      </>,
+    );
+    expect(within(screen.getByTestId("display")).getByText("Omborga qaytdi")).toBeInTheDocument();
+    expect(screen.getByTestId("display").querySelector("[data-cancel-stage]")).toHaveAttribute("data-cancel-stage", "warehouse");
+    expect(within(screen.getByTestId("helper")).getByText("Omborga qaytdi")).toBeInTheDocument();
+    expect(within(screen.getByTestId("market")).getByText("Marketga topshirildi")).toBeInTheDocument();
   });
 
   it("uz / ru / en matnlari", () => {

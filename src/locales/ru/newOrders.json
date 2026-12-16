@@ -310,6 +310,14 @@
   "paymentSubtitle": "Детали суммы",
   "toBePaid": "К оплате",
   "collectFromCustomer": "Получить с клиента",
+  "paymentRow": {
+    "collected": "Получено с клиента",
+    "amount": "Сумма заказа",
+    "toMarket": "К выплате маркету",
+    "paidToMarket": "Выплачено маркету",
+    "toYou": "К выплате вам",
+    "paidToYou": "Выплачено вам"
+  },
   "paidOnline": "Оплачено онлайн",
   "cashStatus": "Статус денег",
   "viewOrderDetails": "Детали заказа",

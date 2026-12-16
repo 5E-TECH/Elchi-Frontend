@@ -50,13 +50,21 @@ const withContacts = (order: Record<string, unknown>) => ({
   },
 });
 
+/** Ega 2026-12-16: yopiq tariflar qatorsiz — avval ko'z tugmasi bilan ochamiz (qayta chaqirilsa yopmaydi). */
 const openTariffs = async (page: Page) => {
   const block = page.getByTestId("meta-tariffs");
-  await block.locator("button[aria-pressed]").click();
+  const toggle = block.locator("button[aria-expanded]");
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
   return block;
 };
-const tariffFields = (page: Page) =>
-  page.getByTestId("meta-tariffs").locator("[data-tariff]").evaluateAll((rows) => rows.map((row) => row.getAttribute("data-tariff")));
+const tariffFields = async (page: Page) => {
+  await openTariffs(page);
+  return page
+    .getByTestId("meta-tariffs")
+    .locator("[data-tariff]")
+    .evaluateAll((rows) => rows.map((row) => row.getAttribute("data-tariff")));
+};
 
 test.describe("Buyurtma ma'lumotlari — qabul mezonlari (1440px)", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
@@ -155,31 +163,35 @@ test.describe("Buyurtma ma'lumotlari — qabul mezonlari (1440px)", () => {
     await expect(page.getByTestId("meta-branch").locator("a")).toHaveAttribute("href", "tel:+998712000001");
   });
 
-  test("⭐ tarif standart holatda XIRA; ko'z tugmasi bosilganda ochiladi", async ({ page }) => {
+  // Ega 2026-12-16 (UX tahlili, 1-bosqich): yopiq tarif joy egallamaydi — xira qatorlar o'rniga faqat sarlavha va ko'z.
+  test("⭐ tarif standart holatda YOPIQ (qiymat DOM'da yo'q); ko'z tugmasi bosilganda ochiladi", async ({ page }) => {
     const { leaked } = await mockOrderDetailApi(page, ORDER_95, { profile: SUPERADMIN });
     await openOrderDetail(page, "95");
     const value = page.getByTestId("meta-tariffs").locator('[data-tariff="marketTariff"] dd');
-    const toggle = page.getByTestId("meta-tariffs").locator("button[aria-pressed]");
+    const toggle = page.getByTestId("meta-tariffs").locator("button[aria-expanded]");
 
-    await expect(value).toHaveClass(/blur-sm/);
-    await expect(value).toHaveAttribute("aria-hidden", "true");
-    await expect(toggle).toHaveAttribute("aria-pressed", "false");
-    const blurred = await value.evaluate((el) => getComputedStyle(el).filter);
-    expect(blurred).toContain("blur");
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(value).toHaveCount(0);
+    await expect(page.getByTestId("meta-tariffs")).not.toContainText("70");
 
     await toggle.click();
-    await expect(toggle).toHaveAttribute("aria-pressed", "true");
-    await expect(value).not.toHaveClass(/blur-sm/);
-    // `transition-[filter]` — xiralik silliq yo'qoladi; animatsiya tugashini kutamiz.
-    await expect.poll(() => value.evaluate((el) => getComputedStyle(el).filter)).toBe("none");
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await expect(value).toHaveText(/^70\D?000 so'm$/);
     expect(leaked).toEqual([]);
   });
 
-  test("⭐ \"Hozir kimda\": 95 → COURIER (kuryerda), 102 → BRANCH (filialda)", async ({ page }) => {
+  test("⭐ \"Hozir kimda\": 96 → COURIER (kuryerda), 95 sotilgan → mijozga yetkazildi, 102 → BRANCH (filialda)", async ({ page }) => {
+    const zero = await mockOrderDetailApi(page, ORDER_96, { profile: SUPERADMIN, extraOrders: [ORDER_95] });
+    await openOrderDetail(page, "96");
+    await expect(page.getByTestId("meta-holder")).toContainText("Kuryerda: Xorazm Courier");
+    expect(zero.leaked).toEqual([]);
+    await page.context().unrouteAll({ behavior: "ignoreErrors" });
+
+    // Ega 2026-12-16: sotilgan buyurtmada posilka mijozda («Kuryerda: …» chalg'itardi); `handover` yo'q — shu matn.
     const first = await mockOrderDetailApi(page, ORDER_95, { profile: SUPERADMIN });
     await openOrderDetail(page, "95");
-    await expect(page.getByTestId("meta-holder")).toContainText("Kuryerda: Xorazm Courier");
+    await expect(page.getByTestId("meta-holder")).toContainText("Mijozga yetkazildi");
+    await expect(page.getByTestId("meta-holder")).not.toContainText("Kuryerda");
     expect(first.leaked).toEqual([]);
     await page.context().unrouteAll({ behavior: "ignoreErrors" });
 
@@ -222,14 +234,15 @@ test.describe("Buyurtma ma'lumotlari — qabul mezonlari (1440px)", () => {
   test("⭐ parent_order_id bor buyurtmada ota buyurtma havolasi ISHLAYDI (bosilganda #95 ochiladi)", async ({ page }) => {
     const { leaked } = await mockOrderDetailApi(page, ORDER_96, { profile: SUPERADMIN, extraOrders: [ORDER_95] });
     await openOrderDetail(page, "96");
-    await expect(page.getByTestId("meta-id")).toContainText("#96");
+    // Raqam sarlavhada (meta'dagi takror qator olib tashlandi — ega 2026-12-16).
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("96");
 
     const banner = page.getByTestId("order-parent-banner");
-    await expect(banner).toContainText("Bu buyurtma #95 ning qisman sotuvidan qolgan qismi");
+    await expect(banner).toContainText("Bu buyurtma №EL-100095 ning qisman sotuvidan qolgan qismi");
     await banner.locator("a").click();
 
     await expect(page).toHaveURL(/\/orders\/edit\/95$/);
-    await expect(page.getByTestId("meta-id")).toContainText("#95");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("95");
     // 95 ning o'zida ota yo'q — banner yo'q.
     await expect(page.getByTestId("order-parent-banner")).toHaveCount(0);
     expect(leaked).toEqual([]);

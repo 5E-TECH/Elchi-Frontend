@@ -203,8 +203,8 @@ describe("ScanDetailPage — O'ZIMGA OLISH rad etilganda", () => {
     expect(screen.getByRole("button", { name: "Bekor qilish" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /O'zimga olish/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Qabul qilish" })).not.toBeInTheDocument();
-    // Holat «Kuryerda» (Yo'lda emas).
-    expect(screen.getByText("Kuryerda")).toBeInTheDocument();
+    // Holat «Kutilmoqda · kuryerda» (Yo'lda emas).
+    expect(screen.getByText("Kutilmoqda · kuryerda")).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(2);
     await new Promise((resolve) => setTimeout(resolve, 1700));
     expect(navigateMock).not.toHaveBeenCalled();
@@ -612,6 +612,19 @@ const MANAGER_ORDER = {
   customer: { id: "c1", name: "Gulnora Ismoilova", phone_number: "+998913452760" },
 };
 const REGIONAL_MANAGER = { branch: { id: "15", type: "REGIONAL" }, can_sell_cancel: true };
+
+describe("ScanDetailPage — «Omborga qaytdi» (BE #936)", () => {
+  it("omborga qaytgan buyurtma kartasida «Omborga qaytdi», «Marketga topshirildi» emas", async () => {
+    fetchMock.mockResolvedValue({
+      type: "order",
+      data: { ...MANAGER_ORDER, status: "returned_to_market", display_status: "returned_to_warehouse" },
+    });
+    renderDetail("manager", { user: REGIONAL_MANAGER });
+
+    expect(await screen.findByText("Omborga qaytdi")).toBeInTheDocument();
+    expect(screen.queryByText("Marketga topshirildi")).not.toBeInTheDocument();
+  });
+});
 
 describe("ScanDetailPage — menejer amallari", () => {
   it("REGIONAL manager with permission: Sotish, Kuryerga biriktirish, Bekor qilish", async () => {

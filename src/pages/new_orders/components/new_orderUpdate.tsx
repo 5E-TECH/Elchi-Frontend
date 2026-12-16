@@ -1,5 +1,5 @@
 // dizayn-v2: superadmin-orders-detail, superadmin-orders-detail-cancelled, manager-orders-detail-cancelled, market-orders-detail-cancelled, admin-orders-detail, manager-orders-detail, registrator-orders-detail, market-orders-detail, courier-orders-detail, manager-orders-sell-dialog, manager-orders-cancel-dialog, manager-orders-rollback-dialog, superadmin-neworders-market-order-edit, registrator-new-orders-market-order-edit, market-new-orders-edit
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
@@ -25,6 +25,7 @@ import {
 import { getSellPaymentStatus, SELL_PAYMENT_NOTICE_KEYS, type SellOrderPayload } from "../../../entities/orders/sellPayment";
 import { AssignOperatorDialog, canAssignOrderOperator } from "../../../features/order-operator-assign";
 import { InitiateReturnModal, MarkReturnedModal } from "../../../features/order-return";
+import { cx } from "../../../shared/lib/cx";
 import { notify } from "../../../shared/lib/notify";
 import { Button, QueryBoundary } from "../../../shared/ui/primitives";
 import { OrderMeta, readOrderMeta } from "../../../widgets/order-meta";
@@ -82,9 +83,13 @@ import { EditAddressDialog, EditCustomerDialog, EditOrderDialog } from "./editDi
  *    qaytarish, marketga qaytarish / topshirish; superadmin — qabul qilingan ombor buyurtmasini «O'chirish»,
  *    hfkhYrGk №6, maket yo'q — eng yaqini `manager-orders-detail` «Bekor qilish» + `manager-new-orders-delete-confirm-dialog`);
  *  - ogohlantirishlar (`DetailAlerts`): market tasdig'i, qulflar, qisman sotuv banneri;
- *  - ikki ustun (`flex-row-reverse flex-wrap`: yon ustun DOM'da birinchi — telefonda tepada):
- *    yon — Buyurtma ma'lumotlari, Mijoz + Manzil, To'lov; asosiy — Mahsulotlar, Dalillar, Tarix.
- *    Market va kuryer — o'z maketlaridagi tartib.
+ *  - «Qaytarish yo'li» (bekor / qaytgan buyurtma) — ogohlantirishlardan keyin butun eni bo'ylab, ikkala ekranda birinchi;
+ *  - ikki ustun (`flex-row-reverse flex-wrap`: yon ustun DOM'da birinchi — telefonda tepada).
+ *    Ega 2026-12-16 (buyurtma tafsiloti UX tahlili, 1-bosqich — maketdan ataylab chetlanish): eng kerakli ma'lumot
+ *    birinchi ekranda. Yon — Mijoz + Manzil, To'lov, Buyurtma ma'lumotlari, QR; asosiy — Mahsulotlar, Dalillar, Tarix.
+ *    Telefonda ustunlar `contents` bo'lib, kartalar `order` bilan: Mijoz + Manzil → To'lov → Mahsulotlar → Buyurtma
+ *    ma'lumotlari → Dalillar → Tarix → QR (`PHONE_ORDER`). Market ham shu tartibda (o'z kartalari bilan);
+ *    kuryer — o'z maketidagi tartib (o'zgarmagan).
  *
  * Ruxsat va qulf qoidalari — `detail/orderDetailAccess.ts`; xom javob tozalanadi
  * (`detail/orderDetailModel.ts`): `id` yo'q javob «topilmadi», sahifa yiqilmaydi.
@@ -96,6 +101,20 @@ import { EditAddressDialog, EditCustomerDialog, EditOrderDialog } from "./editDi
  */
 
 type EditDialogKind = "customer" | "address" | "order" | null;
+
+/**
+ * Telefondagi kartalar tartibi (< 768, ustunlar `contents`): avval «kim, qayerda, qancha», keyin mahsulot, so'ng
+ * qolgan ma'lumot. Desktopda bu klasslar ta'sir qilmaydi — ustunlar ichidagi DOM tartibi.
+ */
+const PHONE_ORDER = {
+  contact: "max-md:order-1",
+  payment: "max-md:order-2",
+  products: "max-md:order-3",
+  meta: "max-md:order-4",
+  proofs: "max-md:order-5",
+  tracking: "max-md:order-6",
+  qr: "max-md:order-7",
+} as const;
 
 const NewOrderUpdate = () => {
   const { t } = useTranslation(["newOrders", "orders", "common"]);
@@ -407,9 +426,11 @@ const NewOrderUpdate = () => {
         context={trackingContext}
         variant={variant}
         defaultCollapsed={Boolean(returnPath.path)}
+        className={variant === "default" ? PHONE_ORDER.tracking : undefined}
       />
     ) : null;
   // `/new-orders/:marketId/edit` maketlarida «Buyurtma ma'lumotlari» kartasi yo'q.
+  // Raqam (sarlavhada nusxalash bilan) va yetkazish turi (Mahsulotlar / Manzil / kuryer sarlavhasi) — takror emas.
   const meta = (className?: string) =>
     isNewOrdersRoute ? null : (
       <OrderMeta
@@ -418,6 +439,8 @@ const NewOrderUpdate = () => {
         self={user}
         canOpenMails={canOpenMails}
         handoverAt={handoverAt}
+        showOrderNumber={false}
+        showDelivery={false}
         operatorAction={
           canAssignOperator ? (
             <Button
@@ -448,7 +471,7 @@ const NewOrderUpdate = () => {
         ? "full"
         : "limited"
       : null;
-  const proofs = proofKeys.length > 0 ? <ProofCard keys={proofKeys} /> : null;
+  const proofs = proofKeys.length > 0 ? <ProofCard keys={proofKeys} className={PHONE_ORDER.proofs} /> : null;
   const returnPathCard = returnPath.path ? (
     <OrderReturnPathCard
       path={returnPath.path}
@@ -460,65 +483,91 @@ const NewOrderUpdate = () => {
     />
   ) : null;
 
-  const renderDefault = (detail: OrderDetail) => (
-    <div className="flex flex-row-reverse flex-wrap gap-6 max-md:gap-4">
-      <div className="flex min-w-0 flex-[2_1_340px] flex-col gap-6 max-md:gap-4">
-        {/* Buyurtma ma'lumotlari — Mijozdan YUQORIDA (tartib: Meta → Mijoz → Manzil). */}
-        {meta()}
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] gap-6 max-md:gap-4">
-          <CustomerCard
-            order={detail}
-            canOpenProfile={canOpenProfiles}
-            edit={access.customerEdit}
-            locked={access.destinationLocked}
-            lockDescribedBy={lockIds.destination}
-            showLockHint={access.showCustomerLockHint}
-            onEdit={() => setEditing("customer")}
-          />
-          <AddressCard
-            order={detail}
-            editable={access.canEditOrderFull}
-            locked={access.destinationLocked}
-            lockDescribedBy={lockIds.destination}
-            onEdit={() => setEditing("address")}
-          />
-        </div>
-        <PaymentCard order={detail} hideMarketMoney={hidesMarketMoney(role)} />
-        <OrderQrCard order={detail} />
-      </div>
-      <div className="flex min-w-0 flex-[3_1_560px] flex-col gap-6 max-md:gap-4">
-        {returnPathCard}
-        <ProductsCard
-          order={detail}
-          editable={access.canEditOrderFull}
-          locked={access.productsLocked}
-          lockReason={access.productsLockReason}
-          lockDescribedBy={lockIds.products}
-          onEdit={() => setEditing("order")}
-        />
-        {proofs}
-        {tracking(detail)}
-      </div>
+  /** Ikki ustunli tartib (xodim va market): telefonda ustunlar yo'qoladi, kartalar `PHONE_ORDER` bo'yicha. */
+  const renderColumns = ({ side, main }: { side: ReactNode; main: ReactNode }) => (
+    // Telefonda `flex-nowrap` shart: ko'p qatorli (wrap) ustunda «stretch» qator kengligiga cho'ziladi — uzun matnli karta
+    // ekrandan chiqib ketardi.
+    <div className="flex flex-row-reverse flex-wrap items-start gap-6 max-md:flex-col max-md:flex-nowrap max-md:items-stretch max-md:gap-4">
+      <div className="flex min-w-0 flex-[2_1_340px] flex-col gap-6 max-md:contents">{side}</div>
+      <div className="flex min-w-0 flex-[3_1_560px] flex-col gap-6 max-md:contents">{main}</div>
     </div>
   );
 
-  const renderMarket = (detail: OrderDetail) => (
-    <div className="flex flex-wrap items-start gap-6 max-md:gap-4">
-      <div className="flex min-w-0 flex-[3_1_520px] flex-col gap-6 max-md:gap-4">
-        {returnPathCard}
-        <ProductsCard order={detail} showDelivery={false} />
-        <PaymentCard order={detail} />
-        <OrderQrCard order={detail} />
-        {proofs}
-        {tracking(detail)}
-      </div>
-      <div className="flex min-w-0 flex-[2_1_340px] flex-wrap gap-6 max-md:gap-4">
-        {meta("basis-full")}
-        <CustomerCard order={detail} variant="market" className="min-w-0 flex-[1_1_300px]" />
-        <AddressCard order={detail} showDelivery className="min-w-0 flex-[1_1_300px]" />
-      </div>
-    </div>
-  );
+  const renderDefault = (detail: OrderDetail) =>
+    renderColumns({
+      side: (
+        <>
+          <div
+            className={cx(
+              "grid grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] gap-6 max-md:gap-4",
+              PHONE_ORDER.contact,
+            )}
+          >
+            <CustomerCard
+              order={detail}
+              canOpenProfile={canOpenProfiles}
+              edit={access.customerEdit}
+              locked={access.destinationLocked}
+              lockDescribedBy={lockIds.destination}
+              showLockHint={access.showCustomerLockHint}
+              onEdit={() => setEditing("customer")}
+            />
+            <AddressCard
+              order={detail}
+              editable={access.canEditOrderFull}
+              locked={access.destinationLocked}
+              lockDescribedBy={lockIds.destination}
+              onEdit={() => setEditing("address")}
+            />
+          </div>
+          <PaymentCard order={detail} hideMarketMoney={hidesMarketMoney(role)} className={PHONE_ORDER.payment} />
+          {meta(PHONE_ORDER.meta)}
+          <OrderQrCard order={detail} className={PHONE_ORDER.qr} />
+        </>
+      ),
+      main: (
+        <>
+          <ProductsCard
+            order={detail}
+            editable={access.canEditOrderFull}
+            locked={access.productsLocked}
+            lockReason={access.productsLockReason}
+            lockDescribedBy={lockIds.products}
+            onEdit={() => setEditing("order")}
+            className={PHONE_ORDER.products}
+          />
+          {proofs}
+          {tracking(detail)}
+        </>
+      ),
+    });
+
+  const renderMarket = (detail: OrderDetail) =>
+    renderColumns({
+      side: (
+        <>
+          <div
+            className={cx(
+              "grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-6 max-md:gap-4",
+              PHONE_ORDER.contact,
+            )}
+          >
+            <CustomerCard order={detail} variant="market" />
+            <AddressCard order={detail} showDelivery />
+          </div>
+          <PaymentCard order={detail} audience="market" className={PHONE_ORDER.payment} />
+          {meta(PHONE_ORDER.meta)}
+          <OrderQrCard order={detail} className={PHONE_ORDER.qr} />
+        </>
+      ),
+      main: (
+        <>
+          <ProductsCard order={detail} showDelivery={false} className={PHONE_ORDER.products} />
+          {proofs}
+          {tracking(detail)}
+        </>
+      ),
+    });
 
   const renderCourier = (detail: OrderDetail) => (
     <div className="flex flex-row-reverse flex-wrap items-start gap-x-6 gap-y-4">
@@ -568,6 +617,9 @@ const NewOrderUpdate = () => {
           rollbackBlockedReason={access.rollbackBlockedReason}
         />
       ) : null}
+
+      {/* Bekor / qaytgan buyurtma: «posilka qayerda» — ikkala ekranda birinchi blok (ega 2026-12-16, 1-bosqich). */}
+      {order && access.layout !== "courier" ? returnPathCard : null}
 
       <QueryBoundary
         query={{ ...orderQuery, data: order }}
