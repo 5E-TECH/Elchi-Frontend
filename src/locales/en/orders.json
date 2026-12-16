@@ -22,6 +22,7 @@
       "paid": "Paid",
       "cancelled": "Cancelled",
       "returned_to_market": "Handed to market",
+      "returned_to_warehouse": "Returned to warehouse",
       "paidHint": "Paid and partly paid orders",
       "cancelledHint": "Cancelled and cancelled — sent orders",
       "createdHint": "Orders created in the Telegram bot and waiting for confirmation in the market group"

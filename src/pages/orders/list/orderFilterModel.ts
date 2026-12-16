@@ -1,11 +1,11 @@
-import { CANCEL_RETURN_STAGE_ORDER, ORDER_STATUSES, toOrderSearchTerm } from "../../../entities/order";
+import { CANCEL_RETURN_STAGE_ORDER, ORDER_STATUSES, RETURNED_TO_WAREHOUSE, toOrderSearchTerm } from "../../../entities/order";
 import type { CancelReturnStage } from "../../../entities/order";
 import type {
   CourierHoldFilter,
   DeliveryType,
   OrderFulfillmentSource,
   OrderListParams,
-  OrderStatus,
+  OrderListStatus,
 } from "../../../entities/order/types/order";
 import { getThisMonthRange, getThisWeekRange, getTodayRange } from "../../../shared/lib/dateRange";
 import { isMarketSideRole } from "../../../entities/user/lib/role";
@@ -61,7 +61,7 @@ export const LEGACY_SEARCH_KEY = "search";
  * (`status=returned_to_market`; bekor zanjirining yakuni, taklif §5.1 — backend `status` paramining enum'ida bor).
  * «Bekor — jo'natilgan» alohida variant emas — u «Bekor qilingan» tabi bilan birga keladi.
  */
-export const FILTER_STATUSES: readonly OrderStatus[] = [
+export const FILTER_STATUSES: readonly OrderListStatus[] = [
   "new",
   "created",
   "received",
@@ -73,29 +73,32 @@ export const FILTER_STATUSES: readonly OrderStatus[] = [
   "partly_paid",
   "cancelled",
   "returned_to_market",
+  // Ega 2026-12-16 (BE #936): ombordan chiqib omborga qaytgan buyurtmalar — virtual holat, «Marketga topshirildi» dan
+  // alohida.
+  RETURNED_TO_WAREHOUSE,
   "closed",
 ];
 
-const KNOWN_STATUSES = new Set<string>(ORDER_STATUSES);
+const KNOWN_STATUSES = new Set<string>([...ORDER_STATUSES, RETURNED_TO_WAREHOUSE]);
 
 /** URL dagi `status=a,b` (yoki massiv) → holatlar ro'yxati; noma'lum qiymatlar tashlanadi. */
-export const parseStatusValues = (value: unknown): OrderStatus[] => {
+export const parseStatusValues = (value: unknown): OrderListStatus[] => {
   const raw = Array.isArray(value)
     ? value
     : typeof value === "string"
       ? value.split(",")
       : [];
-  const result: OrderStatus[] = [];
+  const result: OrderListStatus[] = [];
   for (const item of raw) {
     if (typeof item !== "string") continue;
     const status = item.trim();
-    if (KNOWN_STATUSES.has(status) && !result.includes(status as OrderStatus)) result.push(status as OrderStatus);
+    if (KNOWN_STATUSES.has(status) && !result.includes(status as OrderListStatus)) result.push(status as OrderListStatus);
   }
   return result;
 };
 
 /** Filtr o'zgarganda faqat «Holat» variantlari qoladi (eski xatti-harakat: `cancelled (sent)` tushadi). */
-export const normalizeFilterStatuses = (values: readonly string[]): OrderStatus[] =>
+export const normalizeFilterStatuses = (values: readonly string[]): OrderListStatus[] =>
   FILTER_STATUSES.filter((status) => values.includes(status));
 
 export const isDeliveryType = (value: string): value is DeliveryType => value === "center" || value === "address";
@@ -140,7 +143,8 @@ export type OrderStatusTabId =
   | "sold"
   | "paid"
   | "cancelled"
-  | "returned_to_market";
+  | "returned_to_market"
+  | "returned_to_warehouse";
 
 /**
  * Tab → URL `status` qiymati. «To'langan» — to'langan + qisman to'langan, «Bekor qilingan» — bekor qilingan +
@@ -149,7 +153,7 @@ export type OrderStatusTabId =
  * «Marketga topshirildi» bosqichi bilan bir (omborga qaytgan ombor buyurtmasi kirmaydi, F4 dan oldingi market
  * qo'lidagi `closed` kiradi). Sahifadagi `Tabs` va filtr hisobi shu jadvaldan.
  */
-export const ORDER_STATUS_TABS: ReadonlyArray<{ id: OrderStatusTabId; statuses: readonly OrderStatus[] }> = [
+export const ORDER_STATUS_TABS: ReadonlyArray<{ id: OrderStatusTabId; statuses: readonly OrderListStatus[] }> = [
   { id: "all", statuses: [] },
   // Ega 2026-12-09: Telegram botda yaratilib, market guruhida tasdiq kutayotgan buyurtmalar (faqat market tomoni).
   { id: "created", statuses: ["created"] },
@@ -161,6 +165,9 @@ export const ORDER_STATUS_TABS: ReadonlyArray<{ id: OrderStatusTabId; statuses: 
   { id: "paid", statuses: ["paid", "partly_paid"] },
   { id: "cancelled", statuses: ["cancelled", "cancelled (sent)"] },
   { id: "returned_to_market", statuses: ["returned_to_market"] },
+  // Ega 2026-12-16 (BE #936): `status=returned_to_warehouse`, son `by_status.returned_to_warehouse`. Soni 0 / noma'lum
+  // bo'lsa tab yashiriladi (ombordan ishlamaydigan marketlarda bo'sh tab chiqmasin) — `pages/orders/index.tsx`.
+  { id: "returned_to_warehouse", statuses: [RETURNED_TO_WAREHOUSE] },
 ];
 
 /**
@@ -177,7 +184,7 @@ export const visibleOrderStatusTabs = (role: string | null | undefined) =>
       !(tab.id === "created" && !isMarketSideRole(role)),
   );
 
-export const visibleFilterStatuses = (role: string | null | undefined): readonly OrderStatus[] =>
+export const visibleFilterStatuses = (role: string | null | undefined): readonly OrderListStatus[] =>
   FILTER_STATUSES.filter(
     (status) =>
       !(hidesMarketMoney(role) && (status === "paid" || status === "partly_paid")) &&
@@ -202,7 +209,7 @@ export type OrderFilterValues = {
   districtId: string;
   courierId: string;
   deliveryType: "" | DeliveryType;
-  statuses: OrderStatus[];
+  statuses: OrderListStatus[];
   dateFrom: string;
   dateTo: string;
   /** 6kHnNH9j: «Manba» filtri (`scope.source` bo'lgan rollarda). */

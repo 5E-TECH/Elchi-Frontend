@@ -54,6 +54,11 @@ export type OrderStatusCounts = Record<Exclude<OrderStatusCountKey, OptionalCoun
     /** «Qabul va yaratish» badge'i; `null` — bu rolda bo'lim yo'q. */
     new_incoming: number | null;
     /**
+     * «Omborga qaytdi» tabi (ega 2026-12-16, BE #936): `by_status.returned_to_warehouse` (virtual holat; top-level
+     * `returned_to_market` ularsiz). Kalit yo'q (eski backend) — `null`, tab yashiriladi.
+     */
+    returned_to_warehouse: number | null;
+    /**
      * «Tasdiqlanmagan» tabi (ega 2026-12-09): market guruhida tasdiq kutayotgan bot buyurtmalari — `by_status.created`
      * (GROUP BY da qatori bo'lmasa 0). `by_status` yo'q (eski javob) — `null`, tab sonsiz.
      */
@@ -93,6 +98,7 @@ export const parseOrderStatusCounts = (body: unknown): OrderStatusCounts | null 
     ...(counts as OrderStatusCounts),
     new_incoming: toCount(data.new_incoming),
     created: byStatus ? (toCount(byStatus.created) ?? 0) : null,
+    returned_to_warehouse: byStatus ? toCount(byStatus.returned_to_warehouse) : null,
   };
 };
 
