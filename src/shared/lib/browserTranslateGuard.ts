@@ -11,19 +11,18 @@
  *  - `removeChild`: tugun bu otada emas → o'z otasidan olinadi yoki (DOM'da yo'q bo'lsa) hech narsa qilinmaydi;
  *  - `insertBefore`: mo'ljal tugun bu otada emas → yangi tugun oxiriga qo'shiladi (ko'rinmay qolmaydi).
  * Tarjimali sahifada ba'zi matn eskirib qolishi mumkin — yiqilishdan yaxshi. To'g'ri yo'l — ilovaning o'z ruscha tili:
- * `<html lang>` tanlangan tilga mos (`i18n.ts`), ruscha tanlangan sahifani Chrome tarjima qilmaydi.
+ * `<html lang>` tanlangan tilga mos (`i18n.ts`, `index.html`), ruscha tanlangan sahifani Chrome tarjima qilmaydi;
+ * tarjima aniqlansa ilova o'z tiliga o'tishni taklif qiladi (`features/browser-translate-offer`).
  *
  * Himoya ishlagani backend jurnaliga sessiyada bir marta yoziladi (`client_error`, `scope: section`) — prod'da
  * shikoyat tarjimadanmi, ko'rinib tursin.
  */
 
+import { isPageTranslated } from "./browserTranslation";
+
 const GUARD_KEY = Symbol.for("elchi.browserTranslateGuard");
 
 type GuardedPrototype = Node & { [GUARD_KEY]?: true };
-
-/** Brauzer tarjimasi faolmi: Chrome `<html>` ga `translated-ltr`/`translated-rtl` klassini qo'yadi. */
-const pageIsTranslated = () =>
-  typeof document !== "undefined" && /\btranslated-(?:ltr|rtl)\b/.test(document.documentElement.className);
 
 let reported = false;
 const reportGuardHit = (operation: "removeChild" | "insertBefore") => {
@@ -33,7 +32,7 @@ const reportGuardHit = (operation: "removeChild" | "insertBefore") => {
     .then(({ reportClientError }) =>
       reportClientError(
         {
-          message: `browser-translate-guard: ${operation} (translated=${pageIsTranslated() ? "yes" : "no"})`,
+          message: `browser-translate-guard: ${operation} (translated=${isPageTranslated() ? "yes" : "no"})`,
           sourcePath: typeof window === "undefined" ? "/" : window.location.pathname,
         },
         "section",

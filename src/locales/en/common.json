@@ -365,5 +365,11 @@
     "title": "A new version of the app is available.",
     "text": "Save any open form, then update.",
     "reload": "Update"
+  },
+  "translateOffer": {
+    "title": "This page is translated by your browser.",
+    "text": "Automatic translation can break pages. The app is available in English.",
+    "switch": "Open in English",
+    "dismiss": "Not now"
   }
 }
