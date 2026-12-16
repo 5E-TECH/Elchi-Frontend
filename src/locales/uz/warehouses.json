@@ -268,7 +268,7 @@
     "title": {
       "IN": "Admin mahsulot qo'shdi",
       "RESERVE": "Buyurtma №{{order}} yaratildi",
-      "OUT": "Buyurtma №{{order}} kuryerga berildi",
+      "OUT": "Buyurtma №{{order}} uchun ombordan chiqdi",
       "RELEASE": "Buyurtma №{{order}} — band bo'shadi",
       "RETURN": "Buyurtma №{{order}} omborga qaytdi",
       "ADJUST": "Inventarizatsiya: {{before}} → {{after}}",
@@ -277,7 +277,7 @@
     },
     "titleNoOrder": {
       "RESERVE": "Buyurtmaga band qilindi",
-      "OUT": "Kuryerga berildi",
+      "OUT": "Ombordan chiqdi",
       "RELEASE": "Band bo'shadi",
       "RETURN": "Omborga qaytdi"
     },
@@ -338,7 +338,7 @@
     },
     "reasonNoOrder": {
       "IN": "Omborga mahsulot qo'shildi",
-      "OUT": "Kuryerga berildi",
+      "OUT": "Buyurtmaga ketdi",
       "RETURN": "Omborga qaytdi",
       "RESERVE": "Buyurtmaga band qilindi",
       "RELEASE": "Band bo'shadi"

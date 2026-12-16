@@ -268,7 +268,7 @@
     "title": {
       "IN": "Admin added products",
       "RESERVE": "Order #{{order}} created",
-      "OUT": "Order #{{order}} handed to courier",
+      "OUT": "Order #{{order}} — issued from the warehouse",
       "RELEASE": "Order #{{order}} — reservation released",
       "RETURN": "Order #{{order}} returned to the warehouse",
       "ADJUST": "Stocktaking: {{before}} → {{after}}",
@@ -277,7 +277,7 @@
     },
     "titleNoOrder": {
       "RESERVE": "Reserved for an order",
-      "OUT": "Handed to courier",
+      "OUT": "Issued from the warehouse",
       "RELEASE": "Reservation released",
       "RETURN": "Returned to the warehouse"
     },
@@ -338,7 +338,7 @@
     },
     "reasonNoOrder": {
       "IN": "Product added to the warehouse",
-      "OUT": "Handed to a courier",
+      "OUT": "Went to an order",
       "RETURN": "Returned to the warehouse",
       "RESERVE": "Reserved for an order",
       "RELEASE": "Reservation released"
