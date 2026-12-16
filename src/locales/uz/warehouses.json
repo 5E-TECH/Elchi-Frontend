@@ -277,7 +277,7 @@
       "MOVE_IN": "Ko'chirish"
     },
     "title": {
-      "IN": "Admin mahsulot qo'shdi",
+      "IN": "Mahsulot qo'shildi",
       "RESERVE": "Buyurtma №{{order}} yaratildi",
       "OUT": "Buyurtma №{{order}} uchun ombordan chiqdi",
       "RELEASE": "Buyurtma №{{order}} — band bo'shadi",

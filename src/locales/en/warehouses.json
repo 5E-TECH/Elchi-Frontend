@@ -277,7 +277,7 @@
       "MOVE_IN": "Transfer"
     },
     "title": {
-      "IN": "Admin added products",
+      "IN": "Products added",
       "RESERVE": "Order #{{order}} created",
       "OUT": "Order #{{order}} — issued from the warehouse",
       "RELEASE": "Order #{{order}} — reservation released",

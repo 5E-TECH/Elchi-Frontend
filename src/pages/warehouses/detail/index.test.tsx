@@ -125,7 +125,7 @@ describe("Ombor tafsiloti — superadmin, admin", () => {
     expect(within(table).getByText("38,4 kg")).toBeInTheDocument();
     expect(within(table).getByText("hajm bo'yicha")).toBeInTheDocument();
     const recent = await screen.findByRole("list", { name: "Oxirgi harakatlar" });
-    expect(within(recent).getByText("Admin mahsulot qo'shdi")).toBeInTheDocument();
+    expect(within(recent).getByText("Mahsulot qo'shildi")).toBeInTheDocument();
     expect(within(recent).getByText("+40 dona")).toBeInTheDocument();
     expect(within(recent).getByText("Inventarizatsiya: 8 → 6")).toBeInTheDocument();
     // Band yozuvlari «Oxirgi harakatlar» da ham yashirin (ega 2026-12-16).
