@@ -307,6 +307,15 @@
     "notFoundTitle": "No movements match these filters",
     "emptyDescription": "Receipts, issues, returns and stock counts are recorded here.",
     "tableLabel": "Warehouse history",
+    "summary": {
+      "title": "Period totals",
+      "in": "Receipts",
+      "out": "Issued",
+      "returned": "Returned to warehouse",
+      "adjust": "Adjustments",
+      "net": "Net change",
+      "balance": "Stock: {{from}} at the start → {{to}} at the end"
+    },
     "count_one": "{{value}} movement",
     "count_other": "{{value}} movements",
     "columns": {
@@ -327,14 +336,18 @@
       "RESERVE": "Reserved",
       "RELEASE": "Reservation released",
       "MOVE_IN": "Transferred in",
-      "MOVE_OUT": "Transferred out"
+      "MOVE_OUT": "Transferred out",
+      "remove": "Removed"
     },
     "reason": {
       "OUT": "Went to order <order>№{{order}}</order>",
       "RETURN": "Returned from cancelled order <order>№{{order}}</order>",
       "RESERVE": "Reserved for order <order>№{{order}}</order>",
       "RELEASE": "Reservation for order <order>№{{order}}</order> released",
-      "ADJUST": "Count: {{before}} → {{after}}"
+      "ADJUST": "Count: {{before}} → {{after}}",
+      "remove": "Removed from the warehouse: {{before}} → {{after}}",
+      "partialReturn": "Partial sale remainder <order>№{{order}}</order> (parent order <parent>№{{parent}}</parent>) returned",
+      "partialReturnNoParent": "Partial sale remainder <order>№{{order}}</order> returned"
     },
     "reasonNoOrder": {
       "IN": "Product added to the warehouse",

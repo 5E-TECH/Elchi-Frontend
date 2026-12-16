@@ -99,7 +99,8 @@ const dayStartIso = (value: string, addDays = 0) => {
 
 /**
  * Backend so'rovi: `type` (vergul bilan), `from` (kun boshi), `to` (backend `<` — keyingi kun boshi, ya'ni tanlangan
- * kun to'liq kiradi), `product_id`, buyurtma — `ref_type=order&ref_id`.
+ * kun to'liq kiradi), `product_id`, buyurtma — `order_id` (BE #935: otaning qisman sotuv bolalari qaytishi ham kiradi;
+ * eski `ref_type=order&ref_id` ularni tushirib qoldirardi).
  */
 export const historyRequestParams = (
   filters: HistoryFilters,
@@ -112,5 +113,5 @@ export const historyRequestParams = (
   ...(filters.from ? { from: dayStartIso(filters.from) } : {}),
   ...(filters.to ? { to: dayStartIso(filters.to, 1) } : {}),
   ...(filters.productId ? { product_id: filters.productId } : {}),
-  ...(filters.order ? { ref_type: "order" as const, ref_id: filters.order } : {}),
+  ...(filters.order ? { order_id: filters.order } : {}),
 });

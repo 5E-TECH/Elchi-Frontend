@@ -307,6 +307,15 @@
     "notFoundTitle": "Bu filtrlar bo'yicha harakat yo'q",
     "emptyDescription": "Kirim, chiqim, qaytish va inventarizatsiya shu yerda yoziladi.",
     "tableLabel": "Ombor tarixi",
+    "summary": {
+      "title": "Davr jami",
+      "in": "Kirim",
+      "out": "Chiqim",
+      "returned": "Omborga qaytdi",
+      "adjust": "Tuzatish",
+      "net": "Sof o'zgarish",
+      "balance": "Qoldiq: davr boshida {{from}} → oxirida {{to}}"
+    },
     "count_one": "{{value}} ta harakat",
     "count_other": "{{value}} ta harakat",
     "columns": {
@@ -327,14 +336,18 @@
       "RESERVE": "Band",
       "RELEASE": "Band bo'shadi",
       "MOVE_IN": "Ko'chib keldi",
-      "MOVE_OUT": "Ko'chirildi"
+      "MOVE_OUT": "Ko'chirildi",
+      "remove": "O'chirildi"
     },
     "reason": {
       "OUT": "<order>№{{order}}</order> buyurtmaga ketdi",
       "RETURN": "Bekor qilingan <order>№{{order}}</order> buyurtmadan qaytdi",
       "RESERVE": "<order>№{{order}}</order> buyurtmaga band qilindi",
       "RELEASE": "<order>№{{order}}</order> buyurtmadan band bo'shadi",
-      "ADJUST": "Sanoq: {{before}} → {{after}}"
+      "ADJUST": "Sanoq: {{before}} → {{after}}",
+      "remove": "Ombordan o'chirildi: {{before}} → {{after}}",
+      "partialReturn": "Qisman sotuv qoldig'i <order>№{{order}}</order> (asosiy <parent>№{{parent}}</parent>) qaytdi",
+      "partialReturnNoParent": "Qisman sotuv qoldig'i <order>№{{order}}</order> qaytdi"
     },
     "reasonNoOrder": {
       "IN": "Omborga mahsulot qo'shildi",
