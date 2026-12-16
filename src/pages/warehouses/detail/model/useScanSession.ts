@@ -116,6 +116,11 @@ export const useScanSession = ({
   const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lookupRef = useRef<(raw: string, options?: ScanLookupOptions) => Promise<void>>(async () => undefined);
 
+  const cacheKeyOf = useCallback(
+    (code: string) => `${warehouseId}|${marketId ?? ""}|${code.toUpperCase()}`,
+    [marketId, warehouseId],
+  );
+
   const addItem = useCallback(
     (item: WarehouseLookupItem, options: { resolves?: string; badge?: "linked"; scan?: boolean } = {}) => {
       const isNew = !itemLines(linesRef.current).some((line) => line.key === item.product.id);
@@ -171,7 +176,7 @@ export const useScanSession = ({
       const session = sessionRef.current;
       // Qayta urinish va bog'lashdan keyingi qidiruv — yangi dona emas: muammo qatorining skanlari qo'shiladi.
       const scan = !options.retry && options.badge !== "linked";
-      const cacheKey = `${warehouseId}|${marketId ?? ""}|${code.toUpperCase()}`;
+      const cacheKey = cacheKeyOf(code);
 
       const cached = cacheRef.current.get(cacheKey);
       if (cached) {
@@ -235,7 +240,7 @@ export const useScanSession = ({
         if (session === sessionRef.current && activeRef.current === 0) setPending(null);
       }
     },
-    [addItem, markThrottled, marketId, messages, scheduleThrottledRetry, warehouseId],
+    [addItem, cacheKeyOf, markThrottled, marketId, messages, scheduleThrottledRetry, warehouseId],
   );
   useLayoutEffect(() => {
     lookupRef.current = lookup;
@@ -285,10 +290,17 @@ export const useScanSession = ({
     cameraRequestedRef.current = openScanner() === "overlay";
   }, []);
 
-  /** Market tanlandi (bir nechta marketda topilgan kod) — qatordagi skanlar shu mahsulotga qo'shiladi. */
+  /**
+   * Market tanlandi (bir nechta marketda topilgan kod) — qatordagi skanlar shu mahsulotga qo'shiladi. Ombor e2e
+   * 2026-12-16: tanlov oyna ochiq turguncha eslab qolinadi (sessiya keshi) — shu kodning keyingi skanlari so'rovsiz va
+   * qayta so'ramasdan shu mahsulotga qo'shiladi. Oyna yopilsa (`reset`) — unutiladi.
+   */
   const pickCandidate = useCallback(
-    (line: ScanIssueLine, item: WarehouseLookupItem) => addItem(item, { resolves: line.code, scan: false }),
-    [addItem],
+    (line: ScanIssueLine, item: WarehouseLookupItem) => {
+      cacheRef.current.set(cacheKeyOf(line.code), item);
+      addItem(item, { resolves: line.code, scan: false });
+    },
+    [addItem, cacheKeyOf],
   );
 
   /** «Qayta urinish» — yangi skan emas. */

@@ -142,6 +142,25 @@ describe("Kirim oynasi — skaner oqimi", () => {
     expect(screen.queryByText("— bir nechta marketda topildi")).not.toBeInTheDocument();
   });
 
+  it("bir nechta marketda — tanlov oyna ichida eslab qolinadi: qayta skan so'rovsiz o'sha mahsulotga qo'shiladi (e2e 2026-12-16)", async () => {
+    const user = userEvent.setup();
+    openStockIn();
+    await scanIntoField(user, "4780000000007");
+    await user.click(await screen.findByRole("button", { name: "Nur Elektronika" }));
+    const list = screen.getByRole("list", { name: "Skanerlangan mahsulotlar" });
+    expect(await within(list).findByText("Pepsi 0.5")).toBeInTheDocument();
+    const lookups = () => mocks.get.mock.calls.filter(([url]) => url === "warehouses/3/lookup").length;
+    expect(lookups()).toBe(1);
+
+    await scanIntoField(user, "4780000000007");
+    await scanIntoField(user, "4780000000007");
+    expect(lookups()).toBe(1);
+    expect(screen.queryByText("— bir nechta marketda topildi")).not.toBeInTheDocument();
+    expect(within(list).getAllByText("Pepsi 0.5")).toHaveLength(1);
+    expect(within(list).getByRole("textbox", { name: "Pepsi 0.5, qo'shiladigan dona" })).toHaveValue("3");
+    expect(within(list).getByText("Nur Elektronika")).toBeInTheDocument();
+  });
+
   it("bog'lanmagan zavod kodi → «Mahsulotga bog'lash» → PATCH product/:id {barcode} → «Kod bog'landi»", async () => {
     const user = userEvent.setup();
     openStockIn();

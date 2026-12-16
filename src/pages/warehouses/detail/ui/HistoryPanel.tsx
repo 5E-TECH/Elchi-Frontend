@@ -254,11 +254,13 @@ export const HistoryPanel = ({ warehouseId, filters, onFiltersChange }: HistoryP
     </span>
   );
 
+  // Ombor e2e 2026-12-16: 1024 px da jadval ~46 px yonga siljirdi («Kim» yarim yashirin). Sana («15.12.2026, 15:05»)
+  // va «Keyingi qoldiq» sarlavhasi tor ekranda ikki qatorga tushadi — keng ekranda bir qatorligicha qoladi (auto layout).
   const columns: DataTableColumn<WarehouseMovement>[] = [
     {
       id: "date",
       header: t("history.columns.date"),
-      cell: (movement) => <span className="whitespace-nowrap text-text-muted">{text.dateTime(movement.createdAt)}</span>,
+      cell: (movement) => <span className="text-text-muted">{text.dateTime(movement.createdAt)}</span>,
     },
     {
       id: "action",
@@ -274,7 +276,8 @@ export const HistoryPanel = ({ warehouseId, filters, onFiltersChange }: HistoryP
     { id: "qty", header: t("history.columns.qty"), align: "end", cell: amount },
     {
       id: "after",
-      header: t("history.columns.after"),
+      // `th` — `whitespace-nowrap`; ichki span ikki so'zli sarlavhaga o'ralishga ruxsat beradi.
+      header: <span className="whitespace-normal">{t("history.columns.after")}</span>,
       align: "end",
       cell: (movement) => <span className="whitespace-nowrap tabular-nums text-text">{text.pcs(movement.onHandAfter)}</span>,
     },
