@@ -1,19 +1,24 @@
-import { expect, type Page, type Route } from "@playwright/test";
+import { expect, test, type Page, type Route } from "@playwright/test";
 
 /**
  * Dashboard qisman nosozligi (VkwhHqvW) — soxta backend. Kontrakt: FRONTEND_CHANGELOG 2026-10-12/14
  * (`GET /analytics/dashboard` → `degraded: true` + `failed_parts`; asosiy order ma'lumoti olinmasa 503).
  * Birinchi javob nosoz, «Qayta urinish» dan keyingisi — sog' (servis tiklandi). Serverga so'rov ketmaydi.
  */
-const ORIGIN = "http://127.0.0.1:4173";
-const cors = {
+/**
+ * Ilova manzili — joriy loyihaning `baseURL` i (sukut 4173). `/src/` ga tayanadigan spec'lar (`runtime-error`) CI'da
+ * yonidagi dev server'da boshqa portda yuradi (`tests/e2e/support/sourceModuleSpecs.ts`); har `mockDegradedDashboard`
+ * chaqiruvida yangilanadi.
+ */
+let ORIGIN = "http://127.0.0.1:4173";
+const cors = () => ({
   "access-control-allow-origin": ORIGIN,
   "access-control-allow-credentials": "true",
   "access-control-allow-headers": "*",
   "access-control-allow-methods": "GET,POST,PATCH,PUT,DELETE,OPTIONS",
-};
+});
 const reply = (route: Route, body: unknown, status = 200) =>
-  route.fulfill({ status, contentType: "application/json", headers: cors, body: JSON.stringify(body) });
+  route.fulfill({ status, contentType: "application/json", headers: cors(), body: JSON.stringify(body) });
 
 export type DegradedRole = "superadmin" | "admin" | "registrator" | "market" | "courier" | "manager";
 
@@ -52,6 +57,7 @@ type Options = {
 };
 
 export const mockDegradedDashboard = async (page: Page, { role = "superadmin", failedParts = [], unavailable = false }: Options = {}) => {
+  ORIGIN = new URL(test.info().project.use.baseURL ?? ORIGIN).origin;
   const leaked: string[] = [];
   let dashboardCalls = 0;
   await page.context().route("**/*", async (route) => {
@@ -59,7 +65,7 @@ export const mockDegradedDashboard = async (page: Page, { role = "superadmin", f
     const url = new URL(request.url());
     if (url.origin === ORIGIN) return route.continue();
     if (!/api\.elchipochta\.uz|:3004$/.test(url.host)) return route.abort();
-    if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+    if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors() });
     const path = url.pathname.replace(/^\//, "");
     if (path === "auth/my-profile") {
       return reply(route, {

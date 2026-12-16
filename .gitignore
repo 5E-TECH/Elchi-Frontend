@@ -53,3 +53,7 @@ playwright-report-visual
 # Dizayn maketlarining lokal yig'ilgan nusxasi (npm run design:build / design:shot)
 design/.build/
 design/shots/
+
+# E2E: build qilingan ilova (E2E_SERVER=build, playwright.config.ts)
+dist-e2e
+blob-report

@@ -8,7 +8,9 @@ import { expect, test, type Page } from "@playwright/test";
  *  - brauzer yo'li: yashirin iframe, `print()` chaqiriladi, popup yo'q;
  *  - ilova tashqarisiga birorta so'rov ketmaydi (QR ilova ichida — tashqi QR xizmati yo'q, TZ qabul 4).
  */
-const ORIGIN = "http://127.0.0.1:4173";
+/** Ilova manzili — loyihaning `baseURL` i: bu spec manba modullarini import qiladi, shuning uchun doim dev server'da
+ *  (`chromium-src`; CI'da e2e build'da yuradi, dev server yonidagi portda — `tests/e2e/support/sourceModuleSpecs.ts`). */
+const appOrigin = () => new URL(test.info().project.use.baseURL ?? "http://127.0.0.1:4173").origin;
 
 const order = (id: number, patch: Record<string, unknown> = {}) => ({
   id: String(id),
@@ -59,9 +61,10 @@ const LONG = order(53, {
 const openApp = async (page: Page) => {
   const external: string[] = [];
   const all: string[] = [];
+  const origin = appOrigin();
   await page.context().route("**/*", (route) => {
     const url = route.request().url();
-    if (new URL(url).origin === ORIGIN || url.startsWith("blob:") || url.startsWith("data:"))
+    if (new URL(url).origin === origin || url.startsWith("blob:") || url.startsWith("data:"))
       return route.continue();
     external.push(url);
     all.push(url);
