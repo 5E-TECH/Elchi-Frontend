@@ -122,6 +122,9 @@ jobs:
           name: dist
           path: dist/
           if-no-files-found: error
+          # Sukut bo'yicha `.` bilan boshlanadigan fayllar tashlab ketiladi (masalan kelajakdagi `public/.well-known/`) —
+          # deploy avvalgidek `dist` ning HAMMA fayllarini olsin.
+          include-hidden-files: true
           retention-days: 1
           # «Re-run failed jobs» quality'ni qayta yursa, eski artefakt ustidan yoziladi.
           overwrite: true
