@@ -9,6 +9,7 @@ import {
   buildAddressUpdatePayload,
   getAddressUpdateValidationError,
   isOrderSentToBranch,
+  isRegionalWarehouseOrder,
 } from "../newOrderUpdateRules";
 import { DialogNote } from "./DialogNote";
 import {
@@ -30,6 +31,8 @@ import { useEditDialogSession } from "./useEditDialogSession";
  * o'zgargani uchun tumanni qayta tanlang.» chiqadi. Saqlash — `PATCH /orders/:id/full` (faqat o'zgargan
  * maydonlar, `buildAddressUpdatePayload`); hech narsa o'zgarmagan bo'lsa so'rovsiz yopiladi.
  * Filialga jo'natilgan buyurtmada maydonlar qulf (sahifa tugmani baribir o'chiradi).
+ * Viloyat ombori buyurtmasida faqat «Viloyat» qulf (ombor auditi №9 / e2e D12, BE #940): mahsulot shu viloyat
+ * omborida band — tuman va manzil viloyat ichida o'zgaradi, boshqa viloyatga backend 400 qaytaradi.
  */
 
 type NamedRow = { id?: unknown; name?: unknown };
@@ -56,6 +59,8 @@ type LocationFieldsProps = {
   order: EditDialogOrder;
   form: AddressFormState;
   locked: boolean;
+  /** D12: viloyat ombori buyurtmasi — viloyat qulf, tuman / manzil ochiq. */
+  regionLocked: boolean;
   regionChanged: boolean;
   errors: Partial<Record<"region" | "district", string>>;
   regionRef: RefObject<HTMLElement | null>;
@@ -69,6 +74,7 @@ const LocationFields = ({
   order,
   form,
   locked,
+  regionLocked,
   regionChanged,
   errors,
   regionRef,
@@ -107,7 +113,14 @@ const LocationFields = ({
 
   return (
     <>
-      <Field label={t("region")} labelAs="span" required error={errors.region} disabled={locked}>
+      <Field
+        label={t("region")}
+        labelAs="span"
+        required
+        error={errors.region}
+        hint={!locked && regionLocked ? t("editDialog.regionWarehouseLock") : undefined}
+        disabled={locked || regionLocked}
+      >
         <Select
           ref={regionRef}
           options={regionOptions}
@@ -152,10 +165,11 @@ const AddressDialog = ({ open, order, onClose, onSaved }: AddressDialogProps) =>
   const regionRef = useRef<HTMLElement>(null);
   const districtRef = useRef<HTMLElement>(null);
   const locked = isOrderSentToBranch(order);
+  const regionLocked = isRegionalWarehouseOrder(order);
   const subtitle = formatDialogSubtitle(order.id, order.customer?.name);
 
   const handleRegionChange = (regionId: string) => {
-    if (regionId === form.region_id) return;
+    if (regionLocked || regionId === form.region_id) return;
     setForm((prev) => ({ ...prev, region_id: regionId, district_id: "" }));
     setRegionChanged(true);
     setErrors((prev) => ({ ...prev, region: undefined }));
@@ -223,6 +237,7 @@ const AddressDialog = ({ open, order, onClose, onSaved }: AddressDialogProps) =>
         order={order}
         form={form}
         locked={locked}
+        regionLocked={regionLocked}
         regionChanged={regionChanged}
         errors={errors}
         regionRef={regionRef}

@@ -5,6 +5,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../../test/test-utils";
 import { rawProduct, rawWarehouse } from "../../../test/warehouseFixtures";
 import WarehouseDetailPage from "./index";
+import { warehouseEditPatch } from "./model/warehouseEditPatch";
 
 /**
  * Ombor tafsiloti — `/warehouses/:id` (yXC91RRx; maketlar `superadmin-warehouse-detail`, `manager-warehouse-detail`):
@@ -61,6 +62,15 @@ const MOVEMENTS = {
 };
 
 let detail: unknown = rawWarehouse({ movements_count: 86 });
+/** `GET /branches/11/users`: tahrirlashdagi mas'ul tanlovi — faqat MANAGER. */
+const BRANCH_USERS = {
+  statusCode: 200,
+  data: [
+    { id: "500", user_id: "31", role: "MANAGER", user: { id: "31", name: "Dilshod Usmonov", phone_number: "+998915071244" } },
+    { id: "501", user_id: "40", role: "MANAGER", user: { id: "40", name: "Javlon Hamroyev", phone_number: "+998935071255" } },
+    { id: "502", user_id: "52", role: "COURIER", user: { id: "52", name: "Kuryer Ali", phone_number: "+998905550011" } },
+  ],
+};
 
 beforeEach(() => {
   detail = rawWarehouse({ movements_count: 86 });
@@ -69,6 +79,7 @@ beforeEach(() => {
     if (url === "warehouses/3/stock") return Promise.resolve({ data: STOCK });
     if (url === "warehouses/3/movements") return Promise.resolve({ data: MOVEMENTS });
     if (url === "warehouses/3/export") return Promise.resolve({ data: new Blob(["x"]), headers: {} });
+    if (url === "branches/11/users") return Promise.resolve({ data: BRANCH_USERS });
     return Promise.reject(new Error(`kutilmagan: ${url}`));
   });
   mocks.post.mockReset().mockResolvedValue({ data: rawWarehouse({ status: "PAUSED" }) });
@@ -114,7 +125,7 @@ describe("Ombor tafsiloti — superadmin, admin", () => {
     expect(within(table).getByText("38,4 kg")).toBeInTheDocument();
     expect(within(table).getByText("hajm bo'yicha")).toBeInTheDocument();
     const recent = await screen.findByRole("list", { name: "Oxirgi harakatlar" });
-    expect(within(recent).getByText("Admin mahsulot qo'shdi")).toBeInTheDocument();
+    expect(within(recent).getByText("Mahsulot qo'shildi")).toBeInTheDocument();
     expect(within(recent).getByText("+40 dona")).toBeInTheDocument();
     expect(within(recent).getByText("Inventarizatsiya: 8 → 6")).toBeInTheDocument();
     // Band yozuvlari «Oxirgi harakatlar» da ham yashirin (ega 2026-12-16).
@@ -349,7 +360,12 @@ describe("Ombor tafsiloti — superadmin, admin", () => {
                       parent_order_id: "700",
                       reason: { code: "partial_return", label: "Qisman sotuv qoldig'i #701 (ota #700) qaytdi" },
                     }),
-                    historyRow("920", "ADJUST", -3, 0, null, { ref_type: null, ref_id: "remove:5", reason: { code: "remove", label: "Ombordan o'chirildi" } }),
+                    historyRow("920", "ADJUST", -3, 0, null, {
+                      ref_type: null,
+                      ref_id: "remove:5",
+                      note: "Ombordan o'chirildi: Yaroqsiz qadoq",
+                      reason: { code: "remove", label: "Ombordan o'chirildi" },
+                    }),
                     historyRow("919", "OUT", -1, 4, "702", { reason: { code: "teleport_out", label: "Yangi turdagi chiqim" } }),
                   ],
                   total: 3,
@@ -380,7 +396,9 @@ describe("Ombor tafsiloti — superadmin, admin", () => {
         expect(within(partial).getByRole("link", { name: "№701" })).toHaveAttribute("href", "/orders/edit/701");
         expect(within(partial).getByRole("link", { name: "№700" })).toHaveAttribute("href", "/orders/edit/700");
         expect(within(removed).getByText("O'chirildi")).toBeInTheDocument();
-        expect(within(removed).getByText("Ombordan o'chirildi: 3 → 0")).toBeInTheDocument();
+        // e2e B12: BE izohi «Ombordan o'chirildi: <sabab>» — faqat sabab qo'shiladi, takror yo'q.
+        expect(removed).toHaveTextContent("Ombordan o'chirildi: 3 → 0 · Yaroqsiz qadoq");
+        expect(removed.textContent?.match(/Ombordan o'chirildi/g)).toHaveLength(1);
         expect(within(unknown).getByText("Yangi turdagi chiqim")).toBeInTheDocument();
 
         // Band yozuvlarida jami ma'nosiz — chizilmaydi.
@@ -581,49 +599,68 @@ describe("Ombor tafsiloti — «Ombordan ketadigan buyurtmalar» (6kHnNH9j, mene
     items: [{ id: "i" + id, product_id: "142", quantity: 1, product: { id: "142", name: "Simsiz quloqchin" } }],
     ...extra,
   });
-  const PENDING = [order("10244", "received"), order("10243", "received")];
-  const COURIER = [order("10237", "waiting", { courier: { id: "77", name: "Jasur Tursunov" } })];
+  const PENDING = [order("10244", "received", { holder_type: "BRANCH" }), order("10243", "received", { holder_type: "BRANCH" })];
+  const COURIER_HELD = { holder_type: "COURIER", holder_courier_id: "77", courier: { id: "77", name: "Jasur Tursunov" } };
+  const WITH_COURIER = [
+    order("10237", "waiting", COURIER_HELD),
+    // E01: kuryer pochtani hali qabul qilmagan — «Yo'lda», lekin «Kuryerda» chipida.
+    order("10236", "on the road", COURIER_HELD),
+  ];
+  // E01: «kelmagan» tasdiqlangan — `waiting`, lekin posilka filialda (kuryer yo'q) — «Kuryerda» emas.
+  const BACK_AT_BRANCH = order("10235", "waiting", { holder_type: "BRANCH", holder_courier_id: null, courier: null });
 
   beforeEach(() => {
     const base = mocks.get.getMockImplementation()!;
     mocks.get.mockImplementation((url: string, config?: { params?: Record<string, unknown> }) => {
       if (url !== "orders") return base(url, config);
       const status = config?.params?.status as string[];
-      const rows = status.length === 2 ? [...PENDING, ...COURIER] : status[0] === "received" ? PENDING : COURIER;
+      const rows =
+        config?.params?.courier_hold === "any"
+          ? WITH_COURIER
+          : status.length === 1 && status[0] === "received"
+            ? PENDING
+            : [...PENDING, ...WITH_COURIER, BACK_AT_BRANCH];
       return Promise.resolve({ data: { data: rows, total: rows.length, page: 1, limit: 10 } });
     });
   });
 
   const ordersCalls = () =>
     mocks.get.mock.calls.filter(([url]) => url === "orders").map(([, config]) => (config as { params: Record<string, unknown> }).params);
+  const OPEN = ["received", "on the road", "waiting", "waiting_customer"];
+  const COURIER_PARAMS = { status: ["on the road", "waiting", "waiting_customer"], courier_hold: "any" };
 
-  it("fulfillment_source=WAREHOUSE bilan so'raladi; chip sonlari, holat belgilari, kuryer va pastki xulosa", async () => {
+  it("fulfillment_source=WAREHOUSE bilan so'raladi; chip sonlari, holat belgilari (kimda turgani), kuryer va pastki xulosa", async () => {
     renderAs("manager", "31", "REGIONAL");
     const card = (await screen.findByRole("heading", { name: "Ombordan ketadigan buyurtmalar" })).closest("section") as HTMLElement;
     const table = await within(card).findByRole("table", { name: "Ombordan ketadigan buyurtmalar" });
-    expect(ordersCalls()).toContainEqual({ fulfillment_source: "WAREHOUSE", status: ["received", "waiting"], page: 1, limit: 10 });
+    expect(ordersCalls()).toContainEqual({ fulfillment_source: "WAREHOUSE", status: OPEN, page: 1, limit: 10 });
+    expect(ordersCalls()).toContainEqual({ fulfillment_source: "WAREHOUSE", ...COURIER_PARAMS, page: 1, limit: 10 });
     expect(within(table).getByRole("link", { name: "№10244" })).toHaveAttribute("href", "/orders/edit/10244");
-    expect(within(table).getAllByText("Kuryerga berilmagan")).toHaveLength(2);
-    expect(within(table).getByText("Jasur Tursunov")).toBeInTheDocument();
-    expect(within(table).getAllByText("Simsiz quloqchin × 1").length).toBe(3);
-    expect(await within(card).findByRole("button", { name: /Barchasi\s*3/ })).toHaveAttribute("aria-pressed", "true");
-    expect(within(card).getByRole("button", { name: /Kuryerda\s*1/ })).toBeInTheDocument();
-    expect(within(card).getByText("3 ta buyurtma · 2 tasi kuryerga berilmagan")).toBeInTheDocument();
-    // REGIONAL menejer — «Kuryerga biriktirish» (`/dispatch`).
+    // Ikki `received` + filialga qaytgan `waiting` — «Kuryerga berilmagan»; kuryerdagi — «Kuryerda», yo'ldagi — «Yo'lda».
+    expect(within(table).getAllByText("Kuryerga berilmagan")).toHaveLength(3);
+    expect(within(table).getAllByText("Kuryerda")).toHaveLength(1);
+    expect(within(table).getAllByText("Yo'lda")).toHaveLength(1);
+    const back = within(table).getByRole("link", { name: "№10235" }).closest("tr") as HTMLElement;
+    expect(within(back).getByText("Kuryerga berilmagan")).toBeInTheDocument();
+    expect(within(table).getAllByText("Jasur Tursunov")).toHaveLength(2);
+    expect(within(table).getAllByText("Simsiz quloqchin × 1").length).toBe(5);
+    expect(await within(card).findByRole("button", { name: /Barchasi\s*5/ })).toHaveAttribute("aria-pressed", "true");
+    expect(within(card).getByRole("button", { name: /Kuryerda\s*2/ })).toBeInTheDocument();
+    expect(within(card).getByText("5 ta buyurtma · 2 tasi kuryerga berilmagan")).toBeInTheDocument();
+    // REGIONAL menejer — «Kuryerga biriktirish» (`/dispatch`); izoh skanni aytadi (e2e №10).
     expect(within(card).getByRole("link", { name: "Kuryerga biriktirish" })).toHaveAttribute("href", "/dispatch");
+    expect(card).toHaveTextContent("buyurtma QR kodini skanerlab");
+    expect(card).not.toHaveTextContent("skanerlash shart emas");
   });
 
-  it("«Kuryerda» chipi — status=waiting; qidiruv `search` bilan", async () => {
+  it("«Kuryerda» chipi — kuryer qo'lidagilar (`courier_hold=any`, yo'lda ham); qidiruv `search` bilan", async () => {
     const user = userEvent.setup();
     renderAs("manager", "31", "REGIONAL");
     const card = (await screen.findByRole("heading", { name: "Ombordan ketadigan buyurtmalar" })).closest("section") as HTMLElement;
     await user.click(await within(card).findByRole("button", { name: /Kuryerda/ }));
-    await waitFor(() =>
-      expect(ordersCalls()).toContainEqual({ fulfillment_source: "WAREHOUSE", status: ["waiting"], page: 1, limit: 10 }),
-    );
     await user.type(within(card).getByRole("searchbox", { name: "Ombordan ketadigan buyurtmalarni qidirish" }), "№10237{Enter}");
     await waitFor(() =>
-      expect(ordersCalls()).toContainEqual({ fulfillment_source: "WAREHOUSE", search: "10237", status: ["waiting"], page: 1, limit: 10 }),
+      expect(ordersCalls()).toContainEqual({ fulfillment_source: "WAREHOUSE", search: "10237", ...COURIER_PARAMS, page: 1, limit: 10 }),
     );
   });
 
@@ -692,5 +729,70 @@ describe("Ombor tafsiloti — Markaziy ombor (Pa1KaXmj; maket yo'q — eng yaqin
     expect(within(heading.closest("header")!).queryByText("Markaziy")).not.toBeInTheDocument();
     expect(screen.queryByText(/keyingi bosqichda ulanadi/)).not.toBeInTheDocument();
     expect(screen.queryByText("Mas'ul: belgilanmagan")).not.toBeInTheDocument();
+  });
+});
+
+describe("Omborni tahrirlash (ombor e2e A07)", () => {
+  const openEdit = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(await screen.findByRole("button", { name: /Ombor amallari/ }));
+    await user.click(screen.getByRole("menuitem", { name: /Tahrirlash/ }));
+    return screen.findByRole("dialog", { name: "Omborni tahrirlash" });
+  };
+
+  it("⋯ → «Tahrirlash»: filial qulf; o'zgarmasa «Saqlash» o'chiq; PATCH faqat o'zgargan nom va manzil", async () => {
+    mocks.patch.mockResolvedValueOnce({ data: rawWarehouse({ name: "Samarqand markaziy ombori", address: "Registon ko'chasi 5" }) });
+    const user = userEvent.setup();
+    renderAs("admin");
+    const dialog = await openEdit(user);
+    expect(within(dialog).getByDisplayValue("Samarqand filiali · Samarqand viloyati")).toHaveAttribute("readonly");
+    const save = within(dialog).getByRole("button", { name: "Saqlash" });
+    expect(save).toBeDisabled();
+    const name = within(dialog).getByRole("textbox", { name: /Ombor nomi/ });
+    await user.clear(name);
+    await user.type(name, "Samarqand markaziy ombori");
+    await user.type(within(dialog).getByRole("textbox", { name: /Manzil/ }), "Registon ko'chasi 5");
+    expect(save).toBeEnabled();
+    await user.click(save);
+    await waitFor(() =>
+      expect(mocks.patch).toHaveBeenCalledWith("warehouses/3", { name: "Samarqand markaziy ombori", address: "Registon ko'chasi 5" }),
+    );
+    expect(await screen.findByText("Ombor saqlandi")).toBeInTheDocument();
+  });
+
+  it("mas'ul xodim: ro'yxatda faqat filial menejerlari; boshqasi tanlansa — `manager_user_id`", async () => {
+    mocks.patch.mockResolvedValueOnce({ data: rawWarehouse({ manager_user_id: "40" }) });
+    const user = userEvent.setup();
+    renderAs("superadmin");
+    const dialog = await openEdit(user);
+    await user.click(within(dialog).getByRole("combobox", { name: /Mas'ul xodim/ }));
+    const options = await screen.findAllByRole("option");
+    expect(options.map((option) => option.textContent)).toEqual(["Dilshod Usmonov", "Javlon Hamroyev"]);
+    await user.click(screen.getByRole("option", { name: "Javlon Hamroyev" }));
+    await user.click(within(dialog).getByRole("button", { name: "Saqlash" }));
+    await waitFor(() => expect(mocks.patch).toHaveBeenCalledWith("warehouses/3", { manager_user_id: "40" }));
+  });
+
+  it("bo'sh nom — xato, so'rov yo'q", async () => {
+    const user = userEvent.setup();
+    renderAs("admin");
+    const dialog = await openEdit(user);
+    await user.clear(within(dialog).getByRole("textbox", { name: /Ombor nomi/ }));
+    await user.click(within(dialog).getByRole("button", { name: "Saqlash" }));
+    expect(await within(dialog).findByText("Ombor nomini kiriting")).toBeInTheDocument();
+    expect(mocks.patch).not.toHaveBeenCalled();
+  });
+
+  it("registrator — «Tahrirlash» yo'q (⋯ menyu ham yo'q)", async () => {
+    renderAs("registrator", "605", "REGIONAL");
+    await screen.findByRole("heading", { level: 1, name: /Samarqand filiali ombori/ });
+    expect(screen.queryByRole("button", { name: /Ombor amallari/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: /Tahrirlash/ })).not.toBeInTheDocument();
+  });
+
+  it("warehouseEditPatch: tozalangan mas'ul — `null`; Markaziy omborda mas'ul yuborilmaydi; bo'sh manzil o'zgarish emas", () => {
+    const base = { name: "Ombor", address: null, managerUserId: "31" };
+    expect(warehouseEditPatch(base, { name: " Ombor ", address: "  ", managerUserId: "" }, false)).toEqual({ manager_user_id: null });
+    expect(warehouseEditPatch(base, { name: "Ombor", address: "", managerUserId: "40" }, true)).toEqual({});
+    expect(warehouseEditPatch({ ...base, address: "Eski" }, { name: "Ombor", address: "", managerUserId: "31" }, false)).toEqual({ address: null });
   });
 });

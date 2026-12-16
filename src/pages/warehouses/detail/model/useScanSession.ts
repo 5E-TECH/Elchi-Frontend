@@ -6,6 +6,7 @@ import {
   type WarehouseLookup,
   type WarehouseLookupItem,
 } from "../../../../entities/warehouse";
+import { getBackendErrorMessage } from "../../../../shared/lib/backendError";
 import { getErrorStatus } from "../../../../shared/lib/errorKind";
 import { playScanFeedback } from "../../../../shared/lib/scanner/feedback";
 import { closeScanner, openScanner } from "../../../../shared/lib/scanner/scannerHost";
@@ -34,6 +35,8 @@ export type ScanSessionOptions = {
     ambiguous: (code: string) => string;
     failed: (code: string) => string;
     throttled: (code: string) => string;
+    /** Backend kodni rad etdi (400 / 422); berilmasa — `failed`. */
+    invalid?: (code: string) => string;
     tooMany: string;
   };
 };
@@ -213,10 +216,16 @@ export const useScanSession = ({
         }
       } catch (error) {
         if (session !== sessionRef.current) return;
-        if (getErrorStatus(error) === 429) {
+        const status = getErrorStatus(error);
+        if (status === 429) {
           cooldownUntilRef.current = Math.max(cooldownUntilRef.current, Date.now() + readRetryAfterMs(error));
           markThrottled(code, scan);
           scheduleThrottledRetry();
+        } else if (status === 400 || status === 422) {
+          // Ombor e2e №8: backend kodni rad etdi (400 «Elchi mahsulot kodi noto'g'ri») — qayta urinish foydasiz, sabab
+          // backend matni bilan; tarmoq / server xatosi — avvalgidek «tekshirib bo'lmadi» va «Qayta urinish».
+          dispatch({ type: "issue", kind: "invalid", code, scan, message: getBackendErrorMessage(error) ?? null });
+          void playScanFeedback("error", (messages.invalid ?? messages.failed)(code));
         } else {
           dispatch({ type: "issue", kind: "failed", code, scan });
           void playScanFeedback("error", messages.failed(code));

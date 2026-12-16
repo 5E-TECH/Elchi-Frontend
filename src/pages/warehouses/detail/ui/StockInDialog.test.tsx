@@ -288,6 +288,46 @@ describe("Inventarizatsiya", () => {
   });
 });
 
+describe("Ombor e2e 2026-12-16 — B10, №8", () => {
+  const httpError = (status: number, message: string) =>
+    Object.assign(new Error(message), { isAxiosError: true, response: { status, data: { statusCode: status, message } } });
+
+  it("B10: sanalgan son banddan kam — yuborish o'chiq, sabab; 409 da backend matni", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<InventoryDialog open warehouse={WAREHOUSE} onClose={vi.fn()} />);
+    await scanIntoField(user, "4780123450017");
+    // Birinchi skan — 1 dona, band 2.
+    expect(await screen.findByText("Band qilingandan (2) kam bo'lishi mumkin emas")).toBeInTheDocument();
+    expect(screen.getByText("1 ta qatorda sanalgan son band qilingandan kam — tuzating.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Tuzatishni saqlash/ })).toBeDisabled();
+
+    const counted = screen.getByRole("textbox", { name: "Quvvatlagich 20 W, sanalgan dona" });
+    await user.clear(counted);
+    await user.type(counted, "6");
+    expect(screen.getByRole("button", { name: /Tuzatishni saqlash/ })).toBeEnabled();
+    await user.type(screen.getByRole("textbox", { name: /Sabab/ }), "Oylik");
+    mocks.post.mockRejectedValueOnce(httpError(409, "Quvvatlagich 20 W: sanalgan 6, band 7 — banddan kam bo'lishi mumkin emas"));
+    await user.click(screen.getByRole("button", { name: /Tuzatishni saqlash/ }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Quvvatlagich 20 W: sanalgan 6, band 7");
+  });
+
+  it("№8: backend kodni rad etsa (400) — uning matni, «Qayta urinish» yo'q", async () => {
+    const base = mocks.get.getMockImplementation()!;
+    mocks.get.mockImplementation((url: string, config?: { params?: Record<string, string> }) =>
+      url === "warehouses/3/lookup" && config?.params?.code === "ELC-P-0001ELC-P-0002"
+        ? Promise.reject(httpError(400, "Elchi mahsulot kodi noto'g'ri: ELC-P-0001ELC-P-0002"))
+        : base(url, config),
+    );
+    const user = userEvent.setup();
+    openStockIn();
+    await scanIntoField(user, "ELC-P-0001ELC-P-0002");
+    expect(await screen.findByText("— kod noto'g'ri")).toBeInTheDocument();
+    expect(screen.getByText("Elchi mahsulot kodi noto'g'ri: ELC-P-0001ELC-P-0002")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Qayta urinish" })).not.toBeInTheDocument();
+  });
+
+});
+
 describe("Kamera — zavod shtrix kodlari (CO66kcoB)", () => {
   it("kirim: oyna maqsadi shtrix kod rejimida; kamera o'qigan EAN-13 — lookup va qator", async () => {
     openStockIn();
@@ -447,6 +487,10 @@ describe("Ombor auditi №4 — kursor «miqdor» maydonida", () => {
     renderWithProviders(<InventoryDialog open warehouse={WAREHOUSE} onClose={vi.fn()} />);
     await scanIntoField(user, "4780123450017");
     await screen.findByText("Hisobda");
+    // B10: sanalgan son banddan (2) kam bo'lmasin — aks holda yuborish o'chiq.
+    const counted = screen.getByRole("textbox", { name: "Quvvatlagich 20 W, sanalgan dona" });
+    await user.clear(counted);
+    await user.type(counted, "6");
     await scanIntoField(user, "ELC-P-000999");
     await screen.findByText("— mahsulot topilmadi");
     await user.type(screen.getByRole("textbox", { name: /Sabab/ }), "Oylik");

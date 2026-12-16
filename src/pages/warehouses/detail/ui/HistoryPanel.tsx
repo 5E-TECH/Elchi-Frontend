@@ -76,6 +76,13 @@ export type HistoryPanelProps = {
  * Filtrlar: sana, tur, mahsulot, buyurtma (URL'da). Band yozuvlari (qoldiqni o'zgartirmaydi) sukut bo'yicha yashirin —
  * «Turi: Band harakatlari» bilan ochiladi.
  */
+/**
+ * Ombor e2e B12 (2026-12-16): o'chirish yozuvining BE izohi «Ombordan o'chirildi: <sabab>» — sarlavha bilan bir xil
+ * boshlanadi. Qatorda faqat sabab qoladi («Ombordan o'chirildi: 2 → 0 · Yaroqsiz»), takror «Ombordan o'chirildi» yo'q.
+ */
+const removeReasonOf = (note: string | null | undefined) =>
+  (note ?? "").replace(/^\s*Ombordan o['ʻ’]chirildi\s*:?\s*/iu, "").trim() || null;
+
 export const HistoryPanel = ({ warehouseId, filters, onFiltersChange }: HistoryPanelProps) => {
   const text = useWarehouseText();
   const { t } = text;
@@ -181,10 +188,11 @@ export const HistoryPanel = ({ warehouseId, filters, onFiltersChange }: HistoryP
       );
     }
     if (movement.reason?.code === "remove") {
+      const removeNote = removeReasonOf(movement.note);
       return (
         <>
           {t("history.reason.remove", counts)}
-          {note}
+          {removeNote ? <span className="text-text-muted"> · {removeNote}</span> : null}
         </>
       );
     }

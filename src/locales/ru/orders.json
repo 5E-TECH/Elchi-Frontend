@@ -592,7 +592,13 @@
       "source_user": "Сотрудник-отправитель",
       "holder_courier": "Курьер-держатель",
       "admin_reason": "Причина",
-      "admin_comment": "Комментарий"
+      "admin_comment": "Комментарий",
+      "warehouse_kind": "Тип склада",
+      "reason": "Причина",
+      "comment": "Комментарий",
+      "branch_name": "Филиал",
+      "from_branch_name": "Откуда",
+      "to_branch_name": "Куда"
     },
     "dynamic": {
       "acceptedAtHq": "{{actor}} принял заказ в головном офисе",
@@ -807,6 +813,10 @@
           "canceled_received": "Отмена принята"
         }
       }
+    },
+    "warehouseKind": {
+      "hq": "Центральный склад",
+      "regional": "Региональный склад"
     }
   },
   "branch": "Филиал",
@@ -1334,7 +1344,7 @@
   "fulfillment": {
     "tag": "Со склада",
     "tagNamed": "Со склада · {{name}}",
-    "tagTitle": "Заказ отправляется с регионального склада — без головного офиса и почты",
+    "tagTitle": "Товар берётся с регионального склада",
     "filter": "Источник",
     "filterWarehouse": "Со склада",
     "filterHq": "Через головной офис",

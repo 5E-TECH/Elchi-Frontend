@@ -592,7 +592,13 @@
       "source_user": "Jo'natuvchi xodim",
       "holder_courier": "Saqlovchi kuryer",
       "admin_reason": "Sabab",
-      "admin_comment": "Izoh"
+      "admin_comment": "Izoh",
+      "warehouse_kind": "Ombor turi",
+      "reason": "Sabab",
+      "comment": "Izoh",
+      "branch_name": "Filial",
+      "from_branch_name": "Qayerdan",
+      "to_branch_name": "Qayerga"
     },
     "dynamic": {
       "acceptedAtHq": "{{actor}} buyurtmani bosh ofisda qabul qildi",
@@ -807,6 +813,10 @@
           "canceled_received": "Bekor qilinib qabul qilingan"
         }
       }
+    },
+    "warehouseKind": {
+      "hq": "Markaziy ombor",
+      "regional": "Viloyat ombori"
     }
   },
   "branch": "Filial",
@@ -1311,7 +1321,7 @@
   "fulfillment": {
     "tag": "Ombordan",
     "tagNamed": "Ombordan · {{name}}",
-    "tagTitle": "Buyurtma viloyat omboridan ketadi — bosh ofis va pochtasiz",
+    "tagTitle": "Mahsulot viloyat omboridan olinadi",
     "filter": "Manba",
     "filterWarehouse": "Ombordan",
     "filterHq": "Bosh ofis orqali",

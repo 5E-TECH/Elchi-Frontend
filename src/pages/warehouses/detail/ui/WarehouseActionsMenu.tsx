@@ -1,6 +1,6 @@
 // dizayn-v2: superadmin-warehouse-detail, admin-warehouse-detail
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { CirclePause, CirclePlay, ClipboardList, Ellipsis, type LucideIcon } from "lucide-react";
+import { CirclePause, CirclePlay, ClipboardList, Ellipsis, Pencil, type LucideIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { IconButton, Portal, Pressable, useDismiss, usePopover } from "../../../../shared/ui/primitives";
 import { MENU, MENU_ITEM, MENU_SEPARATOR } from "../../model/classes";
@@ -9,6 +9,8 @@ type MenuItem = { key: string; label: string; hint: string; icon: LucideIcon; on
 
 export type WarehouseActionsMenuProps = {
   paused: boolean;
+  /** Ombor e2e A07: «Tahrirlash» (nom, mas'ul xodim, manzil) — berilmasa band yo'q. */
+  onEdit?: () => void;
   onInventory: () => void;
   onTogglePause: () => void;
 };
@@ -16,9 +18,10 @@ export type WarehouseActionsMenuProps = {
 /**
  * «OMBOR AMALLARI» ⋯ (maket `superadmin-warehouse-detail`: «Inventarizatsiya — Haqiqiy sonni kiritib, farqni
  * tuzatish», chiziq, «Omborni to'xtatish — Yangi buyurtma tushmaydi, qoldiq saqlanadi…»; to'xtatilgan omborda —
- * «Qayta yoqish»). WAI-ARIA menu: ↓/↑ (aylanma), Home/End, Esc (fokus tugmaga), Tab va tashqariga bosish yopadi.
+ * «Qayta yoqish»). A07 (ega 2026-12-16): birinchi band «Tahrirlash — Nomi, mas'ul xodim va manzil» (maketda yo'q).
+ * WAI-ARIA menu: ↓/↑ (aylanma), Home/End, Esc (fokus tugmaga), Tab va tashqariga bosish yopadi.
  */
-export const WarehouseActionsMenu = ({ paused, onInventory, onTogglePause }: WarehouseActionsMenuProps) => {
+export const WarehouseActionsMenu = ({ paused, onEdit, onInventory, onTogglePause }: WarehouseActionsMenuProps) => {
   const { t } = useTranslation("warehouses");
   const [open, setOpen] = useState(false);
   const menuId = useId();
@@ -30,6 +33,9 @@ export const WarehouseActionsMenu = ({ paused, onInventory, onTogglePause }: War
   });
 
   const items: MenuItem[] = [
+    ...(onEdit
+      ? [{ key: "edit", label: t("detail.menu.edit"), hint: t("detail.menu.editHint"), icon: Pencil, onSelect: onEdit }]
+      : []),
     {
       key: "inventory",
       label: t("detail.menu.inventory"),
