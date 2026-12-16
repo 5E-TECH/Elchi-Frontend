@@ -524,10 +524,12 @@
       "cash": "Cashbox",
       "receivable": "Money in transit",
       "marketsDebt": "Owed to markets",
+      "marketsOwe": "Markets owe us",
       "total": "Overall balance",
       "positive": "Positive",
       "negative": "Negative",
-      "formula": "Overall balance = cashbox + money in transit − owed to markets."
+      "formula": "Overall balance = cashbox + money in transit − owed to markets.",
+      "formulaMarketsOwe": "Overall balance = cashbox + money in transit + what markets owe us."
     },
     "tabs": { "label": "Balance sections", "overview": "Overview", "history": "History", "analysis": "Analysis" },
     "state": {
@@ -543,13 +545,16 @@
       "negative": "Negative state",
       "where": "Where the money is",
       "whereSub": "Cashbox and money in transit",
+      "whereSubMarkets": "Cashbox, money in transit and what markets owe us",
       "cash": "Cashbox",
       "chain": "With couriers and branches",
       "provider": "With cargo",
       "inTransit": "Money in transit",
       "owner": "Whom it belongs to",
       "ownerSub": "Markets' and ours",
+      "ownerSubOurs": "All ours",
       "marketsDebt": "Owed to markets",
+      "marketsOwe": "Markets owe us",
       "total": "Overall balance",
       "debtExceeds": "The debt to markets exceeds the money on hand — the overall balance is negative.",
       "segment": "{{name}} {{value}} ({{percent}})",
@@ -559,6 +564,7 @@
       "title": "Settlements with markets",
       "subtitle": "What we owe markets · by debt",
       "share": "{{name}}: share of the debt",
+      "debtor": "owes us · {{share}}",
       "empty": "Nothing is owed to markets"
     },
     "couriers": {

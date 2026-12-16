@@ -650,7 +650,8 @@ const StaffSummaryCards = ({
       >
         {giveSegments ? (
           <span className="flex flex-col gap-2">
-            <SegmentBar segments={giveSegments} label={giveShareLabel} />
+            {/* «Yana N ta» manfiy bo'lishi mumkin (avanslar, 2026-12-15) — chiziqda faqat musbat bo'laklar, izohda hammasi. */}
+            <SegmentBar segments={giveSegments.filter((segment) => segment.value > 0)} label={giveShareLabel} />
             <Legend segments={giveSegments} />
           </span>
         ) : metaLoading ? (

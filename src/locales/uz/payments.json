@@ -524,10 +524,12 @@
       "cash": "Kassa",
       "receivable": "Yo'ldagi pul",
       "marketsDebt": "Marketlar qarzi",
+      "marketsOwe": "Marketlar bizga qarzdor",
       "total": "Umumiy balans",
       "positive": "Ijobiy",
       "negative": "Salbiy",
-      "formula": "Umumiy balans = kassa + yo'ldagi pul − marketlar qarzi."
+      "formula": "Umumiy balans = kassa + yo'ldagi pul − marketlar qarzi.",
+      "formulaMarketsOwe": "Umumiy balans = kassa + yo'ldagi pul + marketlarning bizga qarzi."
     },
     "tabs": { "label": "Balans bo'limlari", "overview": "Umumiy ko'rinish", "history": "Tarix", "analysis": "Tahlil" },
     "state": {
@@ -543,13 +545,16 @@
       "negative": "Salbiy holat",
       "where": "Pul qayerda",
       "whereSub": "Kassa va yo'ldagi pul",
+      "whereSubMarkets": "Kassa, yo'ldagi pul va marketlarning bizga qarzi",
       "cash": "Kassa",
       "chain": "Kuryer va filialda",
       "provider": "Kargoda",
       "inTransit": "Yo'ldagi pul",
       "owner": "Kimga tegishli",
       "ownerSub": "Marketlarniki va bizniki",
+      "ownerSubOurs": "Hammasi bizniki",
       "marketsDebt": "Marketlar qarzi",
+      "marketsOwe": "Marketlar bizga qarzdor",
       "total": "Umumiy balans",
       "debtExceeds": "Marketlar qarzi pul qoldig'idan katta — umumiy balans manfiy.",
       "segment": "{{name}} {{value}} ({{percent}})",
@@ -559,6 +564,7 @@
       "title": "Marketlar bilan hisob-kitob",
       "subtitle": "Marketlarga to'lashimiz kerak · qarz bo'yicha",
       "share": "{{name}}: qarz ulushi",
+      "debtor": "bizga qarzdor · {{share}}",
       "empty": "Marketlarga qarz yo'q"
     },
     "couriers": {
