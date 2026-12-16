@@ -720,10 +720,12 @@
     "chips": {
       "all": "All",
       "pending": "Not with a courier",
-      "courier": "With courier"
+      "courier": "With courier",
+      "returned": "Returned"
     },
     "badge": {
-      "road": "On the way"
+      "road": "On the way",
+      "returned": "At branch — returned"
     },
     "columns": {
       "id": "No.",

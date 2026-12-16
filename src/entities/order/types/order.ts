@@ -310,8 +310,10 @@ export interface OrderListParams {
      * onXzDc5n: kuryerda turgan vaqt (`last_handover_at` dan, holder COURIER, holat yo'lda / kutilmoqda / mijoz
      * kutilmoqda): `near_48` 36–48 soat, `over_48` 48–72, `over_72` 72+, `any` — kuryerdagi hammasi. Berilsa va
      * saralash yo'q bo'lsa — eng eskisi birinchi. Registrator / operator / market operatori / logist — 403.
+     * `none` (E01, ombor kartasi «Qaytgan» chipi) — teskarisi: ochiq (yo'lda / kutilmoqda / mijoz kutilmoqda), lekin
+     * kuryer qo'lida EMAS (filialga qaytgan, «kelmagan» tasdiqlangan). Buyurtmalar ro'yxati filtrida yo'q.
      */
-    courier_hold?: CourierHoldFilter;
+    courier_hold?: CourierHoldFilter | "none";
 }
 
 export interface ExternalOrderItem {
