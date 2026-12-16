@@ -11,10 +11,12 @@ import { SOURCE_MODULE_SPECS } from "../../tests/e2e/support/sourceModuleSpecs";
 const root = process.cwd();
 const e2eDir = resolve(root, "tests/e2e");
 const specs = readdirSync(e2eDir).filter((name) => name.endsWith(".spec.ts"));
-const importsSource = (name: string) => /import\(\s*["'`]\/src\//.test(readFileSync(join(e2eDir, name), "utf8"));
+/** `import("/src/…")` yoki modul so'rovini ushlovchi regex (`/\/src\/main\.tsx/`) — manba moduli URL'iga tayanadi. */
+const importsSource = (name: string) =>
+  /import\(\s*["'`]\/src\/|\\\/src\\\//.test(readFileSync(join(e2eDir, name), "utf8"));
 
 describe("e2e serveri: build (CI) va manba modullari", () => {
-  it("brauzerda `/src/` ni import qiladigan har spec — `SOURCE_MODULE_SPECS` da (dev server'da yuradi)", () => {
+  it("manba moduli URL'iga (`/src/`) tayanadigan har spec — `SOURCE_MODULE_SPECS` da (dev server'da yuradi)", () => {
     const needSource = specs.filter(importsSource);
     expect(needSource.length).toBeGreaterThan(0);
     expect(needSource.filter((name) => !SOURCE_MODULE_SPECS.test(name))).toEqual([]);

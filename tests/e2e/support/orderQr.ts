@@ -1,8 +1,27 @@
+import { resolve } from "node:path";
 import type { Locator, Page } from "@playwright/test";
 
+const QR_SCANNER_FILE = /\/node_modules\/qr-scanner\/([\w-]+(?:\.[\w-]+)*\.js)$/;
+const served = new WeakSet<Page>();
+
+/**
+ * `qr-scanner` fayllarini (`qr-scanner.min.js` va u o'zi yuklaydigan worker) loyihaning `node_modules` idan test o'zi
+ * beradi: ilova serveri `/node_modules/...` ni faqat dev rejimida beradi, CI'dagi build (`vite preview`) — yo'q.
+ */
+const serveQrScanner = async (page: Page) => {
+  if (served.has(page)) return;
+  served.add(page);
+  await page.route(QR_SCANNER_FILE, (route) => {
+    const file = QR_SCANNER_FILE.exec(new URL(route.request().url()).pathname)?.[1];
+    if (!file) return route.continue();
+    return route.fulfill({ path: resolve("node_modules/qr-scanner", file) });
+  });
+};
+
 /** PNG'dagi QR'ni loyihaning skaner kutubxonasi (`qr-scanner`) bilan o'qiydi — mazmuni qaytadi. */
-export const decodeQr = (page: Page, png: Buffer): Promise<string> =>
-  page.evaluate(async (data) => {
+export const decodeQr = async (page: Page, png: Buffer): Promise<string> => {
+  await serveQrScanner(page);
+  return page.evaluate(async (data) => {
     const { default: QrScanner } = await import(
       /* @vite-ignore */ `${location.origin}/node_modules/qr-scanner/qr-scanner.min.js`
     );
@@ -11,6 +30,7 @@ export const decodeQr = (page: Page, png: Buffer): Promise<string> =>
     await image.decode();
     return (await QrScanner.scanImage(image, { returnDetailedScanResult: true })).data as string;
   }, png.toString("base64"));
+};
 
 /** Ekrandagi QR rasmini o'qiydi. */
 export const readQr = async (page: Page, qr: Locator): Promise<string> =>
