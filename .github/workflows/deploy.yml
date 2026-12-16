@@ -130,14 +130,15 @@ jobs:
           overwrite: true
 
   unit:
-    name: unit (${{ matrix.shard }}/3)
+    # Nom qo'lda yozilmaydi: GitHub o'zi `unit (1/3)` qiladi. `name:` da matritsa ifodasi bo'lsa, o'tkazib yuborilgan
+    # job nomi xom ifoda bilan ko'rinardi (o'tkazilgan job'da matritsa ochilmaydi).
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       # Bitta bo'lak yiqilsa qolganlari to'xtamaydi — hamma yiqilgan test bir yurishda ko'rinadi.
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: ["1/3", "2/3", "3/3"]
     steps:
       - uses: actions/checkout@v6
 
@@ -150,20 +151,20 @@ jobs:
 
       # vitest test FAYLLARINI bo'laklarga bo'ladi; hamma fayl aynan bitta bo'lakda yuradi.
       - name: Unit testlar (vitest)
-        run: npm test -- --shard=${{ matrix.shard }}/3
+        run: npm test -- --shard=${{ matrix.shard }}
 
   # E2E (Playwright, tests/e2e) — faqat PR'da, yiqilsa merge bo'lmaydi (ega qarori 2026-10-17).
   # API so'rovlari testlarning o'zida mock qilinadi (tests/e2e/support/*), backend kerak emas;
   # serverni playwright.config.ts dagi `webServer` o'zi ko'taradi (har bo'lakda o'zining): build + `vite preview`.
   e2e:
-    name: e2e (${{ matrix.shard }}/4)
+    # Nom qo'lda yozilmaydi (`unit` dagi izoh): PR'da `e2e (1/4)`, push'da o'tkazib yuborilgani — `e2e`.
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: ["1/4", "2/4", "3/4", "4/4"]
     steps:
       - uses: actions/checkout@v6
 
@@ -198,13 +199,14 @@ jobs:
         env:
           TZ: Asia/Tashkent
           E2E_SERVER: build
-        run: npx playwright test --shard=${{ matrix.shard }}/4 --reporter=line,blob
+        run: npx playwright test --shard=${{ matrix.shard }} --reporter=line,blob
 
       - name: E2E blob hisoboti
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: blob-report-${{ matrix.shard }}
+          # Artefakt nomida `/` bo'lmaydi — bo'lak tartib raqami (0 dan).
+          name: blob-report-${{ strategy.job-index }}
           path: blob-report/
           if-no-files-found: ignore
           retention-days: 1
@@ -214,7 +216,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-test-results-${{ matrix.shard }}
+          name: playwright-test-results-${{ strategy.job-index }}
           path: test-results/
           retention-days: 7
           overwrite: true
