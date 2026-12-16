@@ -360,7 +360,12 @@ describe("Ombor tafsiloti — superadmin, admin", () => {
                       parent_order_id: "700",
                       reason: { code: "partial_return", label: "Qisman sotuv qoldig'i #701 (ota #700) qaytdi" },
                     }),
-                    historyRow("920", "ADJUST", -3, 0, null, { ref_type: null, ref_id: "remove:5", reason: { code: "remove", label: "Ombordan o'chirildi" } }),
+                    historyRow("920", "ADJUST", -3, 0, null, {
+                      ref_type: null,
+                      ref_id: "remove:5",
+                      note: "Ombordan o'chirildi: Yaroqsiz qadoq",
+                      reason: { code: "remove", label: "Ombordan o'chirildi" },
+                    }),
                     historyRow("919", "OUT", -1, 4, "702", { reason: { code: "teleport_out", label: "Yangi turdagi chiqim" } }),
                   ],
                   total: 3,
@@ -391,7 +396,9 @@ describe("Ombor tafsiloti — superadmin, admin", () => {
         expect(within(partial).getByRole("link", { name: "№701" })).toHaveAttribute("href", "/orders/edit/701");
         expect(within(partial).getByRole("link", { name: "№700" })).toHaveAttribute("href", "/orders/edit/700");
         expect(within(removed).getByText("O'chirildi")).toBeInTheDocument();
-        expect(within(removed).getByText("Ombordan o'chirildi: 3 → 0")).toBeInTheDocument();
+        // e2e B12: BE izohi «Ombordan o'chirildi: <sabab>» — faqat sabab qo'shiladi, takror yo'q.
+        expect(removed).toHaveTextContent("Ombordan o'chirildi: 3 → 0 · Yaroqsiz qadoq");
+        expect(removed.textContent?.match(/Ombordan o'chirildi/g)).toHaveLength(1);
         expect(within(unknown).getByText("Yangi turdagi chiqim")).toBeInTheDocument();
 
         // Band yozuvlarida jami ma'nosiz — chizilmaydi.
