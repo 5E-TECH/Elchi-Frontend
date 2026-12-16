@@ -145,9 +145,11 @@ UI'ga tegadimi? ── yo'q ─→ bu bo'lim talab qilmaydi
 
 ## Dizayn qo'riqchisi (CI)
 
-CI (`.github/workflows/deploy.yml`) har PR'da `npm run lint` → `npm test` → `npm run build` →
-`npm run check:bundle` → Playwright e2e (`npx playwright test`, `tests/e2e`, API mock) ni yuradi. Biri yiqilsa,
-merge va deploy bo'lmaydi. E2E'ni push oldidan lokalda ham yurgizing: `npm run test:e2e`. Yonida alohida **«Visual»**
+CI (`.github/workflows/deploy.yml`) har PR'da parallel job'larda yuradi: `quality` (`npm run lint`, dizayn
+qo'riqchisi, `npm run build`, `npm run check:bundle`, staging build), `unit (i/3)` (`npm test` uch bo'lakda) va
+`e2e (i/4)` (Playwright, `tests/e2e`, API mock, to'rt bo'lakda; `e2e hisoboti` ularni birlashtiradi). Majburiy check
+`deploy` hammasini kutadi: biri yiqilsa, merge va deploy bo'lmaydi. Bo'lak qo'shsangiz — matritsa va `--shard=…/N`
+birga o'zgaradi (`src/test/stagingBuild.test.ts` tekshiradi); job vaqt limiti 60 daqiqadan oshirilmaydi (ega qarori). E2E'ni push oldidan lokalda ham yurgizing: `npm run test:e2e`. Yonida alohida **«Visual»**
 workflow (`.github/workflows/visual.yml`, vizual snapshotlar — quyida) parallel yuradi.
 `npm test` ichidagi dizayn tekshiruvlari:
 
