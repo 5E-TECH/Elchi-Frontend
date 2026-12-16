@@ -21,6 +21,8 @@ import RealtimeSync from "../providers/RealtimeSync";
 import PushSync from "../../features/push-notifications/ui/PushSync";
 // Aniq fayldan (barrel emas): ochiq ilovaga yangi versiya chiqsa — «Yangilash» banneri.
 import AppUpdateBanner from "../../features/app-update/ui/AppUpdateBanner";
+// Aniq fayldan: Chrome sahifani tarjima qilsa — ilovaning o'z tiliga o'tish taklifi (2026-12-16).
+import BrowserTranslateOffer from "../../features/browser-translate-offer/ui/BrowserTranslateOffer";
 import { emitQueryError, emitQueryRecovered } from "../../shared/lib/queryErrorEvents";
 import { shouldRetryQuery } from "../../shared/lib/queryRetry";
 import { capInvalidateWait } from "../../shared/lib/invalidateWait";
@@ -112,6 +114,7 @@ const AppProvider = ({ children }: { children: ReactNode }) => {
                   <RealtimeSync />
                   <SessionExpiryCountdown />
                   <AppUpdateBanner />
+                  <BrowserTranslateOffer />
                   <PasswordChangePrompt />
                   <GlobalLoader>
                     <Suspense fallback={<PageLoader />}>{children}</Suspense>

@@ -9,11 +9,16 @@ import { captureInstallPrompt } from "./features/pwa-install/lib/installPrompt";
 import { preloadLoginPage } from "./app/lib/loginPagePreload";
 import { i18nReady, startsOnLogin } from "./i18n";
 import { reloadForNewVersion } from "./shared/lib/chunkError";
+import { installBrowserTranslateGuard } from "./shared/lib/browserTranslateGuard";
 
 // Zaxira bloklari (index.html, js9ndYwA): ilova kodi ishga tushdi — «Brauzeringiz eskirgan» ham, «Ilovani yuklab
 // bo'lmadi» ham kerak emas. Chizishni (tarjimalar) KUTMASDAN olib tashlanadi; blok yo'qolgach index.html dagi yuklanish
 // xatosi kuzatuvchisi ham hech narsa qilmaydi (keyingi xatolar — ErrorBoundary, `shared/lib/chunkError.ts`).
 for (const id of ["legacy-fallback", "boot-fallback"]) document.getElementById(id)?.remove();
+
+// Chrome tarjimasi matn tugunlarini almashtiradi — React yangilanishida `NotFoundError` va «Kutilmagan xato» bo'lmasin
+// (kuryer/market buyurtma sahifasi, 2026-12-16). Birinchi chizishdan OLDIN.
+installBrowserTranslateGuard();
 
 // «Ilovani o'rnatish» (KI-2): `beforeinstallprompt` sahifa yuklanishi bilan bir marta keladi — tarjimalar va birinchi
 // chizishni KUTMASDAN ushlanadi (aks holda hodisa o'tib ketadi va «O'rnatish» tugmasi chiqmaydi).

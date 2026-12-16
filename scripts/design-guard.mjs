@@ -132,6 +132,7 @@ export const V2_SCOPES = Object.freeze([
   "src/features/branch-edit",
   "src/features/branch-remove-employee",
   "src/features/branch-telegram",
+  "src/features/browser-translate-offer",
   "src/features/courier-transfer-branch",
   "src/features/dispatch-basket",
   "src/features/notification-create",

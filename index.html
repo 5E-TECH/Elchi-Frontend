@@ -115,6 +115,14 @@
           // Dizayn v2: sukut — LIGHT; dark faqat aniq tanlanganda.
         }
         document.documentElement.classList.add(savedTheme === "dark" ? "dark" : "light");
+        // Til (`app-language`, preferencesStorage.ts) — `<html lang>` birinchi kadrdanoq: ruscha tanlangan ilovani
+        // Chrome yuklanishda «o'zbekcha» deb tarjima qilmasin (shared/lib/browserTranslateGuard.ts).
+        try {
+          const savedLanguage = localStorage.getItem("app-language");
+          if (savedLanguage === "ru" || savedLanguage === "en") document.documentElement.lang = savedLanguage;
+        } catch {
+          // Saqlangan til o'qilmasa — "uz"; i18n ishga tushgach baribir to'g'rilaydi (`src/i18n.ts`).
+        }
         // `/login` birinchi kadri (#login-shell) — faqat shu yo'lda ko'rinadi.
         if (/^\/login\/?$/i.test(location.pathname)) document.documentElement.classList.add("login-first-paint");
       })();
