@@ -55,6 +55,7 @@ import { RecentMovementsCard } from "./ui/RecentMovementsCard";
 import { StockInDialog } from "./ui/StockInDialog";
 import { StockPanel, type StockFilters } from "./ui/StockPanel";
 import { RemoveStockDialog } from "./ui/RemoveStockDialog";
+import { EditWarehouseDialog } from "./ui/EditWarehouseDialog";
 import { ThresholdDialog } from "./ui/ThresholdDialog";
 import { WarehouseActionsMenu } from "./ui/WarehouseActionsMenu";
 import { WarehouseKpis } from "./ui/WarehouseKpis";
@@ -137,6 +138,7 @@ const WarehouseDetailPage = () => {
 
   const [stockInOpen, setStockInOpen] = useState(false);
   const [inventoryOpen, setInventoryOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
   const [thresholdRow, setThresholdRow] = useState<WarehouseStockRow | null>(null);
   const [removeRow, setRemoveRow] = useState<WarehouseStockRow | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -258,6 +260,7 @@ const WarehouseDetailPage = () => {
         {canManage ? (
           <WarehouseActionsMenu
             paused={paused}
+            onEdit={() => setEditOpen(true)}
             onInventory={() => setInventoryOpen(true)}
             onTogglePause={() => void askTogglePause(warehouse)}
           />
@@ -384,6 +387,7 @@ const WarehouseDetailPage = () => {
       ) : null}
       {canManage ? (
         <>
+          <EditWarehouseDialog open={editOpen} warehouse={warehouse ?? null} onClose={() => setEditOpen(false)} />
           {warehouse ? (
             <ThresholdDialog
               warehouseId={warehouse.id}

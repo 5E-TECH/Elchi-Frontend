@@ -161,6 +161,15 @@
     "managerAutoNone": "Automatic — branch manager",
     "managersLoadFailed": "Couldn't load branch managers — if none is selected, the manager is assigned automatically"
   },
+  "edit": {
+    "title": "Edit warehouse",
+    "branchHint": "The warehouse belongs to its branch — the branch can't be changed",
+    "managerHint": "Leave empty — the branch's first active manager is assigned automatically",
+    "submitting": "Saving…",
+    "success": "Warehouse saved",
+    "failed": "Couldn't save the warehouse",
+    "notFound": "Warehouse not found — it may have been deleted"
+  },
   "detail": {
     "kpiLabel": "Warehouse indicators",
     "tabsLabel": "Warehouse sections",
@@ -182,8 +191,10 @@
     "notFoundTitle": "Warehouse not found",
     "notFoundDescription": "The warehouse was deleted or isn't available to you.",
     "menu": {
-      "label": "Warehouse actions: stocktaking, pause",
+      "label": "Warehouse actions: edit, stocktake, pause warehouse",
       "title": "Warehouse actions",
+      "edit": "Edit",
+      "editHint": "Name, responsible person and address",
       "inventory": "Stocktaking",
       "inventoryHint": "Enter the actual count and fix the difference",
       "pause": "Pause warehouse",

@@ -161,6 +161,15 @@
     "managerAutoNone": "Avtomatik — filial menejeri",
     "managersLoadFailed": "Filial menejerlarini yuklab bo'lmadi — tanlanmasa, menejer avtomatik biriktiriladi"
   },
+  "edit": {
+    "title": "Omborni tahrirlash",
+    "branchHint": "Ombor filialga bog'langan — filial o'zgarmaydi",
+    "managerHint": "Bo'sh qoldirilsa — filialning birinchi faol menejeri avtomatik",
+    "submitting": "Saqlanmoqda…",
+    "success": "Ombor saqlandi",
+    "failed": "Omborni saqlab bo'lmadi",
+    "notFound": "Ombor topilmadi — o'chirilgan bo'lishi mumkin"
+  },
   "detail": {
     "kpiLabel": "Ombor ko'rsatkichlari",
     "tabsLabel": "Ombor bo'limlari",
@@ -182,8 +191,10 @@
     "notFoundTitle": "Ombor topilmadi",
     "notFoundDescription": "Ombor o'chirilgan yoki sizga ochiq emas.",
     "menu": {
-      "label": "Ombor amallari: inventarizatsiya, omborni to'xtatish",
+      "label": "Ombor amallari: tahrirlash, inventarizatsiya, omborni to'xtatish",
       "title": "Ombor amallari",
+      "edit": "Tahrirlash",
+      "editHint": "Nomi, mas'ul xodim va manzil",
       "inventory": "Inventarizatsiya",
       "inventoryHint": "Haqiqiy sonni kiritib, farqni tuzatish",
       "pause": "Omborni to'xtatish",
