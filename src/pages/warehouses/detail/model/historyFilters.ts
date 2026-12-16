@@ -46,7 +46,7 @@ export const EMPTY_HISTORY_FILTERS: HistoryFilters = {
 };
 
 /** URL kalitlari — `tab=movements` bilan birga. */
-export const HISTORY_PARAM_KEYS = {
+export const HISTORY_URL_PARAMS = {
   from: "from",
   to: "to",
   kind: "kind",
@@ -63,25 +63,25 @@ const isKind = (value: string | null): value is HistoryKind =>
 export const normalizeOrderQuery = (value: string) => value.replace(/[^\d]/g, "").slice(0, 18);
 
 export const readHistoryFilters = (params: URLSearchParams): HistoryFilters => {
-  const kind = params.get(HISTORY_PARAM_KEYS.kind);
-  const productId = (params.get(HISTORY_PARAM_KEYS.productId) ?? "").trim();
+  const kind = params.get(HISTORY_URL_PARAMS.kind);
+  const productId = (params.get(HISTORY_URL_PARAMS.productId) ?? "").trim();
   return {
-    from: day(params.get(HISTORY_PARAM_KEYS.from)),
-    to: day(params.get(HISTORY_PARAM_KEYS.to)),
+    from: day(params.get(HISTORY_URL_PARAMS.from)),
+    to: day(params.get(HISTORY_URL_PARAMS.to)),
     kind: isKind(kind) ? kind : "",
     productId,
-    productName: productId ? (params.get(HISTORY_PARAM_KEYS.productName) ?? "").trim() : "",
-    order: normalizeOrderQuery(params.get(HISTORY_PARAM_KEYS.order) ?? ""),
+    productName: productId ? (params.get(HISTORY_URL_PARAMS.productName) ?? "").trim() : "",
+    order: normalizeOrderQuery(params.get(HISTORY_URL_PARAMS.order) ?? ""),
   };
 };
 
 /** `previous` dagi boshqa kalitlar (`tab` …) saqlanadi; bo'sh filtr — kalit o'chiriladi. */
 export const writeHistoryFilters = (previous: URLSearchParams, filters: HistoryFilters): URLSearchParams => {
   const next = new URLSearchParams(previous);
-  (Object.keys(HISTORY_PARAM_KEYS) as (keyof HistoryFilters)[]).forEach((key) => {
+  (Object.keys(HISTORY_URL_PARAMS) as (keyof HistoryFilters)[]).forEach((key) => {
     const value = key === "productName" && !filters.productId ? "" : filters[key];
-    if (value) next.set(HISTORY_PARAM_KEYS[key], value);
-    else next.delete(HISTORY_PARAM_KEYS[key]);
+    if (value) next.set(HISTORY_URL_PARAMS[key], value);
+    else next.delete(HISTORY_URL_PARAMS[key]);
   });
   return next;
 };
