@@ -6,9 +6,14 @@ import type { TrackingEvent } from "../../../entities/order";
 import type { User } from "../../../entities/user/model/types";
 import { formatPhone, toTelHref } from "../../../shared/lib/formatPhone";
 import { cx } from "../../../shared/lib/cx";
-import { Badge } from "../../../shared/ui/primitives";
+import { Badge, Button } from "../../../shared/ui/primitives";
 import { formatTrackingDateTime } from "../lib/formatTrackingDate";
-import { describeTrackingEvent, normalizeKey, type TrackingContext } from "../model/describeTrackingEvent";
+import {
+  describeTrackingEvent,
+  normalizeKey,
+  type TrackingContext,
+  type TrackingDetail,
+} from "../model/describeTrackingEvent";
 import { auditChangeViews, auditClientView } from "../model/trackingAudit";
 import { useTrackingStatusLabel } from "../model/useTrackingStatusLabel";
 import { TrackingAuditRefCard, TrackingAuditRefChip } from "./TrackingAuditRef";
@@ -21,6 +26,31 @@ type TrackingTimelineItemProps = {
   currentUser?: User | null;
   context?: TrackingContext;
 };
+
+/** «Kuryer: Ali · Filial: Chilonzor» qatori; telefon — `tel:` havola. */
+const DetailsLine = ({ details }: { details: TrackingDetail[] }) => (
+  <p className="m-0 text-[13px] text-text-muted wrap-break-word">
+    {details.map((detail, index) => {
+      const href = detail.kind === "phone" ? toTelHref(detail.value) : undefined;
+      const value = detail.kind === "phone" ? formatPhone(detail.value) : detail.value;
+      return (
+        <Fragment key={`${detail.label}-${detail.value}`}>
+          {index > 0 ? <span aria-hidden="true"> · </span> : null}
+          <span className="whitespace-nowrap">
+            {detail.label}:{" "}
+            {href ? (
+              <a href={href} className="text-text hover:text-action-hover">
+                {value}
+              </a>
+            ) : (
+              <span className="text-text">{value}</span>
+            )}
+          </span>
+        </Fragment>
+      );
+    })}
+  </p>
+);
 
 /**
  * TARIX YOZUVI — dizayn v2 (`*-orders-detail` «Buyurtma tarixi» `<li>`):
@@ -43,6 +73,13 @@ export const TrackingTimelineItem = ({ event, isLast = false, currentUser, conte
   // Ega 2026-12-08: o'zgarishdagi id (market, mijoz, pochta…) bosilsa — pastda karta; bir vaqtda bittasi ochiq.
   const refBaseId = useId();
   const [openRef, setOpenRef] = useState<string | null>(null);
+  // Ega 2026-12-16 (UX tahlili, 1-bosqich): telefon, qurilma va IP — «Batafsil» ostida; asosiy jumla, holat va vaqt
+  // qisqa qoladi (uzun tarixda har yozuv 2–3 qator kam). Boshqa bog'liq ma'lumotlar (kuryer, filial…) ochiq.
+  const mainDetails = view.details.filter((detail) => detail.kind !== "phone");
+  const phoneDetails = view.details.filter((detail) => detail.kind === "phone");
+  const hasMore = phoneDetails.length > 0 || client !== null;
+  const [showMore, setShowMore] = useState(false);
+  const moreId = `${refBaseId}-more`;
   const toggleRef = (key: string) => setOpenRef((current) => (current === key ? null : key));
 
   const statusRow = (() => {
@@ -87,29 +124,7 @@ export const TrackingTimelineItem = ({ event, isLast = false, currentUser, conte
           {view.sentence.after}
         </p>
 
-        {view.details.length > 0 ? (
-          <p className="m-0 text-[13px] text-text-muted wrap-break-word">
-            {view.details.map((detail, index) => {
-              const href = detail.kind === "phone" ? toTelHref(detail.value) : undefined;
-              const value = detail.kind === "phone" ? formatPhone(detail.value) : detail.value;
-              return (
-                <Fragment key={`${detail.label}-${detail.value}`}>
-                  {index > 0 ? <span aria-hidden="true"> · </span> : null}
-                  <span className="whitespace-nowrap">
-                    {detail.label}:{" "}
-                    {href ? (
-                      <a href={href} className="text-text hover:text-action-hover">
-                        {value}
-                      </a>
-                    ) : (
-                      <span className="text-text">{value}</span>
-                    )}
-                  </span>
-                </Fragment>
-              );
-            })}
-          </p>
-        ) : null}
+        {mainDetails.length > 0 ? <DetailsLine details={mainDetails} /> : null}
 
         {changes.length > 0 ? (
           <dl
@@ -169,26 +184,44 @@ export const TrackingTimelineItem = ({ event, isLast = false, currentUser, conte
           </dl>
         ) : null}
 
-        {client ? (
-          <p
-            data-tracking-audit-client=""
-            title={client.title}
-            className="m-0 flex min-w-0 items-center gap-1.5 text-xs text-text-muted"
-          >
-            <MonitorSmartphone size={14} aria-hidden="true" className="shrink-0" />
-            <span className="min-w-0 wrap-break-word">
-              {[client.device, client.ip ? t("tracking.audit.ip", { ip: client.ip }) : null]
-                .filter(Boolean)
-                .join(" · ")}
-            </span>
-          </p>
+        {hasMore && showMore ? (
+          <div id={moreId} data-tracking-more="" className="flex flex-col gap-1">
+            {phoneDetails.length > 0 ? <DetailsLine details={phoneDetails} /> : null}
+            {client ? (
+              <p
+                data-tracking-audit-client=""
+                title={client.title}
+                className="m-0 flex min-w-0 items-center gap-1.5 text-xs text-text-muted"
+              >
+                <MonitorSmartphone size={14} aria-hidden="true" className="shrink-0" />
+                <span className="min-w-0 wrap-break-word">
+                  {[client.device, client.ip ? t("tracking.audit.ip", { ip: client.ip }) : null]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              </p>
+            ) : null}
+          </div>
         ) : null}
 
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
           {statusRow}
-          <time dateTime={event.created_at} className="whitespace-nowrap text-[13px] text-text-muted">
-            {formatTrackingDateTime(event.created_at, { language })}
-          </time>
+          <span className="flex items-center gap-x-3">
+            {hasMore ? (
+              <Button
+                variant="link"
+                size="sm"
+                aria-expanded={showMore}
+                aria-controls={showMore ? moreId : undefined}
+                onClick={() => setShowMore((value) => !value)}
+              >
+                {showMore ? t("tracking.lessDetails") : t("tracking.moreDetails")}
+              </Button>
+            ) : null}
+            <time dateTime={event.created_at} className="whitespace-nowrap text-[13px] text-text-muted">
+              {formatTrackingDateTime(event.created_at, { language })}
+            </time>
+          </span>
         </div>
 
         {view.note ? (
