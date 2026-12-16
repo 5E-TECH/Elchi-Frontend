@@ -513,7 +513,15 @@
       "invalid": {
         "title": "— invalid code",
         "text": "The server rejected this code. Check the sticker or search for the product by name."
-      }
+      },
+      "throttled": {
+        "title": "— please wait",
+        "text": "The server is temporarily limiting requests. The scan isn't lost — it will be rechecked automatically soon.",
+        "textIn_one": "The server is temporarily limiting requests. The scan isn't lost — it will be rechecked automatically in {{value}} second.",
+        "textIn_other": "The server is temporarily limiting requests. The scan isn't lost — it will be rechecked automatically in {{value}} seconds."
+      },
+      "scans_one": "{{value}} scan",
+      "scans_other": "{{value}} scans"
     },
     "feedback": {
       "added": "{{name}} added",
@@ -523,7 +531,30 @@
       "ambiguous": "{{code}} — in several shops, choose the shop",
       "failed": "{{code}} — couldn't check",
       "invalid": "{{code}} — invalid code",
-      "tooMany": "No more than 200 items at once"
+      "tooMany": "No more than 200 items at once",
+      "throttled": "{{code}} — please wait"
+    },
+    "confirm": {
+      "title": "Check before sending",
+      "cancel": "Back to the list",
+      "large": "{{name}} — {{value}}",
+      "largeHint": "The quantity is very large. The cursor may have stayed in the quantity field and the scanner typed the code as a number.",
+      "largeMore_one": "{{value}} more item has a very large quantity",
+      "largeMore_other": "{{value}} more items have a very large quantity",
+      "stockIn": {
+        "description": "Some rows in the list need attention.",
+        "unresolved_one": "{{value}} scan unresolved — won't be added to stock",
+        "unresolved_other": "{{value}} scans unresolved — won't be added to stock",
+        "unresolvedHint": "Resolve the yellow and red rows (retry, link, choose the shop) or add without them.",
+        "confirm": "Add anyway"
+      },
+      "inventory": {
+        "description": "Some rows in the list need attention.",
+        "unresolved_one": "{{value}} scan unresolved — won't be counted",
+        "unresolved_other": "{{value}} scans unresolved — won't be counted",
+        "unresolvedHint": "Without them the stock may be recorded lower than it is. Resolve the rows first.",
+        "confirm": "Save anyway"
+      }
     }
   },
   "link": {

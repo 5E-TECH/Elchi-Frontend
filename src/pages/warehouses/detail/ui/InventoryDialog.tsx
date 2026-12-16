@@ -13,7 +13,8 @@ import { notify } from "../../../../shared/lib/notify";
 import { Button, Dialog, Field, TextInput, useConfirm } from "../../../../shared/ui/primitives";
 import { useWarehouseText } from "../../model/useWarehouseText";
 import { NoteAlert } from "../../ui/NoteAlert";
-import { issueLines, itemLines, linesFingerprint } from "../model/scanLines";
+import { issueLines, itemLines, linesFingerprint, unresolvedScans } from "../model/scanLines";
+import { scanSubmitWarnings } from "../model/scanSubmitWarnings";
 import { useScanSession } from "../model/useScanSession";
 import { ScanLinesList } from "./ScanLinesList";
 import { ScanProductField } from "./ScanProductField";
@@ -61,6 +62,7 @@ export const InventoryDialog = ({ open, warehouse, onClose }: InventoryDialogPro
       unlinked: (code) => t("scan.feedback.notFound", { code }),
       ambiguous: (code) => t("scan.feedback.ambiguous", { code }),
       failed: (code) => t("scan.feedback.failed", { code }),
+      throttled: (code) => t("scan.feedback.throttled", { code }),
       invalid: (code) => t("scan.feedback.invalid", { code }),
       tooMany: t("scan.feedback.tooMany"),
     },
@@ -68,6 +70,8 @@ export const InventoryDialog = ({ open, warehouse, onClose }: InventoryDialogPro
 
   const items = itemLines(session.lines);
   const issues = issueLines(session.lines);
+  // Har kodning hamma skanlari (bir kod 5 marta «tekshirib bo'lmadi» — 5 ta skan).
+  const issueScans = unresolvedScans(session.lines);
   const changed = items.filter((line) => line.qty !== (line.stock?.onHand ?? 0)).length;
   // B10 (ombor e2e): band qilingandan kam sanalgan qator — backend 409 beradi; yuborish o'chiq, qatorda sabab bor.
   const belowReserved = items.filter((line) => line.qty < (line.stock?.reserved ?? 0)).length;
@@ -112,6 +116,9 @@ export const InventoryDialog = ({ open, warehouse, onClose }: InventoryDialogPro
       return;
     }
     if (reasonInvalid) return;
+    // Hal qilinmagan skan sanalmaydi — qoldiq kam yozilishi mumkin; shubhali katta son ham — avval tasdiq.
+    const warnings = scanSubmitWarnings(session.lines, "inventory", text);
+    if (warnings && !(await confirm(warnings))) return;
     const body = { lines: items.map((line) => ({ product_id: line.key, counted: line.qty })), reason: trimmed };
     const idempotencyKey = keys.take(linesFingerprint(session.lines, { warehouseId, reason: trimmed }));
     try {
@@ -199,8 +206,8 @@ export const InventoryDialog = ({ open, warehouse, onClose }: InventoryDialogPro
             disabled={busy}
             onQty={(key, qty) => session.dispatch({ type: "qty", key, qty })}
             onRemove={(key) => session.dispatch({ type: "remove", key })}
-            onPickCandidate={(line, item) => session.addItem(item, { resolves: line.code })}
-            onRetry={(line) => void session.lookup(line.code)}
+            onPickCandidate={session.pickCandidate}
+            onRetry={(line) => void session.retry(line)}
           />
         )}
       </div>
@@ -214,7 +221,7 @@ export const InventoryDialog = ({ open, warehouse, onClose }: InventoryDialogPro
         ) : issues.length > 0 ? (
           <span className="inline-flex items-center gap-1.5 text-[13px] text-warning-fg">
             <TriangleAlert size={16} aria-hidden="true" className="shrink-0" />
-            {t("stockIn.unresolved", { count: issues.length, value: text.number(issues.length) })}
+            {t("stockIn.unresolved", { count: issueScans, value: text.number(issueScans) })}
           </span>
         ) : (
           <span />

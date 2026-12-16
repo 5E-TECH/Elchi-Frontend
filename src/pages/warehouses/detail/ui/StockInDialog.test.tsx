@@ -106,7 +106,7 @@ describe("Kirim oynasi — skaner oqimi", () => {
     const list = await screen.findByRole("list", { name: "Skanerlangan mahsulotlar" });
     expect(await within(list).findByText("Quvvatlagich 20 W")).toBeInTheDocument();
     expect(within(list).getByText("7 dona")).toBeInTheDocument();
-    expect(mocks.get).toHaveBeenCalledWith("warehouses/3/lookup", { params: { code: "4780123450017" } });
+    expect(mocks.get).toHaveBeenCalledWith("warehouses/3/lookup", { params: { code: "4780123450017" }, failFast: true });
     await scanIntoField(user, "4780123450017");
     expect(await within(list).findByText("+1 · qayta skan")).toBeInTheDocument();
     expect(within(list).getByRole("textbox", { name: "Quvvatlagich 20 W, qo'shiladigan dona" })).toHaveValue("2");
@@ -165,7 +165,7 @@ describe("Kirim oynasi — skaner oqimi", () => {
     openStockIn();
     await user.type(scanField(), "Peps");
     await user.click(await screen.findByRole("option", { name: /Pepsi 1 l/ }));
-    await waitFor(() => expect(mocks.get).toHaveBeenCalledWith("warehouses/3/lookup", { params: { code: "ELC-P-000007" } }));
+    await waitFor(() => expect(mocks.get).toHaveBeenCalledWith("warehouses/3/lookup", { params: { code: "ELC-P-000007" }, failFast: true }));
   });
 });
 
@@ -288,7 +288,7 @@ describe("Inventarizatsiya", () => {
   });
 });
 
-describe("Ombor e2e 2026-12-16 — B10, №8, B06", () => {
+describe("Ombor e2e 2026-12-16 — B10, №8", () => {
   const httpError = (status: number, message: string) =>
     Object.assign(new Error(message), { isAxiosError: true, response: { status, data: { statusCode: status, message } } });
 
@@ -326,35 +326,6 @@ describe("Ombor e2e 2026-12-16 — B10, №8, B06", () => {
     expect(screen.queryByRole("button", { name: "Qayta urinish" })).not.toBeInTheDocument();
   });
 
-  it("B06: fokus miqdor maydonida — skaner kodi miqdorga yozilmaydi, mahsulot sifatida qidiriladi", async () => {
-    const user = userEvent.setup();
-    openStockIn();
-    await scanIntoField(user, "4780123450017");
-    const qty = await screen.findByRole("textbox", { name: /Quvvatlagich 20 W/ });
-    qty.focus();
-    const before = (qty as HTMLInputElement).value;
-    const code = "ELC-P-000142";
-    for (const char of code) {
-      const keyCode = /[A-Z]/i.test(char) ? `Key${char.toUpperCase()}` : /\d/.test(char) ? `Digit${char}` : "Minus";
-      fireEvent.keyDown(qty, { key: char, code: keyCode });
-    }
-    // Brauzer raqamli maydonga yozib ulgurgan qiymat (skaner tugmalari).
-    fireEvent.change(qty, { target: { value: "100000" } });
-    fireEvent.keyDown(qty, { key: "Enter", code: "Enter" });
-    await waitFor(() => expect(mocks.get).toHaveBeenCalledWith("warehouses/3/lookup", { params: { code } }));
-    await waitFor(() => expect(qty).toHaveValue(before));
-  });
-
-  it("B06: odam yozgan son (sekin) — skan emas, qiymat qoladi", async () => {
-    const user = userEvent.setup({ delay: 120 });
-    openStockIn();
-    await scanIntoField(user, "4780123450017");
-    const qty = await screen.findByRole("textbox", { name: /Quvvatlagich 20 W/ });
-    await user.clear(qty);
-    await user.type(qty, "12{Enter}");
-    expect(qty).toHaveValue("12");
-    expect(mocks.get).not.toHaveBeenCalledWith("warehouses/3/lookup", { params: { code: "12" } });
-  });
 });
 
 describe("Kamera — zavod shtrix kodlari (CO66kcoB)", () => {
@@ -370,7 +341,7 @@ describe("Kamera — zavod shtrix kodlari (CO66kcoB)", () => {
     await act(async () => target?.onScan("4780123450017", "camera"));
     const list = await screen.findByRole("list", { name: "Skanerlangan mahsulotlar" });
     expect(await within(list).findByText("Quvvatlagich 20 W")).toBeInTheDocument();
-    expect(mocks.get).toHaveBeenCalledWith("warehouses/3/lookup", { params: { code: "4780123450017" } });
+    expect(mocks.get).toHaveBeenCalledWith("warehouses/3/lookup", { params: { code: "4780123450017" }, failFast: true });
     resetScanTargets();
   });
 
@@ -379,5 +350,155 @@ describe("Kamera — zavod shtrix kodlari (CO66kcoB)", () => {
     await screen.findByRole("combobox", { name: /Mahsulot/ });
     expect(getActiveScanTarget()).toMatchObject({ layer: "dialog", formats: "barcodes" });
     resetScanTargets();
+  });
+});
+
+const lookupCalls = (code?: string) =>
+  mocks.get.mock.calls.filter(
+    ([url, config]) => url === "warehouses/3/lookup" && (!code || (config as { params?: { code?: string } })?.params?.code === code),
+  );
+
+const rejectLookupOnce = (code: string, error: unknown) => {
+  const base = mocks.get.getMockImplementation()!;
+  let used = false;
+  mocks.get.mockImplementation((url: string, config?: { params?: Record<string, string> }) => {
+    if (!used && url === "warehouses/3/lookup" && config?.params?.code === code) {
+      used = true;
+      return Promise.reject(error);
+    }
+    return base(url, config);
+  });
+};
+
+describe("Ombor auditi №3 — tez skanerlash", () => {
+  it("bir mahsulotni qayta-qayta skanerlash serverga bir marta boradi (sessiya keshi)", async () => {
+    const user = userEvent.setup();
+    openStockIn();
+    for (let i = 0; i < 4; i += 1) await scanIntoField(user, "4780123450017");
+    const list = await screen.findByRole("list", { name: "Skanerlangan mahsulotlar" });
+    expect(within(list).getByRole("textbox", { name: "Quvvatlagich 20 W, qo'shiladigan dona" })).toHaveValue("4");
+    expect(lookupCalls("4780123450017")).toHaveLength(1);
+  });
+
+  it("429 — «biroz kuting» qatori, cheklov vaqtidagi skan serverga bormaydi va sanaladi; Retry-After dan keyin o'zi qo'shiladi", async () => {
+    rejectLookupOnce(
+      "4780123450017",
+      Object.assign(new Error("Too Many Requests"), { response: { status: 429, headers: { "retry-after": "1" } } }),
+    );
+    const user = userEvent.setup();
+    openStockIn();
+    await scanIntoField(user, "4780123450017");
+    expect(await screen.findByText("— biroz kuting")).toBeInTheDocument();
+    expect(screen.getByText(/1 soniyadan keyin o'zi qayta tekshiriladi/)).toBeInTheDocument();
+    // «tekshirib bo'lmadi» emas va qo'lda «Qayta urinish» kerak emas.
+    expect(screen.queryByText("— tekshirib bo'lmadi")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Qayta urinish" })).not.toBeInTheDocument();
+    await scanIntoField(user, "4780123450017");
+    expect(await screen.findByText("2 ta skan")).toBeInTheDocument();
+    expect(lookupCalls("4780123450017")).toHaveLength(1);
+    expect(screen.getByText("2 ta skan hal qilinmagan — qo'shilmaydi")).toBeInTheDocument();
+
+    const list = screen.getByRole("list", { name: "Skanerlangan mahsulotlar" });
+    expect(await within(list).findByText("Quvvatlagich 20 W", undefined, { timeout: 4000 })).toBeInTheDocument();
+    // Ikkala skan ham dona: avval faqat +1 bo'lardi.
+    expect(within(list).getByRole("textbox", { name: "Quvvatlagich 20 W, qo'shiladigan dona" })).toHaveValue("2");
+    expect(screen.queryByText("— biroz kuting")).not.toBeInTheDocument();
+    expect(lookupCalls("4780123450017")).toHaveLength(2);
+  });
+
+  it("«tekshirib bo'lmadi» 2 marta → «Qayta urinish» — ikkala skan qo'shiladi", async () => {
+    rejectLookupOnce("ELC-P-000142", Object.assign(new Error("Bad Gateway"), { response: { status: 502 } }));
+    const user = userEvent.setup();
+    openStockIn();
+    await scanIntoField(user, "ELC-P-000142");
+    expect(await screen.findByText("— tekshirib bo'lmadi")).toBeInTheDocument();
+    rejectLookupOnce("ELC-P-000142", Object.assign(new Error("Bad Gateway"), { response: { status: 502 } }));
+    await scanIntoField(user, "ELC-P-000142");
+    expect(await screen.findByText("2 ta skan")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Qayta urinish" }));
+    const list = screen.getByRole("list", { name: "Skanerlangan mahsulotlar" });
+    expect(await within(list).findByText("Simsiz quloqchin")).toBeInTheDocument();
+    expect(within(list).getByRole("textbox", { name: "Simsiz quloqchin, qo'shiladigan dona" })).toHaveValue("2");
+  });
+
+  it("hal qilinmagan skan bilan yuborish — avval tasdiq; «Ro'yxatga qaytish» yubormaydi, «Baribir qo'shish» yuboradi", async () => {
+    const user = userEvent.setup();
+    openStockIn();
+    await scanIntoField(user, "4780123450017");
+    await screen.findByText("Quvvatlagich 20 W");
+    await scanIntoField(user, "ELC-P-000999");
+    await screen.findByText("— mahsulot topilmadi");
+    await user.click(screen.getByRole("button", { name: "Qoldiqqa qo'shish — 1 dona" }));
+    const confirmDialog = await screen.findByRole("alertdialog", { name: "Yuborishdan oldin tekshiring" });
+    expect(within(confirmDialog).getByText("1 ta skan hal qilinmagan — qoldiqqa qo'shilmaydi")).toBeInTheDocument();
+    await user.click(within(confirmDialog).getByRole("button", { name: "Ro'yxatga qaytish" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(stockInCalls()).toHaveLength(0);
+
+    await user.click(screen.getByRole("button", { name: "Qoldiqqa qo'shish — 1 dona" }));
+    await user.click(await screen.findByRole("button", { name: "Baribir qo'shish" }));
+    await waitFor(() => expect(stockInCalls()).toHaveLength(1));
+    expect(stockInCalls()[0][1]).toEqual({ lines: [{ product_id: "202", qty: 1 }] });
+  });
+});
+
+describe("Ombor auditi №4 — kursor «miqdor» maydonida", () => {
+  it("USB skaner kodi miqdorga yozilmaydi: miqdor avvalgicha, mahsulot qo'shiladi; odam yozgan son — o'zgarmaydi", async () => {
+    const user = userEvent.setup();
+    openStockIn();
+    await scanIntoField(user, "ELC-P-000142");
+    const qty = await screen.findByRole("textbox", { name: "Simsiz quloqchin, qo'shiladigan dona" });
+    await user.click(qty);
+    // Skaner: tugmalar orasida bir necha ms — odam bunday tez yozmaydi.
+    await user.keyboard("4780123450017{Enter}");
+    const list = screen.getByRole("list", { name: "Skanerlangan mahsulotlar" });
+    expect(await within(list).findByText("Quvvatlagich 20 W")).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Simsiz quloqchin, qo'shiladigan dona" })).toHaveValue("1");
+    expect(lookupCalls("4780123450017")).toHaveLength(1);
+
+    // Odam yozgan qisqa son (Enter bilan ham) — skan emas, miqdor bo'lib qoladi.
+    const lookupsBefore = lookupCalls().length;
+    const qtyAgain = screen.getByRole("textbox", { name: "Simsiz quloqchin, qo'shiladigan dona" });
+    await user.tripleClick(qtyAgain);
+    await user.keyboard("25{Enter}");
+    expect(screen.getByRole("textbox", { name: "Simsiz quloqchin, qo'shiladigan dona" })).toHaveValue("25");
+    expect(lookupCalls()).toHaveLength(lookupsBefore);
+  });
+
+  it("miqdor 10 000 va undan ko'p — yuborishdan oldin tasdiq (nomi va soni bilan)", async () => {
+    const user = userEvent.setup();
+    openStockIn();
+    await scanIntoField(user, "4780123450017");
+    const qty = await screen.findByRole("textbox", { name: "Quvvatlagich 20 W, qo'shiladigan dona" });
+    await user.clear(qty);
+    await user.type(qty, "100000");
+    await user.click(screen.getByRole("button", { name: "Qoldiqqa qo'shish — 100 000 dona" }));
+    const confirmDialog = await screen.findByRole("alertdialog", { name: "Yuborishdan oldin tekshiring" });
+    expect(within(confirmDialog).getByText("Quvvatlagich 20 W — 100 000 dona")).toBeInTheDocument();
+    expect(within(confirmDialog).getByText(/skaner kodni songa yozgan bo'lishi mumkin/)).toBeInTheDocument();
+    await user.click(within(confirmDialog).getByRole("button", { name: "Baribir qo'shish" }));
+    await waitFor(() => expect(stockInCalls()).toHaveLength(1));
+    expect(stockInCalls()[0][1]).toEqual({ lines: [{ product_id: "202", qty: 100_000 }] });
+  });
+
+  it("inventarizatsiya: hal qilinmagan skan — «sanalmaydi» tasdig'i, «Baribir saqlash»", async () => {
+    mocks.post.mockResolvedValueOnce({ data: { replayed: false, reason: "Oylik", changed: 1, unchanged: 0, lines: [] } });
+    const user = userEvent.setup();
+    renderWithProviders(<InventoryDialog open warehouse={WAREHOUSE} onClose={vi.fn()} />);
+    await scanIntoField(user, "4780123450017");
+    await screen.findByText("Hisobda");
+    // B10: sanalgan son banddan (2) kam bo'lmasin — aks holda yuborish o'chiq.
+    const counted = screen.getByRole("textbox", { name: "Quvvatlagich 20 W, sanalgan dona" });
+    await user.clear(counted);
+    await user.type(counted, "6");
+    await scanIntoField(user, "ELC-P-000999");
+    await screen.findByText("— mahsulot topilmadi");
+    await user.type(screen.getByRole("textbox", { name: /Sabab/ }), "Oylik");
+    await user.click(screen.getByRole("button", { name: /Tuzatishni saqlash/ }));
+    const confirmDialog = await screen.findByRole("alertdialog", { name: "Yuborishdan oldin tekshiring" });
+    expect(within(confirmDialog).getByText("1 ta skan hal qilinmagan — sanalmaydi")).toBeInTheDocument();
+    expect(mocks.post).not.toHaveBeenCalled();
+    await user.click(within(confirmDialog).getByRole("button", { name: "Baribir saqlash" }));
+    await waitFor(() => expect(mocks.post).toHaveBeenCalledWith("warehouses/3/inventory", expect.anything(), expect.anything()));
   });
 });
