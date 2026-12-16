@@ -152,6 +152,9 @@ export const ScanProductField = ({
               aria-activedescendant={activeId}
               disabled={disabled}
               suffix={pending ? <Spinner size="sm" label={t("stockIn.looking")} /> : undefined}
+              // Maydon kodni o'zi (Enter) yuboradi — oynaning umumiy USB skaneri bu yerda tinglamaydi, aks holda kod
+              // ikki marta qidirilardi (`useScanSession` — `captureEditableTargets`).
+              data-scanner-ignore=""
             />
           </div>
           <Button

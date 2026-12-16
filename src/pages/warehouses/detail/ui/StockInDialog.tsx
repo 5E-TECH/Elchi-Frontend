@@ -26,7 +26,8 @@ import {
 import { useWarehouseText } from "../../model/useWarehouseText";
 import { NoteAlert } from "../../ui/NoteAlert";
 import { useDebouncedValue } from "../model/useDebouncedValue";
-import { issueLines, itemLines, linesFingerprint, totalQty } from "../model/scanLines";
+import { issueLines, itemLines, linesFingerprint, totalQty, unresolvedScans } from "../model/scanLines";
+import { scanSubmitWarnings } from "../model/scanSubmitWarnings";
 import { useScanSession } from "../model/useScanSession";
 import { LinkBarcodeDialog } from "./LinkBarcodeDialog";
 import { ScanLinesList } from "./ScanLinesList";
@@ -110,6 +111,8 @@ export const StockInDialog = ({ open, warehouse, onClose }: StockInDialogProps) 
 
   const session = useScanSession({
     open,
+    // «Mahsulotga bog'lash» oynasi ochiq — uning maydonidagi skan kirim ro'yxatiga tushmasin.
+    keyboardPaused: linkCode !== null,
     warehouseId,
     marketId,
     camera: {
@@ -124,6 +127,7 @@ export const StockInDialog = ({ open, warehouse, onClose }: StockInDialogProps) 
       unlinked: (code) => t("scan.feedback.unlinked", { code }),
       ambiguous: (code) => t("scan.feedback.ambiguous", { code }),
       failed: (code) => t("scan.feedback.failed", { code }),
+      throttled: (code) => t("scan.feedback.throttled", { code }),
       tooMany: t("scan.feedback.tooMany"),
     },
   });
@@ -131,6 +135,8 @@ export const StockInDialog = ({ open, warehouse, onClose }: StockInDialogProps) 
   const selectedPaused = selectedWarehouse?.status === "PAUSED";
   const items = itemLines(session.lines);
   const issues = issueLines(session.lines);
+  // Har kodning hamma skanlari (bir kod 5 marta «tekshirib bo'lmadi» — 5 ta skan).
+  const issueScans = unresolvedScans(session.lines);
   const qtyTotal = totalQty(session.lines);
   const invalidQty = items.some((line) => line.qty < 1);
 
@@ -189,6 +195,9 @@ export const StockInDialog = ({ open, warehouse, onClose }: StockInDialogProps) 
       setSubmitError(t("stockIn.errors.qty"));
       return;
     }
+    // Hal qilinmagan skanlar yoki shubhali katta miqdor — avval tasdiq (ombor auditi №3, №4).
+    const warnings = scanSubmitWarnings(session.lines, "stockIn", text);
+    if (warnings && !(await confirm(warnings))) return;
     const trimmedNote = note.trim();
     const body = {
       lines: items.map((line) => ({ product_id: line.key, qty: line.qty })),
@@ -310,8 +319,8 @@ export const StockInDialog = ({ open, warehouse, onClose }: StockInDialogProps) 
               onQty={(key, qty) => session.dispatch({ type: "qty", key, qty })}
               onRemove={(key) => session.dispatch({ type: "remove", key })}
               onLink={(line) => setLinkCode(line.code)}
-              onPickCandidate={(line, item) => session.addItem(item, { resolves: line.code })}
-              onRetry={(line) => void session.lookup(line.code)}
+              onPickCandidate={session.pickCandidate}
+              onRetry={(line) => void session.retry(line)}
             />
           )}
         </div>
@@ -320,7 +329,7 @@ export const StockInDialog = ({ open, warehouse, onClose }: StockInDialogProps) 
           {issues.length > 0 ? (
             <span className="inline-flex items-center gap-1.5 text-[13px] text-warning-fg">
               <TriangleAlert size={16} aria-hidden="true" className="shrink-0" />
-              {t("stockIn.unresolved", { count: issues.length, value: text.number(issues.length) })}
+              {t("stockIn.unresolved", { count: issueScans, value: text.number(issueScans) })}
             </span>
           ) : (
             <span />

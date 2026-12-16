@@ -3,6 +3,11 @@ import type { LookupStock, MarketRef, WarehouseLookupItem, WarehouseProduct } fr
 /** Backend chegarasi (`qty`, `counted` — 100 000 dan oshmaydi; bir yuborishda ≤ 200 qator). */
 export const MAX_LINE_QTY = 100_000;
 export const MAX_LINES = 200;
+/**
+ * Shubhali katta miqdor (ombor auditi №4): shundan ko'p dona yuborishdan oldin tasdiq so'raladi — kursor «miqdor»
+ * maydonida qolib skaner kodni songa yozgan yoki qo'lda ortiqcha nol terilgan bo'lishi mumkin.
+ */
+export const LARGE_LINE_QTY = 10_000;
 
 /** Hal qilingan qator — mahsulot topildi. `qty` — kirimda qo'shiladigan, inventarizatsiyada sanalgan dona. */
 export type ScanItemLine = {
@@ -21,13 +26,20 @@ export type ScanItemLine = {
 /**
  * Hal qilinmagan skan (yuborilmaydi): `unlinked` — zavod shtrix kodi hech qaysi mahsulotga bog'lanmagan («Mahsulotga
  * bog'lash»), `notFound` — Elchi kodi / matn topilmadi, `ambiguous` — kod bir nechta marketda (marketni tanlash),
- * `failed` — so'rov bajarilmadi (qayta urinish).
+ * `failed` — so'rov bajarilmadi (qayta urinish), `throttled` — server so'rovlarni vaqtincha chekladi (429; cheklov
+ * tugagach o'zi qayta tekshiriladi).
+ *
+ * `scans` — shu kod necha marta skanerlangan (ombor auditi №3): har skan — bitta jismoniy dona, shuning uchun qator
+ * hal bo'lganda (qayta urinish, bog'lash, market tanlash) mahsulotga hammasi qo'shiladi, faqat +1 emas.
  */
 export type ScanIssueLine = {
-  kind: "unlinked" | "notFound" | "ambiguous" | "failed";
+  kind: "unlinked" | "notFound" | "ambiguous" | "failed" | "throttled";
   key: string;
   code: string;
   candidates: WarehouseLookupItem[];
+  scans: number;
+  /** `throttled`: taxminan necha soniyadan keyin o'zi qayta tekshiriladi (skan paytida hisoblangan). */
+  retryInSec: number | null;
 };
 
 export type ScanLine = ScanItemLine | ScanIssueLine;
@@ -36,13 +48,27 @@ export type ScanLinesAction =
   | {
       type: "item";
       item: WarehouseLookupItem;
-      /** Qaysi skan shu bilan hal bo'ldi (bog'lash, market tanlash) — o'sha muammo qatori olinadi. */
+      /**
+       * Qaysi skan shu bilan hal bo'ldi (bog'lash, market tanlash, qayta urinish) — o'sha muammo qatori olinadi va
+       * uning skanlari (`scans`) miqdorga qo'shiladi.
+       */
       resolves?: string;
       badge?: "linked";
-      /** Yangi qator boshlang'ich soni (sukut 1). Mavjud qatorda — +1. */
-      initialQty?: number;
+      /**
+       * Bu amal yangi skanmi (sukut `true` — +1). Qayta urinish, bog'lash va market tanlash — `false`: yangi dona emas,
+       * faqat muammo qatoridagi skanlar qo'shiladi.
+       */
+      scan?: boolean;
     }
-  | { type: "issue"; kind: ScanIssueLine["kind"]; code: string; candidates?: WarehouseLookupItem[] }
+  | {
+      type: "issue";
+      kind: ScanIssueLine["kind"];
+      code: string;
+      candidates?: WarehouseLookupItem[];
+      /** Yangi skan (sukut `true`) — `scans` +1; qayta urinish (`false`) — skanlar soni o'zgarmaydi. */
+      scan?: boolean;
+      retryInSec?: number | null;
+    }
   | { type: "qty"; key: string; qty: number }
   | { type: "remove"; key: string }
   | { type: "reset" };
@@ -59,14 +85,19 @@ export const scanLinesReducer = (lines: ScanLine[], action: ScanLinesAction): Sc
   switch (action.type) {
     case "item": {
       const key = action.item.product.id;
-      const resolved = action.resolves ? issueKey(action.resolves) : null;
-      const rest = lines.filter((line) => line.key !== key && line.key !== resolved);
+      const resolvedKey = action.resolves ? issueKey(action.resolves) : null;
+      const resolved = resolvedKey
+        ? lines.find((line): line is ScanIssueLine => line.kind !== "item" && line.key === resolvedKey)
+        : undefined;
+      // Muammo qatoridagi skanlar + shu skan (yangi bo'lsa). Kamida 1 — tanlov / bog'lash ham bitta donani qo'shadi.
+      const added = Math.max(1, (resolved?.scans ?? 0) + (action.scan === false ? 0 : 1));
+      const rest = lines.filter((line) => line.key !== key && line.key !== resolvedKey);
       const existing = lines.find((line): line is ScanItemLine => line.kind === "item" && line.key === key);
       const next: ScanItemLine = existing
         ? {
             ...existing,
             stock: action.item.stock,
-            qty: clampQty(existing.qty + 1),
+            qty: clampQty(existing.qty + added),
             badge: action.badge ?? "rescan",
           }
         : {
@@ -75,15 +106,24 @@ export const scanLinesReducer = (lines: ScanLine[], action: ScanLinesAction): Sc
             product: action.item.product,
             market: action.item.market,
             stock: action.item.stock,
-            qty: clampQty(action.initialQty ?? 1),
+            qty: clampQty(added),
             badge: action.badge ?? null,
           };
       return [next, ...rest];
     }
     case "issue": {
       const key = issueKey(action.code);
+      const previous = lines.find((line): line is ScanIssueLine => line.kind !== "item" && line.key === key);
+      const scans = Math.max(1, (previous?.scans ?? 0) + (action.scan === false ? 0 : 1));
       return [
-        { kind: action.kind, key, code: action.code, candidates: action.candidates ?? [] },
+        {
+          kind: action.kind,
+          key,
+          code: action.code,
+          candidates: action.candidates ?? [],
+          scans,
+          retryInSec: action.kind === "throttled" ? (action.retryInSec ?? null) : null,
+        },
         ...lines.filter((line) => line.key !== key),
       ];
     }
@@ -107,6 +147,12 @@ export const issueLines = (lines: readonly ScanLine[]): ScanIssueLine[] =>
   lines.filter((line): line is ScanIssueLine => line.kind !== "item");
 
 export const totalQty = (lines: readonly ScanLine[]) => itemLines(lines).reduce((sum, line) => sum + line.qty, 0);
+
+/** Hal qilinmagan skanlar soni (har kodning hamma skanlari) — yuborishdan oldingi tasdiq uchun. */
+export const unresolvedScans = (lines: readonly ScanLine[]) => issueLines(lines).reduce((sum, line) => sum + line.scans, 0);
+
+/** Shubhali katta miqdorli qatorlar (`LARGE_LINE_QTY` dan). */
+export const largeQtyLines = (lines: readonly ScanLine[]) => itemLines(lines).filter((line) => line.qty >= LARGE_LINE_QTY);
 
 /**
  * Yuboriladigan tarkibning barmoq izi (`Idempotency-Key` shunga bog'lanadi): qatorlar mahsulot id bo'yicha
