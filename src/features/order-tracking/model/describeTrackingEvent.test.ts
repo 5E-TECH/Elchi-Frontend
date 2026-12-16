@@ -373,6 +373,35 @@ describe("describeTrackingEvent — pochta qabuli va metadata (vbu7Wr3o)", () =>
 });
 
 /** Jo'natilgan, hali qabul qilinmagan pochta boshqa filialga o'tkazildi (`post_branch_reassigned`, holat o'zgarmaydi). */
+describe("describeTrackingEvent — omborga qaytish metadata'si (ombor e2e 2026-12-16)", () => {
+  it("⭐ `warehouse_kind` tarjima qilinadi (xom «Warehouse Kind: REGIONAL» emas), noma'lum kalitlar ko'rsatilmaydi — uz/ru/en", async () => {
+    await i18n.loadLanguages(["ru", "en"]);
+    const event = (kind: string) =>
+      ({
+        ...base,
+        action: "warehouse_returned",
+        changed_by_role: "manager",
+        from_status: "cancelled",
+        to_status: "returned to market",
+        description: "Omborga qaytarildi",
+        metadata: { warehouse_id: "3", warehouse_kind: kind, provider_slug: "olcha", replayed: true },
+      }) as unknown as TrackingEvent;
+    const details = (kind: string, lang: "uz" | "ru" | "en") =>
+      describeTrackingEvent(event(kind), i18n.getFixedT(lang, "orders") as never, null).details;
+
+    expect(details("REGIONAL", "uz")).toEqual([{ label: "Ombor turi", value: "Viloyat ombori" }]);
+    expect(details("HQ", "uz")).toEqual([{ label: "Ombor turi", value: "Markaziy ombor" }]);
+    expect(details("REGIONAL", "ru")).toEqual([{ label: "Тип склада", value: "Региональный склад" }]);
+    expect(details("HQ", "en")).toEqual([{ label: "Warehouse type", value: "Central warehouse" }]);
+    // Noma'lum tur ham, noma'lum kalitlar ham — xom qator yo'q.
+    expect(details("MOBILE", "uz")).toEqual([]);
+    for (const lang of ["uz", "ru", "en"] as const) {
+      const text = details("REGIONAL", lang).map((detail) => `${detail.label}: ${detail.value}`).join(" / ");
+      expect(text).not.toMatch(/Warehouse Kind|REGIONAL|Provider Slug|olcha|Replayed|true/);
+    }
+  });
+});
+
 describe("describeTrackingEvent — pochta boshqa filialga o'tkazildi", () => {
   const admin = { name: "TEST Claude admin", role: "admin" };
 

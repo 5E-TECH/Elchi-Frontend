@@ -245,6 +245,10 @@ const formatMetadataValue = (t: T, normalizedKey: string, value: string) => {
   if (normalizedKey === "admin_reason") {
     return t(`cancelReturn.adminReason.${normalizeKey(value)}`, { ns: "status", defaultValue: value });
   }
+  // Ombor e2e 2026-12-16: `warehouse_returned` metadata'si — `warehouse_kind: HQ | REGIONAL` → «Markaziy ombor» /
+  // «Viloyat ombori» (xom «REGIONAL» emas). Noma'lum tur — qator chiqmaydi.
+  // Umumiy «HQ» → «Bosh ofis» qoidasidan oldin: bu yerda HQ — Markaziy ombor.
+  if (normalizedKey === "warehouse_kind") return t(`tracking.warehouseKind.${normalizeKey(value)}`, { defaultValue: "" });
   if (HOLDER_TYPE_VALUE_KEYS.has(normalizedKey)) {
     return t(`tracking.holderValue.${normalizeKey(value)}`, { defaultValue: "" }) || humanize(value.toLowerCase());
   }
@@ -288,11 +292,15 @@ const getAdditionalDetails = (event: TrackingEvent, t: T, context?: TrackingCont
       const displayValue = rawValue && !resolvedValue ? formatMetadataValue(t, normalizedKey, rawValue) : rawValue;
       if (!displayValue) continue;
 
-      const label = humanize(getIdPrefix(key) || key);
+      // Ombor e2e 2026-12-16: yorlig'i tarjima qilinmagan kalit (`tracking.field.*` da yo'q) ko'rsatilmaydi — xom
+      // «Warehouse Kind: REGIONAL» kabi inglizcha qator chiqmasin. Yangi foydali kalit — `tracking.field` ga qo'shiladi.
+      const fieldKey = normalizeKey(humanize(getIdPrefix(key) || key));
+      const label = t(`tracking.field.${fieldKey}`, { defaultValue: "" });
+      if (!label) continue;
       const detailKey = `${label}:${displayValue}`;
       if (seen.has(detailKey)) continue;
       seen.add(detailKey);
-      details.push({ key: normalizeKey(label), label, value: displayValue });
+      details.push({ key: fieldKey, label, value: displayValue });
     }
   }
 

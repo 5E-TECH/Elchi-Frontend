@@ -587,7 +587,13 @@
       "source_user": "Sending staff member",
       "holder_courier": "Holder courier",
       "admin_reason": "Reason",
-      "admin_comment": "Comment"
+      "admin_comment": "Comment",
+      "warehouse_kind": "Warehouse type",
+      "reason": "Reason",
+      "comment": "Comment",
+      "branch_name": "Branch",
+      "from_branch_name": "From",
+      "to_branch_name": "To"
     },
     "dynamic": {
       "acceptedAtHq": "{{actor}} accepted the order at HQ",
@@ -802,6 +808,10 @@
           "canceled_received": "Cancellation received"
         }
       }
+    },
+    "warehouseKind": {
+      "hq": "Central warehouse",
+      "regional": "Regional warehouse"
     }
   },
   "branch": "Branch",
