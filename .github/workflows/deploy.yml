@@ -154,7 +154,7 @@ jobs:
 
   # E2E (Playwright, tests/e2e) — faqat PR'da, yiqilsa merge bo'lmaydi (ega qarori 2026-10-17).
   # API so'rovlari testlarning o'zida mock qilinadi (tests/e2e/support/*), backend kerak emas;
-  # dev server'ni playwright.config.ts dagi `webServer` o'zi ko'taradi (har bo'lakda o'zining).
+  # serverni playwright.config.ts dagi `webServer` o'zi ko'taradi (har bo'lakda o'zining): build + `vite preview`.
   e2e:
     name: e2e (${{ matrix.shard }}/4)
     if: github.event_name == 'pull_request'
@@ -193,8 +193,11 @@ jobs:
       - name: E2E (Playwright)
         # Ilova vaqtni brauzer mahalliy vaqtida ko'rsatadi; foydalanuvchilar va lokal muhit — Toshkent.
         # Runner UTC'da edi → «18:00» kutgan testlar «13:00» ko'rardi (realtime-shift). Node ham, Chromium ham TZ dan oladi.
+        # `E2E_SERVER=build` — ilova bir marta (dev rejimida) yig'iladi va `vite preview` bilan beriladi: dev server har
+        # sahifada yuzlab modulni transform qilmaydi (`playwright.config.ts`).
         env:
           TZ: Asia/Tashkent
+          E2E_SERVER: build
         run: npx playwright test --shard=${{ matrix.shard }}/4 --reporter=line,blob
 
       - name: E2E blob hisoboti
