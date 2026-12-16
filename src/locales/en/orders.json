@@ -1314,7 +1314,7 @@
   "fulfillment": {
     "tag": "From warehouse",
     "tagNamed": "From warehouse · {{name}}",
-    "tagTitle": "The order ships from a regional warehouse — no HQ or mail",
+    "tagTitle": "Items are taken from a regional warehouse",
     "filter": "Source",
     "filterWarehouse": "From warehouse",
     "filterHq": "Via HQ",

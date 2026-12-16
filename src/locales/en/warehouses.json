@@ -494,6 +494,7 @@
     "issue": {
       "unlinked": {
         "title": "— not linked to any product",
+        "titleMarket": "— not linked to any product of this shop",
         "text": "Factory barcode. Choose a product — the code is saved to it and the quantity is added.",
         "textMarket": "Factory barcode. Choose a {{market}} product — the code is saved to it and the quantity is added.",
         "textInventory": "This factory barcode isn't linked to any product. Link it during a receipt first or search by name."

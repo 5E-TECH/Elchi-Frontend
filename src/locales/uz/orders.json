@@ -1306,7 +1306,7 @@
   "fulfillment": {
     "tag": "Ombordan",
     "tagNamed": "Ombordan · {{name}}",
-    "tagTitle": "Buyurtma viloyat omboridan ketadi — bosh ofis va pochtasiz",
+    "tagTitle": "Mahsulot viloyat omboridan olinadi",
     "filter": "Manba",
     "filterWarehouse": "Ombordan",
     "filterHq": "Bosh ofis orqali",

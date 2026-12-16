@@ -494,6 +494,7 @@
     "issue": {
       "unlinked": {
         "title": "— hech qaysi mahsulotga bog'lanmagan",
+        "titleMarket": "— bu marketda hech qaysi mahsulotga bog'lanmagan",
         "text": "Zavod shtrix kodi. Mahsulotni tanlang — kod unga saqlanadi va miqdor qo'shiladi.",
         "textMarket": "Zavod shtrix kodi. {{market}} mahsulotini tanlang — kod unga saqlanadi va miqdor qo'shiladi.",
         "textInventory": "Zavod shtrix kodi hech qaysi mahsulotda yo'q. Avval kirimda mahsulotga bog'lang yoki nomi bilan qidiring."
