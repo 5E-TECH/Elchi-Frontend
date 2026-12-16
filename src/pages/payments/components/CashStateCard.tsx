@@ -89,7 +89,8 @@ const CashStateCard = ({ cash, receive, give, loading, isError, error, onRetry, 
             steps={[
               { key: "cash", label: t("v2Daily.state.cash"), value: cash, kind: "start" },
               { key: "receive", label: t("v2Daily.state.receive"), value: receive, kind: "up" },
-              { key: "give", label: t("v2Daily.state.give"), value: give, kind: "down" },
+              // «Berilishi kerak» imzoli (2026-12-15): avanslar ko'p bo'lsa manfiy — u holda sof holatni oshiradi.
+              { key: "give", label: t("v2Daily.state.give"), value: give, kind: give < 0 ? "up" : "down" },
               { key: "net", label: t("v2Daily.state.net"), value: net, kind: "total" },
             ]}
           />
@@ -101,7 +102,8 @@ const CashStateCard = ({ cash, receive, give, loading, isError, error, onRetry, 
                 key: "give",
                 label: t("v2Daily.state.giveFull"),
                 value: signed(-give),
-                color: "bg-chart-8",
+                // Grafikdagi qadam bilan bir rang: manfiy «berilishi kerak» — «up» (chart-1).
+                color: give < 0 ? "bg-chart-1" : "bg-chart-8",
                 tone: give > 0 ? "text-danger-fg" : "text-text",
               },
             ].map((row) => (

@@ -38,8 +38,13 @@ export type StockFilters = { search: string; marketId: string; level: "" | Stock
 
 export type StockPanelProps = {
   warehouseId: string;
-  /** Superadmin / admin: chegarani o'zgartirish va bo'sh holatdagi «Mahsulot qo'shish». */
+  /** Superadmin / admin: chegarani o'zgartirish va qatorni o'chirish. */
   canManage: boolean;
+  /**
+   * Bo'sh holatdagi «Mahsulot qo'shish» (kirim): admin — hamma omborda, registrator — o'z filiali omborida
+   * (`warehouseStockWritable`). Berilmasa — `canManage`.
+   */
+  canAddStock?: boolean;
   /** Ombordagi jami dona (bitta sahifali xulosa uchun: «5 ta pozitsiya · 96 dona»). */
   onHandTotal: number | undefined;
   onEditThreshold: (row: WarehouseStockRow) => void;
@@ -63,6 +68,7 @@ export type StockPanelProps = {
 export const StockPanel = ({
   warehouseId,
   canManage,
+  canAddStock = canManage,
   onHandTotal,
   onEditThreshold,
   onRemove,
@@ -425,9 +431,9 @@ export const StockPanel = ({
             <EmptyState
               icon={Tag}
               title={t("detail.stock.emptyTitle")}
-              description={t(canManage ? "detail.stock.emptyDescription" : "detail.stock.emptyDescriptionManager")}
+              description={t(canAddStock ? "detail.stock.emptyDescription" : "detail.stock.emptyDescriptionManager")}
               action={
-                canManage ? (
+                canAddStock ? (
                   <Button leftIcon={PackagePlus} aria-haspopup="dialog" disabled={addStockDisabled} onClick={onAddStock}>
                     {t("stockIn.open")}
                   </Button>
