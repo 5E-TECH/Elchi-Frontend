@@ -52,6 +52,24 @@ describe("getOrderDetailAccess — rollar va qulflar", () => {
     });
   });
 
+  it("H06 (BE #939): filialdagi pochtasiz WAITING — menejer sotadi va bekor qiladi; kuryer qo'lidagi pochtasiz — yo'q", () => {
+    const atBranch = order({ status: "waiting", post_id: null, holder_type: "BRANCH" });
+    expect(getOrderDetailAccess({ role: "manager", branchType: "REGIONAL", canSellCancel: true, order: atBranch })).toMatchObject({
+      canUseCourierActions: true,
+      canSell: true,
+    });
+    // `can_sell_cancel` o'chiq yoki boshqa holat — yo'q.
+    expect(getOrderDetailAccess({ role: "manager", branchType: "REGIONAL", canSellCancel: false, order: atBranch }).canUseCourierActions).toBe(false);
+    const received = order({ status: "received", post_id: null, holder_type: "BRANCH" });
+    expect(getOrderDetailAccess({ role: "manager", branchType: "REGIONAL", canSellCancel: true, order: received }).canUseCourierActions).toBe(false);
+    // Kuryer qo'lida, pochtasiz — backend 400 «Buyurtma hech qaysi pochtada emas».
+    const heldNoPost = order({ status: "waiting", post_id: null, holder_type: "COURIER", holder_courier_id: "289" });
+    expect(getOrderDetailAccess({ role: "manager", branchType: "REGIONAL", canSellCancel: true, order: heldNoPost })).toMatchObject({
+      canUseCourierActions: false,
+      canSell: false,
+    });
+  });
+
   it("qaytarish (rollback) — hududiy menejer, sotilgan buyurtma", () => {
     const sold = order({ status: "sold" });
     expect(getOrderDetailAccess({ role: "manager", branchType: "REGIONAL", canSellCancel: true, order: sold }).canRollback).toBe(true);
