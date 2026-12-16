@@ -5,6 +5,7 @@ import { useSelector } from "react-redux";
 import type { RootState } from "../../app/config/store";
 import { getBackendReason } from "../../shared/lib/backendReason";
 import { getCurrentBranchId } from "../../shared/lib/currentBranch";
+import { getErrorStatus, isNetworkKindError } from "../../shared/lib/errorKind";
 import { silentErrorMeta, type SilentErrorOption } from "../../shared/lib/queryErrorEvents";
 import type { PostOrderMembership } from "./lib/postHistory";
 
@@ -852,8 +853,30 @@ export const useDispatchPostToCourier = () => {
   });
 };
 
+/**
+ * Pochtani filialga jo'natish: `POST branches/posts/:id/dispatch { destination_branch_id, order_ids }`.
+ * Gateway branch-service'ni `BATCH_RPC_TIMEOUT_MS` (120 s) gacha kutadi (har buyurtma ketma-ket yoziladi), so'ng
+ * «Pochta cheki» uchun manzil pochtalarni yuklaydi (BE #912) — brauzer ham `BATCH_REQUEST_TIMEOUT_MS` kutadi. Ombor
+ * auditi reg-18 (2026-12-12): sukutdagi 20 s da katta pochta «Pochtani jo'natishda xatolik» berardi, holbuki
+ * buyurtmalar filialga ketgan bo'lardi; qayta bosish 404 / 409 olardi.
+ *
+ * Javobsiz xato (vaqt tugadi / tarmoq) — natija noma'lum: jo'natish bajarilgan bo'lishi mumkin, shuning uchun
+ * muvaffaqiyatdagi kalitlar ham eskiradi (pochta va buyurtmalar serverdagi holatni ko'rsatadi). 404 (pochta
+ * yo'q) yoki eskirgan tanlov (409 `order_not_in_post` / 400 `post_not_sendable`) — pochta tafsiloti qayta o'qiladi.
+ */
 export const useDispatchPostToBranch = () => {
   const queryClient = useQueryClient();
+
+  const invalidateDispatched = (postId: string) => {
+    queryClient.invalidateQueries({
+      queryKey: [MAILS_KEY, "detail", postId],
+    });
+    // Jo'natilgan pochta «Bugungi»dan chiqib «Eski»ga o'tadi, buyurtmalar «yo'lda» bo'ladi — jo'natgach sahifa
+    // «Bugungi»ga qaytadi, eski kesh (30 s) ko'rinmasin.
+    queryClient.invalidateQueries({ queryKey: [MAILS_KEY, "new"] });
+    queryClient.invalidateQueries({ queryKey: [MAILS_KEY, "old"] });
+    queryClient.invalidateQueries({ queryKey: ["orders"] });
+  };
 
   return useMutation({
     mutationFn: ({
@@ -864,20 +887,25 @@ export const useDispatchPostToBranch = () => {
       payload: DispatchPostToBranchPayload;
     }) =>
       api
-        .post<DispatchPostToBranchResponse>(API_ENDPOINTS.BRANCHES.POST_DISPATCH(postId), {
-          destination_branch_id: payload.destinationBranchId,
-          order_ids: payload.orderIds,
-        })
+        .post<DispatchPostToBranchResponse>(
+          API_ENDPOINTS.BRANCHES.POST_DISPATCH(postId),
+          {
+            destination_branch_id: payload.destinationBranchId,
+            order_ids: payload.orderIds,
+          },
+          { timeout: BATCH_REQUEST_TIMEOUT_MS },
+        )
         .then((res) => res.data),
-    onSuccess: (_data, { postId }) => {
-      queryClient.invalidateQueries({
-        queryKey: [MAILS_KEY, "detail", postId],
-      });
-      // Jo'natilgan pochta «Bugungi»dan chiqib «Eski»ga o'tadi, buyurtmalar «yo'lda» bo'ladi — jo'natgach sahifa
-      // «Bugungi»ga qaytadi, eski kesh (30 s) ko'rinmasin.
-      queryClient.invalidateQueries({ queryKey: [MAILS_KEY, "new"] });
-      queryClient.invalidateQueries({ queryKey: [MAILS_KEY, "old"] });
-      queryClient.invalidateQueries({ queryKey: ["orders"] });
+    onSuccess: (_data, { postId }) => invalidateDispatched(postId),
+    onError: (error, { postId }) => {
+      if (isNetworkKindError(error)) {
+        invalidateDispatched(postId);
+        return;
+      }
+      const reason = getBackendReason(error);
+      if (getErrorStatus(error) === 404 || (reason && STALE_POST_REASONS.has(reason))) {
+        queryClient.invalidateQueries({ queryKey: [MAILS_KEY, "detail", postId] });
+      }
     },
   });
 };
