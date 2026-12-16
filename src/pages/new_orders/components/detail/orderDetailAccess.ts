@@ -148,8 +148,15 @@ export type ProductsLockReason = "hq" | "warehouse";
 
 const normalizeRole = (role: string | null | undefined) => (role ?? "").trim().toLowerCase();
 
-const isWaitingOrder = (order: OrderDetail | null): boolean =>
-  Boolean(order) && normalizeOrderStatus(order?.status ?? "") === "waiting";
+/**
+ * H06 (BE #939 `assertOrderPostForSaleOrCancel`): pochtasiz `waiting` — faqat filial qo'lida (`holder_type = BRANCH`)
+ * va kuryerda emas. HQ / MARKET / bo'sh holder — backend 400 «Buyurtma hech qaysi pochtada emas».
+ */
+const isPostlessBranchWaitingOrder = (order: OrderDetail | null): boolean =>
+  Boolean(order) &&
+  normalizeOrderStatus(order?.status ?? "") === "waiting" &&
+  String(order?.holder_type ?? order?.holderType ?? "").trim().toUpperCase() === "BRANCH" &&
+  !isCourierHeldOrder(order);
 
 /** Superadmin o'chira oladigan ombor buyurtmasi: `received`, kuryer qo'lida emas (backend: kuryerdagisi ON_THE_ROAD). */
 const isDeletableWarehouseOrder = (order: OrderDetail | null): boolean =>
@@ -177,11 +184,11 @@ export const getOrderDetailAccess = ({
   const canEditOrderFull = canEditCustomer || role === "registrator" || role === "manager";
   const isRegionalManager = role === "manager" && (branchType === "REGIONAL" || branchType === "HYBRID");
   const canManagerSellCancel = isRegionalManager && canSellCancel;
-  // H06 (ega 2026-12-16 «Ha, sota ham olsin», BE #939): filialda turgan (kuryer qo'lida emas) pochtasiz `waiting`
+  // H06 (ega 2026-12-16 «Ha, sota ham olsin», BE #939): filial qo'lidagi (BRANCH, kuryerda emas) pochtasiz `waiting`
   // buyurtmani ham menejer sotadi va bekor qiladi — ro'yxatdagi amallar bilan bir xil. Kuryer qo'lidagisi — faqat
   // pochta bilan (backend 400 «Buyurtma hech qaysi pochtada emas»).
   const canUseCourierActions =
-    canManagerSellCancel && (canRunCourierAction(order) || (isWaitingOrder(order) && !isCourierHeldOrder(order)));
+    canManagerSellCancel && (canRunCourierAction(order) || isPostlessBranchWaitingOrder(order));
   // Ortga qaytarish (y2RarzlT). Zaxira (maydon noma'lum): superadmin — sotilgan, bekor, yopilgan, to'langan, qisman
   // to'langan; hududiy menejer (`can_sell_cancel`) — sotilgan, bekor (jo'natilgan bekor posilka — yo'q).
   const rollback = resolveRollbackAvailability(order, () =>

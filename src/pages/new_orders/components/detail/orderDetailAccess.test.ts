@@ -62,6 +62,11 @@ describe("getOrderDetailAccess — rollar va qulflar", () => {
     expect(getOrderDetailAccess({ role: "manager", branchType: "REGIONAL", canSellCancel: false, order: atBranch }).canUseCourierActions).toBe(false);
     const received = order({ status: "received", post_id: null, holder_type: "BRANCH" });
     expect(getOrderDetailAccess({ role: "manager", branchType: "REGIONAL", canSellCancel: true, order: received }).canUseCourierActions).toBe(false);
+    // Holder filial emas (HQ, MARKET, bo'sh) — backend 400 «Buyurtma hech qaysi pochtada emas».
+    for (const holder_type of ["HQ", "MARKET", null]) {
+      const notBranch = order({ status: "waiting", post_id: null, holder_type });
+      expect(getOrderDetailAccess({ role: "manager", branchType: "REGIONAL", canSellCancel: true, order: notBranch }).canUseCourierActions).toBe(false);
+    }
     // Kuryer qo'lida, pochtasiz — backend 400 «Buyurtma hech qaysi pochtada emas».
     const heldNoPost = order({ status: "waiting", post_id: null, holder_type: "COURIER", holder_courier_id: "289" });
     expect(getOrderDetailAccess({ role: "manager", branchType: "REGIONAL", canSellCancel: true, order: heldNoPost })).toMatchObject({
