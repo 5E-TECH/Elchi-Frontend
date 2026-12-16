@@ -216,6 +216,28 @@ describe("EditAddressDialog (maket *-orders-detail-edit-address-dialog)", () => 
     await user.click(screen.getByRole("button", { name: "Saqlash" }));
     expect(mutations.updateNewOrder).not.toHaveBeenCalled();
   });
+
+  it("D12 (BE #940): viloyat ombori buyurtmasi — viloyat qulf va sababi yozilgan, tuman shu viloyat ichida o'zgaradi", async () => {
+    const user = userEvent.setup();
+    renderAddress({ ...baseOrder, fulfillment_source: "WAREHOUSE", warehouse: { id: "3", name: "Samarqand ombori", kind: "REGIONAL" } });
+    const region = screen.getByRole("combobox", { name: /^Viloyat/ });
+    expect(region).toHaveTextContent("Samarqand viloyati");
+    expect(region).toBeDisabled();
+    expect(
+      screen.getByText(/Mahsulotlar viloyat omborida band — viloyatni o'zgartirib bo'lmaydi/),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("combobox", { name: /^Tuman/ }));
+    await user.click(await screen.findByRole("option", { name: "Urgut tumani" }));
+    await user.click(screen.getByRole("button", { name: "Saqlash" }));
+    expect(mutations.updateNewOrder).toHaveBeenCalledWith({ orderId: "10241", data: { district_id: "d2" } });
+  });
+
+  it("D12: Markaziy ombor (kind HQ) va oddiy buyurtma — viloyat ochiq", () => {
+    renderAddress({ ...baseOrder, fulfillment_source: "WAREHOUSE", warehouse: { id: "1", name: "Markaziy ombor", kind: "HQ" } });
+    expect(screen.getByRole("combobox", { name: /^Viloyat/ })).toBeEnabled();
+    expect(screen.queryByText(/viloyat omborida band/)).not.toBeInTheDocument();
+  });
 });
 
 // ─── Mijoz ───────────────────────────────────────────────────────────────────

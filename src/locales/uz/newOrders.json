@@ -317,6 +317,7 @@
   "productFallback": "Mahsulot",
   "editDialog": {
     "districtReselectHint": "Viloyat o'zgargani uchun tumanni qayta tanlang.",
+    "regionWarehouseLock": "Mahsulotlar viloyat omborida band — viloyatni o'zgartirib bo'lmaydi. Boshqa viloyat kerak bo'lsa, buyurtmani bekor qilib, qaytadan yarating.",
     "customerNote": "O'zgarish mijoz profiliga saqlanadi va uning barcha buyurtmalarida ko'rinadi.",
     "removeItem": "{{name}} ni olib tashlash",
     "itemsEmpty": "Ro'yxatda mahsulot qolmadi — pastdan mahsulot qo'shing.",

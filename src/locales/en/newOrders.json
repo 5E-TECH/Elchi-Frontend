@@ -321,6 +321,7 @@
   "productFallback": "Product",
   "editDialog": {
     "districtReselectHint": "The region changed, so select the district again.",
+    "regionWarehouseLock": "Items are reserved at this region's warehouse — the region can't be changed. If another region is needed, cancel the order and create it again.",
     "customerNote": "The change is saved to the customer profile and shows in all of their orders.",
     "removeItem": "Remove {{name}}",
     "itemsEmpty": "No products left in the list — add one below.",
