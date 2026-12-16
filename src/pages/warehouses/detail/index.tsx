@@ -44,7 +44,13 @@ import { useWarehouseText } from "../model/useWarehouseText";
 import { NoteAlert } from "../ui/NoteAlert";
 import { OutgoingOrdersCard } from "./ui/OutgoingOrdersCard";
 import { InventoryDialog } from "./ui/InventoryDialog";
-import { MovementsPanel } from "./ui/MovementsPanel";
+import {
+  EMPTY_HISTORY_FILTERS,
+  readHistoryFilters,
+  writeHistoryFilters,
+  type HistoryFilters,
+} from "./model/historyFilters";
+import { HistoryPanel } from "./ui/HistoryPanel";
 import { RecentMovementsCard } from "./ui/RecentMovementsCard";
 import { StockInDialog } from "./ui/StockInDialog";
 import { StockPanel, type StockFilters } from "./ui/StockPanel";
@@ -100,13 +106,29 @@ const WarehouseDetailPage = () => {
   // Kirim va inventarizatsiya: admin — hamma omborda, registrator — o'z filiali omborida.
   const canWriteStock = useSelector(warehouseStockWritable(warehouse));
 
+  // «Tarix» tabi — URL `tab=movements` (eski havolalar ishlayveradi); uning filtrlari ham URL'da (`historyFilters.ts`).
   const tab: DetailTab = searchParams.get("tab") === "movements" ? "movements" : "stock";
+  const historyFilters = readHistoryFilters(searchParams);
+  const setHistoryFilters = (filters: HistoryFilters) =>
+    setSearchParams(
+      (previous) => {
+        const params = writeHistoryFilters(previous, filters);
+        params.set("tab", "movements");
+        return params;
+      },
+      { replace: true },
+    );
   const setTab = (next: DetailTab) =>
     setSearchParams(
       (previous) => {
-        const params = new URLSearchParams(previous);
-        if (next === "stock") params.delete("tab");
-        else params.set("tab", next);
+        if (next !== "stock") {
+          const params = new URLSearchParams(previous);
+          params.set("tab", next);
+          return params;
+        }
+        // Qoldiqqa qaytganda tarix filtrlari URL'da qolib ketmasin.
+        const params = writeHistoryFilters(previous, EMPTY_HISTORY_FILTERS);
+        params.delete("tab");
         return params;
       },
       { replace: true },
@@ -308,11 +330,8 @@ const WarehouseDetailPage = () => {
             <Tabs
               items={[
                 { value: "stock", label: t("detail.tabs.stock"), count: warehouse.summary.positions },
-                {
-                  value: "movements",
-                  label: t("detail.tabs.movements"),
-                  ...(warehouse.movementsCount !== null ? { count: warehouse.movementsCount } : {}),
-                },
+                // Son yo'q: `movements_count` band yozuvlarini ham sanaydi, «Tarix» esa ularni sukut bo'yicha yashiradi.
+                { value: "movements", label: t("detail.tabs.movements") },
               ]}
               value={tab}
               onValueChange={setTab}
@@ -332,12 +351,24 @@ const WarehouseDetailPage = () => {
                   onEditThreshold={setThresholdRow}
                   onRemove={setRemoveRow}
                   onAddStock={() => setStockInOpen(true)}
+                  historyHref={(row) => {
+                    const params = writeHistoryFilters(searchParams, {
+                      ...EMPTY_HISTORY_FILTERS,
+                      productId: row.product.id,
+                      productName: row.product.name,
+                    });
+                    params.set("tab", "movements");
+                    return `?${params.toString()}`;
+                  }}
+                  onHistoryOpen={() =>
+                    window.requestAnimationFrame(() => tabsCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }))
+                  }
                   onFiltersChange={(filters) => {
                     stockFilters.current = filters;
                   }}
                 />
               ) : (
-                <MovementsPanel warehouseId={warehouse.id} />
+                <HistoryPanel warehouseId={warehouse.id} filters={historyFilters} onFiltersChange={setHistoryFilters} />
               )}
             </div>
           </Card>

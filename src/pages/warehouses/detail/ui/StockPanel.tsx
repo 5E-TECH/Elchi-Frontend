@@ -1,6 +1,6 @@
 // dizayn-v2: superadmin-warehouse-detail, admin-warehouse-detail, manager-warehouse-detail
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUp, PackagePlus, SearchX, Tag, Trash2 } from "lucide-react";
+import { ArrowUp, History, PackagePlus, SearchX, Tag, Trash2 } from "lucide-react";
 import {
   ProductCodeTag,
   StockLevelBadge,
@@ -10,8 +10,10 @@ import {
 } from "../../../../entities/warehouse";
 import { formatKgValue } from "../../../../entities/delivery-pricing";
 import { cx } from "../../../../shared/lib/cx";
+import { Link } from "react-router-dom";
 import {
   Button,
+  buttonClasses,
   DataTable,
   EmptyState,
   ErrorState,
@@ -51,6 +53,13 @@ export type StockPanelProps = {
   /** 2026-11-13: superadmin / admin — qatorni ombordan o'chirish (qoldiq 0 bo'lishi shart emas). */
   onRemove?: (row: WarehouseStockRow) => void;
   onAddStock: () => void;
+  /**
+   * Ega 2026-12-16: mahsulot qatoridan uning «Tarix»i (hamma rollarda). Havola (`Link`) — yangi tabda ham ochiladi; desktopda
+   * mahsulot nomi (jadval kengaymasin), telefon kartasida «Tarix».
+   */
+  historyHref?: (row: WarehouseStockRow) => string;
+  /** Havola bosilganda (tablar kartasiga aylantirish). */
+  onHistoryOpen?: () => void;
   /** XtcEyQjb: to'xtatilgan ombor — bo'sh holatdagi «Mahsulot qo'shish» ham o'chiq. */
   addStockDisabled?: boolean;
   /** Joriy filtrlar (Excel eksporti shu filtrlar bilan). */
@@ -73,6 +82,8 @@ export const StockPanel = ({
   onEditThreshold,
   onRemove,
   onAddStock,
+  historyHref,
+  onHistoryOpen,
   addStockDisabled = false,
   onFiltersChange,
 }: StockPanelProps) => {
@@ -181,7 +192,19 @@ export const StockPanel = ({
             <Tag size={18} strokeWidth={2} />
           </span>
           <span className="flex min-w-0 flex-col gap-0.5">
-            <span className="whitespace-nowrap font-semibold text-text">{row.product.name}</span>
+            {historyHref ? (
+              <Link
+                to={historyHref(row)}
+                onClick={onHistoryOpen}
+                aria-label={t("detail.stock.historyAria", { name: row.product.name })}
+                title={t("detail.stock.historyAria", { name: row.product.name })}
+                className="whitespace-nowrap font-semibold text-text underline-offset-2 hover:text-action-fg hover:underline"
+              >
+                {row.product.name}
+              </Link>
+            ) : (
+              <span className="whitespace-nowrap font-semibold text-text">{row.product.name}</span>
+            )}
             <span className="flex items-center gap-1.5 whitespace-nowrap text-[13px] text-text-muted lg:hidden">
               {row.market.name}
               {row.product.code.value ? (
@@ -321,18 +344,33 @@ export const StockPanel = ({
               <span className={cx("font-semibold", AVAILABLE_TONE[row.level])}>{text.number(row.available)}</span>
             </span>
           </span>
-          {canManage && onRemove ? (
-            <Button
-              variant="link"
-              size="sm"
-              leftIcon={Trash2}
-              aria-haspopup="dialog"
-              aria-label={t("detail.stock.removeAria", { name: row.product.name })}
-              className="self-start text-danger-fg max-md:min-h-11"
-              onClick={() => onRemove(row)}
-            >
-              {t("detail.stock.remove")}
-            </Button>
+          {historyHref || (canManage && onRemove) ? (
+            <span className="flex flex-wrap items-center gap-x-4">
+              {historyHref ? (
+                <Link
+                  to={historyHref(row)}
+                  onClick={onHistoryOpen}
+                  aria-label={t("detail.stock.historyAria", { name: row.product.name })}
+                  className={buttonClasses({ variant: "link", size: "sm", className: "max-md:min-h-11" })}
+                >
+                  <History aria-hidden="true" size={16} />
+                  {t("detail.stock.history")}
+                </Link>
+              ) : null}
+              {canManage && onRemove ? (
+                <Button
+                  variant="link"
+                  size="sm"
+                  leftIcon={Trash2}
+                  aria-haspopup="dialog"
+                  aria-label={t("detail.stock.removeAria", { name: row.product.name })}
+                  className="text-danger-fg max-md:min-h-11"
+                  onClick={() => onRemove(row)}
+                >
+                  {t("detail.stock.remove")}
+                </Button>
+              ) : null}
+            </span>
           ) : null}
         </span>
       </div>

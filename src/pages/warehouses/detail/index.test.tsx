@@ -77,13 +77,13 @@ beforeEach(() => {
   mocks.saveBlob.mockReset();
 });
 
-const renderAs = (role: string, userId = "1", branchType?: string, branchId = "11") =>
+const renderAs = (role: string, userId = "1", branchType?: string, branchId = "11", route = "/warehouses/3") =>
   renderWithProviders(
     <Routes>
       <Route path="/warehouses/:id" element={<WarehouseDetailPage />} />
     </Routes>,
     {
-      route: "/warehouses/3",
+      route,
       preloadedState: {
         role: { id: userId, role, region: null, name: role },
         user: {
@@ -117,7 +117,10 @@ describe("Ombor tafsiloti — superadmin, admin", () => {
     expect(within(recent).getByText("Admin mahsulot qo'shdi")).toBeInTheDocument();
     expect(within(recent).getByText("+40 dona")).toBeInTheDocument();
     expect(within(recent).getByText("Inventarizatsiya: 8 → 6")).toBeInTheDocument();
-    expect(mocks.get).toHaveBeenCalledWith("warehouses/3/movements", { params: { page: 1, limit: 5 } });
+    // Band yozuvlari «Oxirgi harakatlar» da ham yashirin (ega 2026-12-16).
+    expect(mocks.get).toHaveBeenCalledWith("warehouses/3/movements", {
+      params: { page: 1, limit: 5, type: "IN,OUT,RETURN,ADJUST,MOVE_IN,MOVE_OUT" },
+    });
     expect(screen.getByRole("button", { name: "Mahsulot qo'shish" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Ombor amallari/ })).toBeInTheDocument();
   });
@@ -219,25 +222,130 @@ describe("Ombor tafsiloti — superadmin, admin", () => {
     await waitFor(() => expect(mocks.delete).toHaveBeenCalledWith("warehouses/3/stock/142", { data: {} }));
   });
 
-  it("«Harakatlar» tabi — to'liq jurnal, «Turi» filtri", async () => {
-    const user = userEvent.setup();
-    renderAs("superadmin");
-    await user.click(await screen.findByRole("tab", { name: /Harakatlar/ }));
-    expect(await screen.findByRole("list", { name: "Harakatlar jurnali" })).toBeInTheDocument();
-    expect(mocks.get).toHaveBeenCalledWith("warehouses/3/movements", { params: { page: 1, limit: 20 } });
-    // hfkhYrGk №2: «Band bo'shadi» (RELEASE) va «Omborga qaytdi» (RETURN) — alohida tanlov, «Qaytdi» yo'q.
-    await user.click(screen.getByRole("combobox", { name: /Turi/ }));
-    expect(screen.queryByRole("option", { name: "Qaytdi" })).not.toBeInTheDocument();
-    await user.click(await screen.findByRole("option", { name: "Omborga qaytdi" }));
-    await waitFor(() =>
-      expect(mocks.get).toHaveBeenCalledWith("warehouses/3/movements", { params: { page: 1, limit: 20, type: "RETURN" } }),
-    );
-    await user.click(screen.getByRole("combobox", { name: /Turi/ }));
-    await user.click(await screen.findByRole("option", { name: "Band bo'shadi" }));
-    await waitFor(() =>
-      expect(mocks.get).toHaveBeenCalledWith("warehouses/3/movements", { params: { page: 1, limit: 20, type: "RELEASE" } }),
-    );
-    expect(screen.queryByRole("heading", { name: "Oxirgi harakatlar" })).not.toBeInTheDocument();
+  describe("«Tarix» tabi (ega 2026-12-16)", () => {
+    const PHYSICAL = "IN,OUT,RETURN,ADJUST,MOVE_IN,MOVE_OUT";
+    const historyRow = (id: string, type: string, qty: number, onHand: number, orderId: string | null, extra = {}) => ({
+      id,
+      type,
+      qty,
+      on_hand_after: onHand,
+      reserved_after: 0,
+      ref_type: orderId ? "order" : "stock_in",
+      ref_id: orderId ?? "k",
+      order_id: orderId,
+      note: null,
+      created_at: "2026-12-15T10:05:00Z",
+      product: { id: "201", name: "Kir yuvish mashinasi 7 kg" },
+      market: { id: "122", name: "Nur Elektronika" },
+      actor: { id: "2", name: "Nilufar Rashidova", role: "admin" },
+      ...extra,
+    });
+    const HISTORY = {
+      data: [
+        historyRow("910", "RETURN", 1, 5, "10236"),
+        historyRow("909", "OUT", -2, 4, "10241"),
+        historyRow("908", "IN", 6, 6, null, { note: "Yangi partiya" }),
+        historyRow("907", "ADJUST", -1, 0, null, { ref_type: "inventory", ref_id: "k2", note: "Oylik" }),
+      ],
+      total: 4,
+      page: 1,
+      limit: 20,
+    };
+    beforeEach(() => {
+      const base = mocks.get.getMockImplementation()!;
+      mocks.get.mockImplementation((url: string, config?: unknown) =>
+        url === "warehouses/3/movements" ? Promise.resolve({ data: HISTORY }) : base(url, config),
+      );
+    });
+
+    it("sukut — band yozuvlarisiz; qatorda buyurtma havolasi, ±miqdor va keyingi qoldiq", async () => {
+      const user = userEvent.setup();
+      renderAs("superadmin");
+      await user.click(await screen.findByRole("tab", { name: "Tarix" }));
+      const table = await screen.findByRole("table", { name: "Ombor tarixi" });
+      expect(mocks.get).toHaveBeenCalledWith("warehouses/3/movements", { params: { page: 1, limit: 20, type: PHYSICAL } });
+      expect(screen.getByText(/Band qilish yozuvlari ko'rsatilmaydi/)).toBeInTheDocument();
+      const [, back, out, stockIn, count] = within(table).getAllByRole("row");
+      // «Qaysi buyurtmaga nechta ketdi» — buyurtma raqami bosiladi, tafsilotga olib boradi.
+      expect(within(out).getByText("Chiqim")).toBeInTheDocument();
+      expect(within(out).getByRole("link", { name: "№10241" })).toHaveAttribute("href", "/orders/edit/10241");
+      expect(within(out).getByText(/buyurtmaga ketdi/)).toBeInTheDocument();
+      expect(within(out).getByText("−2 dona")).toBeInTheDocument();
+      expect(within(out).getByText("4 dona")).toBeInTheDocument();
+      // «Qaysi bekor buyurtmadan nechta kirdi».
+      expect(within(back).getByText("Omborga qaytdi")).toBeInTheDocument();
+      expect(within(back).getByRole("link", { name: "№10236" })).toHaveAttribute("href", "/orders/edit/10236");
+      expect(within(back).getByText(/Bekor qilingan/)).toBeInTheDocument();
+      expect(within(back).getByText("+1 dona")).toBeInTheDocument();
+      expect(within(stockIn).getByText("Kirim")).toBeInTheDocument();
+      expect(within(stockIn).getByText("Yangi partiya")).toBeInTheDocument();
+      expect(within(stockIn).getByText("+6 dona")).toBeInTheDocument();
+      expect(within(count).getByText("Inventarizatsiya")).toBeInTheDocument();
+      expect(within(count).getByText(/Sanoq: 1 → 0/)).toBeInTheDocument();
+      expect(within(count).getByText("Nilufar Rashidova, admin")).toBeInTheDocument();
+      expect(screen.queryByRole("heading", { name: "Oxirgi harakatlar" })).not.toBeInTheDocument();
+    });
+
+    it("«Turi»: band harakatlari faqat tanlanganda; «Omborga qaytdi» (hfkhYrGk №2 — «Qaytdi» emas)", async () => {
+      const user = userEvent.setup();
+      renderAs("superadmin");
+      await user.click(await screen.findByRole("tab", { name: "Tarix" }));
+      await screen.findByRole("table", { name: "Ombor tarixi" });
+      await user.click(screen.getByRole("combobox", { name: /Turi/ }));
+      expect(screen.queryByRole("option", { name: "Qaytdi" })).not.toBeInTheDocument();
+      await user.click(await screen.findByRole("option", { name: /Band harakatlari/ }));
+      await waitFor(() =>
+        expect(mocks.get).toHaveBeenCalledWith("warehouses/3/movements", { params: { page: 1, limit: 20, type: "RESERVE,RELEASE" } }),
+      );
+      expect(screen.queryByText(/Band qilish yozuvlari ko'rsatilmaydi/)).not.toBeInTheDocument();
+      await user.click(screen.getByRole("combobox", { name: /Turi/ }));
+      await user.click(await screen.findByRole("option", { name: /Omborga qaytdi/ }));
+      await waitFor(() =>
+        expect(mocks.get).toHaveBeenCalledWith("warehouses/3/movements", { params: { page: 1, limit: 20, type: "RETURN" } }),
+      );
+    });
+
+    it("buyurtma raqami bo'yicha — `ref_type=order&ref_id`", async () => {
+      const user = userEvent.setup();
+      renderAs("superadmin");
+      await user.click(await screen.findByRole("tab", { name: "Tarix" }));
+      await screen.findByRole("table", { name: "Ombor tarixi" });
+      await user.type(screen.getByRole("searchbox", { name: "Buyurtma raqami" }), "№10241{Enter}");
+      await waitFor(() =>
+        expect(mocks.get).toHaveBeenCalledWith("warehouses/3/movements", {
+          params: { page: 1, limit: 20, type: PHYSICAL, ref_type: "order", ref_id: "10241" },
+        }),
+      );
+    });
+
+    it("havoladagi filtrlar: davr (ish kuni, `to` — keyingi kun boshi), tur, mahsulot", async () => {
+      renderAs("superadmin", "1", undefined, "11", "/warehouses/3?tab=movements&from=2026-12-01&to=2026-12-15&kind=out&product=201&productName=Kir%20yuvish%20mashinasi%207%20kg");
+      await screen.findByRole("table", { name: "Ombor tarixi" });
+      expect(mocks.get).toHaveBeenCalledWith("warehouses/3/movements", {
+        params: {
+          page: 1,
+          limit: 20,
+          type: "OUT",
+          from: "2026-11-30T19:00:00.000Z",
+          to: "2026-12-15T19:00:00.000Z",
+          product_id: "201",
+        },
+      });
+      expect(screen.getByRole("combobox", { name: /Mahsulot/ })).toHaveValue("Kir yuvish mashinasi 7 kg");
+      expect(screen.getByRole("tab", { name: "Tarix" })).toHaveAttribute("aria-selected", "true");
+    });
+
+    it("qoldiq qatoridan «Tarix» — shu mahsulot filtri bilan", async () => {
+      const user = userEvent.setup();
+      renderAs("manager", "31");
+      const stock = await screen.findByRole("table", { name: "Ombordagi mahsulotlar" });
+      await user.click(within(stock).getByRole("link", { name: "«Kir yuvish mashinasi 7 kg» tarixi" }));
+      await screen.findByRole("table", { name: "Ombor tarixi" });
+      expect(mocks.get).toHaveBeenCalledWith("warehouses/3/movements", {
+        params: { page: 1, limit: 20, type: PHYSICAL, product_id: "201" },
+      });
+      expect(screen.getByRole("tab", { name: "Tarix" })).toHaveAttribute("aria-selected", "true");
+    });
   });
 
   it("hfkhYrGk №2: «Band bo'shadi» (RELEASE) va «Omborga qaytdi» (RETURN) — har biri o'z belgisi va sarlavhasi bilan", async () => {
