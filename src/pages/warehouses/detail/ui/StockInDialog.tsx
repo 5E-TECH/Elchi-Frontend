@@ -1,5 +1,6 @@
 // dizayn-v2: superadmin-warehouse-stock-in-dialog, admin-warehouse-stock-in-dialog
 import { useMemo, useState } from "react";
+import { useSelector } from "react-redux";
 import { CirclePause, PackagePlus, Store, TriangleAlert, Warehouse as WarehouseIcon } from "lucide-react";
 import {
   isUncertainWriteError,
@@ -9,6 +10,7 @@ import {
   useWarehouseList,
   type Warehouse,
 } from "../../../../entities/warehouse";
+import { canManageWarehouses, scopeCanWriteWarehouse, warehouseStockWriteScope } from "../../../../app/lib/access";
 import { useMarketLookup } from "../../../../entities/markets/lookup";
 import { getErrorStatus } from "../../../../shared/lib/errorKind";
 import { notify } from "../../../../shared/lib/notify";
@@ -77,15 +79,21 @@ export const StockInDialog = ({ open, warehouse, onClose }: StockInDialogProps) 
   }
 
   const warehousesQuery = useWarehouseList({ limit: 100 }, { enabled: open });
+  // Registrator hamma omborni ko'radi, lekin kirimni faqat o'z filiali omboriga qiladi — tanlovda faqat shular
+  // (oyna ochilgan ombor — doim: sahifa oynani faqat yozish mumkin bo'lgan omborda ochadi).
+  const writeScope = useSelector(warehouseStockWriteScope);
+  const canManage = useSelector(canManageWarehouses);
   const warehouseOptions = useMemo<SelectOption[]>(() => {
-    const list = warehousesQuery.data?.items ?? (warehouse ? [warehouse] : []);
+    const list = (warehousesQuery.data?.items ?? (warehouse ? [warehouse] : [])).filter((item) =>
+      item.id === warehouse?.id || scopeCanWriteWarehouse(writeScope, item),
+    );
     return list.map((item) => ({
       value: item.id,
       label: item.name,
       icon: WarehouseIcon,
       description: item.status === "PAUSED" ? t("status.paused") : undefined,
     }));
-  }, [t, warehouse, warehousesQuery.data]);
+  }, [t, warehouse, warehousesQuery.data, writeScope]);
   const selectedWarehouse =
     warehousesQuery.data?.items.find((item) => item.id === warehouseId) ?? (warehouse?.id === warehouseId ? warehouse : null);
 
@@ -206,7 +214,7 @@ export const StockInDialog = ({ open, warehouse, onClose }: StockInDialogProps) 
       if (status === 409) keys.reset();
       // Ombor oyna ochiq turganda boshqa joyda to'xtatilgan — qoldiq va omborlar ro'yxati qayta o'qiladi (`onSettled`).
       if (isWarehousePausedError(error)) {
-        setSubmitError(t("stockIn.errors.paused"));
+        setSubmitError(t(canManage ? "stockIn.errors.paused" : "stockIn.pausedHintAdmin"));
         return;
       }
       setSubmitError(status === 400 ? t("stockIn.errors.unresolved") : status === 409 ? t("stockIn.errors.conflict") : text.writeError(error));
@@ -343,7 +351,7 @@ export const StockInDialog = ({ open, warehouse, onClose }: StockInDialogProps) 
 
         {selectedPaused ? (
           <NoteAlert tone="warning" icon={CirclePause}>
-            {t("stockIn.pausedHint")}
+            {t(canManage ? "stockIn.pausedHint" : "stockIn.pausedHintAdmin")}
           </NoteAlert>
         ) : (
           <NoteAlert title={t("stockIn.infoTitle")}>{t("stockIn.infoText", { warehouse: warehouseName })}</NoteAlert>

@@ -77,7 +77,7 @@ beforeEach(() => {
   mocks.saveBlob.mockReset();
 });
 
-const renderAs = (role: string, userId = "1", branchType?: string) =>
+const renderAs = (role: string, userId = "1", branchType?: string, branchId = "11") =>
   renderWithProviders(
     <Routes>
       <Route path="/warehouses/:id" element={<WarehouseDetailPage />} />
@@ -87,7 +87,7 @@ const renderAs = (role: string, userId = "1", branchType?: string) =>
       preloadedState: {
         role: { id: userId, role, region: null, name: role },
         user: {
-          user: { id: userId, role, ...(branchType ? { branch: { id: "11", type: branchType } } : {}) },
+          user: { id: userId, role, ...(branchType ? { branch: { id: branchId, type: branchType } } : {}) },
           isAuthenticated: true,
           accessToken: null,
           loading: false,
@@ -324,6 +324,72 @@ describe("Ombor tafsiloti — registrator (XtcEyQjb, faqat ko'rish)", () => {
   });
 });
 
+describe("Ombor tafsiloti — registrator o'z filiali omborida (ega 2026-12-16: kirim va inventarizatsiya)", () => {
+  const otherWarehouse = rawWarehouse({
+    id: "4",
+    name: "Buxoro filiali ombori",
+    branch_id: "12",
+    branch: { id: "12", name: "Buxoro filiali", type: "REGIONAL", status: "active", address: null },
+  });
+  const withWarehouseList = () => {
+    const base = mocks.get.getMockImplementation()!;
+    mocks.get.mockImplementation((url: string, config?: unknown) => {
+      if (url === "warehouses") return Promise.resolve({ data: { data: [rawWarehouse(), otherWarehouse], total: 2, page: 1, limit: 100 } });
+      if (url === "markets" || url.startsWith("markets")) return Promise.resolve({ data: { data: [], total: 0, page: 1, limit: 20 } });
+      return base(url, config);
+    });
+  };
+
+  it("«Mahsulot qo'shish» va «Inventarizatsiya» bor; ⋯ (to'xtatish), chegara va o'chirish — yo'q; «Faqat ko'rish» yo'q", async () => {
+    renderAs("registrator", "9", "REGIONAL", "11");
+    expect(await screen.findByRole("heading", { level: 1, name: "Samarqand filiali ombori" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Mahsulot qo'shish" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Inventarizatsiya" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Excelga yuklash" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Ombor amallari/ })).not.toBeInTheDocument();
+    expect(screen.queryByText("Faqat ko'rish")).not.toBeInTheDocument();
+    await screen.findByRole("table", { name: "Ombordagi mahsulotlar" });
+    expect(screen.queryByRole("button", { name: /kam qoldiq chegarasini o'zgartirish/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /ombordan o'chirish/ })).not.toBeInTheDocument();
+  });
+
+  it("kirim oynasida «Ombor» tanlovida faqat o'z filiali omborlari", async () => {
+    withWarehouseList();
+    const user = userEvent.setup();
+    renderAs("registrator", "9", "REGIONAL", "11");
+    await user.click(await screen.findByRole("button", { name: "Mahsulot qo'shish" }));
+    const dialog = await screen.findByRole("dialog", { name: "Omborga mahsulot qo'shish" });
+    await waitFor(() => expect(mocks.get).toHaveBeenCalledWith("warehouses", expect.anything()));
+    await user.click(within(dialog).getByRole("combobox", { name: /Ombor/ }));
+    expect(await screen.findByRole("option", { name: /Samarqand filiali ombori/ })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /Buxoro filiali ombori/ })).not.toBeInTheDocument();
+  });
+
+  it("«Inventarizatsiya» inventarizatsiya oynasini ochadi", async () => {
+    const user = userEvent.setup();
+    renderAs("registrator", "9", "REGIONAL", "11");
+    await user.click(await screen.findByRole("button", { name: "Inventarizatsiya" }));
+    expect(await screen.findByRole("dialog", { name: "Inventarizatsiya" })).toBeInTheDocument();
+  });
+
+  it("to'xtatilgan omborda kirim o'chiq — «omborni admin qayta yoqadi»", async () => {
+    detail = rawWarehouse({ status: "PAUSED", movements_count: 86 });
+    renderAs("registrator", "9", "REGIONAL", "11");
+    expect(await screen.findByRole("button", { name: "Mahsulot qo'shish" })).toBeDisabled();
+    expect(screen.getByText("To'xtatilgan omborga kirim qilinmaydi — omborni admin qayta yoqadi")).toBeInTheDocument();
+    expect(screen.queryByText(/avval qayta yoqing/)).not.toBeInTheDocument();
+  });
+
+  it("begona filial omborida — «Faqat ko'rish», kirim va inventarizatsiya yo'q", async () => {
+    renderAs("registrator", "9", "REGIONAL", "12");
+    expect(await screen.findByRole("heading", { level: 1, name: "Samarqand filiali ombori" })).toBeInTheDocument();
+    expect(screen.getByText("Faqat ko'rish")).toBeInTheDocument();
+    expect(screen.getByText(/Kirim va inventarizatsiya — faqat o'z filialingiz omborida/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Mahsulot qo'shish" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Inventarizatsiya" })).not.toBeInTheDocument();
+  });
+});
+
 describe("Ombor tafsiloti — «Ombordan ketadigan buyurtmalar» (6kHnNH9j, menejer)", () => {
   const order = (id: string, status: string, extra: Record<string, unknown> = {}) => ({
     id,
@@ -430,6 +496,16 @@ describe("Ombor tafsiloti — Markaziy ombor (Pa1KaXmj; maket yo'q — eng yaqin
     expect(screen.getByText("Markaziy ombor · Bosh ofis")).toBeInTheDocument();
     expect(screen.getByText(/Markaziy ombor qoldig'i buyurtmalarga keyingi bosqichda ulanadi/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Mahsulot qo'shish" })).not.toBeInTheDocument();
+  });
+
+  it("HQ registratori (Bosh ofis omborchisi) Markaziy omborda kirim va inventarizatsiya qiladi", async () => {
+    detail = hqDetail();
+    renderAs("registrator", "9", "HQ", "1");
+    expect(await screen.findByRole("heading", { level: 1, name: "Markaziy ombor" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Mahsulot qo'shish" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Inventarizatsiya" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: /Ombor amallari/ })).not.toBeInTheDocument();
+    expect(screen.queryByText("Faqat ko'rish")).not.toBeInTheDocument();
   });
 
   it("viloyat omborida «Markaziy» belgisi va izoh yo'q", async () => {

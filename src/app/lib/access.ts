@@ -1,4 +1,5 @@
 import type { RootState } from "../config/store";
+import { getCurrentBranchId } from "../../shared/lib/currentBranch";
 import {
   getUserBranchType,
   managerHasCapability,
@@ -439,6 +440,34 @@ export const canManageWarehouses: Predicate = hasRole("superadmin", "admin");
  */
 export const canViewAllWarehouses: Predicate = hasRole("superadmin", "admin", "registrator");
 export const canViewWarehouses: Predicate = anyOf(canViewAllWarehouses, managerCan("warehouse"));
+
+/** `warehouseStockWriteScope` qiymati: hamma omborlar. */
+export const WAREHOUSE_WRITE_ALL = "*";
+/**
+ * Ombor QOLDIG'IGA yozish — «Mahsulot qo'shish» (kirim), «Inventarizatsiya», skaner (ega 2026-12-16: «Ha, ruxsat
+ * ber» — Bosh ofis omborchilari registrator sifatida ishlaydi). Superadmin, admin — hamma omborlar
+ * (`WAREHOUSE_WRITE_ALL`); registrator — faqat O'Z filiali ombori (filial id; begona omborda «Faqat ko'rish» qoladi);
+ * qolganlar — `null`. Ombor ochish, tahrirlash, to'xtatish, chegara va qoldiqdan o'chirish — `canManageWarehouses`.
+ * Backend `POST warehouses/:id/stock-in | inventory` va `GET warehouses/:id/lookup` registratorni o'z filiali
+ * omboriga cheklaydi (begonasi 403).
+ */
+export const warehouseStockWriteScope = (state: RootState): string | null => {
+  if (canManageWarehouses(state)) return WAREHOUSE_WRITE_ALL;
+  if (roleOf(state) !== "registrator") return null;
+  const branchId = getCurrentBranchId(state);
+  return branchId ? String(branchId) : null;
+};
+/** Shu doira shu omborga yozadimi (`warehouseStockWriteScope` natijasi bilan). */
+export const scopeCanWriteWarehouse = (
+  scope: string | null,
+  warehouse: { branchId?: string | null } | null | undefined,
+): boolean =>
+  scope === WAREHOUSE_WRITE_ALL || Boolean(scope && warehouse?.branchId && String(warehouse.branchId) === scope);
+/** Ombor bo'yicha predikat yasaydi — shuning uchun `can*` emas (`accessRoles.test.ts` jadvali faqat holat predikatlari). */
+export const warehouseStockWritable =
+  (warehouse: { branchId?: string | null } | null | undefined): Predicate =>
+  (state) =>
+    scopeCanWriteWarehouse(warehouseStockWriteScope(state), warehouse);
 
 /**
  * Kassa smenasi sozlamalari (kiZgTybn: kartalar qoldig'ini tasdiqlash, rasm, AI kalitlari) — backend
