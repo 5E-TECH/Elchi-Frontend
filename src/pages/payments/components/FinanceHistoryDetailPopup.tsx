@@ -16,7 +16,7 @@ import { Link } from "react-router-dom";
 import { opsTabPath, SHIFT_SETTINGS_TAB } from "../../ops/tabs";
 import { canCorrectPayments, canViewOrders } from "../../../app/lib/access";
 import type { RootState } from "../../../app/config/store";
-import { OrderStatusBadge } from "../../../entities/order";
+import { orderDisplayStatus, OrderStatusBadge } from "../../../entities/order";
 import {
   useCashBox,
   type FinanceHistoryActor,
@@ -660,7 +660,7 @@ const FinanceHistoryDetailPopup = memo(({ row, onClose, hideCashboxType = false,
             {kvRow(t("v2HistoryDetail.market"), order.market?.name?.trim() || "—")}
             {kvRow(
               t("v2HistoryDetail.status"),
-              order.status ? <OrderStatusBadge status={order.status} /> : "—",
+              order.status ? <OrderStatusBadge status={orderDisplayStatus(order)} /> : "—",
             )}
             {kvRow(t("v2HistoryDetail.district"), locationLabel || "—")}
             {orderAddress ? kvRow(t("v2HistoryDetail.address"), orderAddress) : null}

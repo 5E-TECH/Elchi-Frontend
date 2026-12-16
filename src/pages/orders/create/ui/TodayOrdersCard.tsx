@@ -3,7 +3,7 @@ import { memo, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { ChevronRight, Inbox } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { OrderStatusBadge } from "../../../../entities/order";
+import { orderDisplayStatus, OrderStatusBadge } from "../../../../entities/order";
 import { useOrders as useIncomingOrders } from "../../../../entities/orders";
 import { isTashkentToday } from "../../../../features/order-tracking";
 import { cx } from "../../../../shared/lib/cx";
@@ -51,7 +51,7 @@ const TodayOrderRow = ({ order, href }: { order: ApiOrder; href: string }) => {
         </span>
         <span className="text-[13px] text-text-muted">{meta.join(" · ")}</span>
         <span className="flex flex-wrap items-center gap-1.5 pt-1">
-          <OrderStatusBadge status={order.status} />
+          <OrderStatusBadge status={orderDisplayStatus(order)} />
           <Badge>{order.where_deliver === "center" ? t("deliveryToCenter") : t("deliveryToHome")}</Badge>
         </span>
       </Link>

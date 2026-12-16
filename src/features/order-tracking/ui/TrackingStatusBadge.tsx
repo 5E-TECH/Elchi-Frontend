@@ -1,5 +1,5 @@
 // dizayn-v2: superadmin-orders-detail, manager-orders-detail, courier-orders-detail
-import { normalizeOrderStatus, OrderStatusBadge } from "../../../entities/order";
+import { normalizeOrderStatus, OrderStatusBadge, RETURNED_TO_WAREHOUSE } from "../../../entities/order";
 import { StatusBadge, type Tone } from "../../../shared/ui/primitives";
 import { normalizeKey } from "../model/describeTrackingEvent";
 import { useTrackingStatusLabel } from "../model/useTrackingStatusLabel";
@@ -16,9 +16,9 @@ const EXTRA_TONES: Record<string, Tone> = {
 
 export const TrackingStatusBadge = ({ status, warehouseReturn = false }: { status: string; warehouseReturn?: boolean }) => {
   const label = useTrackingStatusLabel();
-  // 6kHnNH9j: `warehouse_returned` hodisasida `returned_to_market` — «Omborga qaytdi».
+  // `warehouse_returned` hodisasida `returned_to_market` — «Omborga qaytdi» (BE #936 virtual holati).
   if (warehouseReturn && normalizeOrderStatus(status) === "returned_to_market") {
-    return <OrderStatusBadge status={status} order={{ status, fulfillment_source: "WAREHOUSE" }} />;
+    return <OrderStatusBadge status={RETURNED_TO_WAREHOUSE} />;
   }
   if (normalizeOrderStatus(status)) return <OrderStatusBadge status={status} />;
   const tone = EXTRA_TONES[normalizeKey(status)];

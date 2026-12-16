@@ -51,13 +51,25 @@ describe("buildScanPackageView", () => {
       to_branch: { id: "1", name: "Farg'ona filiali", region: "Farg'ona" },
       driver: "Sardor Aliyev",
       vehicle_plate: "01 A 345 KA",
-      orders: [{ id: "10184", receiver: "Nodira Karimova", phone: "+998905124418", price: 310000, status: "on the road" }],
+      orders: [
+        { id: "10184", receiver: "Nodira Karimova", phone: "+998905124418", price: 310000, status: "on the road" },
+        // BE #936: omborga qaytgan — «Omborga qaytdi» belgisi.
+        {
+          id: "10181",
+          receiver: "Aziz Rahimov",
+          phone: "+998901112233",
+          price: 185000,
+          status: "returned_to_market",
+          display_status: "returned_to_warehouse",
+        },
+      ],
     } as unknown as BatchDetail;
 
     const view = buildScanPackageView(SCAN_PACKAGE, "package", detail);
     expect(view).toMatchObject({ fromBranch: "Chilonzor qabul punkti", destinationRegion: "Farg'ona", ordersCount: 2 });
     expect(view?.orders).toEqual([
       { id: "10184", customer: "Nodira Karimova", phone: "+998905124418", amount: 310000, status: "on the road" },
+      { id: "10181", customer: "Aziz Rahimov", phone: "+998901112233", amount: 185000, status: "returned_to_warehouse" },
     ]);
   });
 

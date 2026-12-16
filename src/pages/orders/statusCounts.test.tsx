@@ -98,6 +98,31 @@ describe("Buyurtmalar — holat tablari sonlari (GaBIPi3Z)", () => {
     expect(tab(/^Marketga topshirildi/).textContent).toBe("Marketga topshirildi");
   });
 
+  it("ega 2026-12-16 (BE #936): «Omborga qaytdi» tabi — soni > 0 bo'lsa; 0 yoki yo'q bo'lsa yashirin", async () => {
+    server.counts = { ...COUNTS, by_status: { returned_to_warehouse: 4 } };
+    const first = open();
+    await waitFor(() => expect(tab(/^Omborga qaytdi/)).toHaveTextContent("Omborga qaytdi 4"));
+    expect(tab(/^Marketga topshirildi/)).toHaveTextContent("Marketga topshirildi 37");
+    await userEvent.setup().click(tab(/^Omborga qaytdi/));
+    await waitFor(() =>
+      expect(server.calls.filter((call) => call.url === "orders").at(-1)?.params).toMatchObject({
+        status: ["returned_to_warehouse"],
+      }),
+    );
+    expect(server.calls.filter((call) => call.url === "orders").at(-1)?.params).not.toHaveProperty("cancel_stage");
+    first.unmount();
+
+    server.counts = { ...COUNTS, by_status: { returned_to_warehouse: 0 } };
+    const second = open();
+    await waitFor(() => expect(tab(/^Barchasi/)).toHaveTextContent("Barchasi 1 248"));
+    expect(screen.queryByRole("tab", { name: /^Omborga qaytdi/ })).toBeNull();
+    second.unmount();
+
+    // URL'da ochiq bo'lsa (havola) — soni 0 bo'lsa ham tab ko'rinadi va tanlangan.
+    open("/orders?status=returned_to_warehouse");
+    await waitFor(() => expect(tab(/^Omborga qaytdi/)).toHaveAttribute("aria-selected", "true"));
+  });
+
   it("filtrlar ro'yxat bilan bir xil, lekin holat / sahifa / saralash YUBORILMAYDI", async () => {
     open(
       "/orders?status=cancelled,cancelled%20(sent)&page=2&orderMarketId=37&orderRegionId=5&startDay=2026-10-01&endDay=2026-10-26&where_deliver=address&orderSortBy=createdAt&orderSortDir=desc",

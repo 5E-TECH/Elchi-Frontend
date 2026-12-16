@@ -1167,7 +1167,12 @@ describe("NewOrderUpdate — ombor buyurtmasi: qulf matnlari va o'chirish (hfkhY
 
   it("№3: omborga qaytgan (returned_to_market + WAREHOUSE) — «Mahsulot omborga qaytarilgan», «marketga topshirilgan» emas", () => {
     orderState.status = "returned_to_market";
-    orderState.extra = { ...WAREHOUSE, holder_type: "MARKET" };
+    orderState.extra = {
+      ...WAREHOUSE,
+      holder_type: "MARKET",
+      display_status: "returned_to_warehouse",
+      returned_to_warehouse_at: "2026-12-16T09:00:00+05:00",
+    };
     renderPage("superadmin");
 
     const lock = document.getElementById("edit-lock")!;
