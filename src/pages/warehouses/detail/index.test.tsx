@@ -581,49 +581,68 @@ describe("Ombor tafsiloti — «Ombordan ketadigan buyurtmalar» (6kHnNH9j, mene
     items: [{ id: "i" + id, product_id: "142", quantity: 1, product: { id: "142", name: "Simsiz quloqchin" } }],
     ...extra,
   });
-  const PENDING = [order("10244", "received"), order("10243", "received")];
-  const COURIER = [order("10237", "waiting", { courier: { id: "77", name: "Jasur Tursunov" } })];
+  const PENDING = [order("10244", "received", { holder_type: "BRANCH" }), order("10243", "received", { holder_type: "BRANCH" })];
+  const COURIER_HELD = { holder_type: "COURIER", holder_courier_id: "77", courier: { id: "77", name: "Jasur Tursunov" } };
+  const WITH_COURIER = [
+    order("10237", "waiting", COURIER_HELD),
+    // E01: kuryer pochtani hali qabul qilmagan — «Yo'lda», lekin «Kuryerda» chipida.
+    order("10236", "on the road", COURIER_HELD),
+  ];
+  // E01: «kelmagan» tasdiqlangan — `waiting`, lekin posilka filialda (kuryer yo'q) — «Kuryerda» emas.
+  const BACK_AT_BRANCH = order("10235", "waiting", { holder_type: "BRANCH", holder_courier_id: null, courier: null });
 
   beforeEach(() => {
     const base = mocks.get.getMockImplementation()!;
     mocks.get.mockImplementation((url: string, config?: { params?: Record<string, unknown> }) => {
       if (url !== "orders") return base(url, config);
       const status = config?.params?.status as string[];
-      const rows = status.length === 2 ? [...PENDING, ...COURIER] : status[0] === "received" ? PENDING : COURIER;
+      const rows =
+        config?.params?.courier_hold === "any"
+          ? WITH_COURIER
+          : status.length === 1 && status[0] === "received"
+            ? PENDING
+            : [...PENDING, ...WITH_COURIER, BACK_AT_BRANCH];
       return Promise.resolve({ data: { data: rows, total: rows.length, page: 1, limit: 10 } });
     });
   });
 
   const ordersCalls = () =>
     mocks.get.mock.calls.filter(([url]) => url === "orders").map(([, config]) => (config as { params: Record<string, unknown> }).params);
+  const OPEN = ["received", "on the road", "waiting", "waiting_customer"];
+  const COURIER_PARAMS = { status: ["on the road", "waiting", "waiting_customer"], courier_hold: "any" };
 
-  it("fulfillment_source=WAREHOUSE bilan so'raladi; chip sonlari, holat belgilari, kuryer va pastki xulosa", async () => {
+  it("fulfillment_source=WAREHOUSE bilan so'raladi; chip sonlari, holat belgilari (kimda turgani), kuryer va pastki xulosa", async () => {
     renderAs("manager", "31", "REGIONAL");
     const card = (await screen.findByRole("heading", { name: "Ombordan ketadigan buyurtmalar" })).closest("section") as HTMLElement;
     const table = await within(card).findByRole("table", { name: "Ombordan ketadigan buyurtmalar" });
-    expect(ordersCalls()).toContainEqual({ fulfillment_source: "WAREHOUSE", status: ["received", "waiting"], page: 1, limit: 10 });
+    expect(ordersCalls()).toContainEqual({ fulfillment_source: "WAREHOUSE", status: OPEN, page: 1, limit: 10 });
+    expect(ordersCalls()).toContainEqual({ fulfillment_source: "WAREHOUSE", ...COURIER_PARAMS, page: 1, limit: 10 });
     expect(within(table).getByRole("link", { name: "№10244" })).toHaveAttribute("href", "/orders/edit/10244");
-    expect(within(table).getAllByText("Kuryerga berilmagan")).toHaveLength(2);
-    expect(within(table).getByText("Jasur Tursunov")).toBeInTheDocument();
-    expect(within(table).getAllByText("Simsiz quloqchin × 1").length).toBe(3);
-    expect(await within(card).findByRole("button", { name: /Barchasi\s*3/ })).toHaveAttribute("aria-pressed", "true");
-    expect(within(card).getByRole("button", { name: /Kuryerda\s*1/ })).toBeInTheDocument();
-    expect(within(card).getByText("3 ta buyurtma · 2 tasi kuryerga berilmagan")).toBeInTheDocument();
-    // REGIONAL menejer — «Kuryerga biriktirish» (`/dispatch`).
+    // Ikki `received` + filialga qaytgan `waiting` — «Kuryerga berilmagan»; kuryerdagi — «Kuryerda», yo'ldagi — «Yo'lda».
+    expect(within(table).getAllByText("Kuryerga berilmagan")).toHaveLength(3);
+    expect(within(table).getAllByText("Kuryerda")).toHaveLength(1);
+    expect(within(table).getAllByText("Yo'lda")).toHaveLength(1);
+    const back = within(table).getByRole("link", { name: "№10235" }).closest("tr") as HTMLElement;
+    expect(within(back).getByText("Kuryerga berilmagan")).toBeInTheDocument();
+    expect(within(table).getAllByText("Jasur Tursunov")).toHaveLength(2);
+    expect(within(table).getAllByText("Simsiz quloqchin × 1").length).toBe(5);
+    expect(await within(card).findByRole("button", { name: /Barchasi\s*5/ })).toHaveAttribute("aria-pressed", "true");
+    expect(within(card).getByRole("button", { name: /Kuryerda\s*2/ })).toBeInTheDocument();
+    expect(within(card).getByText("5 ta buyurtma · 2 tasi kuryerga berilmagan")).toBeInTheDocument();
+    // REGIONAL menejer — «Kuryerga biriktirish» (`/dispatch`); izoh skanni aytadi (e2e №10).
     expect(within(card).getByRole("link", { name: "Kuryerga biriktirish" })).toHaveAttribute("href", "/dispatch");
+    expect(card).toHaveTextContent("buyurtma QR kodini skanerlab");
+    expect(card).not.toHaveTextContent("skanerlash shart emas");
   });
 
-  it("«Kuryerda» chipi — status=waiting; qidiruv `search` bilan", async () => {
+  it("«Kuryerda» chipi — kuryer qo'lidagilar (`courier_hold=any`, yo'lda ham); qidiruv `search` bilan", async () => {
     const user = userEvent.setup();
     renderAs("manager", "31", "REGIONAL");
     const card = (await screen.findByRole("heading", { name: "Ombordan ketadigan buyurtmalar" })).closest("section") as HTMLElement;
     await user.click(await within(card).findByRole("button", { name: /Kuryerda/ }));
-    await waitFor(() =>
-      expect(ordersCalls()).toContainEqual({ fulfillment_source: "WAREHOUSE", status: ["waiting"], page: 1, limit: 10 }),
-    );
     await user.type(within(card).getByRole("searchbox", { name: "Ombordan ketadigan buyurtmalarni qidirish" }), "№10237{Enter}");
     await waitFor(() =>
-      expect(ordersCalls()).toContainEqual({ fulfillment_source: "WAREHOUSE", search: "10237", status: ["waiting"], page: 1, limit: 10 }),
+      expect(ordersCalls()).toContainEqual({ fulfillment_source: "WAREHOUSE", search: "10237", ...COURIER_PARAMS, page: 1, limit: 10 }),
     );
   });
 

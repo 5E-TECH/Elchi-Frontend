@@ -5,7 +5,7 @@ import { formatKgValue } from "../../../../entities/delivery-pricing";
 import { cx } from "../../../../shared/lib/cx";
 import { Button, IconButton, StatusBadge, TextInput } from "../../../../shared/ui/primitives";
 import { useWarehouseText } from "../../model/useWarehouseText";
-import { MAX_LINE_QTY, type ScanIssueLine, type ScanItemLine, type ScanLine } from "../model/scanLines";
+import { MAX_LINE_QTY, SCAN_QTY_INPUT_ATTR, type ScanIssueLine, type ScanItemLine, type ScanLine } from "../model/scanLines";
 
 export type ScanLinesListProps = {
   lines: readonly ScanLine[];
@@ -62,7 +62,9 @@ const QtyStepper = ({
           inputClassName="text-center"
           maxLength={6}
           readOnly={disabled}
-          data-scanner-ignore=""
+          // B06: oddiy skaner tinglagichi bu maydonni o'tkazib yuboradi; skan oqimini `useScanSession` ushlaydi va
+          // maydon qiymatini tiklaydi.
+          {...{ [SCAN_QTY_INPUT_ATTR]: "" }}
         />
       </span>
       <IconButton
@@ -125,7 +127,9 @@ export const ScanLinesList = ({
                 ? marketName
                   ? t("scan.issue.unlinked.textMarket", { market: marketName })
                   : t("scan.issue.unlinked.text")
-                : t(`scan.issue.${line.kind}.text`)}
+                : line.kind === "invalid" && line.message
+                  ? line.message
+                  : t(`scan.issue.${line.kind}.text`)}
             </span>
             {line.kind === "ambiguous" ? (
               <span className="mt-1 flex flex-wrap gap-2">

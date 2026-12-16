@@ -5,11 +5,13 @@ import {
   normalizeScanCode,
   type WarehouseLookupItem,
 } from "../../../../entities/warehouse";
+import { getBackendErrorMessage } from "../../../../shared/lib/backendError";
+import { getErrorStatus } from "../../../../shared/lib/errorKind";
 import { playScanFeedback } from "../../../../shared/lib/scanner/feedback";
 import { closeScanner, openScanner } from "../../../../shared/lib/scanner/scannerHost";
 import { useScanTarget } from "../../../../shared/lib/scanner/scanTargets";
-import { useKeyboardScanner } from "../../../../shared/lib/useKeyboardScanner";
-import { itemLines, MAX_LINES, scanLinesReducer, type ScanLine } from "./scanLines";
+import { SCANNER_STREAM_MIN_CHARS, useKeyboardScanner } from "../../../../shared/lib/useKeyboardScanner";
+import { isScanQtyInput, itemLines, MAX_LINES, scanLinesReducer, type ScanLine } from "./scanLines";
 
 export type ScanSessionOptions = {
   /** Oyna ochiq (skaner tinglaydi, kamera maqsadi faol). */
@@ -26,6 +28,8 @@ export type ScanSessionOptions = {
     unlinked: (code: string) => string;
     ambiguous: (code: string) => string;
     failed: (code: string) => string;
+    /** Backend kodni rad etdi (400 / 422); berilmasa — `failed`. */
+    invalid?: (code: string) => string;
     tooMany: string;
   };
 };
@@ -85,8 +89,16 @@ export const useScanSession = ({ open, warehouseId, marketId, camera, messages }
           dispatch({ type: "issue", kind: "notFound", code });
           void playScanFeedback("missing", messages.notFound(code), undefined, { voice: "notFound" });
         }
-      } catch {
+      } catch (error) {
         if (session !== sessionRef.current) return;
+        // Ombor e2e №8: backend kodni rad etdi (400 «Elchi mahsulot kodi noto'g'ri») — qayta urinish foydasiz, sabab
+        // backend matni bilan; tarmoq / server xatosi — avvalgidek «tekshirib bo'lmadi» va «Qayta urinish».
+        const status = getErrorStatus(error);
+        if (status === 400 || status === 422) {
+          dispatch({ type: "issue", kind: "invalid", code, message: getBackendErrorMessage(error) ?? null });
+          void playScanFeedback("error", (messages.invalid ?? messages.failed)(code));
+          return;
+        }
         dispatch({ type: "issue", kind: "failed", code });
         void playScanFeedback("error", messages.failed(code));
       } finally {
@@ -100,6 +112,20 @@ export const useScanSession = ({ open, warehouseId, marketId, camera, messages }
   useKeyboardScanner({
     enabled: open && Boolean(warehouseId),
     onScan: (value) => {
+      void lookup(value);
+      return true;
+    },
+  });
+
+  // B06 (ombor e2e): fokus miqdor maydonida bo'lsa ham skan kod sifatida qidiriladi — maydon qiymati skandan oldingi
+  // holiga tiklanadi (aks holda kod miqdorga yozilib, 100 000 bo'lib qolardi). Faqat skaner tezligidagi kamida
+  // `SCANNER_STREAM_MIN_CHARS` belgilik oqim: odam yozgan son va Enter'iga tegilmaydi.
+  useKeyboardScanner({
+    enabled: open && Boolean(warehouseId),
+    captureEditableTargets: true,
+    restoreEditableOnScan: true,
+    onScan: (value) => {
+      if (!isScanQtyInput(document.activeElement) || value.length < SCANNER_STREAM_MIN_CHARS) return false;
       void lookup(value);
       return true;
     },

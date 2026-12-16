@@ -124,6 +124,7 @@ export const StockInDialog = ({ open, warehouse, onClose }: StockInDialogProps) 
       unlinked: (code) => t("scan.feedback.unlinked", { code }),
       ambiguous: (code) => t("scan.feedback.ambiguous", { code }),
       failed: (code) => t("scan.feedback.failed", { code }),
+      invalid: (code) => t("scan.feedback.invalid", { code }),
       tooMany: t("scan.feedback.tooMany"),
     },
   });

@@ -2,6 +2,11 @@ import type { LookupStock, MarketRef, WarehouseLookupItem, WarehouseProduct } fr
 
 /** Backend chegarasi (`qty`, `counted` — 100 000 dan oshmaydi; bir yuborishda ≤ 200 qator). */
 export const MAX_LINE_QTY = 100_000;
+
+/** Skan ro'yxatidagi miqdor maydoni belgisi — fokus shu yerda bo'lsa ham skan kod sifatida olinadi (B06). */
+export const SCAN_QTY_INPUT_ATTR = "data-scan-qty";
+export const isScanQtyInput = (element: Element | null): boolean =>
+  element instanceof HTMLElement && element.closest(`[${SCAN_QTY_INPUT_ATTR}]`) !== null;
 export const MAX_LINES = 200;
 
 /** Hal qilingan qator — mahsulot topildi. `qty` — kirimda qo'shiladigan, inventarizatsiyada sanalgan dona. */
@@ -21,13 +26,16 @@ export type ScanItemLine = {
 /**
  * Hal qilinmagan skan (yuborilmaydi): `unlinked` — zavod shtrix kodi hech qaysi mahsulotga bog'lanmagan («Mahsulotga
  * bog'lash»), `notFound` — Elchi kodi / matn topilmadi, `ambiguous` — kod bir nechta marketda (marketni tanlash),
- * `failed` — so'rov bajarilmadi (qayta urinish).
+ * `failed` — so'rov bajarilmadi (qayta urinish), `invalid` — backend kodni rad etdi (400, masalan «Elchi mahsulot
+ * kodi noto'g'ri»; ombor e2e №8): qayta urinish foydasiz, backend matni `message` da ko'rsatiladi.
  */
 export type ScanIssueLine = {
-  kind: "unlinked" | "notFound" | "ambiguous" | "failed";
+  kind: "unlinked" | "notFound" | "ambiguous" | "failed" | "invalid";
   key: string;
   code: string;
   candidates: WarehouseLookupItem[];
+  /** `invalid`: backend xabari (bo'lmasa — umumiy matn). */
+  message?: string | null;
 };
 
 export type ScanLine = ScanItemLine | ScanIssueLine;
@@ -42,7 +50,7 @@ export type ScanLinesAction =
       /** Yangi qator boshlang'ich soni (sukut 1). Mavjud qatorda — +1. */
       initialQty?: number;
     }
-  | { type: "issue"; kind: ScanIssueLine["kind"]; code: string; candidates?: WarehouseLookupItem[] }
+  | { type: "issue"; kind: ScanIssueLine["kind"]; code: string; candidates?: WarehouseLookupItem[]; message?: string | null }
   | { type: "qty"; key: string; qty: number }
   | { type: "remove"; key: string }
   | { type: "reset" };
@@ -83,7 +91,13 @@ export const scanLinesReducer = (lines: ScanLine[], action: ScanLinesAction): Sc
     case "issue": {
       const key = issueKey(action.code);
       return [
-        { kind: action.kind, key, code: action.code, candidates: action.candidates ?? [] },
+        {
+          kind: action.kind,
+          key,
+          code: action.code,
+          candidates: action.candidates ?? [],
+          ...(action.message ? { message: action.message } : {}),
+        },
         ...lines.filter((line) => line.key !== key),
       ];
     }

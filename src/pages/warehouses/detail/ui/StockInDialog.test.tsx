@@ -288,6 +288,75 @@ describe("Inventarizatsiya", () => {
   });
 });
 
+describe("Ombor e2e 2026-12-16 — B10, №8, B06", () => {
+  const httpError = (status: number, message: string) =>
+    Object.assign(new Error(message), { isAxiosError: true, response: { status, data: { statusCode: status, message } } });
+
+  it("B10: sanalgan son banddan kam — yuborish o'chiq, sabab; 409 da backend matni", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<InventoryDialog open warehouse={WAREHOUSE} onClose={vi.fn()} />);
+    await scanIntoField(user, "4780123450017");
+    // Birinchi skan — 1 dona, band 2.
+    expect(await screen.findByText("Band qilingandan (2) kam bo'lishi mumkin emas")).toBeInTheDocument();
+    expect(screen.getByText("1 ta qatorda sanalgan son band qilingandan kam — tuzating.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Tuzatishni saqlash/ })).toBeDisabled();
+
+    const counted = screen.getByRole("textbox", { name: "Quvvatlagich 20 W, sanalgan dona" });
+    await user.clear(counted);
+    await user.type(counted, "6");
+    expect(screen.getByRole("button", { name: /Tuzatishni saqlash/ })).toBeEnabled();
+    await user.type(screen.getByRole("textbox", { name: /Sabab/ }), "Oylik");
+    mocks.post.mockRejectedValueOnce(httpError(409, "Quvvatlagich 20 W: sanalgan 6, band 7 — banddan kam bo'lishi mumkin emas"));
+    await user.click(screen.getByRole("button", { name: /Tuzatishni saqlash/ }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Quvvatlagich 20 W: sanalgan 6, band 7");
+  });
+
+  it("№8: backend kodni rad etsa (400) — uning matni, «Qayta urinish» yo'q", async () => {
+    const base = mocks.get.getMockImplementation()!;
+    mocks.get.mockImplementation((url: string, config?: { params?: Record<string, string> }) =>
+      url === "warehouses/3/lookup" && config?.params?.code === "ELC-P-0001ELC-P-0002"
+        ? Promise.reject(httpError(400, "Elchi mahsulot kodi noto'g'ri: ELC-P-0001ELC-P-0002"))
+        : base(url, config),
+    );
+    const user = userEvent.setup();
+    openStockIn();
+    await scanIntoField(user, "ELC-P-0001ELC-P-0002");
+    expect(await screen.findByText("— kod noto'g'ri")).toBeInTheDocument();
+    expect(screen.getByText("Elchi mahsulot kodi noto'g'ri: ELC-P-0001ELC-P-0002")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Qayta urinish" })).not.toBeInTheDocument();
+  });
+
+  it("B06: fokus miqdor maydonida — skaner kodi miqdorga yozilmaydi, mahsulot sifatida qidiriladi", async () => {
+    const user = userEvent.setup();
+    openStockIn();
+    await scanIntoField(user, "4780123450017");
+    const qty = await screen.findByRole("textbox", { name: /Quvvatlagich 20 W/ });
+    qty.focus();
+    const before = (qty as HTMLInputElement).value;
+    const code = "ELC-P-000142";
+    for (const char of code) {
+      const keyCode = /[A-Z]/i.test(char) ? `Key${char.toUpperCase()}` : /\d/.test(char) ? `Digit${char}` : "Minus";
+      fireEvent.keyDown(qty, { key: char, code: keyCode });
+    }
+    // Brauzer raqamli maydonga yozib ulgurgan qiymat (skaner tugmalari).
+    fireEvent.change(qty, { target: { value: "100000" } });
+    fireEvent.keyDown(qty, { key: "Enter", code: "Enter" });
+    await waitFor(() => expect(mocks.get).toHaveBeenCalledWith("warehouses/3/lookup", { params: { code } }));
+    await waitFor(() => expect(qty).toHaveValue(before));
+  });
+
+  it("B06: odam yozgan son (sekin) — skan emas, qiymat qoladi", async () => {
+    const user = userEvent.setup({ delay: 120 });
+    openStockIn();
+    await scanIntoField(user, "4780123450017");
+    const qty = await screen.findByRole("textbox", { name: /Quvvatlagich 20 W/ });
+    await user.clear(qty);
+    await user.type(qty, "12{Enter}");
+    expect(qty).toHaveValue("12");
+    expect(mocks.get).not.toHaveBeenCalledWith("warehouses/3/lookup", { params: { code: "12" } });
+  });
+});
+
 describe("Kamera — zavod shtrix kodlari (CO66kcoB)", () => {
   it("kirim: oyna maqsadi shtrix kod rejimida; kamera o'qigan EAN-13 — lookup va qator", async () => {
     openStockIn();

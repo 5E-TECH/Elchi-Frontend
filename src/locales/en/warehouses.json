@@ -460,6 +460,8 @@
     "discardText_other": "{{value}} counted items won't be saved.",
     "errors": {
       "empty": "Count at least one product.",
+      "belowReserved_one": "{{value}} line is counted below the reserved quantity — fix it.",
+      "belowReserved_other": "{{value}} lines are counted below the reserved quantity — fix them.",
       "reason": "Enter a reason (at least {{min}} characters)",
       "conflict": "A count is less than reserved, or this stocktaking was already sent with different contents. Check the list.",
       "invalid": "Some lines are invalid or repeated. Check the list."
@@ -507,6 +509,10 @@
       "failed": {
         "title": "— couldn't check",
         "text": "The request failed. Try again."
+      },
+      "invalid": {
+        "title": "— invalid code",
+        "text": "The server rejected this code. Check the sticker or search for the product by name."
       }
     },
     "feedback": {
@@ -516,6 +522,7 @@
       "unlinked": "{{code}} — not linked to any product",
       "ambiguous": "{{code}} — in several shops, choose the shop",
       "failed": "{{code}} — couldn't check",
+      "invalid": "{{code}} — invalid code",
       "tooMany": "No more than 200 items at once"
     }
   },
@@ -662,7 +669,7 @@
   },
   "outgoing": {
     "title": "Orders shipped from the warehouse",
-    "description": "No HQ or mail — the order waits at the branch as “Received”. Pick the items and hand them to a courier; scanning is optional.",
+    "description": "No HQ or mail — the order waits at the branch as “Received”. Pick the items, scan the order QR code in “Assign to courier” and hand them to a courier.",
     "assign": "Assign to courier",
     "searchPlaceholder": "Order number, customer or product",
     "searchLabel": "Search orders shipped from the warehouse",
@@ -671,6 +678,9 @@
       "all": "All",
       "pending": "Not with a courier",
       "courier": "With courier"
+    },
+    "badge": {
+      "road": "On the way"
     },
     "columns": {
       "id": "No.",

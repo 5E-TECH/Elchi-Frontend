@@ -7,6 +7,7 @@ import {
   useInventory,
   type Warehouse,
 } from "../../../../entities/warehouse";
+import { getBackendErrorMessage } from "../../../../shared/lib/backendError";
 import { getErrorStatus } from "../../../../shared/lib/errorKind";
 import { notify } from "../../../../shared/lib/notify";
 import { Button, Dialog, Field, TextInput, useConfirm } from "../../../../shared/ui/primitives";
@@ -60,6 +61,7 @@ export const InventoryDialog = ({ open, warehouse, onClose }: InventoryDialogPro
       unlinked: (code) => t("scan.feedback.notFound", { code }),
       ambiguous: (code) => t("scan.feedback.ambiguous", { code }),
       failed: (code) => t("scan.feedback.failed", { code }),
+      invalid: (code) => t("scan.feedback.invalid", { code }),
       tooMany: t("scan.feedback.tooMany"),
     },
   });
@@ -67,6 +69,8 @@ export const InventoryDialog = ({ open, warehouse, onClose }: InventoryDialogPro
   const items = itemLines(session.lines);
   const issues = issueLines(session.lines);
   const changed = items.filter((line) => line.qty !== (line.stock?.onHand ?? 0)).length;
+  // B10 (ombor e2e): band qilingandan kam sanalgan qator — backend 409 beradi; yuborish o'chiq, qatorda sabab bor.
+  const belowReserved = items.filter((line) => line.qty < (line.stock?.reserved ?? 0)).length;
 
   const resetAll = () => {
     session.reset();
@@ -103,6 +107,10 @@ export const InventoryDialog = ({ open, warehouse, onClose }: InventoryDialogPro
       setSubmitError(t("inventory.errors.empty"));
       return;
     }
+    if (belowReserved > 0) {
+      setSubmitError(t("inventory.errors.belowReserved", { count: belowReserved, value: text.number(belowReserved) }));
+      return;
+    }
     if (reasonInvalid) return;
     const body = { lines: items.map((line) => ({ product_id: line.key, counted: line.qty })), reason: trimmed };
     const idempotencyKey = keys.take(linesFingerprint(session.lines, { warehouseId, reason: trimmed }));
@@ -123,8 +131,11 @@ export const InventoryDialog = ({ open, warehouse, onClose }: InventoryDialogPro
       }
       const status = getErrorStatus(error);
       if (status === 409) keys.reset();
+      // B10: backend aniq sababni aytadi (qaysi mahsulot, band qancha) — umumiy matn faqat xabar bo'lmasa.
+      const backendMessage = status === 409 || status === 400 ? getBackendErrorMessage(error) : undefined;
       setSubmitError(
-        status === 409 ? t("inventory.errors.conflict") : status === 400 ? t("inventory.errors.invalid") : text.writeError(error),
+        backendMessage ??
+          (status === 409 ? t("inventory.errors.conflict") : status === 400 ? t("inventory.errors.invalid") : text.writeError(error)),
       );
     }
   };
@@ -151,7 +162,7 @@ export const InventoryDialog = ({ open, warehouse, onClose }: InventoryDialogPro
           <Button variant="secondary" onClick={() => void close()} disabled={busy}>
             {t("actions.cancel")}
           </Button>
-          <Button type="submit" leftIcon={ClipboardList} loading={busy} disabled={items.length === 0}>
+          <Button type="submit" leftIcon={ClipboardList} loading={busy} disabled={items.length === 0 || belowReserved > 0}>
             {items.length > 0
               ? t("inventory.submitWithCount", {
                   value: t("stockIn.positions", { count: items.length, value: text.number(items.length) }),
@@ -195,7 +206,12 @@ export const InventoryDialog = ({ open, warehouse, onClose }: InventoryDialogPro
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        {issues.length > 0 ? (
+        {belowReserved > 0 ? (
+          <span className="inline-flex items-center gap-1.5 text-[13px] text-danger-fg">
+            <TriangleAlert size={16} aria-hidden="true" className="shrink-0" />
+            {t("inventory.errors.belowReserved", { count: belowReserved, value: text.number(belowReserved) })}
+          </span>
+        ) : issues.length > 0 ? (
           <span className="inline-flex items-center gap-1.5 text-[13px] text-warning-fg">
             <TriangleAlert size={16} aria-hidden="true" className="shrink-0" />
             {t("stockIn.unresolved", { count: issues.length, value: text.number(issues.length) })}

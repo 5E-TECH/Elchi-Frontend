@@ -460,6 +460,8 @@
     "discardText_other": "Sanalgan {{value}} ta pozitsiya saqlanmaydi.",
     "errors": {
       "empty": "Kamida bitta mahsulotni sanang.",
+      "belowReserved_one": "{{value}} ta qatorda sanalgan son band qilingandan kam — tuzating.",
+      "belowReserved_other": "{{value}} ta qatorda sanalgan son band qilingandan kam — tuzating.",
       "reason": "Sababni yozing (kamida {{min}} belgi)",
       "conflict": "Sanalgan son band qilingandan kam yoki inventarizatsiya avval boshqa tarkib bilan yuborilgan. Ro'yxatni tekshiring.",
       "invalid": "Ba'zi qatorlar noto'g'ri yoki takrorlangan. Ro'yxatni tekshiring."
@@ -507,6 +509,10 @@
       "failed": {
         "title": "— tekshirib bo'lmadi",
         "text": "So'rov bajarilmadi. Qayta urinib ko'ring."
+      },
+      "invalid": {
+        "title": "— kod noto'g'ri",
+        "text": "Server bu kodni qabul qilmadi. Stikerni tekshiring yoki mahsulotni nomi bilan qidiring."
       }
     },
     "feedback": {
@@ -516,6 +522,7 @@
       "unlinked": "{{code}} — hech qaysi mahsulotga bog'lanmagan",
       "ambiguous": "{{code}} — bir nechta marketda, marketni tanlang",
       "failed": "{{code}} — tekshirib bo'lmadi",
+      "invalid": "{{code}} — kod noto'g'ri",
       "tooMany": "Bir yuborishda ko'pi bilan 200 ta pozitsiya"
     }
   },
@@ -662,7 +669,7 @@
   },
   "outgoing": {
     "title": "Ombordan ketadigan buyurtmalar",
-    "description": "Bosh ofis va pochtasiz — buyurtma filialda «Qabul qilindi» bo'lib turadi. Mahsulotni terib kuryerga bering, skanerlash shart emas.",
+    "description": "Bosh ofis va pochtasiz — buyurtma filialda «Qabul qilindi» bo'lib turadi. Mahsulotni terib, «Kuryerga biriktirish» bo'limida buyurtma QR kodini skanerlab kuryerga bering.",
     "assign": "Kuryerga biriktirish",
     "searchPlaceholder": "Buyurtma raqami, mijoz yoki mahsulot",
     "searchLabel": "Ombordan ketadigan buyurtmalarni qidirish",
@@ -671,6 +678,9 @@
       "all": "Barchasi",
       "pending": "Kuryerga berilmagan",
       "courier": "Kuryerda"
+    },
+    "badge": {
+      "road": "Yo'lda"
     },
     "columns": {
       "id": "№",

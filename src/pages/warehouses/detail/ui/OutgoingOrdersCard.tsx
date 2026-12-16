@@ -5,6 +5,7 @@ import { useSelector } from "react-redux";
 import { PackageOpen, SearchX, Truck } from "lucide-react";
 import { canViewDispatchPage } from "../../../../app/lib/access";
 import { useOrders } from "../../../../entities/order/api/orderApi";
+import { isCourierHeldOrder } from "../../../../entities/orders/custody";
 import type { OrderListItem, OrderListParams, OrderStatus } from "../../../../entities/order/types/order";
 import { formatPhone } from "../../../../shared/lib/formatPhone";
 import {
@@ -30,15 +31,26 @@ const PAGE_SIZES = [10, 25, 50] as const;
 const SEARCH_DEBOUNCE_MS = 400;
 
 /**
- * Chiplar (maket): «Barchasi» — filialda turgan («Qabul qilindi») va kuryerdagi («Kutilmoqda») buyurtmalar;
- * «Kuryerga berilmagan» — `received`; «Kuryerda» — `waiting` (`received → waiting` — kuryerga berish).
+ * Chiplar (maket). E01 (ombor e2e, 2026-12-16): «Kuryerda» holatdan emas, posilka KIMDA turganidan —
+ * `courier_hold=any` (backend: `holder_type = COURIER` va holat yo'lda / kutilmoqda / mijoz kutilmoqda). Shunda
+ * kuryer pochtani hali qabul qilmagan (`on the road`) buyurtma ham «Kuryerda» chipida, filialga qaytgan `waiting`
+ * («kelmagan» tasdiqlangan) esa unda yo'q.
+ * - «Barchasi» — filialda yoki kuryerda turgan ochiq buyurtmalar;
+ * - «Kuryerga berilmagan» — `received` (filialda, kuryerga hali berilmagan);
+ * - «Kuryerda» — kuryer qo'lida.
  */
 type Chip = "all" | "pending" | "courier";
-const CHIP_STATUSES: Record<Chip, OrderStatus[]> = {
-  all: ["received", "waiting"],
-  pending: ["received"],
-  courier: ["waiting"],
+const OPEN_STATUSES: OrderStatus[] = ["received", "on the road", "waiting", "waiting_customer"];
+const CHIP_PARAMS: Record<Chip, Pick<OrderListParams, "status" | "courier_hold">> = {
+  all: { status: OPEN_STATUSES },
+  pending: { status: ["received"] },
+  courier: { status: ["on the road", "waiting", "waiting_customer"], courier_hold: "any" },
 };
+
+/** Qatordagi belgi — posilka kimda: filialda, kuryerga jo'natilgan (hali qabul qilmagan) yoki kuryerda. */
+type Custody = "pending" | "road" | "courier";
+const custodyOf = (order: OrderListItem): Custody =>
+  !isCourierHeldOrder(order) ? "pending" : order.status === "on the road" ? "road" : "courier";
 
 const BASE_PARAMS: OrderListParams = { fulfillment_source: "WAREHOUSE" };
 
@@ -89,38 +101,49 @@ export const OutgoingOrdersCard = () => {
   };
 
   const searchPart = search ? { search } : {};
-  const query = useGetOrders({ ...BASE_PARAMS, ...searchPart, status: CHIP_STATUSES[chip], page, limit }, true, undefined, {
+  const query = useGetOrders({ ...BASE_PARAMS, ...searchPart, ...CHIP_PARAMS[chip], page, limit }, true, undefined, {
     silentError: true,
   });
-  // Chip sonlari — qidiruv bilan bir xil doirada, faqat `total` kerak.
-  const pendingQuery = useGetOrders({ ...BASE_PARAMS, ...searchPart, status: CHIP_STATUSES.pending, page: 1, limit: 10 }, true, undefined, {
-    silentError: true,
-  });
-  const courierQuery = useGetOrders({ ...BASE_PARAMS, ...searchPart, status: CHIP_STATUSES.courier, page: 1, limit: 10 }, true, undefined, {
-    silentError: true,
-  });
+  // Chip sonlari — qidiruv bilan bir xil doirada, faqat `total` kerak (har chip o'z so'rovi: «Barchasi» endi
+  // ikkisining yig'indisi emas — filialga qaytgan `waiting` ikkalasida ham yo'q).
+  const countParams = (value: Chip): OrderListParams => ({ ...BASE_PARAMS, ...searchPart, ...CHIP_PARAMS[value], page: 1, limit: 10 });
+  const allQuery = useGetOrders(countParams("all"), true, undefined, { silentError: true });
+  const pendingQuery = useGetOrders(countParams("pending"), true, undefined, { silentError: true });
+  const courierQuery = useGetOrders(countParams("courier"), true, undefined, { silentError: true });
   const pendingTotal = totalOf(pendingQuery.data);
-  const courierTotal = totalOf(courierQuery.data);
   const counts: Record<Chip, number | null> = {
-    all: pendingTotal !== null && courierTotal !== null ? pendingTotal + courierTotal : null,
+    all: totalOf(allQuery.data),
     pending: pendingTotal,
-    courier: courierTotal,
+    courier: totalOf(courierQuery.data),
   };
 
   const rows = useMemo(() => query.data?.data ?? [], [query.data?.data]);
   const total = totalOf(query.data) ?? rows.length;
   const filtersActive = Boolean(search) || chip !== "all";
 
-  const statusBadge = (order: OrderListItem) =>
-    order.status === "waiting" ? (
-      <Badge tone="success" dot>
-        {t("outgoing.chips.courier")}
-      </Badge>
-    ) : (
+  const statusBadge = (order: OrderListItem) => {
+    const custody = custodyOf(order);
+    if (custody === "courier") {
+      return (
+        <Badge tone="success" dot>
+          {t("outgoing.chips.courier")}
+        </Badge>
+      );
+    }
+    if (custody === "road") {
+      return (
+        <Badge tone="info" dot>
+          {t("outgoing.badge.road")}
+        </Badge>
+      );
+    }
+    return (
       <Badge tone="warning" dot>
         {t("outgoing.chips.pending")}
       </Badge>
     );
+  };
+  const courierName = (order: OrderListItem) => (custodyOf(order) !== "pending" ? order.courier?.name : undefined);
   const itemLine = (name: string, qty: number) => t("outgoing.itemLine", { name, qty: text.number(qty) });
   const orderHref = (order: OrderListItem) => `/orders/edit/${encodeURIComponent(order.id)}`;
 
@@ -179,8 +202,8 @@ export const OutgoingOrdersCard = () => {
       cell: (order) => (
         <span className="flex flex-col items-start gap-1">
           {statusBadge(order)}
-          {order.status === "waiting" && order.courier?.name ? (
-            <span className="whitespace-nowrap text-[13px] text-text-muted">{order.courier.name}</span>
+          {courierName(order) ? (
+            <span className="whitespace-nowrap text-[13px] text-text-muted">{courierName(order)}</span>
           ) : null}
         </span>
       ),
@@ -202,8 +225,8 @@ export const OutgoingOrdersCard = () => {
       <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs text-text-muted">
         <span>{order.market?.name ?? ""}</span>
         <span className="whitespace-nowrap">
-          {order.status === "waiting" && order.courier?.name
-            ? t("outgoing.courierLine", { name: order.courier.name })
+          {courierName(order)
+            ? t("outgoing.courierLine", { name: courierName(order) })
             : text.dateTime(order.createdAt)}
         </span>
       </span>
