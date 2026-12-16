@@ -14,7 +14,11 @@ import {
   type MarketStockParams,
   type MarketStockRow,
   type MarketStockWarehouse,
+  MOVEMENT_REASON_CODES,
+  type MovementReason,
+  type MovementReasonCode,
   type MovementRefType,
+  type MovementSummary,
   type MovementType,
   type AvailabilityParams,
   type OrderSourcePreview,
@@ -333,6 +337,33 @@ export const normalizeWarehouseStock = (value: unknown): WarehouseStockData => {
   };
 };
 
+const toMovementReason = (value: unknown): MovementReason | null => {
+  const record = asRecord(value);
+  if (!record) return null;
+  const code = textOrNull(record.code);
+  const label = textOrNull(record.label);
+  if (!code && !label) return null;
+  return {
+    code: code && (MOVEMENT_REASON_CODES as readonly string[]).includes(code) ? (code as MovementReasonCode) : null,
+    label,
+  };
+};
+
+const toMovementSummary = (value: unknown): MovementSummary | null => {
+  const record = asRecord(value);
+  if (!record) return null;
+  return {
+    in: numberOf(record.in),
+    out: numberOf(record.out),
+    returned: numberOf(record.returned),
+    adjustPlus: numberOf(record.adjust_plus),
+    adjustMinus: numberOf(record.adjust_minus),
+    net: numberOf(record.net),
+    openingOnHand: numberOrNull(record.opening_on_hand),
+    closingOnHand: numberOrNull(record.closing_on_hand),
+  };
+};
+
 const toMovement = (value: unknown): WarehouseMovement | null => {
   const record = asRecord(value);
   const type = toMovementType(record?.type);
@@ -349,6 +380,8 @@ const toMovement = (value: unknown): WarehouseMovement | null => {
     refType: toRefType(record.ref_type),
     refId: idOf(record.ref_id),
     orderId: idOf(record.order_id) ?? (record.ref_type === "order" ? idOf(record.ref_id) : null),
+    parentOrderId: idOf(record.parent_order_id),
+    reason: toMovementReason(record.reason),
     note: textOrNull(record.note),
     createdAt,
     product: {
@@ -374,6 +407,7 @@ export const normalizeWarehouseMovements = (value: unknown): WarehouseMovementDa
   return {
     warehouse: toShort(payload.warehouse),
     items,
+    summary: toMovementSummary(payload.summary),
     total: numberOf(payload.total, items.length),
     page: numberOf(payload.page, 1),
     limit: numberOf(payload.limit, items.length),

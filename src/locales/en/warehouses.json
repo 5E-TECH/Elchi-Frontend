@@ -307,6 +307,15 @@
     "notFoundTitle": "No movements match these filters",
     "emptyDescription": "Receipts, issues, returns and stock counts are recorded here.",
     "tableLabel": "Warehouse history",
+    "summary": {
+      "title": "Period totals",
+      "in": "Receipts",
+      "out": "Issued",
+      "returned": "Returned to warehouse",
+      "adjust": "Adjustments",
+      "net": "Net change",
+      "balance": "Stock: {{from}} at the start → {{to}} at the end"
+    },
     "count_one": "{{value}} movement",
     "count_other": "{{value}} movements",
     "columns": {
@@ -327,14 +336,18 @@
       "RESERVE": "Reserved",
       "RELEASE": "Reservation released",
       "MOVE_IN": "Transferred in",
-      "MOVE_OUT": "Transferred out"
+      "MOVE_OUT": "Transferred out",
+      "remove": "Removed"
     },
     "reason": {
       "OUT": "Went to order <order>№{{order}}</order>",
       "RETURN": "Returned from cancelled order <order>№{{order}}</order>",
       "RESERVE": "Reserved for order <order>№{{order}}</order>",
       "RELEASE": "Reservation for order <order>№{{order}}</order> released",
-      "ADJUST": "Count: {{before}} → {{after}}"
+      "ADJUST": "Count: {{before}} → {{after}}",
+      "remove": "Removed from the warehouse: {{before}} → {{after}}",
+      "partialReturn": "Partial sale remainder <order>№{{order}}</order> (parent order <parent>№{{parent}}</parent>) returned",
+      "partialReturnNoParent": "Partial sale remainder <order>№{{order}}</order> returned"
     },
     "reasonNoOrder": {
       "IN": "Product added to the warehouse",
@@ -494,7 +507,15 @@
       "failed": {
         "title": "— couldn't check",
         "text": "The request failed. Try again."
-      }
+      },
+      "throttled": {
+        "title": "— please wait",
+        "text": "The server is temporarily limiting requests. The scan isn't lost — it will be rechecked automatically soon.",
+        "textIn_one": "The server is temporarily limiting requests. The scan isn't lost — it will be rechecked automatically in {{value}} second.",
+        "textIn_other": "The server is temporarily limiting requests. The scan isn't lost — it will be rechecked automatically in {{value}} seconds."
+      },
+      "scans_one": "{{value}} scan",
+      "scans_other": "{{value}} scans"
     },
     "feedback": {
       "added": "{{name}} added",
@@ -503,7 +524,30 @@
       "unlinked": "{{code}} — not linked to any product",
       "ambiguous": "{{code}} — in several shops, choose the shop",
       "failed": "{{code}} — couldn't check",
-      "tooMany": "No more than 200 items at once"
+      "tooMany": "No more than 200 items at once",
+      "throttled": "{{code}} — please wait"
+    },
+    "confirm": {
+      "title": "Check before sending",
+      "cancel": "Back to the list",
+      "large": "{{name}} — {{value}}",
+      "largeHint": "The quantity is very large. The cursor may have stayed in the quantity field and the scanner typed the code as a number.",
+      "largeMore_one": "{{value}} more item has a very large quantity",
+      "largeMore_other": "{{value}} more items have a very large quantity",
+      "stockIn": {
+        "description": "Some rows in the list need attention.",
+        "unresolved_one": "{{value}} scan unresolved — won't be added to stock",
+        "unresolved_other": "{{value}} scans unresolved — won't be added to stock",
+        "unresolvedHint": "Resolve the yellow and red rows (retry, link, choose the shop) or add without them.",
+        "confirm": "Add anyway"
+      },
+      "inventory": {
+        "description": "Some rows in the list need attention.",
+        "unresolved_one": "{{value}} scan unresolved — won't be counted",
+        "unresolved_other": "{{value}} scans unresolved — won't be counted",
+        "unresolvedHint": "Without them the stock may be recorded lower than it is. Resolve the rows first.",
+        "confirm": "Save anyway"
+      }
     }
   },
   "link": {

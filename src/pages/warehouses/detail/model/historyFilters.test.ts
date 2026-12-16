@@ -61,8 +61,7 @@ describe("«Tarix» filtrlari — URL va backend so'rovi", () => {
       from: "2026-12-30T19:00:00.000Z",
       to: "2026-12-31T19:00:00.000Z",
       product_id: "201",
-      ref_type: "order",
-      ref_id: "10241",
+      order_id: "10241",
     });
   });
 });

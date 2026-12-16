@@ -307,6 +307,15 @@
     "notFoundTitle": "Bu filtrlar bo'yicha harakat yo'q",
     "emptyDescription": "Kirim, chiqim, qaytish va inventarizatsiya shu yerda yoziladi.",
     "tableLabel": "Ombor tarixi",
+    "summary": {
+      "title": "Davr jami",
+      "in": "Kirim",
+      "out": "Chiqim",
+      "returned": "Omborga qaytdi",
+      "adjust": "Tuzatish",
+      "net": "Sof o'zgarish",
+      "balance": "Qoldiq: davr boshida {{from}} → oxirida {{to}}"
+    },
     "count_one": "{{value}} ta harakat",
     "count_other": "{{value}} ta harakat",
     "columns": {
@@ -327,14 +336,18 @@
       "RESERVE": "Band",
       "RELEASE": "Band bo'shadi",
       "MOVE_IN": "Ko'chib keldi",
-      "MOVE_OUT": "Ko'chirildi"
+      "MOVE_OUT": "Ko'chirildi",
+      "remove": "O'chirildi"
     },
     "reason": {
       "OUT": "<order>№{{order}}</order> buyurtmaga ketdi",
       "RETURN": "Bekor qilingan <order>№{{order}}</order> buyurtmadan qaytdi",
       "RESERVE": "<order>№{{order}}</order> buyurtmaga band qilindi",
       "RELEASE": "<order>№{{order}}</order> buyurtmadan band bo'shadi",
-      "ADJUST": "Sanoq: {{before}} → {{after}}"
+      "ADJUST": "Sanoq: {{before}} → {{after}}",
+      "remove": "Ombordan o'chirildi: {{before}} → {{after}}",
+      "partialReturn": "Qisman sotuv qoldig'i <order>№{{order}}</order> (asosiy <parent>№{{parent}}</parent>) qaytdi",
+      "partialReturnNoParent": "Qisman sotuv qoldig'i <order>№{{order}}</order> qaytdi"
     },
     "reasonNoOrder": {
       "IN": "Omborga mahsulot qo'shildi",
@@ -494,7 +507,15 @@
       "failed": {
         "title": "— tekshirib bo'lmadi",
         "text": "So'rov bajarilmadi. Qayta urinib ko'ring."
-      }
+      },
+      "throttled": {
+        "title": "— biroz kuting",
+        "text": "Server so'rovlarni vaqtincha chekladi. Skan yo'qolmaydi — tez orada o'zi qayta tekshiriladi.",
+        "textIn_one": "Server so'rovlarni vaqtincha chekladi. Skan yo'qolmaydi — {{value}} soniyadan keyin o'zi qayta tekshiriladi.",
+        "textIn_other": "Server so'rovlarni vaqtincha chekladi. Skan yo'qolmaydi — {{value}} soniyadan keyin o'zi qayta tekshiriladi."
+      },
+      "scans_one": "{{value}} ta skan",
+      "scans_other": "{{value}} ta skan"
     },
     "feedback": {
       "added": "{{name}} qo'shildi",
@@ -503,7 +524,30 @@
       "unlinked": "{{code}} — hech qaysi mahsulotga bog'lanmagan",
       "ambiguous": "{{code}} — bir nechta marketda, marketni tanlang",
       "failed": "{{code}} — tekshirib bo'lmadi",
-      "tooMany": "Bir yuborishda ko'pi bilan 200 ta pozitsiya"
+      "tooMany": "Bir yuborishda ko'pi bilan 200 ta pozitsiya",
+      "throttled": "{{code}} — biroz kuting"
+    },
+    "confirm": {
+      "title": "Yuborishdan oldin tekshiring",
+      "cancel": "Ro'yxatga qaytish",
+      "large": "{{name}} — {{value}}",
+      "largeHint": "Miqdor juda katta. Kursor miqdor maydonida qolib, skaner kodni songa yozgan bo'lishi mumkin.",
+      "largeMore_one": "Yana {{value}} ta pozitsiyada miqdor juda katta",
+      "largeMore_other": "Yana {{value}} ta pozitsiyada miqdor juda katta",
+      "stockIn": {
+        "description": "Ro'yxatda e'tibor talab qiladigan qatorlar bor.",
+        "unresolved_one": "{{value}} ta skan hal qilinmagan — qoldiqqa qo'shilmaydi",
+        "unresolved_other": "{{value}} ta skan hal qilinmagan — qoldiqqa qo'shilmaydi",
+        "unresolvedHint": "Sariq va qizil qatorlarni hal qiling (qayta urinish, bog'lash, market tanlash) yoki ularsiz qo'shing.",
+        "confirm": "Baribir qo'shish"
+      },
+      "inventory": {
+        "description": "Ro'yxatda e'tibor talab qiladigan qatorlar bor.",
+        "unresolved_one": "{{value}} ta skan hal qilinmagan — sanalmaydi",
+        "unresolved_other": "{{value}} ta skan hal qilinmagan — sanalmaydi",
+        "unresolvedHint": "Ular hisobga kirmasa, qoldiq kam yozilishi mumkin. Avval qatorlarni hal qiling.",
+        "confirm": "Baribir saqlash"
+      }
     }
   },
   "link": {

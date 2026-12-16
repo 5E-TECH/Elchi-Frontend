@@ -203,6 +203,10 @@ export type WarehouseMovement = {
   refId: string | null;
   /** «Buyurtma №…». */
   orderId: string | null;
+  /** Qisman sotuv qoldig'i qaytganda — ota buyurtma (`orderId` — bola). BE #935. */
+  parentOrderId: string | null;
+  /** Sabab (BE #935): kod + tayyor o'zbekcha yorliq. Eski backend — `null`. */
+  reason: MovementReason | null;
   /** Kirim izohi / inventarizatsiya sababi. */
   note: string | null;
   createdAt: string;
@@ -211,9 +215,43 @@ export type WarehouseMovement = {
   actor: WarehouseActor | null;
 };
 
+export const MOVEMENT_REASON_CODES = [
+  "stock_in",
+  "inventory",
+  "remove",
+  "order_out",
+  "order_return",
+  "partial_return",
+  "reserve",
+  "release",
+  "move",
+  "other",
+] as const;
+export type MovementReasonCode = (typeof MOVEMENT_REASON_CODES)[number];
+/** `code` — ro'yxatdagi kod yoki `null` (yangi, FE bilmaydigan kod — `label` ko'rsatiladi). */
+export type MovementReason = { code: MovementReasonCode | null; label: string | null };
+
+/**
+ * Davr jami (BE #935) — butun filtrlangan to'plam bo'yicha, sahifadan qat'i nazar. `in`, `out`, `returned`, `adjustPlus`,
+ * `adjustMinus` — musbat dona; `net` — ishorali sof o'zgarish; `openingOnHand` / `closingOnHand` — faqat mahsulot
+ * tanlanganda (davr boshidagi va oxiridagi qoldiq), aks holda `null`.
+ */
+export type MovementSummary = {
+  in: number;
+  out: number;
+  returned: number;
+  adjustPlus: number;
+  adjustMinus: number;
+  net: number;
+  openingOnHand: number | null;
+  closingOnHand: number | null;
+};
+
 export type WarehouseMovementData = {
   warehouse: WarehouseShort | null;
   items: WarehouseMovement[];
+  /** Eski backend (BE #935 gacha) — `null`. */
+  summary: MovementSummary | null;
   total: number;
   page: number;
   limit: number;
@@ -371,6 +409,8 @@ export type WarehouseMovementParams = {
   market_id?: string;
   ref_type?: MovementRefType;
   ref_id?: string;
+  /** BE #935: buyurtma bo'yicha — otaning qisman sotuv bolalari qaytishi ham kiradi. */
+  order_id?: string;
   from?: string;
   to?: string;
   page?: number;
