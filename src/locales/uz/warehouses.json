@@ -362,7 +362,8 @@
       "uncertain": "Javob kelmadi — kirim saqlangan bo'lishi mumkin. Qoldiq yangilandi; qayta yuborish xavfsiz (ikki marta qo'shilmaydi).",
       "paused": "To'xtatilgan omborga kirim qilinmaydi — avval qayta yoqing"
     },
-    "pausedHint": "To'xtatilgan omborga kirim qilinmaydi — avval qayta yoqing"
+    "pausedHint": "To'xtatilgan omborga kirim qilinmaydi — avval qayta yoqing",
+    "pausedHintAdmin": "To'xtatilgan omborga kirim qilinmaydi — omborni admin qayta yoqadi"
   },
   "inventory": {
     "title": "Inventarizatsiya",
@@ -585,7 +586,7 @@
   },
   "registrator": {
     "noteTitle": "Faqat ko'rish",
-    "noteText": "Kirim, inventarizatsiya va omborni to'xtatishni admin bajaradi. Siz qoldiq va harakatlarni ko'rasiz."
+    "noteText": "Kirim va inventarizatsiya — faqat o'z filialingiz omborida. Bu omborda qoldiq va harakatlarni ko'rasiz."
   },
   "outgoing": {
     "title": "Ombordan ketadigan buyurtmalar",

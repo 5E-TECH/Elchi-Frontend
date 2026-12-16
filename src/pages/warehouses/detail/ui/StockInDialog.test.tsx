@@ -173,7 +173,9 @@ describe("Kirim oynasi — yuborish va Idempotency-Key", () => {
   it("POST stock-in: qatorlar, izoh, `Idempotency-Key`; muvaffaqiyat xabari", async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
-    renderWithProviders(<StockInDialog open warehouse={WAREHOUSE} onClose={onClose} />);
+    renderWithProviders(<StockInDialog open warehouse={WAREHOUSE} onClose={onClose} />, {
+      preloadedState: { role: { id: "1", role: "superadmin", region: null, name: "superadmin" } } as never,
+    });
     await scanIntoField(user, "4780123450017");
     await screen.findByText("Quvvatlagich 20 W");
     await user.type(screen.getByRole("textbox", { name: /Izoh/ }), "3 quti");
@@ -246,7 +248,9 @@ describe("Kirim oynasi — to'xtatilgan ombor (XtcEyQjb)", () => {
       url === "warehouses" ? Promise.resolve({ data: { data: [paused], total: 1 } }) : base(url, config),
     );
     const user = userEvent.setup();
-    renderWithProviders(<StockInDialog open warehouse={normalizeWarehouse(paused)} onClose={vi.fn()} />);
+    renderWithProviders(<StockInDialog open warehouse={normalizeWarehouse(paused)} onClose={vi.fn()} />, {
+      preloadedState: { role: { id: "1", role: "superadmin", region: null, name: "superadmin" } } as never,
+    });
     expect(await screen.findByText(PAUSED_TEXT)).toBeInTheDocument();
     expect(screen.queryByText("Darhol qoldiqqa qo'shiladi")).not.toBeInTheDocument();
     await scanIntoField(user, "4780123450017");
