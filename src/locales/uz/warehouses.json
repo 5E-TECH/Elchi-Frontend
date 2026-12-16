@@ -434,7 +434,15 @@
       "failed": {
         "title": "— tekshirib bo'lmadi",
         "text": "So'rov bajarilmadi. Qayta urinib ko'ring."
-      }
+      },
+      "throttled": {
+        "title": "— biroz kuting",
+        "text": "Server so'rovlarni vaqtincha chekladi. Skan yo'qolmaydi — tez orada o'zi qayta tekshiriladi.",
+        "textIn_one": "Server so'rovlarni vaqtincha chekladi. Skan yo'qolmaydi — {{value}} soniyadan keyin o'zi qayta tekshiriladi.",
+        "textIn_other": "Server so'rovlarni vaqtincha chekladi. Skan yo'qolmaydi — {{value}} soniyadan keyin o'zi qayta tekshiriladi."
+      },
+      "scans_one": "{{value}} ta skan",
+      "scans_other": "{{value}} ta skan"
     },
     "feedback": {
       "added": "{{name}} qo'shildi",
@@ -443,7 +451,30 @@
       "unlinked": "{{code}} — hech qaysi mahsulotga bog'lanmagan",
       "ambiguous": "{{code}} — bir nechta marketda, marketni tanlang",
       "failed": "{{code}} — tekshirib bo'lmadi",
-      "tooMany": "Bir yuborishda ko'pi bilan 200 ta pozitsiya"
+      "tooMany": "Bir yuborishda ko'pi bilan 200 ta pozitsiya",
+      "throttled": "{{code}} — biroz kuting"
+    },
+    "confirm": {
+      "title": "Yuborishdan oldin tekshiring",
+      "cancel": "Ro'yxatga qaytish",
+      "large": "{{name}} — {{value}}",
+      "largeHint": "Miqdor juda katta. Kursor miqdor maydonida qolib, skaner kodni songa yozgan bo'lishi mumkin.",
+      "largeMore_one": "Yana {{value}} ta pozitsiyada miqdor juda katta",
+      "largeMore_other": "Yana {{value}} ta pozitsiyada miqdor juda katta",
+      "stockIn": {
+        "description": "Ro'yxatda e'tibor talab qiladigan qatorlar bor.",
+        "unresolved_one": "{{value}} ta skan hal qilinmagan — qoldiqqa qo'shilmaydi",
+        "unresolved_other": "{{value}} ta skan hal qilinmagan — qoldiqqa qo'shilmaydi",
+        "unresolvedHint": "Sariq va qizil qatorlarni hal qiling (qayta urinish, bog'lash, market tanlash) yoki ularsiz qo'shing.",
+        "confirm": "Baribir qo'shish"
+      },
+      "inventory": {
+        "description": "Ro'yxatda e'tibor talab qiladigan qatorlar bor.",
+        "unresolved_one": "{{value}} ta skan hal qilinmagan — sanalmaydi",
+        "unresolved_other": "{{value}} ta skan hal qilinmagan — sanalmaydi",
+        "unresolvedHint": "Ular hisobga kirmasa, qoldiq kam yozilishi mumkin. Avval qatorlarni hal qiling.",
+        "confirm": "Baribir saqlash"
+      }
     }
   },
   "link": {

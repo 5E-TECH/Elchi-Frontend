@@ -1,5 +1,5 @@
 // dizayn-v2: superadmin-warehouse-stock-in-dialog, admin-warehouse-stock-in-dialog
-import { CircleX, Link2, Minus, Plus, RotateCw, Store, Tag, Trash2, TriangleAlert, X } from "lucide-react";
+import { CircleX, Hourglass, Link2, Minus, Plus, RotateCw, Store, Tag, Trash2, TriangleAlert, X } from "lucide-react";
 import { ProductCodeTag, type WarehouseLookupItem } from "../../../../entities/warehouse";
 import { formatKgValue } from "../../../../entities/delivery-pricing";
 import { cx } from "../../../../shared/lib/cx";
@@ -54,7 +54,9 @@ const QtyStepper = ({
           mode="number"
           value={String(value)}
           onValueChange={(next) => onChange(next === "" ? 0 : Number(next))}
-          // Enter (yoki fokus shu yerda qolganda USB skaner yuborgan Enter) oynani yuborib yubormasin.
+          // Enter oynani yuborib yubormasin. Fokus shu yerda qolganda USB skaner kodi miqdorga yozilmaydi (ombor
+          // auditi №4): sessiya skanerni ushlaydi va maydonni skandan oldingi qiymatiga qaytaradi — shuning uchun
+          // bu yerda `data-scanner-ignore` YO'Q (`useScanSession`).
           onKeyDown={(event) => {
             if (event.key === "Enter") event.preventDefault();
           }}
@@ -62,7 +64,6 @@ const QtyStepper = ({
           inputClassName="text-center"
           maxLength={6}
           readOnly={disabled}
-          data-scanner-ignore=""
         />
       </span>
       <IconButton
@@ -98,9 +99,22 @@ export const ScanLinesList = ({
   const text = useWarehouseText();
   const { t } = text;
 
+  const issueText = (line: ScanIssueLine) => {
+    if (line.kind === "unlinked") {
+      if (!onLink) return t("scan.issue.unlinked.textInventory");
+      return marketName ? t("scan.issue.unlinked.textMarket", { market: marketName }) : t("scan.issue.unlinked.text");
+    }
+    if (line.kind === "throttled") {
+      return line.retryInSec
+        ? t("scan.issue.throttled.textIn", { count: line.retryInSec, value: text.number(line.retryInSec) })
+        : t("scan.issue.throttled.text");
+    }
+    return t(`scan.issue.${line.kind}.text`);
+  };
+
   const issue = (line: ScanIssueLine) => {
-    const warning = line.kind === "unlinked" || line.kind === "ambiguous";
-    const Icon = warning ? TriangleAlert : CircleX;
+    const warning = line.kind === "unlinked" || line.kind === "ambiguous" || line.kind === "throttled";
+    const Icon = line.kind === "throttled" ? Hourglass : warning ? TriangleAlert : CircleX;
     return (
       <li
         key={line.key}
@@ -117,16 +131,12 @@ export const ScanLinesList = ({
               <span className={cx("font-semibold", warning ? "text-warning-fg" : "text-danger-fg")}>
                 {t(`scan.issue.${line.kind}.title`)}
               </span>
+              {/* Ombor auditi №3: har skan — bitta dona; hal bo'lganda hammasi qo'shiladi. */}
+              {line.scans > 1 ? (
+                <StatusBadge tone="neutral" label={t("scan.issue.scans", { count: line.scans, value: text.number(line.scans) })} />
+              ) : null}
             </span>
-            <span className="text-[13px] text-text-muted">
-              {line.kind === "unlinked" && !onLink
-                ? t("scan.issue.unlinked.textInventory")
-                : line.kind === "unlinked"
-                ? marketName
-                  ? t("scan.issue.unlinked.textMarket", { market: marketName })
-                  : t("scan.issue.unlinked.text")
-                : t(`scan.issue.${line.kind}.text`)}
-            </span>
+            <span className="text-[13px] text-text-muted">{issueText(line)}</span>
             {line.kind === "ambiguous" ? (
               <span className="mt-1 flex flex-wrap gap-2">
                 {line.candidates.map((candidate) => (
