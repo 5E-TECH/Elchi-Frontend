@@ -155,7 +155,8 @@ export const useScanSession = ({
     (code: string, scan: boolean) => {
       const retryInSec = Math.max(1, Math.ceil((cooldownUntilRef.current - Date.now()) / 1000));
       dispatch({ type: "issue", kind: "throttled", code, scan, retryInSec });
-      void playScanFeedback("error", messages.throttled(code), undefined, { voice: "wait" });
+      // Skan yo'qolmagan, faqat kutmoqda — xato emas: «topilmadi» kabi ogohlantirish ohangi + «Biroz kuting».
+      void playScanFeedback("missing", messages.throttled(code), undefined, { voice: "wait" });
     },
     [messages],
   );

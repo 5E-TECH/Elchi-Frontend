@@ -1,3 +1,4 @@
+import { TriangleAlert } from "lucide-react";
 import type { ConfirmConsequence, ConfirmOptions } from "../../../../shared/ui/primitives";
 import type { WarehouseText } from "../../model/useWarehouseText";
 import { largeQtyLines, unresolvedScans, type ScanLine } from "./scanLines";
@@ -43,6 +44,8 @@ export const scanSubmitWarnings = (
 
   return {
     title: t("scan.confirm.title"),
+    icon: TriangleAlert,
+    iconTone: "warning",
     description: t(`scan.confirm.${variant}.description`),
     consequences,
     confirmLabel: t(`scan.confirm.${variant}.confirm`),
