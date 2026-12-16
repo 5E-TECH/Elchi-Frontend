@@ -106,7 +106,7 @@ describe("Kirim oynasi — skaner oqimi", () => {
     const list = await screen.findByRole("list", { name: "Skanerlangan mahsulotlar" });
     expect(await within(list).findByText("Quvvatlagich 20 W")).toBeInTheDocument();
     expect(within(list).getByText("7 dona")).toBeInTheDocument();
-    expect(mocks.get).toHaveBeenCalledWith("warehouses/3/lookup", { params: { code: "4780123450017" } });
+    expect(mocks.get).toHaveBeenCalledWith("warehouses/3/lookup", { params: { code: "4780123450017" }, failFast: true });
     await scanIntoField(user, "4780123450017");
     expect(await within(list).findByText("+1 · qayta skan")).toBeInTheDocument();
     expect(within(list).getByRole("textbox", { name: "Quvvatlagich 20 W, qo'shiladigan dona" })).toHaveValue("2");
@@ -165,7 +165,7 @@ describe("Kirim oynasi — skaner oqimi", () => {
     openStockIn();
     await user.type(scanField(), "Peps");
     await user.click(await screen.findByRole("option", { name: /Pepsi 1 l/ }));
-    await waitFor(() => expect(mocks.get).toHaveBeenCalledWith("warehouses/3/lookup", { params: { code: "ELC-P-000007" } }));
+    await waitFor(() => expect(mocks.get).toHaveBeenCalledWith("warehouses/3/lookup", { params: { code: "ELC-P-000007" }, failFast: true }));
   });
 });
 
@@ -297,7 +297,7 @@ describe("Kamera — zavod shtrix kodlari (CO66kcoB)", () => {
     await act(async () => target?.onScan("4780123450017", "camera"));
     const list = await screen.findByRole("list", { name: "Skanerlangan mahsulotlar" });
     expect(await within(list).findByText("Quvvatlagich 20 W")).toBeInTheDocument();
-    expect(mocks.get).toHaveBeenCalledWith("warehouses/3/lookup", { params: { code: "4780123450017" } });
+    expect(mocks.get).toHaveBeenCalledWith("warehouses/3/lookup", { params: { code: "4780123450017" }, failFast: true });
     resetScanTargets();
   });
 

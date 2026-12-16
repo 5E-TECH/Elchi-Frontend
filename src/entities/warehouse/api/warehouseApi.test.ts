@@ -316,9 +316,16 @@ describe("so'rovlar", () => {
   it("lookup — kod query parametrida (QR matnidagi `/` ham), market ixtiyoriy", async () => {
     mocks.get.mockResolvedValue({ data: { data: [] } });
     await lookupWarehouseCode("3", "ELC-P-000142");
-    expect(mocks.get).toHaveBeenLastCalledWith("warehouses/3/lookup", { params: { code: "ELC-P-000142" } });
+    // `failFast` (tarmoq-01): sekin tarmoqda skan 60–120 s kutmaydi — 20 s, jim qayta urinishsiz.
+    expect(mocks.get).toHaveBeenLastCalledWith("warehouses/3/lookup", {
+      params: { code: "ELC-P-000142" },
+      failFast: true,
+    });
     await lookupWarehouseCode("3", "4780123450017", "121");
-    expect(mocks.get).toHaveBeenLastCalledWith("warehouses/3/lookup", { params: { code: "4780123450017", market_id: "121" } });
+    expect(mocks.get).toHaveBeenLastCalledWith("warehouses/3/lookup", {
+      params: { code: "4780123450017", market_id: "121" },
+      failFast: true,
+    });
   });
 
   it("kirim va inventarizatsiya — `Idempotency-Key` sarlavhasi bilan", async () => {
