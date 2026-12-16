@@ -31,7 +31,7 @@ export const STOCK_LEVELS = ["ok", "low", "out"] as const;
 export type StockLevel = (typeof STOCK_LEVELS)[number];
 
 /**
- * Harakat turi: IN — Kirim, RESERVE — Band, OUT — Chiqim (kuryerga berildi), RELEASE — band bo'shadi (bekor),
+ * Harakat turi: IN — Kirim, RESERVE — Band, OUT — Chiqim (buyurtmaga ombordan chiqdi: kuryerga yoki filialda sotuvda), RELEASE — band bo'shadi (bekor),
  * RETURN — Omborga qaytdi, ADJUST — Tuzatish (inventarizatsiya), MOVE_* — ko'chirish (hozir yo'q).
  */
 export const MOVEMENT_TYPES = ["IN", "RESERVE", "OUT", "RELEASE", "RETURN", "ADJUST", "MOVE_OUT", "MOVE_IN"] as const;

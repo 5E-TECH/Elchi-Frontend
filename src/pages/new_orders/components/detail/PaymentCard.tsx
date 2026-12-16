@@ -3,34 +3,71 @@ import { useTranslation } from "react-i18next";
 import { cx } from "../../../../shared/lib/cx";
 import { formatMoneyLocalized } from "../../../../shared/lib/formatMoney";
 import { Card } from "../../../../shared/ui/primitives";
+import { normalizeOrderStatus } from "../../../../entities/order";
 import { ExtraCostRequestRow } from "./ExtraCostRequestRow";
 import type { OrderDetail } from "./orderDetailModel";
 
 /**
- * «To'lov»: Jami (16 · 700), To'lanishi kerak (600), To'langan (muted 600) — qatorlar orasida chiziq. Qo'shimcha
- * xarajat so'rovi bo'lsa (SPEC v2) — oxirida «Qo'shimcha xarajat» qatori (summa, holat, tovarlar).
+ * «To'lov»: birinchi qator (16 · 700), marketga to'lanadi (600), to'langan (muted 600) — qatorlar orasida chiziq.
+ * Qo'shimcha xarajat so'rovi bo'lsa (SPEC v2) — oxirida «Qo'shimcha xarajat» qatori (summa, holat, tovarlar).
  *
- * `hideMarketMoney` (D5NxxpJW — menejer, filial, registrator): faqat «Jami». «To'lanishi kerak» = jami − market
- * tarifi, ya'ni market tarifini ochadi; backend ham bu maydonlarni yubormaydi.
+ * Ega 2026-12-16 (UX tahlili, 1-bosqich): yorliqlar kim kimga to'lashini aytadi. Birinchi qator holatga qarab —
+ * «Mijozdan olinadi» (yo'lda), «Mijozdan olingan» (sotilgan / to'langan), «Buyurtma summasi» (bekor / qaytgan); avval
+ * hamma holatda «Jami» edi. Ikkinchi va uchinchi qator — xodimga «Marketga to'lanadi / to'langan», marketga
+ * «Sizga to'lanadi / to'langan» (avval «To'lanishi kerak» — 0 so'm «mijozdan hech narsa olinmaydi» deb o'qilardi).
+ *
+ * `hideMarketMoney` (D5NxxpJW — menejer, filial, registrator): faqat birinchi qator. Marketga to'lanadigan summa =
+ * jami − market tarifi, ya'ni market tarifini ochadi; backend ham bu maydonlarni yubormaydi.
  */
+export type PaymentAudience = "staff" | "market";
+
+const DELIVERED_STATUSES = new Set(["sold", "paid", "partly_paid"]);
+const NOT_COLLECTED_STATUSES = new Set(["cancelled", "cancelled (sent)", "returned_to_market", "closed"]);
+
+/** Birinchi qator yorlig'i (`newOrders` kaliti) — buyurtma holatiga qarab. */
+export const paymentTotalLabelKey = (status: unknown) => {
+  const normalized = normalizeOrderStatus(status) ?? "";
+  if (DELIVERED_STATUSES.has(normalized)) return "paymentRow.collected";
+  if (NOT_COLLECTED_STATUSES.has(normalized)) return "paymentRow.amount";
+  return "collectFromCustomer";
+};
+
 export const PaymentCard = ({
   order,
   hideMarketMoney = false,
+  audience = "staff",
   className,
 }: {
   order: OrderDetail;
   hideMarketMoney?: boolean;
+  /** `market` — market va uning operatori: «Sizga to'lanadi / to'langan». */
+  audience?: PaymentAudience;
   className?: string;
 }) => {
   const { t, i18n } = useTranslation("newOrders");
   const language = i18n.resolvedLanguage ?? i18n.language;
   const rows = [
-    { key: "total", label: t("total"), value: order.total_price, valueClass: "text-base font-bold text-text" },
+    {
+      key: "total",
+      label: t(paymentTotalLabelKey(order.status)),
+      value: order.total_price,
+      valueClass: "text-base font-bold text-text",
+    },
     ...(hideMarketMoney
       ? []
       : [
-          { key: "toBePaid", label: t("toBePaid"), value: order.to_be_paid, valueClass: "font-semibold text-text" },
-          { key: "paid", label: t("paid"), value: order.paid_amount, valueClass: "font-semibold text-text-muted" },
+          {
+            key: "toBePaid",
+            label: t(audience === "market" ? "paymentRow.toYou" : "paymentRow.toMarket"),
+            value: order.to_be_paid,
+            valueClass: "font-semibold text-text",
+          },
+          {
+            key: "paid",
+            label: t(audience === "market" ? "paymentRow.paidToYou" : "paymentRow.paidToMarket"),
+            value: order.paid_amount,
+            valueClass: "font-semibold text-text-muted",
+          },
         ]),
   ];
 

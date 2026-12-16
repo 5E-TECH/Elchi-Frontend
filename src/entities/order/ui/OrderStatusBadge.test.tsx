@@ -179,7 +179,8 @@ describe("OrderStatusBadge — «Kuryerda» (waiting + kuryer)", () => {
   ] as const)("%s → «Kuryerda», ton va nuqta «Kutilmoqda» niki", (_label, order) => {
     renderStage("waiting", order);
     const el = screen.getByTestId("badge");
-    expect(el).toHaveTextContent("Kuryerda");
+    // Ega 2026-12-16 (UX tahlili): holat nomi bir xil — «Kutilmoqda · kuryerda» (bekor bosqichlari kabi).
+    expect(el).toHaveTextContent("Kutilmoqda · kuryerda");
     expect(el).toHaveAttribute("data-order-status", "waiting");
     expect(el).toHaveAttribute("data-holder", "courier");
     expect(el).toHaveClass("text-warning-fg");
@@ -199,8 +200,8 @@ describe("OrderStatusBadge — «Kuryerda» (waiting + kuryer)", () => {
   });
 
   it.each([
-    ["ru", "У курьера"],
-    ["en", "With courier"],
+    ["ru", "Ожидается · у курьера"],
+    ["en", "Waiting · with courier"],
   ])("%s: «%s»", async (language, label) => {
     await i18n.changeLanguage(language);
     try {

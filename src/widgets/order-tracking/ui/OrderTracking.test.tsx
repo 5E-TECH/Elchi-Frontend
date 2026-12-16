@@ -84,6 +84,9 @@ describe("OrderTracking (Ho5qcDn4)", () => {
     renderWithProviders(<OrderTracking orderId="1" />, { preloadedState: asAdmin });
 
     expect(screen.getByText("27 ta yozuv — eng yangisi tepada")).toBeInTheDocument();
+    // 5 tadan ko'p yozuv — desktopda ham yig'ilgan (ega 2026-12-16).
+    expect(screen.getByTestId("tracking-body")).toHaveClass("hidden");
+    await user.click(screen.getByRole("button", { name: "Tarixni ko'rsatish" }));
     await user.click(screen.getByRole("button", { name: "Ko'proq yuklash" }));
     expect(loadMore).toHaveBeenCalled();
     tracking.state = { ...tracking.state, hasMore: false, total: null, loadMore: () => {} };
@@ -118,6 +121,24 @@ describe("OrderTracking (Ho5qcDn4)", () => {
 
     await user.click(screen.getByRole("button", { name: "Tarixni yig'ish" }));
     expect(screen.getByTestId("tracking-body")).toHaveClass("hidden");
+  });
+
+  it("ega 2026-12-16: desktopda 5 tadan ko'p yozuv — yig'ilgan ochiladi, sarlavhada soni, bosilsa ochiladi", async () => {
+    setViewport(false);
+    const user = userEvent.setup();
+    tracking.state = {
+      ...tracking.state,
+      events: Array.from({ length: 6 }, (_, index) =>
+        event(String(6 - index), `2026-10-0${6 - index}T10:00:00Z`, "received", `Xodim ${6 - index}`),
+      ),
+    };
+    renderWithProviders(<OrderTracking orderId="1" />, { preloadedState: asAdmin });
+
+    expect(screen.getByText("6 ta yozuv — eng yangisi tepada")).toBeInTheDocument();
+    expect(screen.getByTestId("tracking-body")).toHaveClass("hidden");
+    await user.click(screen.getByRole("button", { name: "Tarixni ko'rsatish" }));
+    expect(screen.getByTestId("tracking-body")).not.toHaveClass("hidden");
+    expect(screen.getAllByTestId("tracking-event")).toHaveLength(6);
   });
 
   it("kuryer telefonda: butun enli qator-tugma, «Tarixni ko'rsatish» bosilganda ochiladi", async () => {

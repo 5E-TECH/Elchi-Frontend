@@ -69,7 +69,7 @@ export { OrderReturnPlace, OrderStatusBadge } from "./ui/OrderStatusBadge";
 export { useCancelReturnPlaceText } from "./ui/useCancelReturnPlaceText";
 export { useCancelHandoverMethodLabel } from "./ui/useCancelHandoverMethodLabel";
 export type { OrderStatusBadgeProps } from "./ui/OrderStatusBadge";
-export { formatOrderRef, orderNumberOf, toOrderSearchTerm } from "./model/orderNumber";
+export { formatOrderRef, orderNumberFromId, orderNumberOf, toOrderSearchTerm } from "./model/orderNumber";
 // lQjt6sKP: almashtirish — yaratish formasidagi eski (yetkazilgan) buyurtma tanlovi.
 export {
   fetchReplaceableOrders,

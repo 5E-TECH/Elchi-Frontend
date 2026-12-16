@@ -803,7 +803,7 @@ describe("Kuryer buyurtmalari — COURIER-SCAN: kuryer skani = qabul, «Qabul qi
     renderPage();
 
     const taken = screen.getByText("Skan bilan olingan").closest("tr")!;
-    expect(within(taken).getByText("Kuryerda")).toBeInTheDocument();
+    expect(within(taken).getByText("Kutilmoqda · kuryerda")).toBeInTheDocument();
     expect(within(taken).queryByText("Yo'lda")).toBeNull();
   });
 

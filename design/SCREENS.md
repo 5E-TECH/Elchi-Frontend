@@ -1554,7 +1554,7 @@ Har route: fayllar (birinchisi — routes.tsx dagi sahifa), guard zanjiri, kim o
 
 #### `/warehouses/:id` — Ombor tafsiloti — qoldiq, harakatlar, kirim, inventarizatsiya, to'xtatish (menejer — faqat ko'rish)
 
-- **Fayllar:** `src/pages/warehouses/detail/index.tsx` · `src/pages/warehouses/detail/ui/WarehouseKpis.tsx` · `src/pages/warehouses/detail/ui/WarehouseActionsMenu.tsx` · `src/pages/warehouses/detail/ui/StockPanel.tsx` · `src/pages/warehouses/detail/ui/MovementsPanel.tsx` · `src/pages/warehouses/detail/ui/MovementItem.tsx` · `src/pages/warehouses/detail/ui/RecentMovementsCard.tsx` · `src/pages/warehouses/detail/ui/StockInDialog.tsx` · `src/pages/warehouses/detail/ui/ScanProductField.tsx` · `src/pages/warehouses/detail/ui/ScanLinesList.tsx` · `src/pages/warehouses/detail/ui/LinkBarcodeDialog.tsx` · `src/pages/warehouses/detail/ui/InventoryDialog.tsx` · `src/pages/warehouses/detail/ui/ThresholdDialog.tsx` · `src/pages/warehouses/detail/ui/OutgoingOrdersCard.tsx` · `src/entities/warehouse/ui/ProductCodeTag.tsx`
+- **Fayllar:** `src/pages/warehouses/detail/index.tsx` · `src/pages/warehouses/detail/ui/WarehouseKpis.tsx` · `src/pages/warehouses/detail/ui/WarehouseActionsMenu.tsx` · `src/pages/warehouses/detail/ui/StockPanel.tsx` · `src/pages/warehouses/detail/ui/HistoryPanel.tsx` · `src/pages/warehouses/detail/ui/MovementItem.tsx` · `src/pages/warehouses/detail/ui/RecentMovementsCard.tsx` · `src/pages/warehouses/detail/ui/StockInDialog.tsx` · `src/pages/warehouses/detail/ui/ScanProductField.tsx` · `src/pages/warehouses/detail/ui/ScanLinesList.tsx` · `src/pages/warehouses/detail/ui/LinkBarcodeDialog.tsx` · `src/pages/warehouses/detail/ui/InventoryDialog.tsx` · `src/pages/warehouses/detail/ui/ThresholdDialog.tsx` · `src/pages/warehouses/detail/ui/OutgoingOrdersCard.tsx` · `src/entities/warehouse/ui/ProductCodeTag.tsx`
 - **Qobiq:** DashboardLayout · **Guard:** `canViewWarehouses` (access.ts → canViewWarehouses)
 - **Rollar:** superadmin, admin, manager (REGIONAL · HYBRID — o'z filiali ombori, faqat ko'rish (yXC91RRx); menyu bandi faqat GET /warehouses bo'sh bo'lmasa (XtcEyQjb)), registrator (hamma omborlar, faqat ko'rish (XtcEyQjb, ega 2026-10-24); menyuda yo'q — maket roles.json registrator.menu da «warehouse» yo'q (ega qarori kutilmoqda))
 - **Menyuda:** yo'q — «Omborlar» qatori; menejerda — «Ombor» bandi
@@ -4163,10 +4163,10 @@ Tegayotgan fayl qaysi route(lar)ga tegishli — o'sha route'ning maketlarini 2-b
 | `src/pages/users/detail/UserDetailPage.tsx` | `/new-orders/userDetail/:id`, `/all-users/:id` |
 | `src/pages/users/list/UserListPage.tsx` | `/all-users` |
 | `src/pages/warehouses/detail/index.tsx` | `/warehouses/:id` |
+| `src/pages/warehouses/detail/ui/HistoryPanel.tsx` | `/warehouses/:id` |
 | `src/pages/warehouses/detail/ui/InventoryDialog.tsx` | `/warehouses/:id` |
 | `src/pages/warehouses/detail/ui/LinkBarcodeDialog.tsx` | `/warehouses/:id` |
 | `src/pages/warehouses/detail/ui/MovementItem.tsx` | `/warehouses/:id` |
-| `src/pages/warehouses/detail/ui/MovementsPanel.tsx` | `/warehouses/:id` |
 | `src/pages/warehouses/detail/ui/OutgoingOrdersCard.tsx` | `/warehouses/:id` |
 | `src/pages/warehouses/detail/ui/RecentMovementsCard.tsx` | `/warehouses/:id` |
 | `src/pages/warehouses/detail/ui/ScanLinesList.tsx` | `/warehouses/:id` |

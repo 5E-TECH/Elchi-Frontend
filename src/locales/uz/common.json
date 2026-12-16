@@ -358,5 +358,11 @@
     "title": "Ilovaning yangi versiyasi chiqdi.",
     "text": "Ochiq formani saqlab, keyin yangilang.",
     "reload": "Yangilash"
+  },
+  "translateOffer": {
+    "title": "Sahifani brauzer tarjima qilmoqda.",
+    "text": "Avtomatik tarjima sahifalarni buzishi mumkin. Ilova o'zbek tilida ham bor.",
+    "switch": "O'zbekchada ochish",
+    "dismiss": "Hozir emas"
   }
 }

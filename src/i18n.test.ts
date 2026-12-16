@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import i18n, { loadAppLocales } from "./i18n";
+import i18n, { changeAppLanguage, loadAppLocales } from "./i18n";
 import uzRest from "./locales/uzRest";
 
 /**
@@ -30,5 +30,19 @@ describe("o'zbekcha tarjimalar: yadro + qolgani", () => {
     const first = loadAppLocales();
     expect(loadAppLocales()).toBe(first);
     await expect(first).resolves.toBeUndefined();
+  });
+});
+
+describe("`<html lang>` — ilova tili (2026-12-16, brauzer tarjimasi)", () => {
+  it("til almashsa `<html lang>` ham almashadi — ruscha sahifani Chrome «o'zbekcha» deb tarjima qilmaydi", async () => {
+    try {
+      await changeAppLanguage("ru");
+      expect(document.documentElement.lang).toBe("ru");
+      await changeAppLanguage("en-US");
+      expect(document.documentElement.lang).toBe("en");
+    } finally {
+      await changeAppLanguage("uz");
+    }
+    expect(document.documentElement.lang).toBe("uz");
   });
 });

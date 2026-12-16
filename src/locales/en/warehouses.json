@@ -166,7 +166,7 @@
     "tabsLabel": "Warehouse sections",
     "tabs": {
       "stock": "Stock",
-      "movements": "Movements"
+      "movements": "History"
     },
     "managerOf": "Manager: {{name}}, branch manager",
     "managerYou": "Manager: {{name}} (you)",
@@ -227,6 +227,8 @@
       "thresholdEditAria": "{{name}} — change the low stock threshold ({{value}})",
       "removeAria": "Remove «{{name}}» from the warehouse",
       "remove": "Remove from warehouse",
+      "history": "History",
+      "historyAria": "History of «{{name}}»",
       "positions_one": "{{value}} item",
       "positions_other": "{{value}} items",
       "summary": "{{positions}} · {{pcs}}",
@@ -240,19 +242,15 @@
       "notFoundDescription": "Try changing the search or filters."
     },
     "movements": {
-      "filtersLabel": "Movement filters",
-      "typeFilter": "Type",
-      "listLabel": "Movement log",
       "loading": "Loading movements",
       "loadFailed": "Couldn't load movements",
       "emptyTitle": "No movements yet",
       "emptyDescription": "Receipts, reservations, issues, returns and adjustments are recorded here.",
-      "notFoundTitle": "No movements of this type",
       "pagination": "{{from}}–{{to}} of {{total}} movements"
     },
     "recent": {
       "title": "Recent movements",
-      "description": "Receipts, reservations, issues, returns and adjustments",
+      "description": "Receipts, issues, returns and stock counts",
       "showAll": "All"
     }
   },
@@ -270,7 +268,7 @@
     "title": {
       "IN": "Admin added products",
       "RESERVE": "Order #{{order}} created",
-      "OUT": "Order #{{order}} handed to courier",
+      "OUT": "Order #{{order}} — issued from the warehouse",
       "RELEASE": "Order #{{order}} — reservation released",
       "RETURN": "Order #{{order}} returned to the warehouse",
       "ADJUST": "Stocktaking: {{before}} → {{after}}",
@@ -279,11 +277,72 @@
     },
     "titleNoOrder": {
       "RESERVE": "Reserved for an order",
-      "OUT": "Handed to courier",
+      "OUT": "Issued from the warehouse",
       "RELEASE": "Reservation released",
       "RETURN": "Returned to the warehouse"
     },
     "actor": "{{name}}, {{role}}"
+  },
+  "history": {
+    "filtersLabel": "History filters",
+    "date": "Period",
+    "datePlaceholder": "All time",
+    "kindFilter": "Type",
+    "kind": {
+      "all": "All",
+      "allHint": "Receipts, issues, returns and stock counts",
+      "in": "Receipt",
+      "out": "Issued",
+      "return": "Returned to warehouse",
+      "adjust": "Stock count",
+      "reserve": "Reservations",
+      "reserveHint": "Reserved for an order — stock does not change"
+    },
+    "product": "Product",
+    "productPlaceholder": "All products",
+    "productEmpty": "No products in this warehouse",
+    "order": "Order number",
+    "orderPlaceholder": "Order №",
+    "reservationsHidden": "Reservation records are hidden — they do not change stock. To see them, choose «Type: Reservations».",
+    "notFoundTitle": "No movements match these filters",
+    "emptyDescription": "Receipts, issues, returns and stock counts are recorded here.",
+    "tableLabel": "Warehouse history",
+    "count_one": "{{value}} movement",
+    "count_other": "{{value}} movements",
+    "columns": {
+      "date": "Date",
+      "action": "Movement",
+      "product": "Product",
+      "qty": "Quantity",
+      "after": "Stock after",
+      "actor": "By"
+    },
+    "afterShort": "Stock: {{value}}",
+    "type": {
+      "IN": "Receipt",
+      "OUT": "Issued",
+      "RETURN": "Returned to warehouse",
+      "ADJUST": "Adjustment",
+      "inventory": "Stock count",
+      "RESERVE": "Reserved",
+      "RELEASE": "Reservation released",
+      "MOVE_IN": "Transferred in",
+      "MOVE_OUT": "Transferred out"
+    },
+    "reason": {
+      "OUT": "Went to order <order>№{{order}}</order>",
+      "RETURN": "Returned from cancelled order <order>№{{order}}</order>",
+      "RESERVE": "Reserved for order <order>№{{order}}</order>",
+      "RELEASE": "Reservation for order <order>№{{order}}</order> released",
+      "ADJUST": "Count: {{before}} → {{after}}"
+    },
+    "reasonNoOrder": {
+      "IN": "Product added to the warehouse",
+      "OUT": "Went to an order",
+      "RETURN": "Returned to the warehouse",
+      "RESERVE": "Reserved for an order",
+      "RELEASE": "Reservation released"
+    }
   },
   "actorRole": {
     "superadmin": "superadmin",

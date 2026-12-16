@@ -46,6 +46,9 @@ type OrderTrackingProps = {
 
 const normalize = (value?: string | number | null) => String(value ?? "").trim();
 
+/** Bundan ko'p yozuvli tarix desktopda ham yig'ilgan ochiladi (sarlavhada «N ta yozuv» ko'rinib turadi). */
+const LONG_HISTORY = 5;
+
 /** Telefonda (< 768) blok YIG'ILGAN ochiladi — sahifani cho'zib yubormasin (Ho5qcDn4, maket telefon ko'rinishi). */
 const PHONE_QUERY = "(max-width: 767px)";
 const isPhoneViewport = () =>
@@ -104,7 +107,10 @@ export const OrderTracking = ({
     orderId,
     canViewTracking,
   );
-  const [open, setOpen] = useState(() => !defaultCollapsed && !isPhoneViewport());
+  // Foydalanuvchi bosmaguncha: desktopda ochiq, telefonda / `defaultCollapsed` da yig'ilgan; ega 2026-12-16 (UX tahlili,
+  // 1-bosqich) — LONG_HISTORY dan ko'p yozuvda desktopda ham yig'ilgan (24 yozuv sahifani ~4000px cho'zardi).
+  const [initialOpen] = useState(() => !defaultCollapsed && !isPhoneViewport());
+  const [manualOpen, setManualOpen] = useState<boolean | null>(null);
   const bodyId = useId();
   const titleId = useId();
 
@@ -114,8 +120,9 @@ export const OrderTracking = ({
   const count = hasMore && total !== null ? Math.max(total, events.length) : events.length;
   const title = t("tracking.title");
   const subtitle = count > 0 ? t("tracking.newestFirst", { count }) : null;
+  const open = manualOpen ?? (initialOpen && count <= LONG_HISTORY);
   const toggleLabel = open ? t("tracking.collapse") : t("tracking.expand");
-  const toggle = () => setOpen((value) => !value);
+  const toggle = () => setManualOpen(!open);
   const isCourier = variant === "courier";
 
   const query = {
