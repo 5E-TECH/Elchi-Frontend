@@ -22,6 +22,7 @@
       "paid": "To'langan",
       "cancelled": "Bekor qilingan",
       "returned_to_market": "Marketga topshirildi",
+      "returned_to_warehouse": "Omborga qaytdi",
       "paidHint": "To'langan va qisman to'langan buyurtmalar",
       "cancelledHint": "Bekor qilingan va bekor — jo'natilgan buyurtmalar",
       "createdHint": "Telegram botda yaratilgan, market guruhida tasdiqlanishini kutayotgan buyurtmalar"

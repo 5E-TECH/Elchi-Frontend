@@ -1,7 +1,7 @@
 // dizayn-v2: superadmin-orders-filters-mobile, admin-orders-filters-mobile, registrator-orders-filters-mobile
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { ORDER_STATUS_NS, ORDER_STATUS_REGISTRY } from "../../../entities/order";
+import { ORDER_STATUS_NS, orderListStatusLabelKey } from "../../../entities/order";
 import { useOrders } from "../../../entities/order/api/orderApi";
 import type { DeliveryType, OrderFulfillmentSource } from "../../../entities/order/types/order";
 import { COURIER_HOLD_FILTERS } from "../../../entities/orders/courierHold";
@@ -285,7 +285,7 @@ export const OrderFiltersSheet = ({ open, onClose, initial, role, withDate, sear
               onClick={() => toggleStatus(status)}
               className={CHIP}
             >
-              {t(ORDER_STATUS_REGISTRY[status].labelKey, { ns: ORDER_STATUS_NS })}
+              {t(orderListStatusLabelKey(status), { ns: ORDER_STATUS_NS })}
             </Pressable>
           ))}
         </div>

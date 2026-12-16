@@ -114,6 +114,23 @@ describe("searchEntry", () => {
     expect(entry).toMatchObject({ kind: "orders", href: "/orders/edit/uuid-1", orderId: "10241", status: "new" });
   });
 
+  it("BE #936: omborga qaytgan buyurtma — `display_status` bo'lsa «Omborga qaytdi» belgisi", () => {
+    const entry = toSearchEntry(
+      item({
+        source: "order",
+        type: "order",
+        sourceId: "uuid-2",
+        title: "Order #10244",
+        metadata: { status: "returned_to_market", display_status: "returned_to_warehouse" },
+      }),
+    );
+    expect(entry.status).toBe("returned_to_warehouse");
+    const market = toSearchEntry(
+      item({ source: "order", type: "order", sourceId: "uuid-3", title: "Order #10245", metadata: { status: "returned_to_market" } }),
+    );
+    expect(market.status).toBe("returned_to_market");
+  });
+
   it("keeps the legacy user types and leaves unknown results without a link", () => {
     expect(toSearchEntry(item({ type: "market", sourceId: "3" })).href).toBe("/all-users/3");
     expect(toSearchEntry(item({ source: "catalog", type: "product", sourceId: "9" }))).toMatchObject({ kind: "other", href: null });
