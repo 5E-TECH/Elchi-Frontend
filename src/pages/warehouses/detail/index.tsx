@@ -2,9 +2,19 @@
 import { memo, useId, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { useSelector } from "react-redux";
-import { Building2, Calendar, CirclePause, CirclePlay, Download, PackagePlus, User, Warehouse as WarehouseIcon } from "lucide-react";
+import {
+  Building2,
+  Calendar,
+  CirclePause,
+  CirclePlay,
+  ClipboardList,
+  Download,
+  PackagePlus,
+  User,
+  Warehouse as WarehouseIcon,
+} from "lucide-react";
 import type { RootState } from "../../../app/config/store";
-import { canManageWarehouses, canViewAllWarehouses } from "../../../app/lib/access";
+import { canManageWarehouses, canViewAllWarehouses, warehouseStockWritable } from "../../../app/lib/access";
 import {
   exportWarehouseStock,
   HqWarehouseBadge,
@@ -65,6 +75,8 @@ const MetaItem = ({ icon: Icon, children }: { icon: typeof Building2; children: 
  * avval qayta yoqing»; XtcEyQjb — backend ham 409 `WAREHOUSE_PAUSED`).
  * Registrator (XtcEyQjb): admin ko'rinishi amallarsiz — «← Omborlar», «Excelga yuklash» (o'qish), «Faqat ko'rish»
  * izohi; kirim, inventarizatsiya, chegara va to'xtatish yo'q (maket yo'q — eng yaqini `superadmin-warehouse-detail`).
+ * O'Z filiali omborida (ega 2026-12-16, `warehouseStockWritable`) — «Mahsulot qo'shish» va «Inventarizatsiya»
+ * tugmasi (⋯ menyusiz; skaner shu oynalarda); chegara, qoldiqdan o'chirish va to'xtatish — baribir faqat admin.
  * Filial menejeri (maket `manager-warehouse-detail`): faqat ko'rish — «Qoldiqni admin boshqaradi» izohi, amallarsiz,
  * «Mas'ul: … (siz)», «Ombordan ketadigan buyurtmalar» kartasi (`OutgoingOrdersCard`, 6kHnNH9j).
  * Markaziy ombor (Pa1KaXmj; maket yo'q — eng yaqini `superadmin-warehouse-detail`): holat yonida «Markaziy» belgisi,
@@ -85,6 +97,8 @@ const WarehouseDetailPage = () => {
   const togglePause = useSetWarehousePaused();
   const query = useWarehouse(id);
   const warehouse = query.data ?? undefined;
+  // Kirim va inventarizatsiya: admin — hamma omborda, registrator — o'z filiali omborida.
+  const canWriteStock = useSelector(warehouseStockWritable(warehouse));
 
   const tab: DetailTab = searchParams.get("tab") === "movements" ? "movements" : "stock";
   const setTab = (next: DetailTab) =>
@@ -206,7 +220,7 @@ const WarehouseDetailPage = () => {
     </Button>
   ) : null;
   const actions =
-    canManage && warehouse ? (
+    canWriteStock && warehouse ? (
       <>
         {exportButton}
         {/* XtcEyQjb: to'xtatilgan omborga kirim yo'q — tugma o'chiq, sababi sarlavha ostidagi izohda. */}
@@ -219,11 +233,18 @@ const WarehouseDetailPage = () => {
         >
           {t("stockIn.open")}
         </Button>
-        <WarehouseActionsMenu
-          paused={paused}
-          onInventory={() => setInventoryOpen(true)}
-          onTogglePause={() => void askTogglePause(warehouse)}
-        />
+        {canManage ? (
+          <WarehouseActionsMenu
+            paused={paused}
+            onInventory={() => setInventoryOpen(true)}
+            onTogglePause={() => void askTogglePause(warehouse)}
+          />
+        ) : (
+          // Registrator: to'xtatish / qayta yoqish yo'q — ⋯ menyuda yolg'iz band qolmasin, to'g'ridan-to'g'ri tugma.
+          <Button variant="secondary" leftIcon={ClipboardList} aria-haspopup="dialog" onClick={() => setInventoryOpen(true)}>
+            {t("detail.menu.inventory")}
+          </Button>
+        )}
       </>
     ) : canViewAll && warehouse ? (
       exportButton
@@ -261,12 +282,12 @@ const WarehouseDetailPage = () => {
         />
       )}
 
-      {canManage && paused ? (
+      {canWriteStock && paused ? (
         <NoteAlert id={pausedHintId} icon={CirclePause}>
-          {t("stockIn.pausedHint")}
+          {t(canManage ? "stockIn.pausedHint" : "stockIn.pausedHintAdmin")}
         </NoteAlert>
       ) : null}
-      {canViewAll && !canManage ? (
+      {canViewAll && !canWriteStock ? (
         <NoteAlert title={t("registrator.noteTitle")}>{t("registrator.noteText")}</NoteAlert>
       ) : null}
       {!canViewAll ? <NoteAlert title={t("manager.noteTitle")}>{t("manager.noteText")}</NoteAlert> : null}
@@ -305,6 +326,7 @@ const WarehouseDetailPage = () => {
                 <StockPanel
                   warehouseId={warehouse.id}
                   canManage={canManage}
+                  canAddStock={canWriteStock}
                   addStockDisabled={paused}
                   onHandTotal={warehouse.summary.onHand}
                   onEditThreshold={setThresholdRow}
@@ -323,10 +345,14 @@ const WarehouseDetailPage = () => {
         </>
       )}
 
-      {canManage ? (
+      {canWriteStock ? (
         <>
           <StockInDialog open={stockInOpen} warehouse={warehouse ?? null} onClose={() => setStockInOpen(false)} />
           <InventoryDialog open={inventoryOpen} warehouse={warehouse ?? null} onClose={() => setInventoryOpen(false)} />
+        </>
+      ) : null}
+      {canManage ? (
+        <>
           {warehouse ? (
             <ThresholdDialog
               warehouseId={warehouse.id}

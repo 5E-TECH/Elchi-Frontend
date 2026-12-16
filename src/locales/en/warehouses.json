@@ -362,7 +362,8 @@
       "uncertain": "No response — the receipt may have been saved. Stock was refreshed; sending again is safe (it won't be added twice).",
       "paused": "A paused warehouse can't receive stock — resume it first"
     },
-    "pausedHint": "A paused warehouse can't receive stock — resume it first"
+    "pausedHint": "A paused warehouse can't receive stock — resume it first",
+    "pausedHintAdmin": "A paused warehouse can't receive stock — an admin resumes it"
   },
   "inventory": {
     "title": "Stocktaking",
@@ -585,7 +586,7 @@
   },
   "registrator": {
     "noteTitle": "View only",
-    "noteText": "Stock-in, inventory and pausing are done by an admin. You can see stock and movements."
+    "noteText": "Stock-in and inventory — only in your own branch's warehouse. Here you can see stock and movements."
   },
   "outgoing": {
     "title": "Orders shipped from the warehouse",

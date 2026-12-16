@@ -40,6 +40,8 @@ import { canManageDeliveryTariffs } from "./access";
 import { canCorrectPayments } from "./access";
 // 2026-12-07: «Maosh to'lash» — o'z describe bloki (pastda).
 import { canPaySalary, canPaySalaryByBank } from "./access";
+// Ega 2026-12-16 («Ha, ruxsat ber»): registrator — o'z filiali omborida kirim va inventarizatsiya.
+import { canManageWarehouses, warehouseStockWritable, warehouseStockWriteScope, WAREHOUSE_WRITE_ALL } from "./access";
 
 /**
  * B0 — kirish huquqi sidebar'dan AJRATILDI.
@@ -420,5 +422,48 @@ describe("canPaySalary / canPaySalaryByBank — «Maosh to'lash» (ega 2026-12-0
       expect(canPaySalaryByBank(s), caseName).toBe(caseName === "superadmin");
     }
     expect(canPaySalaryByBank(state(null))).toBe(false);
+  });
+});
+
+
+describe("warehouseStockWritable — ombor kirimi va inventarizatsiyasi (ega 2026-12-16)", () => {
+  const withBranch = (role: string, user: Record<string, unknown>): RootState =>
+    ({ role: { role }, user: { user } }) as unknown as RootState;
+  const samarqand = { branchId: "11" };
+  const hq = { branchId: "1" };
+
+  it("superadmin va admin — hamma omborlar", () => {
+    for (const role of ["superadmin", "admin"]) {
+      expect(warehouseStockWriteScope(state(role)), role).toBe(WAREHOUSE_WRITE_ALL);
+      expect(warehouseStockWritable(samarqand)(state(role)), role).toBe(true);
+      expect(warehouseStockWritable(hq)(state(role)), role).toBe(true);
+    }
+  });
+
+  it("registrator — faqat o'z filiali ombori (branch_id ham, branch.id ham)", () => {
+    const hqRegistrator = withBranch("registrator", { branch: { id: 1, type: "HQ" } });
+    expect(warehouseStockWriteScope(hqRegistrator)).toBe("1");
+    expect(warehouseStockWritable(hq)(hqRegistrator)).toBe(true);
+    expect(warehouseStockWritable(samarqand)(hqRegistrator)).toBe(false);
+
+    const regional = withBranch("registrator", { branch_id: "11" });
+    expect(warehouseStockWritable(samarqand)(regional)).toBe(true);
+    expect(warehouseStockWritable(hq)(regional)).toBe(false);
+  });
+
+  it("filiali noma'lum registrator, ombor yuklanmagan yoki boshqa rollar — yozish yo'q", () => {
+    expect(warehouseStockWriteScope(state("registrator"))).toBeNull();
+    expect(warehouseStockWritable(samarqand)(state("registrator"))).toBe(false);
+    expect(warehouseStockWritable(undefined)(withBranch("registrator", { branch_id: "11" }))).toBe(false);
+    for (const [caseName, s] of CASES) {
+      if (caseName === "superadmin" || caseName === "admin") continue;
+      expect(warehouseStockWritable(samarqand)(s), caseName).toBe(false);
+    }
+    // Menejer o'z filiali omborini ham faqat ko'radi (ega qarori 10).
+    expect(warehouseStockWritable(samarqand)(withBranch("manager", { branch_id: "11", branch: { type: "REGIONAL" } }))).toBe(false);
+  });
+
+  it("ombor ochish, to'xtatish, chegara — registratorga ochilmaydi", () => {
+    expect(canManageWarehouses(withBranch("registrator", { branch_id: "11" }))).toBe(false);
   });
 });
