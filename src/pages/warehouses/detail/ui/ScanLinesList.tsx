@@ -109,6 +109,7 @@ export const ScanLinesList = ({
         ? t("scan.issue.throttled.textIn", { count: line.retryInSec, value: text.number(line.retryInSec) })
         : t("scan.issue.throttled.text");
     }
+    if (line.kind === "invalid" && line.message) return line.message;
     return t(`scan.issue.${line.kind}.text`);
   };
 
@@ -129,7 +130,8 @@ export const ScanLinesList = ({
             <span className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
               <span className="break-all font-mono text-[13px] text-text">{line.code}</span>
               <span className={cx("font-semibold", warning ? "text-warning-fg" : "text-danger-fg")}>
-                {t(`scan.issue.${line.kind}.title`)}
+                {/* Ombor e2e B04: market tanlangan — kod boshqa marketda bog'langan bo'lishi mumkin. */}
+                {t(line.kind === "unlinked" && marketName ? "scan.issue.unlinked.titleMarket" : `scan.issue.${line.kind}.title`)}
               </span>
               {/* Ombor auditi №3: har skan — bitta dona; hal bo'lganda hammasi qo'shiladi. */}
               {line.scans > 1 ? (

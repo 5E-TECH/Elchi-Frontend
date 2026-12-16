@@ -161,6 +161,15 @@
     "managerAutoNone": "Avtomatik — filial menejeri",
     "managersLoadFailed": "Filial menejerlarini yuklab bo'lmadi — tanlanmasa, menejer avtomatik biriktiriladi"
   },
+  "edit": {
+    "title": "Omborni tahrirlash",
+    "branchHint": "Ombor filialga bog'langan — filial o'zgarmaydi",
+    "managerHint": "Bo'sh qoldirilsa — filialning birinchi faol menejeri avtomatik",
+    "submitting": "Saqlanmoqda…",
+    "success": "Ombor saqlandi",
+    "failed": "Omborni saqlab bo'lmadi",
+    "notFound": "Ombor topilmadi — o'chirilgan bo'lishi mumkin"
+  },
   "detail": {
     "kpiLabel": "Ombor ko'rsatkichlari",
     "tabsLabel": "Ombor bo'limlari",
@@ -182,8 +191,10 @@
     "notFoundTitle": "Ombor topilmadi",
     "notFoundDescription": "Ombor o'chirilgan yoki sizga ochiq emas.",
     "menu": {
-      "label": "Ombor amallari: inventarizatsiya, omborni to'xtatish",
+      "label": "Ombor amallari: tahrirlash, inventarizatsiya, omborni to'xtatish",
       "title": "Ombor amallari",
+      "edit": "Tahrirlash",
+      "editHint": "Nomi, mas'ul xodim va manzil",
       "inventory": "Inventarizatsiya",
       "inventoryHint": "Haqiqiy sonni kiritib, farqni tuzatish",
       "pause": "Omborni to'xtatish",
@@ -266,7 +277,7 @@
       "MOVE_IN": "Ko'chirish"
     },
     "title": {
-      "IN": "Admin mahsulot qo'shdi",
+      "IN": "Mahsulot qo'shildi",
       "RESERVE": "Buyurtma №{{order}} yaratildi",
       "OUT": "Buyurtma №{{order}} uchun ombordan chiqdi",
       "RELEASE": "Buyurtma №{{order}} — band bo'shadi",
@@ -460,6 +471,8 @@
     "discardText_other": "Sanalgan {{value}} ta pozitsiya saqlanmaydi.",
     "errors": {
       "empty": "Kamida bitta mahsulotni sanang.",
+      "belowReserved_one": "{{value}} ta qatorda sanalgan son band qilingandan kam — tuzating.",
+      "belowReserved_other": "{{value}} ta qatorda sanalgan son band qilingandan kam — tuzating.",
       "reason": "Sababni yozing (kamida {{min}} belgi)",
       "conflict": "Sanalgan son band qilingandan kam yoki inventarizatsiya avval boshqa tarkib bilan yuborilgan. Ro'yxatni tekshiring.",
       "invalid": "Ba'zi qatorlar noto'g'ri yoki takrorlangan. Ro'yxatni tekshiring."
@@ -492,6 +505,7 @@
     "issue": {
       "unlinked": {
         "title": "— hech qaysi mahsulotga bog'lanmagan",
+        "titleMarket": "— bu marketda hech qaysi mahsulotga bog'lanmagan",
         "text": "Zavod shtrix kodi. Mahsulotni tanlang — kod unga saqlanadi va miqdor qo'shiladi.",
         "textMarket": "Zavod shtrix kodi. {{market}} mahsulotini tanlang — kod unga saqlanadi va miqdor qo'shiladi.",
         "textInventory": "Zavod shtrix kodi hech qaysi mahsulotda yo'q. Avval kirimda mahsulotga bog'lang yoki nomi bilan qidiring."
@@ -507,6 +521,10 @@
       "failed": {
         "title": "— tekshirib bo'lmadi",
         "text": "So'rov bajarilmadi. Qayta urinib ko'ring."
+      },
+      "invalid": {
+        "title": "— kod noto'g'ri",
+        "text": "Server bu kodni qabul qilmadi. Stikerni tekshiring yoki mahsulotni nomi bilan qidiring."
       },
       "throttled": {
         "title": "— biroz kuting",
@@ -524,6 +542,7 @@
       "unlinked": "{{code}} — hech qaysi mahsulotga bog'lanmagan",
       "ambiguous": "{{code}} — bir nechta marketda, marketni tanlang",
       "failed": "{{code}} — tekshirib bo'lmadi",
+      "invalid": "{{code}} — kod noto'g'ri",
       "tooMany": "Bir yuborishda ko'pi bilan 200 ta pozitsiya",
       "throttled": "{{code}} — biroz kuting"
     },
@@ -693,7 +712,7 @@
   },
   "outgoing": {
     "title": "Ombordan ketadigan buyurtmalar",
-    "description": "Bosh ofis va pochtasiz — buyurtma filialda «Qabul qilindi» bo'lib turadi. Mahsulotni terib kuryerga bering, skanerlash shart emas.",
+    "description": "Bosh ofis va pochtasiz — buyurtma filialda «Qabul qilindi» bo'lib turadi. Mahsulotni terib, «Kuryerga biriktirish» bo'limida buyurtma QR kodini skanerlab kuryerga bering.",
     "assign": "Kuryerga biriktirish",
     "searchPlaceholder": "Buyurtma raqami, mijoz yoki mahsulot",
     "searchLabel": "Ombordan ketadigan buyurtmalarni qidirish",
@@ -702,6 +721,9 @@
       "all": "Barchasi",
       "pending": "Kuryerga berilmagan",
       "courier": "Kuryerda"
+    },
+    "badge": {
+      "road": "Yo'lda"
     },
     "columns": {
       "id": "№",

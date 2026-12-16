@@ -75,7 +75,8 @@ const SENT_TO_BRANCH_STATUSES = new Set([
   "completed",
 ]);
 
-// Backend sell / cancel / partly-sell faqat WAITING va post_id bor buyurtmani qabul qiladi.
+// Backend sell / cancel / partly-sell faqat WAITING buyurtmani qabul qiladi; post_id — kuryer qo'lidagisi uchun shart
+// (filialda turgan pochtasiz WAITING ni menejer ham sotadi/bekor qiladi — H06, BE #939; `orderDetailAccess`).
 const ACTIONABLE_ORDER_STATUSES = new Set(["waiting"]);
 
 export const normalizeOrderStatus = (status: string) => {

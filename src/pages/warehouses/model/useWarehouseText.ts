@@ -35,7 +35,7 @@ const ON_HAND_TYPES: ReadonlySet<MovementType> = new Set(["IN", "OUT", "RETURN",
 
 /**
  * Ombor ekranlari matni: son va dona («486 dona»), sana («Bugun, 14:40»), harakat yorlig'i va sarlavhasi
- * («Kirim» · «Admin mahsulot qo'shdi», «Chiqim» · «Buyurtma №10238 uchun ombordan chiqdi»), muallif («Nilufar
+ * («Kirim» · «Mahsulot qo'shildi», «Chiqim» · «Buyurtma №10238 uchun ombordan chiqdi»), muallif («Nilufar
  * Rashidova, admin»), saqlash xatosi izohi (xom backend matni ko'rsatilmaydi).
  */
 export const useWarehouseText = () => {

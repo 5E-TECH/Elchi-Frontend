@@ -3,8 +3,9 @@ import { mockOrderDetailApi, openOrderDetail, ORDER_96 } from "./support/orderDe
 
 /**
  * SOTISH / BEKOR QILISH tugmalari — hududiy menejer, detal sahifa.
- * Backend (sellOrder / cancelOrder / partlySellOrder) faqat status === WAITING
- * va post_id bor buyurtmani qabul qiladi — tugma ham faqat shunda chiqadi.
+ * Backend (sellOrder / cancelOrder / partlySellOrder) faqat status === WAITING buyurtmani qabul qiladi:
+ * post_id bor, yoki (H06, BE #939) pochtasiz, lekin filial qo'lida (holder BRANCH, kuryerda emas).
+ * Tugma ham faqat shunda chiqadi.
  */
 const REGIONAL_MANAGER = {
   id: "501",
@@ -37,10 +38,32 @@ test.describe("Sotish/Bekor qilish — hududiy menejer", () => {
     });
   }
 
-  test("waiting, lekin post_id=null — tugmalar YO'Q", async ({ page }) => {
+  test("⭐ H06: waiting, post_id=null, filial qo'lida (BRANCH) — tugmalar BOR", async ({ page }) => {
     const { leaked } = await mockOrderDetailApi(
       page,
       { ...baseOrder, status: "waiting", post_id: null },
+      { profile: REGIONAL_MANAGER },
+    );
+    await openOrderDetail(page);
+    await expect(actionButtons(page)).toHaveText(["Bekor qilish", "Sotish"]);
+    expect(leaked).toEqual([]);
+  });
+
+  test("waiting, post_id=null, kuryer qo'lida — tugmalar YO'Q (backend 400 «Buyurtma hech qaysi pochtada emas»)", async ({ page }) => {
+    const { leaked } = await mockOrderDetailApi(
+      page,
+      { ...baseOrder, status: "waiting", post_id: null, holder_type: "COURIER", holder_branch_id: null, holder_courier_id: "93", courier_id: "93" },
+      { profile: REGIONAL_MANAGER },
+    );
+    await openOrderDetail(page);
+    await expect(actionButtons(page)).toHaveCount(0);
+    expect(leaked).toEqual([]);
+  });
+
+  test("waiting, post_id=null, holder filial emas (HQ) — tugmalar YO'Q", async ({ page }) => {
+    const { leaked } = await mockOrderDetailApi(
+      page,
+      { ...baseOrder, status: "waiting", post_id: null, holder_type: "HQ", holder_branch_id: "1" },
       { profile: REGIONAL_MANAGER },
     );
     await openOrderDetail(page);

@@ -161,6 +161,15 @@
     "managerAutoNone": "Automatic — branch manager",
     "managersLoadFailed": "Couldn't load branch managers — if none is selected, the manager is assigned automatically"
   },
+  "edit": {
+    "title": "Edit warehouse",
+    "branchHint": "The warehouse belongs to its branch — the branch can't be changed",
+    "managerHint": "Leave empty — the branch's first active manager is assigned automatically",
+    "submitting": "Saving…",
+    "success": "Warehouse saved",
+    "failed": "Couldn't save the warehouse",
+    "notFound": "Warehouse not found — it may have been deleted"
+  },
   "detail": {
     "kpiLabel": "Warehouse indicators",
     "tabsLabel": "Warehouse sections",
@@ -182,8 +191,10 @@
     "notFoundTitle": "Warehouse not found",
     "notFoundDescription": "The warehouse was deleted or isn't available to you.",
     "menu": {
-      "label": "Warehouse actions: stocktaking, pause",
+      "label": "Warehouse actions: edit, stocktake, pause warehouse",
       "title": "Warehouse actions",
+      "edit": "Edit",
+      "editHint": "Name, responsible person and address",
       "inventory": "Stocktaking",
       "inventoryHint": "Enter the actual count and fix the difference",
       "pause": "Pause warehouse",
@@ -266,7 +277,7 @@
       "MOVE_IN": "Transfer"
     },
     "title": {
-      "IN": "Admin added products",
+      "IN": "Products added",
       "RESERVE": "Order #{{order}} created",
       "OUT": "Order #{{order}} — issued from the warehouse",
       "RELEASE": "Order #{{order}} — reservation released",
@@ -460,6 +471,8 @@
     "discardText_other": "{{value}} counted items won't be saved.",
     "errors": {
       "empty": "Count at least one product.",
+      "belowReserved_one": "{{value}} line is counted below the reserved quantity — fix it.",
+      "belowReserved_other": "{{value}} lines are counted below the reserved quantity — fix them.",
       "reason": "Enter a reason (at least {{min}} characters)",
       "conflict": "A count is less than reserved, or this stocktaking was already sent with different contents. Check the list.",
       "invalid": "Some lines are invalid or repeated. Check the list."
@@ -492,6 +505,7 @@
     "issue": {
       "unlinked": {
         "title": "— not linked to any product",
+        "titleMarket": "— not linked to any product of this shop",
         "text": "Factory barcode. Choose a product — the code is saved to it and the quantity is added.",
         "textMarket": "Factory barcode. Choose a {{market}} product — the code is saved to it and the quantity is added.",
         "textInventory": "This factory barcode isn't linked to any product. Link it during a receipt first or search by name."
@@ -507,6 +521,10 @@
       "failed": {
         "title": "— couldn't check",
         "text": "The request failed. Try again."
+      },
+      "invalid": {
+        "title": "— invalid code",
+        "text": "The server rejected this code. Check the sticker or search for the product by name."
       },
       "throttled": {
         "title": "— please wait",
@@ -524,6 +542,7 @@
       "unlinked": "{{code}} — not linked to any product",
       "ambiguous": "{{code}} — in several shops, choose the shop",
       "failed": "{{code}} — couldn't check",
+      "invalid": "{{code}} — invalid code",
       "tooMany": "No more than 200 items at once",
       "throttled": "{{code}} — please wait"
     },
@@ -693,7 +712,7 @@
   },
   "outgoing": {
     "title": "Orders shipped from the warehouse",
-    "description": "No HQ or mail — the order waits at the branch as “Received”. Pick the items and hand them to a courier; scanning is optional.",
+    "description": "No HQ or mail — the order waits at the branch as “Received”. Pick the items, scan the order QR code in “Assign to courier” and hand them to a courier.",
     "assign": "Assign to courier",
     "searchPlaceholder": "Order number, customer or product",
     "searchLabel": "Search orders shipped from the warehouse",
@@ -702,6 +721,9 @@
       "all": "All",
       "pending": "Not with a courier",
       "courier": "With courier"
+    },
+    "badge": {
+      "road": "On the way"
     },
     "columns": {
       "id": "No.",

@@ -557,9 +557,16 @@ describe("NewOrderUpdate — Sotish/Bekor qilish tugmalari (backend: WAITING + p
     },
   );
 
-  it("⭐ waiting, lekin post_id yo'q — tugmalar YO'Q (backend 400 \"Order has no post\")", () => {
+  it("⭐ H06 (BE #939): waiting, pochtasiz, filialda — menejer sotadi va bekor qiladi", () => {
     orderState.status = "waiting";
-    orderState.extra = { post_id: null };
+    orderState.extra = { post_id: null, holder_type: "BRANCH" };
+    renderAsRegionalManager();
+    expect(actionButtons()).toEqual(["Bekor qilish", "Sotish"]);
+  });
+
+  it("⭐ waiting, pochtasiz, kuryer qo'lida — tugmalar YO'Q (backend 400 «Buyurtma hech qaysi pochtada emas»)", () => {
+    orderState.status = "waiting";
+    orderState.extra = { post_id: null, holder_type: "COURIER" };
     renderAsRegionalManager();
     expect(actionButtons()).toEqual([]);
   });

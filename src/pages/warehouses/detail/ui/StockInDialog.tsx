@@ -128,6 +128,7 @@ export const StockInDialog = ({ open, warehouse, onClose }: StockInDialogProps) 
       ambiguous: (code) => t("scan.feedback.ambiguous", { code }),
       failed: (code) => t("scan.feedback.failed", { code }),
       throttled: (code) => t("scan.feedback.throttled", { code }),
+      invalid: (code) => t("scan.feedback.invalid", { code }),
       tooMany: t("scan.feedback.tooMany"),
     },
   });

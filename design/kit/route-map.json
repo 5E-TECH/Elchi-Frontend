@@ -2171,6 +2171,7 @@
         "src/pages/warehouses/detail/ui/WarehouseActionsMenu.tsx",
         "src/pages/warehouses/detail/ui/StockPanel.tsx",
         "src/pages/warehouses/detail/ui/HistoryPanel.tsx",
+        "src/pages/warehouses/detail/ui/EditWarehouseDialog.tsx",
         "src/pages/warehouses/detail/ui/MovementItem.tsx",
         "src/pages/warehouses/detail/ui/RecentMovementsCard.tsx",
         "src/pages/warehouses/detail/ui/StockInDialog.tsx",

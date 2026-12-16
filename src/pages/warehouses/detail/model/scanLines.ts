@@ -27,19 +27,22 @@ export type ScanItemLine = {
  * Hal qilinmagan skan (yuborilmaydi): `unlinked` — zavod shtrix kodi hech qaysi mahsulotga bog'lanmagan («Mahsulotga
  * bog'lash»), `notFound` — Elchi kodi / matn topilmadi, `ambiguous` — kod bir nechta marketda (marketni tanlash),
  * `failed` — so'rov bajarilmadi (qayta urinish), `throttled` — server so'rovlarni vaqtincha chekladi (429; cheklov
- * tugagach o'zi qayta tekshiriladi).
+ * tugagach o'zi qayta tekshiriladi), `invalid` — backend kodni rad etdi (400, masalan «Elchi mahsulot kodi noto'g'ri»;
+ * ombor e2e №8): qayta urinish foydasiz, backend matni `message` da ko'rsatiladi.
  *
  * `scans` — shu kod necha marta skanerlangan (ombor auditi №3): har skan — bitta jismoniy dona, shuning uchun qator
  * hal bo'lganda (qayta urinish, bog'lash, market tanlash) mahsulotga hammasi qo'shiladi, faqat +1 emas.
  */
 export type ScanIssueLine = {
-  kind: "unlinked" | "notFound" | "ambiguous" | "failed" | "throttled";
+  kind: "unlinked" | "notFound" | "ambiguous" | "failed" | "throttled" | "invalid";
   key: string;
   code: string;
   candidates: WarehouseLookupItem[];
   scans: number;
   /** `throttled`: taxminan necha soniyadan keyin o'zi qayta tekshiriladi (skan paytida hisoblangan). */
   retryInSec: number | null;
+  /** `invalid`: backend xabari (bo'lmasa — umumiy matn). */
+  message?: string | null;
 };
 
 export type ScanLine = ScanItemLine | ScanIssueLine;
@@ -68,6 +71,8 @@ export type ScanLinesAction =
       /** Yangi skan (sukut `true`) — `scans` +1; qayta urinish (`false`) — skanlar soni o'zgarmaydi. */
       scan?: boolean;
       retryInSec?: number | null;
+      /** `invalid`: backend xabari. */
+      message?: string | null;
     }
   | { type: "qty"; key: string; qty: number }
   | { type: "remove"; key: string }
@@ -123,6 +128,7 @@ export const scanLinesReducer = (lines: ScanLine[], action: ScanLinesAction): Sc
           candidates: action.candidates ?? [],
           scans,
           retryInSec: action.kind === "throttled" ? (action.retryInSec ?? null) : null,
+          ...(action.message ? { message: action.message } : {}),
         },
         ...lines.filter((line) => line.key !== key),
       ];
