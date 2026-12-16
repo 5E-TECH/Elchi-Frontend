@@ -595,10 +595,15 @@ export const getWarehouseMovements = async (
   return normalizeWarehouseMovements(response.data);
 };
 
-/** Skaner: `ELC-P-…` yoki zavod kodi → mahsulot + shu ombordagi qoldiq. */
+/**
+ * Skaner: `ELC-P-…` yoki zavod kodi → mahsulot + shu ombordagi qoldiq. Tezkor (`failFast`, ombor auditi tarmoq-01):
+ * 20 s, jim qayta urinishsiz — `/scan` qidiruvi kabi. Aks holda sekin tarmoqda bitta skan 60–120 s kutardi va
+ * omborchi qayta skanerlab sonni ikki marta qo'shardi.
+ */
 export const lookupWarehouseCode = async (id: string, code: string, marketId?: string): Promise<WarehouseLookup> => {
   const response = await api.get(API_ENDPOINTS.WAREHOUSES.LOOKUP(id), {
     params: compactParams({ code, market_id: marketId }),
+    failFast: true,
   });
   return normalizeWarehouseLookup(response.data, code);
 };
