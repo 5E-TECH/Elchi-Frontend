@@ -36,7 +36,7 @@ import {
   normalizeDispatchOrder,
   useDispatchBasketScope,
 } from "../../../features/dispatch-basket";
-import { isWaitingWithCourier, OrderStatusBadge, ReplacementTag } from "../../../entities/order";
+import { isWaitingWithCourier, orderDisplayStatus, OrderStatusBadge, ReplacementTag } from "../../../entities/order";
 import { ExtraCostRequestTag } from "../../../entities/orders/ui/ExtraCostRequestTag";
 import { copyToClipboard } from "../../../shared/lib/clipboard";
 import { cx } from "../../../shared/lib/cx";
@@ -229,7 +229,11 @@ const SummaryCard = ({
         <span className="sr-only">{t("statusLabel")}</span>
         {/* COURIER-SCAN: kuryerdagi tayyor buyurtma — «Kuryerda» (faqat shu holatda yozuv beriladi: bekor bosqichi
             belgisi bu sahifada chizilmaydi). */}
-        <OrderStatusBadge status={view.status} order={isWaitingWithCourier(view.status, order) ? order : undefined} />
+        {/* BE #936: omborga qaytgan — «Omborga qaytdi» (`display_status`). */}
+        <OrderStatusBadge
+          status={orderDisplayStatus(order)}
+          order={isWaitingWithCourier(view.status, order) ? order : undefined}
+        />
         {/* lQjt6sKP: almashtirish — kuryer yangisini topshirib, eskisini mijozdan oladi. */}
         <ReplacementTag order={order} />
         {/* SPEC v2: qo'shimcha xarajat so'rovi (kutilmoqda / tasdiqlangan / rad etildi). */}

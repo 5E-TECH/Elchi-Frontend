@@ -198,6 +198,8 @@ const normalizeOrder = (order: any, index: number): BatchOrder => ({
       order?.amount,
   ),
   status: toText(order?.order?.status ?? order?.status),
+  display_status: optionalText(order?.order?.display_status ?? order?.display_status),
+  returned_to_warehouse_at: optionalText(order?.order?.returned_to_warehouse_at ?? order?.returned_to_warehouse_at),
   // Qo'shimcha (ixtiyoriy): enriched buyurtmaning sanasi, tumani va viloyati; yo'q bo'lsa — maydon yo'q.
   created_at: optionalText(
     order?.order?.createdAt ??

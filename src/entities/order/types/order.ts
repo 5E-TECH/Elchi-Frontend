@@ -44,6 +44,13 @@ export type OrderStatus =
     /** Bekor qilingan posilka marketga topshirildi (terminal; «Marketga topshirildi», neytral). */
     | "returned_to_market";
 
+/**
+ * Ro'yxat filtri / tab holati: 13 API holati + virtual «Omborga qaytdi» (BE #936 — `status=returned_to_warehouse`,
+ * ichkarida `returned_to_market`; ega 2026-12-16 «faqat ekranda»). Buyurtma yozuvining `status` i hech qachon bunday
+ * bo'lmaydi — u `display_status` da.
+ */
+export type OrderListStatus = OrderStatus | "returned_to_warehouse";
+
 export interface OrderCustomer {
     id: string;
     name: string;
@@ -194,6 +201,13 @@ export interface OrderListItem {
     fulfillment_source?: OrderFulfillmentSource | null;
     warehouse?: OrderWarehouseRef | null;
     /**
+     * BE #936 (ega 2026-12-16, «faqat ekranda»): ko'rinish holati — `status` bilan bir xil yoki omborga qaytganda
+     * `returned_to_warehouse` (ichki `status` — `returned_to_market`). Yorliq — `isWarehouseReturn` / `orderDisplayStatus`.
+     */
+    display_status?: string | null;
+    /** BE #936: mahsulot omborga qaytgan vaqt; `null` — qaytmagan. */
+    returned_to_warehouse_at?: string | null;
+    /**
      * lQjt6sKP almashtirish (`readOrderReplacement`): yangi buyurtmada — eski buyurtma id'si; eski buyurtmada
      * `is_replacement_return: true`. Holat: `awaiting_old_pickup` → `old_collected` → `old_returned`.
      */
@@ -270,7 +284,7 @@ export interface OrderListResponse {
 export interface OrderListParams {
     page?: number;
     limit?: number;
-    status?: OrderStatus | OrderStatus[] | "";
+    status?: OrderListStatus | OrderListStatus[] | "";
     market_id?: string;
     branch_id?: string;
     customer_id?: string;
