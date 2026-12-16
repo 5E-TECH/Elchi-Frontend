@@ -308,11 +308,15 @@ describe(".github/workflows/deploy.yml — test → staging, main → production
       ["e2e", "npx playwright test --shard="],
     ] as const) {
       const text = job(name);
-      const shards = text.match(/\n\s+shard: \[([\d, ]+)\]\n/)?.[1].split(",").map(Number) ?? [];
+      const shards = text.match(/\n\s+shard: \[([^\]]+)\]\n/)?.[1].split(",").map((item) => item.trim()) ?? [];
       expect(shards.length, name).toBeGreaterThan(1);
-      expect(shards, name).toEqual(shards.map((_, index) => index + 1));
-      expect(text, name).toContain(`${command}\${{ matrix.shard }}/${shards.length}`);
-      expect(text, name).toContain(`name: ${name} (\${{ matrix.shard }}/${shards.length})\n`);
+      // `"1/N", "2/N", …, "N/N"` — GitHub o'zi qo'yadigan check nomi (`unit (1/3)`) ham shundan.
+      expect(shards, name).toEqual(shards.map((_, index) => `"${index + 1}/${shards.length}"`));
+      expect(text, name).toContain(`${command}\${{ matrix.shard }}`);
+      // `name:` da matritsa ifodasi — o'tkazib yuborilgan job nomi xom ifoda bilan ko'rinardi (push'da `e2e`).
+      expect(text, name).not.toMatch(/^ {4}name:.*matrix/m);
+      // Artefakt nomida `/` bo'lmaydi.
+      expect(text, name).not.toMatch(/name: [\w-]+\$\{\{ matrix\.shard \}\}/);
     }
   });
 

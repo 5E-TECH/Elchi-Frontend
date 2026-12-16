@@ -21,7 +21,7 @@ const designV2 = {
 }
 
 export default defineConfig([
-  globalIgnores(['dist', 'dist-visual', 'coverage', 'test-results', 'test-results-visual', 'playwright-report', 'playwright-report-visual']),
+  globalIgnores(['dist', 'dist-e2e', 'dist-visual', 'coverage', 'test-results', 'test-results-visual', 'playwright-report', 'playwright-report-visual']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
