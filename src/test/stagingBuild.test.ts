@@ -244,6 +244,13 @@ describe(".github/workflows/deploy.yml — test → staging, main → production
     const end = workflow.indexOf("\n      - ", start + 1);
     return workflow.slice(start, end === -1 ? undefined : end);
   };
+  /** Bitta job matni (`jobs:` ostidagi 2 bo'shliqli kalitdan keyingisigacha). */
+  const job = (id: string) => {
+    const start = workflow.indexOf(`\n  ${id}:\n`, workflow.indexOf("\njobs:\n"));
+    expect(start, id).toBeGreaterThan(-1);
+    const next = workflow.slice(start + 1).search(/\n {2}[\w-]+:\n/);
+    return workflow.slice(start, next === -1 ? undefined : start + 1 + next);
+  };
 
   it("push: main va test; PR — har branchga (test'ga ham)", () => {
     expect(workflow).toMatch(/push:\n\s+branches: \[main, test\]\n\s+pull_request:\n/);
@@ -261,14 +268,58 @@ describe(".github/workflows/deploy.yml — test → staging, main → production
     expect(staging).toContain("run: npx wrangler deploy --env staging\n");
   });
 
-  it("staging darvozasi — main + STAGING_ENABLED, birinchi qadam, «Deploy (staging)» natijasiga qaraydi", () => {
+  it("staging darvozasi — main + STAGING_ENABLED, `deploy` job'ining birinchi qadami, «Deploy (staging)» natijasiga qaraydi", () => {
     const gate = step("Staging darvozasi (test saytdan o'tganmi)");
     expect(gate).toContain("if: github.ref == 'refs/heads/main' && vars.STAGING_ENABLED == 'true'\n");
     // Darvoza shu nom bilan qidiradi — qadam nomi o'zgarsa darvoza hamma narsani rad etardi.
     expect(gate).toContain('select(.name == "Deploy (staging)" and .conclusion == "success")');
     expect(workflow).toContain("- name: Deploy (staging)\n");
-    expect(workflow.indexOf("- name: Staging darvozasi")).toBeLessThan(workflow.indexOf("- uses: actions/checkout"));
-    expect(workflow).toMatch(/permissions:\n\s+contents: read\n(\s+#.*\n)?\s+actions: read\n/);
+    const deployJob = job("deploy");
+    expect(deployJob.indexOf("- name: Staging darvozasi")).toBeGreaterThan(-1);
+    expect(deployJob.indexOf("- name: Staging darvozasi")).toBeLessThan(deployJob.indexOf("- uses: actions/checkout"));
+    expect(deployJob).toMatch(/permissions:\n\s+contents: read\n(\s+#.*\n)?\s+actions: read\n/);
+  });
+
+  it("parallel job'lar: majburiy check `deploy` hammasini kutadi, yiqilgan job'da «skipped» (= yashil) bo'lmaydi", () => {
+    const deployJob = job("deploy");
+    // Branch protection va koordinator skripti `Deploy/deploy` nomini kutadi — job id ham, nomi ham `deploy`.
+    expect(deployJob).not.toMatch(/^ {4}name:/m);
+    expect(deployJob).toContain("needs: [quality, unit, e2e]\n");
+    // `needs` yiqilsa GitHub dependent job'ni o'tkazib yuboradi, o'tkazilgan majburiy check esa merge'ni ochadi.
+    expect(deployJob).toContain("if: ${{ !cancelled() }}\n");
+    const results = step("Tekshiruvlar natijasi");
+    for (const need of ["quality", "unit", "e2e"]) expect(results).toContain(`\${{ needs.${need}.result }}`);
+    // Natija tekshiruvi deploy'dan oldin; deploy aynan `quality` tekshirgan `dist` ni oladi va yana tekshiradi.
+    const order = [
+      "- name: Tekshiruvlar natijasi",
+      "- name: dist (quality job'idan)",
+      "- name: Deploy maqsadi (yuklangan dist ↔ muhit)",
+      "- name: Deploy (production)",
+      "- name: Deploy (staging)",
+    ].map((name) => deployJob.indexOf(name));
+    expect(order.every((index) => index > -1)).toBe(true);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(job("quality")).toContain("- name: dist (deploy uchun)\n");
+  });
+
+  it("bo'laklar soni matritsa bilan bir xil (har test aynan bitta bo'lakda yuradi)", () => {
+    for (const [name, command] of [
+      ["unit", "npm test -- --shard="],
+      ["e2e", "npx playwright test --shard="],
+    ] as const) {
+      const text = job(name);
+      const shards = text.match(/\n\s+shard: \[([\d, ]+)\]\n/)?.[1].split(",").map(Number) ?? [];
+      expect(shards.length, name).toBeGreaterThan(1);
+      expect(shards, name).toEqual(shards.map((_, index) => index + 1));
+      expect(text, name).toContain(`${command}\${{ matrix.shard }}/${shards.length}`);
+      expect(text, name).toContain(`name: ${name} (\${{ matrix.shard }}/${shards.length})\n`);
+    }
+  });
+
+  it("vaqt limiti hech bir job'da 60 daqiqadan oshmaydi (ega qarori: testlar tezlashadi, limit oshmaydi)", () => {
+    const limits = [...workflow.matchAll(/timeout-minutes: (\d+)/g)].map((match) => Number(match[1]));
+    expect(limits.length).toBeGreaterThanOrEqual(5);
+    expect(Math.max(...limits)).toBeLessThanOrEqual(60);
   });
 
   it("test'da production build'i yo'q — staging build'i va dist ↔ muhit tekshiruvi", () => {
