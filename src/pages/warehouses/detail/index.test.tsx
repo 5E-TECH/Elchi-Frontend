@@ -305,7 +305,7 @@ describe("Ombor tafsiloti — superadmin, admin", () => {
       );
     });
 
-    it("buyurtma raqami bo'yicha — `ref_type=order&ref_id`", async () => {
+    it("buyurtma raqami bo'yicha — `order_id` (BE #935: qisman sotuv bolalari ham)", async () => {
       const user = userEvent.setup();
       renderAs("superadmin");
       await user.click(await screen.findByRole("tab", { name: "Tarix" }));
@@ -313,7 +313,7 @@ describe("Ombor tafsiloti — superadmin, admin", () => {
       await user.type(screen.getByRole("searchbox", { name: "Buyurtma raqami" }), "№10241{Enter}");
       await waitFor(() =>
         expect(mocks.get).toHaveBeenCalledWith("warehouses/3/movements", {
-          params: { page: 1, limit: 20, type: PHYSICAL, ref_type: "order", ref_id: "10241" },
+          params: { page: 1, limit: 20, type: PHYSICAL, order_id: "10241" },
         }),
       );
     });
@@ -333,6 +333,76 @@ describe("Ombor tafsiloti — superadmin, admin", () => {
       });
       expect(screen.getByRole("combobox", { name: /Mahsulot/ })).toHaveValue("Kir yuvish mashinasi 7 kg");
       expect(screen.getByRole("tab", { name: "Tarix" })).toHaveAttribute("aria-selected", "true");
+    });
+
+    describe("FE-2 — BE #935: davr jami va sabab kodlari", () => {
+      const SUMMARY = { in: 15, out: 6, returned: 3, adjust_plus: 0, adjust_minus: 4, net: 8, opening_on_hand: null, closing_on_hand: null };
+      const withV2 = (summary: Record<string, unknown>) => {
+        const base = mocks.get.getMockImplementation()!;
+        mocks.get.mockImplementation((url: string, config?: { params?: { type?: string } }) =>
+          url === "warehouses/3/movements"
+            ? Promise.resolve({
+                data: {
+                  ...HISTORY,
+                  data: [
+                    historyRow("921", "RETURN", 1, 3, "701", {
+                      parent_order_id: "700",
+                      reason: { code: "partial_return", label: "Qisman sotuv qoldig'i #701 (ota #700) qaytdi" },
+                    }),
+                    historyRow("920", "ADJUST", -3, 0, null, { ref_type: null, ref_id: "remove:5", reason: { code: "remove", label: "Ombordan o'chirildi" } }),
+                    historyRow("919", "OUT", -1, 4, "702", { reason: { code: "teleport_out", label: "Yangi turdagi chiqim" } }),
+                  ],
+                  total: 3,
+                  summary,
+                },
+              })
+            : base(url, config),
+        );
+      };
+
+      it("tepada davr jami; qisman sotuv qoldig'i — bola va ota havolasi; ombordan o'chirish; noma'lum kod — yorliq", async () => {
+        withV2(SUMMARY);
+        const user = userEvent.setup();
+        renderAs("superadmin");
+        await user.click(await screen.findByRole("tab", { name: "Tarix" }));
+        const totals = await screen.findByRole("region", { name: "Davr jami" });
+        const value = (label: string) => within(totals).getByText(label).nextElementSibling?.textContent;
+        expect(value("Kirim")).toBe("+15 dona");
+        expect(value("Chiqim")).toBe("−6 dona");
+        expect(value("Omborga qaytdi")).toBe("+3 dona");
+        expect(value("Tuzatish")).toBe("−4 dona");
+        expect(value("Sof o'zgarish")).toBe("+8 dona");
+        expect(within(totals).queryByText(/davr boshida/)).not.toBeInTheDocument();
+
+        const table = screen.getByRole("table", { name: "Ombor tarixi" });
+        const [, partial, removed, unknown] = within(table).getAllByRole("row");
+        expect(within(partial).getByText(/Qisman sotuv qoldig'i/)).toBeInTheDocument();
+        expect(within(partial).getByRole("link", { name: "№701" })).toHaveAttribute("href", "/orders/edit/701");
+        expect(within(partial).getByRole("link", { name: "№700" })).toHaveAttribute("href", "/orders/edit/700");
+        expect(within(removed).getByText("O'chirildi")).toBeInTheDocument();
+        expect(within(removed).getByText("Ombordan o'chirildi: 3 → 0")).toBeInTheDocument();
+        expect(within(unknown).getByText("Yangi turdagi chiqim")).toBeInTheDocument();
+
+        // Band yozuvlarida jami ma'nosiz — chizilmaydi.
+        await user.click(screen.getByRole("combobox", { name: /Turi/ }));
+        await user.click(await screen.findByRole("option", { name: /Band harakatlari/ }));
+        await waitFor(() => expect(screen.queryByRole("region", { name: "Davr jami" })).not.toBeInTheDocument());
+      });
+
+      it("bitta mahsulot — davr boshidagi va oxiridagi qoldiq", async () => {
+        withV2({ ...SUMMARY, opening_on_hand: 2, closing_on_hand: 9 });
+        renderAs("superadmin", "1", undefined, "11", "/warehouses/3?tab=movements&product=201&productName=Kir");
+        const totals = await screen.findByRole("region", { name: "Davr jami" });
+        expect(within(totals).getByText("Qoldiq: davr boshida 2 dona → oxirida 9 dona")).toBeInTheDocument();
+      });
+
+      it("eski backend (`summary` yo'q) — jami chizilmaydi", async () => {
+        const user = userEvent.setup();
+        renderAs("superadmin");
+        await user.click(await screen.findByRole("tab", { name: "Tarix" }));
+        await screen.findByRole("table", { name: "Ombor tarixi" });
+        expect(screen.queryByRole("region", { name: "Davr jami" })).not.toBeInTheDocument();
+      });
     });
 
     it("qoldiq qatoridan «Tarix» — shu mahsulot filtri bilan", async () => {

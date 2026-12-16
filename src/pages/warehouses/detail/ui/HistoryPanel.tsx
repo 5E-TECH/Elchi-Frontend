@@ -28,6 +28,7 @@ import {
 } from "../../../../shared/ui/primitives";
 import { cx } from "../../../../shared/lib/cx";
 import { PANEL_FOOT } from "../../model/classes";
+import { HistorySummary } from "./HistorySummary";
 import { MOVEMENT_ICON, useWarehouseText } from "../../model/useWarehouseText";
 import { useDebouncedValue } from "../model/useDebouncedValue";
 import {
@@ -68,11 +69,12 @@ export type HistoryPanelProps = {
 };
 
 /**
- * «TARIX» TABI (ega 2026-12-16; avvalgi «Harakatlar» jurnali). Maket yo'q — eng yaqini `superadmin-warehouse-detail`
+ * «TARIX» TABI (ega 2026-12-16; avvalgi «Harakatlar» jurnali). FE-2: tepada davr jami (`HistorySummary`, BE #935
+ * `summary`), qatorda backend sabab kodi (qisman sotuv qoldig'i, ombordan o'chirish). Maket yo'q — eng yaqini `superadmin-warehouse-detail`
  * «Oxirgi harakatlar». Bir ko'rishda: har qator — sana · harakat (Kirim / Chiqim — buyurtma #N / Qaytdi — bekor buyurtma
  * #N / Inventarizatsiya; buyurtma raqami bosiladi) · mahsulot va market · ±miqdor (rangli) · keyingi qoldiq · kim qildi.
  * Filtrlar: sana, tur, mahsulot, buyurtma (URL'da). Band yozuvlari (qoldiqni o'zgartirmaydi) sukut bo'yicha yashirin —
- * «Turi: Band harakatlari» bilan ochiladi. Davr jami (kirim / chiqim / qaytish) — backend `summary` kelgach (FE-2).
+ * «Turi: Band harakatlari» bilan ochiladi.
  */
 export const HistoryPanel = ({ warehouseId, filters, onFiltersChange }: HistoryPanelProps) => {
   const text = useWarehouseText();
@@ -151,6 +153,7 @@ export const HistoryPanel = ({ warehouseId, filters, onFiltersChange }: HistoryP
   );
 
   const kindLabel = (movement: WarehouseMovement) => {
+    if (movement.reason?.code === "remove") return t("history.type.remove");
     if (movement.type === "ADJUST") return t(movement.refType === "inventory" ? "history.type.inventory" : "history.type.ADJUST");
     return t(`history.type.${movement.type}`);
   };
@@ -162,6 +165,37 @@ export const HistoryPanel = ({ warehouseId, filters, onFiltersChange }: HistoryP
   /** «Buyurtma #10241 ga chiqdi», «Bekor buyurtma #10236 dan qaytdi», «Sanoq: 8 → 6 · Oylik»… */
   const reason = (movement: WarehouseMovement): ReactNode => {
     const note = movement.note ? <span className="text-text-muted"> · {movement.note}</span> : null;
+    const counts = { before: text.number(movement.onHandAfter - movement.qty), after: text.number(movement.onHandAfter) };
+    // BE #935 sabab kodi: qisman sotuv qoldig'i (bola + ota havolasi), ombordan o'chirish; FE bilmaydigan kod — tayyor yorliq.
+    if (movement.reason?.code === "partial_return" && movement.orderId) {
+      return (
+        <Trans
+          t={t}
+          i18nKey={movement.parentOrderId ? "history.reason.partialReturn" : "history.reason.partialReturnNoParent"}
+          values={{ order: movement.orderId, parent: movement.parentOrderId }}
+          components={{
+            order: orderLink(movement.orderId),
+            parent: movement.parentOrderId ? orderLink(movement.parentOrderId) : <span />,
+          }}
+        />
+      );
+    }
+    if (movement.reason?.code === "remove") {
+      return (
+        <>
+          {t("history.reason.remove", counts)}
+          {note}
+        </>
+      );
+    }
+    if (movement.reason && !movement.reason.code && movement.reason.label) {
+      return (
+        <>
+          {movement.reason.label}
+          {note}
+        </>
+      );
+    }
     switch (movement.type) {
       case "OUT":
       case "RETURN":
@@ -179,10 +213,7 @@ export const HistoryPanel = ({ warehouseId, filters, onFiltersChange }: HistoryP
       case "ADJUST":
         return (
           <>
-            {t("history.reason.ADJUST", {
-              before: text.number(movement.onHandAfter - movement.qty),
-              after: text.number(movement.onHandAfter),
-            })}
+            {t("history.reason.ADJUST", counts)}
             {note}
           </>
         );
@@ -264,6 +295,8 @@ export const HistoryPanel = ({ warehouseId, filters, onFiltersChange }: HistoryP
 
   const filtersActive = hasHistoryFilters(filters);
   const total = data?.total ?? 0;
+  // Davr jami — band yozuvlari tanlanganda ma'nosiz (hammasi 0), bo'sh ro'yxatda ham chizilmaydi.
+  const summary = data?.summary && filters.kind !== "reserve" && total > 0 ? data.summary : null;
   return (
     <>
       <div role="group" aria-label={t("history.filtersLabel")} className="flex flex-col gap-3 px-5 py-4 max-md:px-4">
@@ -332,6 +365,7 @@ export const HistoryPanel = ({ warehouseId, filters, onFiltersChange }: HistoryP
           </p>
         ) : null}
       </div>
+      {summary ? <HistorySummary summary={summary} /> : null}
       <QueryBoundary
         query={{ ...query, data: data?.items }}
         loadingLabel={t("detail.movements.loading")}

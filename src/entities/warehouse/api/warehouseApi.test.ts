@@ -230,6 +230,55 @@ describe("normalizeWarehouseMovements", () => {
       product: { name: "Bolalar kurtkasi, 110 sm", skuCode: "ELC-P-000123" },
     });
     expect(data.total).toBe(86);
+    // Eski backend (BE #935 gacha): sabab va davr jami yo'q.
+    expect(data.items[0]).toMatchObject({ reason: null, parentOrderId: null });
+    expect(data.summary).toBeNull();
+  });
+
+  it("BE #935: `reason`, `parent_order_id`, davr jami `summary`; noma'lum sabab kodi — `code: null`, yorliq saqlanadi", () => {
+    const row = (id: string, reason: unknown, extra = {}) => ({
+      id,
+      type: "RETURN",
+      qty: 1,
+      on_hand_after: 9,
+      reserved_after: 0,
+      ref_type: "order",
+      ref_id: "701",
+      order_id: "701",
+      created_at: "2026-12-16T07:30:00Z",
+      product: { id: "123", name: "Kurtka" },
+      reason,
+      ...extra,
+    });
+    const data = normalizeWarehouseMovements({
+      data: [
+        row("1", { code: "partial_return", label: "Qisman sotuv qoldig'i #701 (ota #700) qaytdi" }, { parent_order_id: "700" }),
+        row("2", { code: "teleport", label: "Yangi sabab" }),
+        row("3", {}),
+      ],
+      summary: { in: 15, out: 6, returned: 3, adjust_plus: 0, adjust_minus: 4, net: 8, opening_on_hand: null, closing_on_hand: null },
+      total: 3,
+    });
+    expect(data.items[0]).toMatchObject({
+      orderId: "701",
+      parentOrderId: "700",
+      reason: { code: "partial_return", label: "Qisman sotuv qoldig'i #701 (ota #700) qaytdi" },
+    });
+    expect(data.items[1].reason).toEqual({ code: null, label: "Yangi sabab" });
+    expect(data.items[2].reason).toBeNull();
+    expect(data.summary).toEqual({
+      in: 15,
+      out: 6,
+      returned: 3,
+      adjustPlus: 0,
+      adjustMinus: 4,
+      net: 8,
+      openingOnHand: null,
+      closingOnHand: null,
+    });
+    expect(
+      normalizeWarehouseMovements({ data: [], summary: { in: 0, out: 0, net: 0, opening_on_hand: 0, closing_on_hand: 8 } }).summary,
+    ).toMatchObject({ openingOnHand: 0, closingOnHand: 8 });
   });
 });
 

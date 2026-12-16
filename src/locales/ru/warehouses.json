@@ -333,6 +333,15 @@
     "notFoundTitle": "По этим фильтрам движений нет",
     "emptyDescription": "Здесь записываются приход, расход, возвраты и инвентаризация.",
     "tableLabel": "История склада",
+    "summary": {
+      "title": "Итого за период",
+      "in": "Приход",
+      "out": "Расход",
+      "returned": "Возврат на склад",
+      "adjust": "Корректировки",
+      "net": "Итоговое изменение",
+      "balance": "Остаток: в начале периода {{from}} → в конце {{to}}"
+    },
     "count_one": "{{value}} движение",
     "count_few": "{{value}} движения",
     "count_many": "{{value}} движений",
@@ -355,14 +364,18 @@
       "RESERVE": "Резерв",
       "RELEASE": "Снятие резерва",
       "MOVE_IN": "Перемещено сюда",
-      "MOVE_OUT": "Перемещено"
+      "MOVE_OUT": "Перемещено",
+      "remove": "Списано"
     },
     "reason": {
       "OUT": "Ушло в заказ <order>№{{order}}</order>",
       "RETURN": "Вернулось из отменённого заказа <order>№{{order}}</order>",
       "RESERVE": "Зарезервировано под заказ <order>№{{order}}</order>",
       "RELEASE": "Резерв заказа <order>№{{order}}</order> снят",
-      "ADJUST": "Пересчёт: {{before}} → {{after}}"
+      "ADJUST": "Пересчёт: {{before}} → {{after}}",
+      "remove": "Удалено со склада: {{before}} → {{after}}",
+      "partialReturn": "Остаток частичной продажи <order>№{{order}}</order> (основной заказ <parent>№{{parent}}</parent>) вернулся",
+      "partialReturnNoParent": "Остаток частичной продажи <order>№{{order}}</order> вернулся"
     },
     "reasonNoOrder": {
       "IN": "Товар добавлен на склад",
