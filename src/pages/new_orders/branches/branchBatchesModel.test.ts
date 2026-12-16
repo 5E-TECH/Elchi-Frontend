@@ -104,6 +104,15 @@ describe("yig'indilar, skaner va buyurtma maydonlari", () => {
     expect(readBatchOrderDate({}, undefined)).toBeNull();
     expect(readBatchOrderStatus({ status: "—" })).toBeNull();
     expect(readBatchOrderStatus({ status: "on the road" })).toBe("on the road");
+    // BE #936: omborga qaytgan — virtual «Omborga qaytdi»; xom holat yo'q bo'lsa — baribir yo'q.
+    expect(readBatchOrderStatus({ status: "returned_to_market", display_status: "returned_to_warehouse" })).toBe(
+      "returned_to_warehouse",
+    );
+    expect(
+      readBatchOrderStatus({ status: "returned_to_market", returned_to_warehouse_at: "2026-12-16T09:00:00+05:00" }),
+    ).toBe("returned_to_warehouse");
+    expect(readBatchOrderStatus({ status: "returned_to_market" })).toBe("returned_to_market");
+    expect(readBatchOrderStatus({ status: "—", display_status: "returned_to_warehouse" })).toBeNull();
   });
 
   it("yetkazish: `home` — eshikkacha (`address` yorlig'i)", () => {

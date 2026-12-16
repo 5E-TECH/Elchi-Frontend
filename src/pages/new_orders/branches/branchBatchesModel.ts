@@ -1,6 +1,7 @@
 import { batchRegionNames, formatBatchRegions, type Batch, type BatchBranch, type BatchOrder } from "../../../entities/batch";
 import type { useBranchesWithSentBatches } from "../../../entities/branch";
 import type { SourceListRow } from "../ui/SourceListCard";
+import { orderDisplayStatus } from "../../../entities/order";
 
 /**
  * «FILIAL PAKETLARI» (`/new-orders/branches*`) — sof yordamchilar.
@@ -87,5 +88,10 @@ export const readBatchOrderDate = (order: Pick<BatchOrder, "created_at">, batchC
 export const toDeliveryKind = (whereDeliver: BatchOrder["where_deliver"]): string | undefined =>
   whereDeliver === "home" ? "address" : whereDeliver;
 
-/** Buyurtma holati: ma'lum bo'lsa (normalizator «—» qaytargan bo'lsa — yo'q). */
-export const readBatchOrderStatus = (order: Pick<BatchOrder, "status">): string | null => known(order.status);
+/**
+ * Buyurtma holati: ma'lum bo'lsa (normalizator «—» qaytargan bo'lsa — yo'q). Omborga qaytgan buyurtma — virtual
+ * `returned_to_warehouse` (BE #936, «Omborga qaytdi»; `orderDisplayStatus`).
+ */
+export const readBatchOrderStatus = (
+  order: Pick<BatchOrder, "status" | "display_status" | "returned_to_warehouse_at">,
+): string | null => (known(order.status) ? known(String(orderDisplayStatus(order))) : null);

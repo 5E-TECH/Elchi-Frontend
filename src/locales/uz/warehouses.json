@@ -166,7 +166,7 @@
     "tabsLabel": "Ombor bo'limlari",
     "tabs": {
       "stock": "Qoldiq",
-      "movements": "Harakatlar"
+      "movements": "Tarix"
     },
     "managerOf": "Mas'ul: {{name}}, filial menejeri",
     "managerYou": "Mas'ul: {{name}} (siz)",
@@ -227,6 +227,8 @@
       "thresholdEditAria": "{{name}} — kam qoldiq chegarasini o'zgartirish ({{value}})",
       "removeAria": "«{{name}}» ni ombordan o'chirish",
       "remove": "Ombordan o'chirish",
+      "history": "Tarix",
+      "historyAria": "«{{name}}» tarixi",
       "positions_one": "{{value}} ta pozitsiya",
       "positions_other": "{{value}} ta pozitsiya",
       "summary": "{{positions}} · {{pcs}}",
@@ -240,19 +242,15 @@
       "notFoundDescription": "Qidiruv yoki filtrlarni o'zgartirib ko'ring."
     },
     "movements": {
-      "filtersLabel": "Harakatlar filtrlari",
-      "typeFilter": "Turi",
-      "listLabel": "Harakatlar jurnali",
       "loading": "Harakatlar yuklanmoqda",
       "loadFailed": "Harakatlarni yuklab bo'lmadi",
       "emptyTitle": "Hali harakat yo'q",
       "emptyDescription": "Kirim, band, chiqim, qaytish va tuzatishlar shu yerda yoziladi.",
-      "notFoundTitle": "Bu turdagi harakat yo'q",
       "pagination": "{{from}}–{{to}} / {{total}} ta harakat"
     },
     "recent": {
       "title": "Oxirgi harakatlar",
-      "description": "Kirim, band, chiqim, qaytish va tuzatishlar",
+      "description": "Kirim, chiqim, qaytish va inventarizatsiya",
       "showAll": "Barchasi"
     }
   },
@@ -270,7 +268,7 @@
     "title": {
       "IN": "Admin mahsulot qo'shdi",
       "RESERVE": "Buyurtma №{{order}} yaratildi",
-      "OUT": "Buyurtma №{{order}} kuryerga berildi",
+      "OUT": "Buyurtma №{{order}} uchun ombordan chiqdi",
       "RELEASE": "Buyurtma №{{order}} — band bo'shadi",
       "RETURN": "Buyurtma №{{order}} omborga qaytdi",
       "ADJUST": "Inventarizatsiya: {{before}} → {{after}}",
@@ -279,11 +277,72 @@
     },
     "titleNoOrder": {
       "RESERVE": "Buyurtmaga band qilindi",
-      "OUT": "Kuryerga berildi",
+      "OUT": "Ombordan chiqdi",
       "RELEASE": "Band bo'shadi",
       "RETURN": "Omborga qaytdi"
     },
     "actor": "{{name}}, {{role}}"
+  },
+  "history": {
+    "filtersLabel": "Tarix filtrlari",
+    "date": "Davr",
+    "datePlaceholder": "Hamma vaqt",
+    "kindFilter": "Turi",
+    "kind": {
+      "all": "Hammasi",
+      "allHint": "Kirim, chiqim, qaytish va inventarizatsiya",
+      "in": "Kirim",
+      "out": "Chiqim",
+      "return": "Omborga qaytdi",
+      "adjust": "Inventarizatsiya",
+      "reserve": "Band harakatlari",
+      "reserveHint": "Buyurtmaga band qilish — qoldiqni o'zgartirmaydi"
+    },
+    "product": "Mahsulot",
+    "productPlaceholder": "Hamma mahsulotlar",
+    "productEmpty": "Bu omborda mahsulot yo'q",
+    "order": "Buyurtma raqami",
+    "orderPlaceholder": "Buyurtma №",
+    "reservationsHidden": "Band qilish yozuvlari ko'rsatilmaydi — ular qoldiqni o'zgartirmaydi. Ko'rish uchun «Turi: Band harakatlari».",
+    "notFoundTitle": "Bu filtrlar bo'yicha harakat yo'q",
+    "emptyDescription": "Kirim, chiqim, qaytish va inventarizatsiya shu yerda yoziladi.",
+    "tableLabel": "Ombor tarixi",
+    "count_one": "{{value}} ta harakat",
+    "count_other": "{{value}} ta harakat",
+    "columns": {
+      "date": "Sana",
+      "action": "Harakat",
+      "product": "Mahsulot",
+      "qty": "Miqdor",
+      "after": "Keyingi qoldiq",
+      "actor": "Kim"
+    },
+    "afterShort": "Qoldiq: {{value}}",
+    "type": {
+      "IN": "Kirim",
+      "OUT": "Chiqim",
+      "RETURN": "Omborga qaytdi",
+      "ADJUST": "Tuzatish",
+      "inventory": "Inventarizatsiya",
+      "RESERVE": "Band",
+      "RELEASE": "Band bo'shadi",
+      "MOVE_IN": "Ko'chib keldi",
+      "MOVE_OUT": "Ko'chirildi"
+    },
+    "reason": {
+      "OUT": "<order>№{{order}}</order> buyurtmaga ketdi",
+      "RETURN": "Bekor qilingan <order>№{{order}}</order> buyurtmadan qaytdi",
+      "RESERVE": "<order>№{{order}}</order> buyurtmaga band qilindi",
+      "RELEASE": "<order>№{{order}}</order> buyurtmadan band bo'shadi",
+      "ADJUST": "Sanoq: {{before}} → {{after}}"
+    },
+    "reasonNoOrder": {
+      "IN": "Omborga mahsulot qo'shildi",
+      "OUT": "Buyurtmaga ketdi",
+      "RETURN": "Omborga qaytdi",
+      "RESERVE": "Buyurtmaga band qilindi",
+      "RELEASE": "Band bo'shadi"
+    }
   },
   "actorRole": {
     "superadmin": "superadmin",

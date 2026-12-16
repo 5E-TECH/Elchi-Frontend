@@ -1253,7 +1253,15 @@ const Orders = () => {
   const statusTabs = useMemo<TabItem[]>(
     () =>
       // Ega 2026-12-07: filial xodimiga «To'langan» tabi yo'q (to'langanlar «Sotilgan» da).
-      visibleOrderStatusTabs(role).map((tab) => {
+      visibleOrderStatusTabs(role)
+        // «Omborga qaytdi» (ega 2026-12-16): ombordan ishlamaydiganlarga bo'sh tab chiqmasin — soni > 0 yoki ochiq bo'lsa.
+        .filter(
+          (tab) =>
+            tab.id !== "returned_to_warehouse" ||
+            activeStatusTab === tab.id ||
+            (statusCounts?.returned_to_warehouse ?? 0) > 0,
+        )
+        .map((tab) => {
         // Son kelmagan (yuklanmoqda, xato) — tab sonsiz; 0 ham ko'rsatiladi (taxta `tizim-states-navigation`).
         // «Marketga topshirildi» soni eski backendda yo'q (`null`) — faqat o'sha tab sonsiz.
         const count = statusCounts?.[tab.id];
@@ -1264,7 +1272,7 @@ const Orders = () => {
           ...(typeof count === "number" ? { count } : {}),
         };
       }),
-    [role, statusCounts, t],
+    [activeStatusTab, role, statusCounts, t],
   );
 
   if (role === "courier") {

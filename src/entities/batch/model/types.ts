@@ -18,6 +18,12 @@ export interface BatchOrder {
   price: number;
   status: string;
   /**
+   * «Omborga qaytdi» (BE #936, ega 2026-12-16): backend ko'rinish holati va qaytgan vaqt — o'zgarishsiz uzatiladi,
+   * yorliqni `orderDisplayStatus` (entities/order) hal qiladi. Javobda bo'lmasa `undefined`.
+   */
+  display_status?: string;
+  returned_to_warehouse_at?: string;
+  /**
    * Ixtiyoriy (qo'shimcha) maydonlar — `GET transfer-batches/:id` dagi `items[].order` (enriched buyurtma):
    * buyurtma yaratilgan vaqt (bo'lmasa — paketga qo'shilgan vaqt), tuman va viloyat nomlari.
    * Javobda bo'lmasa `undefined`.

@@ -32,7 +32,25 @@ describe("parseOrderStatusCounts", () => {
       new_incoming: 12,
       // `by_status` da `created` yo'q (GROUP BY qatori yo'q) — 0.
       created: 0,
+      // BE #936 dan oldingi javob — kalit yo'q, «Omborga qaytdi» tabi yashirin.
+      returned_to_warehouse: null,
     });
+  });
+
+  it("ega 2026-12-16 (BE #936): «Omborga qaytdi» soni — `by_status.returned_to_warehouse`", () => {
+    expect(
+      parseOrderStatusCounts({ data: { ...data, by_status: { returned_to_warehouse: 5 } } })?.returned_to_warehouse,
+    ).toBe(5);
+    expect(
+      parseOrderStatusCounts({ data: { ...data, by_status: { returned_to_warehouse: "0" } } })?.returned_to_warehouse,
+    ).toBe(0);
+    expect(parseOrderStatusCounts({ data: { ...data, by_status: undefined } })?.returned_to_warehouse).toBeNull();
+    // Yuqori darajadagi son (doim keladi, 0 ham) — ustun; `by_status` da 0 li kalit kelmaydi.
+    expect(parseOrderStatusCounts({ data: { ...data, returned_to_warehouse: 3 } })?.returned_to_warehouse).toBe(3);
+    expect(
+      parseOrderStatusCounts({ data: { ...data, returned_to_warehouse: 0, by_status: { returned_to_market: 2 } } })
+        ?.returned_to_warehouse,
+    ).toBe(0);
   });
 
   it("ega 2026-12-09: «Tasdiqlanmagan» soni — `by_status.created`; `by_status` yo'q (eski javob) — `null`", () => {

@@ -188,7 +188,7 @@
     "tabsLabel": "Разделы склада",
     "tabs": {
       "stock": "Остаток",
-      "movements": "Движения"
+      "movements": "История"
     },
     "managerOf": "Ответственный: {{name}}, менеджер филиала",
     "managerYou": "Ответственный: {{name}} (вы)",
@@ -251,6 +251,8 @@
       "thresholdEditAria": "{{name}} — изменить порог «мало» ({{value}})",
       "removeAria": "Удалить «{{name}}» со склада",
       "remove": "Удалить со склада",
+      "history": "История",
+      "historyAria": "История «{{name}}»",
       "positions_one": "{{value}} позиция",
       "positions_few": "{{value}} позиции",
       "positions_many": "{{value}} позиций",
@@ -266,19 +268,15 @@
       "notFoundDescription": "Измените поиск или фильтры."
     },
     "movements": {
-      "filtersLabel": "Фильтры движений",
-      "typeFilter": "Тип",
-      "listLabel": "Журнал движений",
       "loading": "Загрузка движений",
       "loadFailed": "Не удалось загрузить движения",
       "emptyTitle": "Движений пока нет",
       "emptyDescription": "Здесь записываются приход, резерв, расход, возврат и корректировки.",
-      "notFoundTitle": "Движений этого типа нет",
       "pagination": "{{from}}–{{to}} из {{total}} движений"
     },
     "recent": {
       "title": "Последние движения",
-      "description": "Приход, резерв, расход, возврат и корректировки",
+      "description": "Приход, расход, возврат и инвентаризация",
       "showAll": "Все"
     }
   },
@@ -296,7 +294,7 @@
     "title": {
       "IN": "Администратор добавил товар",
       "RESERVE": "Создан заказ №{{order}}",
-      "OUT": "Заказ №{{order}} передан курьеру",
+      "OUT": "Заказ №{{order}} — выдано со склада",
       "RELEASE": "Заказ №{{order}} — резерв снят",
       "RETURN": "Заказ №{{order}} вернулся на склад",
       "ADJUST": "Инвентаризация: {{before}} → {{after}}",
@@ -305,11 +303,74 @@
     },
     "titleNoOrder": {
       "RESERVE": "Зарезервировано под заказ",
-      "OUT": "Передано курьеру",
+      "OUT": "Выдано со склада",
       "RELEASE": "Резерв снят",
       "RETURN": "Вернулось на склад"
     },
     "actor": "{{name}}, {{role}}"
+  },
+  "history": {
+    "filtersLabel": "Фильтры истории",
+    "date": "Период",
+    "datePlaceholder": "За всё время",
+    "kindFilter": "Тип",
+    "kind": {
+      "all": "Все",
+      "allHint": "Приход, расход, возврат и инвентаризация",
+      "in": "Приход",
+      "out": "Расход",
+      "return": "Возврат на склад",
+      "adjust": "Инвентаризация",
+      "reserve": "Резервирование",
+      "reserveHint": "Резерв под заказ — остаток не меняется"
+    },
+    "product": "Товар",
+    "productPlaceholder": "Все товары",
+    "productEmpty": "На этом складе нет товаров",
+    "order": "Номер заказа",
+    "orderPlaceholder": "Заказ №",
+    "reservationsHidden": "Записи о резервах скрыты — они не меняют остаток. Чтобы увидеть, выберите «Тип: Резервирование».",
+    "notFoundTitle": "По этим фильтрам движений нет",
+    "emptyDescription": "Здесь записываются приход, расход, возвраты и инвентаризация.",
+    "tableLabel": "История склада",
+    "count_one": "{{value}} движение",
+    "count_few": "{{value}} движения",
+    "count_many": "{{value}} движений",
+    "count_other": "{{value}} движения",
+    "columns": {
+      "date": "Дата",
+      "action": "Движение",
+      "product": "Товар",
+      "qty": "Количество",
+      "after": "Остаток после",
+      "actor": "Кто"
+    },
+    "afterShort": "Остаток: {{value}}",
+    "type": {
+      "IN": "Приход",
+      "OUT": "Расход",
+      "RETURN": "Возврат на склад",
+      "ADJUST": "Корректировка",
+      "inventory": "Инвентаризация",
+      "RESERVE": "Резерв",
+      "RELEASE": "Снятие резерва",
+      "MOVE_IN": "Перемещено сюда",
+      "MOVE_OUT": "Перемещено"
+    },
+    "reason": {
+      "OUT": "Ушло в заказ <order>№{{order}}</order>",
+      "RETURN": "Вернулось из отменённого заказа <order>№{{order}}</order>",
+      "RESERVE": "Зарезервировано под заказ <order>№{{order}}</order>",
+      "RELEASE": "Резерв заказа <order>№{{order}}</order> снят",
+      "ADJUST": "Пересчёт: {{before}} → {{after}}"
+    },
+    "reasonNoOrder": {
+      "IN": "Товар добавлен на склад",
+      "OUT": "Ушло в заказ",
+      "RETURN": "Вернулось на склад",
+      "RESERVE": "Зарезервировано под заказ",
+      "RELEASE": "Резерв снят"
+    }
   },
   "actorRole": {
     "superadmin": "суперадмин",

@@ -6,7 +6,9 @@ import { Badge } from "../../../shared/ui/primitives/Badge";
 import { StatusBadge, type StatusBadgeProps } from "../../../shared/ui/primitives/StatusBadge";
 import {
   cancelStageMetaFor,
+  isReturnedToWarehouseStatus,
   readCancelHandoverFlags,
+  RETURNED_TO_WAREHOUSE,
   resolveCancelReturnPlace,
   resolveCancelReturnStage,
   type CancelReturnAgeLevel,
@@ -47,7 +49,8 @@ export type OrderStatusBadgeProps = Omit<
  *
  * Bekor bosqichi (`order` berilganda, maket `tizim-states-data` §09) — nuqtasiz, ikonkali
  * belgi: «Bekor · kuryerda / yo'lda / filialda / HQ'da» (danger) va «Marketga topshirildi»
- * (neytral, `PackageCheck`); ombor buyurtmasi (`fulfillment_source: WAREHOUSE`) uchun — «Omborga qaytdi» (`Warehouse`).
+ * (neytral, `PackageCheck`); omborga qaytgan buyurtma (`display_status: returned_to_warehouse`, `isWarehouseReturn`) —
+ * «Omborga qaytdi» (`Warehouse`). `status` o'rniga `display_status` (`orderDisplayStatus(row)`) berish ham yetadi.
  *
  * Noma'lum holat yiqitmaydi va bo'sh qolmaydi: neytral ton + o'qiladigan xom
  * qiymat (`lost_in_transit` → «Lost in transit»), bo'sh qiymat — «Noma'lum».
@@ -60,17 +63,21 @@ export const OrderStatusBadge = ({
   ...rest
 }: OrderStatusBadgeProps) => {
   const { t } = useTranslation(ORDER_STATUS_NS);
-  const resolved = resolveDisplayOrderStatus(status);
+  // «Omborga qaytdi» (BE #936): `status` o'rniga `display_status` berilgan bo'lsa — ichki holat `returned_to_market`.
+  const warehouseStatus = isReturnedToWarehouseStatus(status);
+  const baseStatus = warehouseStatus ? "returned_to_market" : status;
+  const record = {
+    ...(order && typeof order === "object" ? order : {}),
+    status: baseStatus,
+    ...(warehouseStatus ? { display_status: RETURNED_TO_WAREHOUSE } : {}),
+  };
+  const resolved = resolveDisplayOrderStatus(baseStatus);
   const stage: CancelReturnStage | null =
-    order !== undefined
-      ? resolveCancelReturnStage({ ...(order && typeof order === "object" ? order : {}), status })
-      : resolved === "returned_to_market"
-        ? "market"
-        : null;
+    order !== undefined ? resolveCancelReturnStage(record) : resolved === "returned_to_market" ? "market" : null;
 
   if (stage) {
-    // 6kHnNH9j: ombor buyurtmasi omborga qaytgan bo'lsa — «Omborga qaytdi» (`market` bosqichi o'rnida).
-    const meta = cancelStageMetaFor({ ...(order && typeof order === "object" ? order : {}), status }, stage);
+    // «Omborga qaytdi» (`isWarehouseReturn` — `display_status`) — `market` bosqichi o'rnida.
+    const meta = cancelStageMetaFor(record, stage);
     const warehouseReturn = meta.labelKey === "cancelStage.warehouse";
     const badge = (
       <StatusBadge

@@ -1,5 +1,5 @@
 import type { GlobalSearchItem } from "../../../features/search/api/useGlobalSearch";
-import { orderNumberOf } from "../../../entities/order";
+import { orderDisplayStatus, orderNumberOf } from "../../../entities/order";
 import type { OrderListItem } from "../../../entities/order/types/order";
 import { formatPhone } from "../../../shared/lib/formatPhone";
 
@@ -76,7 +76,8 @@ export const toSearchEntry = (item: GlobalSearchItem): SearchEntry => {
       title: item.title,
       orderId: titleId,
       subtitle: item.subtitle ?? null,
-      status: text(metadata.status),
+      // «Omborga qaytdi» (BE #936): indeks `display_status` bersa — o'sha.
+      status: text(orderDisplayStatus(metadata)),
       role: null,
       phone: null,
       item,
@@ -114,7 +115,7 @@ export const orderToSearchEntry = (order: OrderListItem): SearchEntry => {
     title: number,
     orderId: number,
     subtitle: subtitle || null,
-    status: text(order.status),
+    status: text(orderDisplayStatus(order)),
     role: null,
     phone: null,
     item: {
