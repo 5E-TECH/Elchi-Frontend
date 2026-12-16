@@ -613,6 +613,19 @@ const MANAGER_ORDER = {
 };
 const REGIONAL_MANAGER = { branch: { id: "15", type: "REGIONAL" }, can_sell_cancel: true };
 
+describe("ScanDetailPage — «Omborga qaytdi» (BE #936)", () => {
+  it("omborga qaytgan buyurtma kartasida «Omborga qaytdi», «Marketga topshirildi» emas", async () => {
+    fetchMock.mockResolvedValue({
+      type: "order",
+      data: { ...MANAGER_ORDER, status: "returned_to_market", display_status: "returned_to_warehouse" },
+    });
+    renderDetail("manager", { user: REGIONAL_MANAGER });
+
+    expect(await screen.findByText("Omborga qaytdi")).toBeInTheDocument();
+    expect(screen.queryByText("Marketga topshirildi")).not.toBeInTheDocument();
+  });
+});
+
 describe("ScanDetailPage — menejer amallari", () => {
   it("REGIONAL manager with permission: Sotish, Kuryerga biriktirish, Bekor qilish", async () => {
     const user = userEvent.setup();
