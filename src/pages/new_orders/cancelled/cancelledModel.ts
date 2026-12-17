@@ -197,6 +197,36 @@ export const extractMarketCancelledQrToken = (rawValue: string) =>
     candidate.trim().toUpperCase().startsWith("MCR-"),
   ) ?? "";
 
+/**
+ * ega 2026-12-18: topshirish jadvalidagi sana — bekor tovar shu joyda (Bosh ofis yoki filial) QABUL QILINGAN vaqt,
+ * yaratilgan vaqt emas. Manba — backend BG1 `cancel_return.received_at` (oxirgi bekor pochta qabuli, bo'lmasa
+ * posilka shu joyga o'tgan vaqt). Noma'lum bo'lsa `null` — o'rniga boshqa sana qo'yilmaydi (ekranda «—»).
+ */
+export const readCancelReceivedAt = (order: Pick<ApiOrder, "cancel_return">): string | null => {
+  const raw = order.cancel_return?.received_at;
+  if (typeof raw !== "string" || !raw.trim()) return null;
+  return Number.isFinite(new Date(raw).getTime()) ? raw : null;
+};
+
+/**
+ * Topshirish ro'yxati tartibi — ko'rsatilgan sana (qabul vaqti) bo'yicha, yangisi tepada (ilgari server tartibi —
+ * yaratilgan vaqt, yangisi tepada). Qabul vaqti bir xil yoki noma'lum bo'lsa — server tartibi saqlanadi; noma'lumlar
+ * oxirida.
+ */
+export const sortByCancelReceivedDesc = <T extends Pick<ApiOrder, "cancel_return">>(rows: readonly T[]): T[] =>
+  rows
+    .map((row, index) => {
+      const at = readCancelReceivedAt(row);
+      return { row, index, time: at === null ? null : new Date(at).getTime() };
+    })
+    .sort((a, b) => {
+      if (a.time === null || b.time === null) {
+        return (a.time === null ? 1 : 0) - (b.time === null ? 1 : 0) || a.index - b.index;
+      }
+      return b.time - a.time || a.index - b.index;
+    })
+    .map(({ row }) => row);
+
 export const toOrderCardData = (order: OrderListItem): ApiOrder => ({
   id: order.id,
   qr_code_token: order.qr_code_token,
@@ -208,6 +238,7 @@ export const toOrderCardData = (order: OrderListItem): ApiOrder => ({
   createdAt: order.createdAt,
   comment: order.comment,
   address: order.address,
+  cancel_return: order.cancel_return ?? null,
   /**
    * Katalog bog'lanishi bo'lmasa SOXTA `product` yasamaymiz.
    *

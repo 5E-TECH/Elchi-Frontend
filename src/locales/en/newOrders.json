@@ -593,6 +593,7 @@
         "action": "Action"
       },
       "sortByDate": "Sort by date",
+      "receivedAt": "Received: {{date}}",
       "damaged": "QR damaged",
       "loading": "Loading orders",
       "emptyTitle": "No cancelled orders",

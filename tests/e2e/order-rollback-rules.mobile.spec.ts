@@ -7,6 +7,7 @@ import {
   rollbackOrder,
   SUPERADMIN_ONLY,
   SUPERADMIN_ONLY_MESSAGE,
+  pickRollbackReason,
 } from "./support/orderRollback";
 import { toast } from "./support/toast";
 
@@ -53,6 +54,7 @@ test("⭐ ruxsat bor karta: 44px «Qaytarish» → pastki varaqa → muvaffaqiya
   const sheet = (await dialog.boundingBox())!;
   expect(Math.round(sheet.y + sheet.height)).toBeGreaterThanOrEqual(844 - 2);
   await noHorizontalScroll(page);
+  await pickRollbackReason(dialog);
   await dialog.getByRole("button", { name: "Ha, qaytarish" }).click();
 
   await expect(dialog).toBeHidden();
@@ -95,6 +97,7 @@ test("`rollback: null` — zaxira tugma; 503 → oynada «pul ko'chmadi» va «Q
 
   await cardOf(page, "Nodira Saidova").getByRole("button", { name: "№10298 ni kutilmoqda holatiga qaytarish" }).click();
   const dialog = page.getByRole("alertdialog", { name: "Buyurtmani qaytarish" });
+  await pickRollbackReason(dialog);
   await dialog.getByRole("button", { name: "Ha, qaytarish" }).click();
   const alert = dialog.getByRole("alert");
   await expect(alert).toContainText("Kassa ma'lumotini o'qib bo'lmadi");

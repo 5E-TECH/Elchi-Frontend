@@ -1,3 +1,5 @@
+import type { OrderCancelReturn } from "../../../entities/order/types/order";
+
 /**
  * BUYURTMA (API shakli) — «Qabul va yaratish» sahifalari, yorliq chop etish va pochta chop etish rejimi
  * ishlatadigan buyurtma turi. Ilgari v1 `components/OrderCard.tsx` ichida edi; karta o'chirilgach tur shu yerga
@@ -40,4 +42,9 @@ export interface ApiOrder {
   market?: { id?: string; name?: string | null; phone_number?: string | null } | null;
   /** Buyurtma operatori (ism yoki erkin matn) — chekda «Jo'natuvchi: Market / Operator». */
   operator?: string | null;
+  /**
+   * BG1 bekor bosqichi (`GET /orders/markets/:id/cancelled`) — «Bekor qilinganlar» topshirish jadvalidagi sana
+   * `received_at` dan (bekor tovar shu joyda qabul qilingan vaqt, ega 2026-12-18).
+   */
+  cancel_return?: OrderCancelReturn | null;
 }
