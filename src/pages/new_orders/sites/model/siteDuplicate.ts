@@ -7,8 +7,9 @@
  *  - Q1: qabul qilingan buyurtma QR'i — ro'yxatga QO'SHILMAYDI;
  *  - Q2: shu mijoz (telefon) + shu mahsulot — «Ehtimoliy dublikat» ogohlantirishi, operator «Olib tashlash» bilan
  *    chiqaradi (bazada: yangi / qabul qilingan / yo'lda, oxirgi 7 kun; ro'yxatda — shu ochiq ro'yxat);
- *  - Q3: bekor qilingan / qaytgan buyurtma QR'i — ogohlantiriladi. Yangi buyurtma hozircha yaratilmaydi (backend
- *    bitta QR'ni ikkinchi buyurtmaga bermaydi), shuning uchun qatorga qo'shilmaydi.
+ *  - Q3: bekor qilingan / qaytgan buyurtma QR'i — ogohlantiriladi va qatorga QO'SHILMAYDI. Bu qat'iy qoida (ega,
+ *    2026-12-17): «har bir buyurtma boshdan oxirigacha yo olib berilishi yoki marketga qaytarilishi kerak» — eski QR
+ *    arxivlanmaydi, shu QR bilan yangi buyurtma ochilmaydi.
  */
 import type { SiteOrderPreview } from "./siteOrder";
 
