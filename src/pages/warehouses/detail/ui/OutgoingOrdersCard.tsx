@@ -33,24 +33,34 @@ const SEARCH_DEBOUNCE_MS = 400;
 /**
  * Chiplar (maket). E01 (ombor e2e, 2026-12-16): «Kuryerda» holatdan emas, posilka KIMDA turganidan —
  * `courier_hold=any` (backend: `holder_type = COURIER` va holat yo'lda / kutilmoqda / mijoz kutilmoqda). Shunda
- * kuryer pochtani hali qabul qilmagan (`on the road`) buyurtma ham «Kuryerda» chipida, filialga qaytgan `waiting`
- * («kelmagan» tasdiqlangan) esa unda yo'q.
+ * kuryer pochtani hali qabul qilmagan (`on the road`) buyurtma ham «Kuryerda» chipida.
  * - «Barchasi» — filialda yoki kuryerda turgan ochiq buyurtmalar;
  * - «Kuryerga berilmagan» — `received` (filialda, kuryerga hali berilmagan);
- * - «Kuryerda» — kuryer qo'lida.
+ * - «Kuryerda» — kuryer qo'lida;
+ * - «Qaytgan» (E01, ega 2026-12-17: «Alohida «Qaytgan» chipi») — ochiq, lekin kuryerda emas: kuryerdan filialga
+ *   qaytgan («kelmagan» tasdiqlangan `waiting`). `courier_hold=none` — «Kuryerda» ning teskarisi.
+ * To'rtala chip ochiq buyurtmalarni qoldiqsiz bo'ladi: Barchasi = berilmagan + kuryerda + qaytgan.
  */
-type Chip = "all" | "pending" | "courier";
-const OPEN_STATUSES: OrderStatus[] = ["received", "on the road", "waiting", "waiting_customer"];
+type Chip = "all" | "pending" | "courier" | "returned";
+const OUT_STATUSES: OrderStatus[] = ["on the road", "waiting", "waiting_customer"];
+const OPEN_STATUSES: OrderStatus[] = ["received", ...OUT_STATUSES];
 const CHIP_PARAMS: Record<Chip, Pick<OrderListParams, "status" | "courier_hold">> = {
   all: { status: OPEN_STATUSES },
   pending: { status: ["received"] },
-  courier: { status: ["on the road", "waiting", "waiting_customer"], courier_hold: "any" },
+  courier: { status: OUT_STATUSES, courier_hold: "any" },
+  returned: { status: OUT_STATUSES, courier_hold: "none" },
 };
+const CHIP_ORDER: Chip[] = ["all", "pending", "courier", "returned"];
 
-/** Qatordagi belgi — posilka kimda: filialda, kuryerga jo'natilgan (hali qabul qilmagan) yoki kuryerda. */
-type Custody = "pending" | "road" | "courier";
-const custodyOf = (order: OrderListItem): Custody =>
-  !isCourierHeldOrder(order) ? "pending" : order.status === "on the road" ? "road" : "courier";
+/**
+ * Qatordagi belgi — posilka kimda: filialda (kuryerga berilmagan), kuryerga jo'natilgan (hali qabul qilmagan),
+ * kuryerda yoki kuryerdan filialga qaytgan (`received` emas, lekin kuryerda ham emas — «Qaytgan» chipidagilar).
+ */
+type Custody = "pending" | "road" | "courier" | "returned";
+const custodyOf = (order: OrderListItem): Custody => {
+  if (isCourierHeldOrder(order)) return order.status === "on the road" ? "road" : "courier";
+  return order.status === "received" ? "pending" : "returned";
+};
 
 const BASE_PARAMS: OrderListParams = { fulfillment_source: "WAREHOUSE" };
 
@@ -72,7 +82,7 @@ const itemsText = (order: OrderListItem, line: (name: string, qty: number) => st
  * ega qarori 6 va 10: buyurtma HQ va pochtasiz darhol filialda «qabul qilingan», menejer ko'radi, terib kuryerga
  * beradi). `GET /orders?fulfillment_source=WAREHOUSE&status=…` — backend menejer ro'yxatini o'z filialiga cheklaydi
  * (filialda bitta ombor). Sarlavha yonida «Kuryerga biriktirish» (`/dispatch`, `canViewDispatchPage`); qidiruv
- * (raqam, mijoz, telefon — `search`), chiplar «Barchasi · Kuryerga berilmagan · Kuryerda» (sonlari — alohida
+ * (raqam, mijoz, telefon — `search`), chiplar «Barchasi · Kuryerga berilmagan · Kuryerda · Qaytgan» (sonlari — alohida
  * `limit=10` so'rovlar `total` i); jadval «№ · Mijoz · Mahsulot · Tuman · Yaratilgan · Holat» (planshetda tuman va
  * sana yashirin), telefonda kartalar; pastda «N ta buyurtma · N tasi kuryerga berilmagan» yoki sahifalash.
  * Maketdagi kuryer qatoridagi vaqt («· 11:20») chizilmagan — ro'yxat javobida kuryerga berilgan vaqt yo'q.
@@ -104,17 +114,19 @@ export const OutgoingOrdersCard = () => {
   const query = useGetOrders({ ...BASE_PARAMS, ...searchPart, ...CHIP_PARAMS[chip], page, limit }, true, undefined, {
     silentError: true,
   });
-  // Chip sonlari — qidiruv bilan bir xil doirada, faqat `total` kerak (har chip o'z so'rovi: «Barchasi» endi
-  // ikkisining yig'indisi emas — filialga qaytgan `waiting` ikkalasida ham yo'q).
+  // Chip sonlari — qidiruv bilan bir xil doirada, faqat `total` kerak (har chip o'z so'rovi; «Barchasi» — backend
+  // sanog'i, u qolgan uchtasining yig'indisiga teng).
   const countParams = (value: Chip): OrderListParams => ({ ...BASE_PARAMS, ...searchPart, ...CHIP_PARAMS[value], page: 1, limit: 10 });
   const allQuery = useGetOrders(countParams("all"), true, undefined, { silentError: true });
   const pendingQuery = useGetOrders(countParams("pending"), true, undefined, { silentError: true });
   const courierQuery = useGetOrders(countParams("courier"), true, undefined, { silentError: true });
+  const returnedQuery = useGetOrders(countParams("returned"), true, undefined, { silentError: true });
   const pendingTotal = totalOf(pendingQuery.data);
   const counts: Record<Chip, number | null> = {
     all: totalOf(allQuery.data),
     pending: pendingTotal,
     courier: totalOf(courierQuery.data),
+    returned: totalOf(returnedQuery.data),
   };
 
   const rows = useMemo(() => query.data?.data ?? [], [query.data?.data]);
@@ -137,13 +149,23 @@ export const OutgoingOrdersCard = () => {
         </Badge>
       );
     }
+    if (custody === "returned") {
+      return (
+        <Badge tone="neutral" dot>
+          {t("outgoing.badge.returned")}
+        </Badge>
+      );
+    }
     return (
       <Badge tone="warning" dot>
         {t("outgoing.chips.pending")}
       </Badge>
     );
   };
-  const courierName = (order: OrderListItem) => (custodyOf(order) !== "pending" ? order.courier?.name : undefined);
+  const courierName = (order: OrderListItem) => {
+    const custody = custodyOf(order);
+    return custody === "road" || custody === "courier" ? order.courier?.name : undefined;
+  };
   const itemLine = (name: string, qty: number) => t("outgoing.itemLine", { name, qty: text.number(qty) });
   const orderHref = (order: OrderListItem) => `/orders/edit/${encodeURIComponent(order.id)}`;
 
@@ -261,11 +283,7 @@ export const OutgoingOrdersCard = () => {
       )
     ) : undefined;
 
-  const chips: { value: Chip; label: string }[] = [
-    { value: "all", label: t("outgoing.chips.all") },
-    { value: "pending", label: t("outgoing.chips.pending") },
-    { value: "courier", label: t("outgoing.chips.courier") },
-  ];
+  const chips = CHIP_ORDER.map((value) => ({ value, label: t(`outgoing.chips.${value}`) }));
 
   const clearFilters = () => {
     window.clearTimeout(searchTimer.current);

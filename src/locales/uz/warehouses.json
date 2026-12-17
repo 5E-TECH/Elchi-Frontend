@@ -720,10 +720,12 @@
     "chips": {
       "all": "Barchasi",
       "pending": "Kuryerga berilmagan",
-      "courier": "Kuryerda"
+      "courier": "Kuryerda",
+      "returned": "Qaytgan"
     },
     "badge": {
-      "road": "Yo'lda"
+      "road": "Yo'lda",
+      "returned": "Filialda — qaytgan"
     },
     "columns": {
       "id": "№",
