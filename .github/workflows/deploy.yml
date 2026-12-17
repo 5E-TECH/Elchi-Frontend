@@ -64,12 +64,10 @@ jobs:
           # (`cond && 0 || 1` ishlatilmaydi — GitHub ifodalarida 0 "false", natija doim 1 bo'lardi.)
           fetch-depth: 0
 
-      - uses: actions/setup-node@v6
+      # Node + `npm ci`; PR'da `node_modules` `dev` keshidan (`.github/actions/npm-ci`).
+      - uses: ./.github/actions/npm-ci
         with:
-          node-version-file: .node-version
-          cache: npm
-
-      - run: npm ci
+          node-modules: ${{ github.event_name == 'pull_request' && 'restore' || 'off' }}
 
       # Sifat darvozasi — yiqilsa deploy umuman boshlanmaydi.
       - run: npm run lint
@@ -142,12 +140,10 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - uses: actions/setup-node@v6
+      # Node + `npm ci`; PR'da `node_modules` `dev` keshidan (`.github/actions/npm-ci`).
+      - uses: ./.github/actions/npm-ci
         with:
-          node-version-file: .node-version
-          cache: npm
-
-      - run: npm ci
+          node-modules: ${{ github.event_name == 'pull_request' && 'restore' || 'off' }}
 
       # vitest test FAYLLARINI bo'laklarga bo'ladi; hamma fayl aynan bitta bo'lakda yuradi.
       # 4 ishchi: runner'da 4 yadro bor (public repo, ubuntu-24.04). Sukut (`vitest.config.ts`) 2 — mahalliy kompyuter
@@ -173,12 +169,10 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - uses: actions/setup-node@v6
+      # Node + `npm ci`; PR'da `node_modules` `dev` keshidan (`.github/actions/npm-ci`).
+      - uses: ./.github/actions/npm-ci
         with:
-          node-version-file: .node-version
-          cache: npm
-
-      - run: npm ci
+          node-modules: ${{ github.event_name == 'pull_request' && 'restore' || 'off' }}
 
       - name: Playwright brauzeri keshi
         id: playwright-cache
@@ -237,12 +231,10 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - uses: actions/setup-node@v6
+      # Node + `npm ci`; PR'da `node_modules` `dev` keshidan (`.github/actions/npm-ci`).
+      - uses: ./.github/actions/npm-ci
         with:
-          node-version-file: .node-version
-          cache: npm
-
-      - run: npm ci
+          node-modules: ${{ github.event_name == 'pull_request' && 'restore' || 'off' }}
 
       - uses: actions/download-artifact@v4
         with:
@@ -358,14 +350,11 @@ jobs:
 
       # Wrangler package.json dagi versiyadan olinadi (npm ci o'rnatgan), ya'ni versiya bitta joyda turadi va
       # workflow repodan uzilib qolmaydi. Worker skripti (`worker/index.ts`) ham shu yerda bundle qilinadi.
-      - uses: actions/setup-node@v6
+      - uses: ./.github/actions/npm-ci
         if: github.event_name != 'pull_request'
         with:
-          node-version-file: .node-version
-          cache: npm
-
-      - run: npm ci
-        if: github.event_name != 'pull_request'
+          # Deploy yo'li — har doim toza `npm ci`, keshsiz.
+          node-modules: "off"
 
       - name: dist (quality job'idan)
         if: github.event_name != 'pull_request'

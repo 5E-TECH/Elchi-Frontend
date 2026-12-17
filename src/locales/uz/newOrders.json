@@ -143,8 +143,23 @@
       "district_unresolved": "Tuman aniqlanmadi",
       "region_unresolved": "Viloyat aniqlanmadi",
       "region_mismatch": "Saytdagi viloyat va tuman mos emas",
+      "qr_code_conflict": "QR boshqa buyurtmaga band — qabul qilinmadi",
       "other": "Yaratilmadi: {{reason}}"
-    }
+    },
+    "dup": {
+      "received": "{{order}} — allaqachon qabul qilingan",
+      "cancelled": "{{order}} — bu QR avval bekor qilingan buyurtmada",
+      "cancelledHint": "qayta yuborilgan posilkani hozircha qabul qilib bo'lmaydi",
+      "qrTaken": "{{order}} — bu QR boshqa buyurtmaga band",
+      "possible": "{{order}} — ehtimoliy dublikat",
+      "possibleDetail": "Shu mijozda {{order}} bor: {{items}} ({{status}}). Xato bo'lsa — olib tashlang",
+      "possibleListDetail": "Ro'yxatda shu mijozning shu mahsulotli qatori bor: {{order}}. Xato bo'lsa — olib tashlang",
+      "pendingDetail": "Avval yaratilgan ({{order}}) — qabul kutilmoqda",
+      "pendingBadge": "Qabul kutilmoqda · {{order}}",
+      "possibleBadge": "Ehtimoliy dublikat · {{order}}"
+    },
+    "acceptAlready": "{{value}} tasi avval qabul qilingan edi — qayta qabul qilinmadi",
+    "acceptNothingNew": "Yangi qabul yo'q: {{value}} tasi avval qabul qilingan edi"
   },
   "createOrderBtn": "Buyurtma yaratish",
   "newOrdersTab": "Yangi buyurtmalar",

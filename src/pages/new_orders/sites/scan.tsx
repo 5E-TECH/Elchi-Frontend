@@ -6,7 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Check, Clock, Globe, ScanLine } from "lucide-react";
 import { getBackendErrorMessage } from "../../../shared/lib/backendError";
 import { cx } from "../../../shared/lib/cx";
-import { formatTimeLocalized } from "../../../shared/lib/formatDateTime";
+import { formatDateTimeLocalized, formatTimeLocalized } from "../../../shared/lib/formatDateTime";
 import { formatMoneyLocalized, formatNumberLocalized } from "../../../shared/lib/formatMoney";
 import { notify } from "../../../shared/lib/notify";
 import { latinizeKeyboardLayout } from "../../../shared/lib/scanToken";
@@ -15,7 +15,8 @@ import { useScanTarget, type ScanTargetListItem } from "../../../shared/lib/scan
 import { useKeyboardScanner } from "../../../shared/lib/useKeyboardScanner";
 import { useScannerListening } from "../../../shared/lib/useScannerListening";
 import { integrationKeys, useGetIntegrationById } from "../../../entities/integrations";
-import { importSiteOrders, searchSiteOrderByQr } from "../../../entities/integrations/siteIntake";
+import { checkSiteDuplicates, importSiteOrders, searchSiteOrderByQr } from "../../../entities/integrations/siteIntake";
+import { normalizeOrderStatus, ORDER_STATUS_NS, ORDER_STATUS_REGISTRY } from "../../../entities/order";
 import { incomingOrdersKey, incomingSourcesKey, receiveTokensInChunks } from "../../../entities/incoming-orders";
 import { isOrderReceiveClosedError, useOrderIntake } from "../../../entities/order-intake";
 import {
@@ -43,6 +44,13 @@ import {
   type SiteOrderPreview,
 } from "./model/siteOrder";
 import { applySiteEdit, siteProblems, type SiteOrderEdit } from "./model/siteEdit";
+import {
+  decideSiteScan,
+  findListDuplicate,
+  parseSiteDuplicateChecks,
+  type SiteDuplicateMatch,
+  type SitePhoneMatch,
+} from "./model/siteDuplicate";
 import { useSiteDistricts } from "./model/useSiteDistricts";
 import SiteOrderEditDialog from "./ui/SiteOrderEditDialog";
 import SiteOrdersTable from "./ui/SiteOrdersTable";
@@ -87,7 +95,7 @@ const SITE_SEARCH_CONCURRENCY = 2;
  * raqamlar, oxirgi skan xabari, «Qabul qilish» — yagona asosiy tugma).
  */
 const SiteScanPage = () => {
-  const { t, i18n } = useTranslation("newOrders");
+  const { t, i18n } = useTranslation(["newOrders", ORDER_STATUS_NS]);
   const language = i18n.resolvedLanguage ?? i18n.language;
   const { integrationId } = useParams<{ integrationId: string }>();
   const confirm = useConfirm();
@@ -135,17 +143,39 @@ const SiteScanPage = () => {
   const [searching, setSearching] = useState(0);
 
   /** Navbatdagi so'rovlar eng so'nggi ulanish sozlamasi bilan (sahifa ochilgach ulanish qayta o'qilsa ham). */
-  const contextRef = useRef({ slug: "", endpoint: endpoint as string | undefined, mapping });
+  const contextRef = useRef({ id: "", slug: "", endpoint: endpoint as string | undefined, mapping });
   useEffect(() => {
-    contextRef.current = { slug: integration?.slug ?? "", endpoint, mapping };
-  }, [endpoint, integration?.slug, mapping]);
+    contextRef.current = { id: integration?.id ?? "", slug: integration?.slug ?? "", endpoint, mapping };
+  }, [endpoint, integration?.id, integration?.slug, mapping]);
 
   useEffect(() => {
     if (integration) inputRef.current?.focus();
   }, [integration]);
 
+  const statusLabel = (status: string) => {
+    const key = normalizeOrderStatus(status);
+    return key ? t(ORDER_STATUS_REGISTRY[key].labelKey, { ns: ORDER_STATUS_NS }) : status;
+  };
+  const when = (value: string | null) => (value ? formatDateTimeLocalized(value, { language }) : null);
+
+  /** Bazadagi buyurtma: «EL-123 · Qabul qilingan · Bugun, 14:05 · Dilshod». */
+  const matchDetail = (match: SiteDuplicateMatch | null, extra?: string) =>
+    match
+      ? [match.orderNumber, statusLabel(match.status), when(match.receivedAt ?? match.createdAt), match.receivedBy, extra]
+          .filter(Boolean)
+          .join(" · ")
+      : extra;
+
+  /** Ehtimoliy dublikat: «Shu mijozda EL-55 bor: Krem 50 ml ×2 · Yo'lda · Kecha, 18:04». */
+  const possibleDetail = (match: SitePhoneMatch) =>
+    t("sites.dup.possibleDetail", {
+      order: match.orderNumber,
+      items: match.items.map((item) => `${item.name} ×${item.quantity}`).join(", ") || "—",
+      status: [statusLabel(match.status), when(match.createdAt)].filter(Boolean).join(" · "),
+    });
+
   const searchOne = async (qr: string) => {
-    const { slug, endpoint: searchEndpoint, mapping: siteMapping } = contextRef.current;
+    const { id: integrationId, slug, endpoint: searchEndpoint, mapping: siteMapping } = contextRef.current;
     try {
       const payload = await searchSiteOrderByQr({ slug, qr, endpoint: searchEndpoint });
       const previews = unwrapSiteOrders(payload, siteMapping).map((raw) => toSitePreview(raw, siteMapping, qr));
@@ -155,21 +185,93 @@ const SiteScanPage = () => {
         setMessage({ tone: "error", text, detail: qr });
         return;
       }
-      const known = rowsRef.current;
-      const fresh = previews.filter(
+      const inList = (preview: SiteOrderPreview, list: readonly SiteOrderPreview[]) =>
+        list.some(
+          (row) => row.key === preview.key || (preview.externalId !== null && row.externalId === preview.externalId),
+        );
+      const candidates = previews.filter(
         (preview, index) =>
-          previews.findIndex((other) => other.key === preview.key) === index &&
-          !known.some(
-            (row) => row.key === preview.key || (preview.externalId !== null && row.externalId === preview.externalId),
-          ),
+          previews.findIndex((other) => other.key === preview.key) === index && !inList(preview, rowsRef.current),
       );
-      if (!fresh.length) {
+      const showListDuplicate = () => {
         const text = t("sites.duplicate", { order: siteOrderLabel(previews[0]) });
         void playScanFeedback("error", text, undefined, { voice: "duplicate" });
         setMessage({ tone: "warn", text });
+      };
+      if (!candidates.length) {
+        showListDuplicate();
+        return;
+      }
+
+      /**
+       * BAZADA BORMI (2026-12-17, ega Q1–Q3 — `model/siteDuplicate.ts`): qabul qilingan, bekor qilingan yoki boshqa
+       * buyurtmaga band QR ro'yxatga qo'shilmaydi. Tekshiruv ishlamasa (`null`) — avvalgidek qo'shiladi.
+       */
+      const raw = await checkSiteDuplicates(
+        integrationId,
+        candidates.map((row) => ({
+          key: row.key,
+          qr_code: row.qr,
+          external_id: row.externalId,
+          phone: row.phone,
+          product_names: row.items.map((item) => item.name),
+        })),
+      );
+      const checks = raw === null ? null : parseSiteDuplicateChecks(raw);
+      // Tekshiruv paytida ro'yxat o'zgargan bo'lishi mumkin — qaytadan solishtiriladi.
+      const known = rowsRef.current;
+      const fresh: SiteOrderPreview[] = [];
+      const possible = new Map<string, string>();
+      let blocked: { row: SiteOrderPreview; reason: "received" | "cancelled" | "qr_taken"; match: SiteDuplicateMatch | null } | null =
+        null;
+      for (const preview of candidates) {
+        if (inList(preview, known)) continue;
+        const decision = decideSiteScan(checks?.get(preview.key));
+        if (decision.kind === "block") {
+          blocked ??= { row: preview, reason: decision.reason, match: decision.match };
+          continue;
+        }
+        const twin = decision.possible ? null : findListDuplicate(preview, [...fresh, ...known]);
+        const row: SiteOrderPreview = { ...preview };
+        if (decision.pending) row.pendingOrder = decision.pending.orderNumber;
+        if (decision.possible) {
+          row.possibleDuplicate = decision.possible.orderNumber;
+          possible.set(row.key, possibleDetail(decision.possible));
+        } else if (twin) {
+          row.possibleDuplicate = siteOrderLabel(twin);
+          possible.set(row.key, t("sites.dup.possibleListDetail", { order: siteOrderLabel(twin) }));
+        }
+        fresh.push(row);
+      }
+      if (!fresh.length) {
+        if (!blocked) {
+          showListDuplicate();
+          return;
+        }
+        const order = siteOrderLabel(blocked.row);
+        if (blocked.reason === "received") {
+          const text = t("sites.dup.received", { order });
+          void playScanFeedback("error", text, undefined, { voice: "duplicate" });
+          setMessage({ tone: "warn", text, detail: matchDetail(blocked.match) });
+        } else if (blocked.reason === "cancelled") {
+          const text = t("sites.dup.cancelled", { order });
+          void playScanFeedback("error", text, undefined, { voice: "error" });
+          setMessage({ tone: "warn", text, detail: matchDetail(blocked.match, t("sites.dup.cancelledHint")) });
+        } else {
+          const text = t("sites.dup.qrTaken", { order });
+          void playScanFeedback("error", text, undefined, { voice: "error" });
+          setMessage({ tone: "error", text, detail: matchDetail(blocked.match) });
+        }
         return;
       }
       updateRows((prev) => [...fresh, ...prev]);
+      const twin = fresh.find((row) => row.possibleDuplicate);
+      if (twin) {
+        const text = t("sites.dup.possible", { order: siteOrderLabel(twin) });
+        void playScanFeedback("error", text, undefined, { voice: "duplicate" });
+        setMessage({ tone: "warn", text, detail: possible.get(twin.key), undoIds: [twin.key] });
+        return;
+      }
       const broken = fresh.find((row) => siteProblems(row, districtsRef.current).length);
       if (broken) {
         const [problem] = siteProblems(broken, districtsRef.current);
@@ -186,7 +288,12 @@ const SiteScanPage = () => {
           fresh.length > 1
             ? t("sites.addedMany", { value: formatNumberLocalized(fresh.length, { language }) })
             : text,
-        detail: fresh.length > 1 ? undefined : previewDetail(fresh[0]),
+        detail:
+          fresh.length > 1
+            ? undefined
+            : fresh[0].pendingOrder
+              ? t("sites.dup.pendingDetail", { order: fresh[0].pendingOrder })
+              : previewDetail(fresh[0]),
         undoIds: fresh.map((row) => row.key),
       });
     } catch (error) {
@@ -306,6 +413,7 @@ const SiteScanPage = () => {
       current.map((row) => ({ key: row.key, payload: row.payload })),
     );
     imported.skipped.forEach((skip) => {
+      // `already_exists` — bor buyurtma, qabul baribir so'raladi; sayt ID'siz qatorni topib bo'lmaydi.
       if (EXISTING_SKIP_REASONS.includes(skip.reason) || skip.external_id === null) return;
       const row = current.find((item) => item.externalId === String(skip.external_id));
       if (row) errors.set(row.key, reasonText(skip.reason));
@@ -317,10 +425,14 @@ const SiteScanPage = () => {
     // 2) Qabul — yaratilgan (yoki avval yaratilib, qabul qilinmay qolgan) buyurtmalar QR bo'yicha.
     const toReceive = current.filter((row) => !errors.has(row.key));
     let received = 0;
+    /** Avval qabul qilingan (boshqa xodim yoki oldingi urinish) — xato emas, lekin jim ham emas (2026-12-17). */
+    let already = 0;
     if (toReceive.length) {
       try {
         const result = await receiveTokensInChunks(toReceive.map((row) => row.qr));
         received = result.received;
+        const alreadyTokens = new Set((result.alreadyReceived ?? []).map((item) => item.token));
+        already = toReceive.filter((row) => alreadyTokens.has(row.qr)).length;
         result.unmatched.forEach((miss) => {
           const row = toReceive.find((item) => item.qr === miss.token);
           if (row) errors.set(row.key, miss.reason);
@@ -347,7 +459,7 @@ const SiteScanPage = () => {
         .filter((row) => !sent.has(row.key) || errors.has(row.key))
         .map((row) => (sent.has(row.key) ? { ...row, error: errors.get(row.key) } : row)),
     );
-    return { received, failed: errors.size };
+    return { received, already, failed: errors.size };
   };
 
   const handleAccept = async () => {
@@ -375,15 +487,26 @@ const SiteScanPage = () => {
       const outcome = await accept();
       if (!outcome) return;
       const received = formatNumberLocalized(outcome.received, { language });
+      const already = outcome.already
+        ? t("sites.acceptAlready", { value: formatNumberLocalized(outcome.already, { language }) })
+        : undefined;
       if (!outcome.failed) {
-        notify.success(t("sites.acceptDone", { value: received }));
-        setMessage({ tone: "success", text: t("sites.acceptDone", { value: received }) });
+        if (outcome.received > 0) {
+          notify.success(t("sites.acceptDone", { value: received }));
+          setMessage({ tone: "success", text: t("sites.acceptDone", { value: received }), detail: already });
+        } else {
+          // Hammasi avval qabul qilingan — «0 ta qabul qilindi» emas, sababi bilan.
+          setMessage({
+            tone: "warn",
+            text: t("sites.acceptNothingNew", { value: formatNumberLocalized(outcome.already, { language }) }),
+          });
+        }
       } else {
         const failed = formatNumberLocalized(outcome.failed, { language });
         setMessage({
           tone: outcome.received > 0 ? "warn" : "error",
           text: t("sites.acceptPartial", { received, failed }),
-          detail: t("sites.acceptPartialDetail"),
+          detail: [already, t("sites.acceptPartialDetail")].filter(Boolean).join(". "),
         });
       }
     } catch (error) {

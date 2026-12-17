@@ -1,0 +1,75 @@
+# Node (`.node-version`) + `npm ci`, PR'da `node_modules` keshi bilan. «Deploy» va «Kesh» workflow'lari shu yerdan
+# o'rnatadi — kesh kaliti bitta joyda (`src/test/ciCacheWarm.test.ts` tekshiradi).
+#
+# Nega: `npm ci` har job'da kesh bilan ham 46–70 s olardi (`~/.npm` keshi faqat yuklashni tejaydi, ~1 GB o'rnatish
+# baribir noldan). Tayyor `node_modules` ni tiklash undan tez.
+#
+# Xavfsizlik:
+#   - Kalit = OS + arch + runner obrazi + Node ABI (`process.versions.modules`) + `package-lock.json` hash'i. Lock
+#     o'zgarsa (yangi paket/versiya) kalit ham o'zgaradi → kesh topilmaydi → toza `npm ci`. `restore-keys` YO'Q:
+#     boshqa lock'ning `node_modules` i hech qachon tiklanmaydi.
+#   - Keshni faqat «Kesh» workflow'i (`dev`, `save`) toza `npm ci` dan DARHOL keyin saqlaydi — job davomida
+#     `node_modules` ga yozilgan narsa (Vite keshi va h.k.) keshga tushmaydi. PR job'lari faqat o'qiydi (`restore`).
+#   - Deploy yo'li (`test`/`main` push'i) — `off`: har doim toza `npm ci`, keshga bog'liq emas.
+name: npm ci
+description: Node (.node-version) va npm ci; PR tekshiruvida node_modules dev keshidan (faqat o'qish).
+
+inputs:
+  node-modules:
+    description: >-
+      restore — PR tekshiruvi: kesh aniq kalit bilan topilsa `npm ci` yo'q, topilmasa toza `npm ci`, hech narsa
+      saqlanmaydi. save — «Kesh» workflow'i: topilmasa toza `npm ci` va darhol saqlaydi. off — har doim toza `npm ci`.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: node_modules rejimi
+      shell: bash
+      env:
+        MODE: ${{ inputs.node-modules }}
+      run: |
+        case "$MODE" in
+          restore|save|off) ;;
+          *) echo "::error::node-modules: restore | save | off bo'lishi kerak, berilgan: '$MODE'"; exit 1 ;;
+        esac
+
+    # `~/.npm` keshi: `npm ci` kerak bo'lganda (lock o'zgargan PR, deploy yo'li) yuklashni tejaydi.
+    - uses: actions/setup-node@v6
+      id: node
+      with:
+        node-version-file: .node-version
+        cache: npm
+
+    - name: node_modules kesh kaliti
+      id: key
+      if: inputs.node-modules != 'off'
+      shell: bash
+      env:
+        LOCK_HASH: ${{ hashFiles('package-lock.json') }}
+      run: |
+        abi=$(node -p 'process.versions.modules')
+        echo "key=node-modules-${RUNNER_OS}-${RUNNER_ARCH}-${ImageOS:-image}-abi${abi}-${LOCK_HASH}" >> "$GITHUB_OUTPUT"
+
+    - name: node_modules keshi
+      id: restore
+      if: inputs.node-modules != 'off'
+      uses: actions/cache/restore@v4
+      with:
+        path: node_modules
+        key: ${{ steps.key.outputs.key }}
+
+    # `save` da `~/.npm` keshi ham topilmasa — `npm ci` uni ham to'ldiradi (deploy yo'li `dev` keshidan foydalanadi).
+    - name: npm ci
+      if: >-
+        steps.restore.outputs.cache-hit != 'true' ||
+        (inputs.node-modules == 'save' && steps.node.outputs.cache-hit != 'true')
+      shell: bash
+      run: npm ci
+
+    - name: node_modules keshini saqlash
+      if: inputs.node-modules == 'save' && steps.restore.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      with:
+        path: node_modules
+        key: ${{ steps.key.outputs.key }}

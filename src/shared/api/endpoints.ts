@@ -233,6 +233,7 @@ export const API_ENDPOINTS = {
     // Skanerlangan yorliq tokenlari bilan qabul qilish. `order_ids` EMAS:
     // server skanerlash dalilini O'ZI tekshirishi kerak.
     EXTERNAL_RECEIVE_BY_SCAN: "orders/external/receive-by-scan", // POST
+    EXTERNAL_CHECK_DUPLICATES: "orders/external/check-duplicates", // POST — sayt skanida dublikat tekshiruvi
     TELEGRAM_BOT_CREATE: "orders/telegram/bot/create", // POST create order via telegram bot
     // AI bilan buyurtma: matn/rasmdan preview (hech narsa yaratmaydi) va
     // operator tasdiqlagan buyurtmalarni yaratish (har biriga alohida natija).
