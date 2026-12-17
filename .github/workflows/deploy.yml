@@ -42,7 +42,7 @@ concurrency:
 # 60 daqiqalik limitga yetib bekor bo'lardi (#515, #523, #528). Endi tekshiruvlar parallel job'larda, testlar o'sha-o'sha:
 #   quality       — lint, dizayn qo'riqchisi (PR), build (tip tekshiruvi), bundle byudjeti, dist ↔ muhit, staging build (PR);
 #   unit (i/3)    — `npm test` uch bo'lakda (vitest `--shard`, fayllar bo'yicha);
-#   e2e (i/4)     — Playwright to'rt bo'lakda (faqat PR), blob hisobotlar `e2e hisoboti` job'ida birlashadi;
+#   e2e (i/5)     — Playwright besh bo'lakda (faqat PR), blob hisobotlar `e2e hisoboti` job'ida birlashadi;
 #   deploy        — hammasini kutadi; PR'da natijalarni tekshiradi, `main`/`test` da staging darvozasi + deploy.
 # `deploy` — branch protection'dagi majburiy check nomi va koordinator skripti kutadigan `Deploy/deploy`: nomini
 # o'zgartirmang. U `if: !cancelled()` bilan yuradi — bog'liq job yiqilsa ham «skipped» (= yashil) bo'lib qolmaydi,
@@ -157,14 +157,14 @@ jobs:
   # API so'rovlari testlarning o'zida mock qilinadi (tests/e2e/support/*), backend kerak emas;
   # serverni playwright.config.ts dagi `webServer` o'zi ko'taradi (har bo'lakda o'zining): build + `vite preview`.
   e2e:
-    # Nom qo'lda yozilmaydi (`unit` dagi izoh): PR'da `e2e (1/4)`, push'da o'tkazib yuborilgani — `e2e`.
+    # Nom qo'lda yozilmaydi (`unit` dagi izoh): PR'da `e2e (1/5)`, push'da o'tkazib yuborilgani — `e2e`.
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        shard: ["1/4", "2/4", "3/4", "4/4"]
+        shard: ["1/5", "2/5", "3/5", "4/5", "5/5"]
     steps:
       - uses: actions/checkout@v6
 
@@ -221,7 +221,7 @@ jobs:
           retention-days: 7
           overwrite: true
 
-  # To'rt bo'lak natijasi bitta hisobotda: Summary'da jami / yiqilgan / beqaror (flaky) testlar; e2e yiqilsa — HTML
+  # Hamma bo'lak natijasi bitta hisobotda: Summary'da jami / yiqilgan / beqaror (flaky) testlar; e2e yiqilsa — HTML
   # hisobot artefakti (`playwright-report`). Majburiy check emas — `deploy` e2e bo'laklarining o'zini kutadi.
   e2e-report:
     name: e2e hisoboti
@@ -269,7 +269,7 @@ jobs:
           };
           for (const file of report.suites ?? []) walk(file, []);
           const lines = [
-            "### E2E (Playwright) — 4 bo'lak birlashtirildi",
+            "### E2E (Playwright) — bo'laklar birlashtirildi",
             "",
             "| o'tdi | yiqildi | beqaror (flaky) | o'tkazib yuborildi |",
             "| ---: | ---: | ---: | ---: |",
