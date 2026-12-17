@@ -19,7 +19,9 @@ export default defineConfig({
     // thread pool heavily contended on this project and looked hung with no
     // progress. A small fork pool is slower per worker but deterministic.
     pool: "forks",
-    maxWorkers: 2,
+    // Lokal sukut 2 (16 GB Mac). CI'da `VITEST_MAX_WORKERS` (deploy.yml): runner'da 4 yadro. CLI'dagi `--maxWorkers`
+    // bu yerda ishlamaydi — `projects` (`extends: true`) shu qiymatni meros oladi va u ustun turadi.
+    maxWorkers: Number(process.env.VITEST_MAX_WORKERS) || 2,
     testTimeout: 10_000,
     hookTimeout: 10_000,
     coverage: {

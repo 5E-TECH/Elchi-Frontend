@@ -152,9 +152,11 @@ jobs:
       # vitest test FAYLLARINI bo'laklarga bo'ladi; hamma fayl aynan bitta bo'lakda yuradi.
       # 4 ishchi: runner'da 4 yadro bor (public repo, ubuntu-24.04). Sukut (`vitest.config.ts`) 2 — mahalliy kompyuter
       # xotirasi uchun. Komponent testlari vaqtining katta qismi debounce/`waitFor` kutishi (protsessor bo'sh) —
-      # ko'proq ishchi bu kutishlarni ustma-ust qo'yadi.
+      # ko'proq ishchi bu kutishlarni ustma-ust qo'yadi. `--maxWorkers` CLI'da emas: `projects` uni e'tiborsiz qoldiradi.
       - name: Unit testlar (vitest)
-        run: npm test -- --shard=${{ matrix.shard }} --maxWorkers=4
+        env:
+          VITEST_MAX_WORKERS: 4
+        run: npm test -- --shard=${{ matrix.shard }}
 
   # E2E (Playwright, tests/e2e) — faqat PR'da, yiqilsa merge bo'lmaydi (ega qarori 2026-10-17).
   # API so'rovlari testlarning o'zida mock qilinadi (tests/e2e/support/*), backend kerak emas;
