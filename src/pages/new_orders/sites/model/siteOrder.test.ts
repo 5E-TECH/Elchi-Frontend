@@ -278,7 +278,12 @@ describe("qrSearchEndpoint — search-by-qr ga endpoint", () => {
 
 describe("qabul sabablari", () => {
   it("bor buyurtma xato emas — qabul baribir so'raladi", () => {
-    expect(EXISTING_SKIP_REASONS).toEqual(["already_exists", "qr_code_conflict"]);
+    expect(EXISTING_SKIP_REASONS).toEqual(["already_exists"]);
+  });
+
+  it("band QR — xato (qabul begona posilkani olmasin)", () => {
+    expect(EXISTING_SKIP_REASONS).not.toContain("qr_code_conflict");
+    expect(knownSkipReason("qr_code_conflict")).toBe("qr_code_conflict");
   });
 
   it("ma'lum sabab — i18n kaliti, noma'lumi — null", () => {

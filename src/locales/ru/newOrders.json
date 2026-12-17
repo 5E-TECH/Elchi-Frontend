@@ -152,8 +152,23 @@
       "district_unresolved": "Район не определён",
       "region_unresolved": "Область не определена",
       "region_mismatch": "Область и район с сайта не совпадают",
+      "qr_code_conflict": "QR занят другим заказом — не принят",
       "other": "Не создан: {{reason}}"
-    }
+    },
+    "dup": {
+      "received": "{{order}} — уже принят",
+      "cancelled": "{{order}} — этот QR у ранее отменённого заказа",
+      "cancelledHint": "повторно отправленную посылку пока нельзя принять",
+      "qrTaken": "{{order}} — этот QR занят другим заказом",
+      "possible": "{{order}} — возможный дубликат",
+      "possibleDetail": "У этого клиента уже есть {{order}}: {{items}} ({{status}}). Если это ошибка — уберите",
+      "possibleListDetail": "В списке уже есть строка этого клиента с тем же товаром: {{order}}. Если это ошибка — уберите",
+      "pendingDetail": "Создан ранее ({{order}}) — ожидает приёма",
+      "pendingBadge": "Ожидает приёма · {{order}}",
+      "possibleBadge": "Возможный дубликат · {{order}}"
+    },
+    "acceptAlready": "{{value}} уже были приняты ранее — повторно не приняты",
+    "acceptNothingNew": "Новых приёмов нет: {{value}} уже были приняты ранее"
   },
   "createOrderBtn": "Создать заказ",
   "newOrdersTab": "Новые заказы",

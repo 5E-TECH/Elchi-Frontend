@@ -147,8 +147,23 @@
       "district_unresolved": "District not recognised",
       "region_unresolved": "Region not recognised",
       "region_mismatch": "The site's region and district do not match",
+      "qr_code_conflict": "QR is taken by another order — not received",
       "other": "Not created: {{reason}}"
-    }
+    },
+    "dup": {
+      "received": "{{order}} — already received",
+      "cancelled": "{{order}} — this QR belongs to a previously cancelled order",
+      "cancelledHint": "a re-sent parcel can't be received yet",
+      "qrTaken": "{{order}} — this QR is taken by another order",
+      "possible": "{{order}} — possible duplicate",
+      "possibleDetail": "This customer already has {{order}}: {{items}} ({{status}}). Remove it if it's a mistake",
+      "possibleListDetail": "The list already has this customer's row with the same product: {{order}}. Remove it if it's a mistake",
+      "pendingDetail": "Created earlier ({{order}}) — awaiting receipt",
+      "pendingBadge": "Awaiting receipt · {{order}}",
+      "possibleBadge": "Possible duplicate · {{order}}"
+    },
+    "acceptAlready": "{{value}} were already received earlier — not received again",
+    "acceptNothingNew": "Nothing new received: {{value}} were already received earlier"
   },
   "createOrderBtn": "Create order",
   "newOrdersTab": "New orders",

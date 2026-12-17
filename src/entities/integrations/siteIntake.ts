@@ -91,3 +91,39 @@ export const importSiteOrders = async (
   }
   return result;
 };
+
+/**
+ * Skanerlangan posilkalar bazada bormi (2026-12-17): QR, sayt ID va telefon bo'yicha. Faqat o'qiydi.
+ *
+ * Javob xom (`res.data`) — o'qish `pages/new_orders/sites/model/siteDuplicate.ts` → `parseSiteDuplicateChecks`.
+ *
+ * ⚠️ XATO SKANNI TO'XTATMAYDI: tekshiruv ishlamasa (tarmoq, eski backend) `null` — skan avvalgidek ro'yxatga
+ * qo'shiladi, «Qabul qilish» esa backend'ning o'z himoyasi bilan o'tadi.
+ */
+export const checkSiteDuplicates = async (
+  integrationId: string,
+  items: ReadonlyArray<{
+    key: string;
+    qr_code: string;
+    external_id: string | null;
+    phone: string;
+    product_names: string[];
+  }>,
+): Promise<unknown | null> => {
+  if (!items.length) return null;
+  try {
+    const res = await api.post(API_ENDPOINTS.ORDERS.EXTERNAL_CHECK_DUPLICATES, {
+      integration_id: integrationId,
+      items: items.map((item) => ({
+        key: item.key,
+        qr_code: item.qr_code || undefined,
+        external_id: item.external_id ?? undefined,
+        phone: item.phone || undefined,
+        product_names: item.product_names.filter(Boolean).slice(0, 50),
+      })),
+    });
+    return res.data ?? null;
+  } catch {
+    return null;
+  }
+};

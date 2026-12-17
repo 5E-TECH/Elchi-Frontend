@@ -155,6 +155,10 @@ export type SiteOrderPreview = {
   error?: string;
   /** Operator qo'lda tuzatgan (`siteEdit.ts`). */
   edited?: boolean;
+  /** Elchi'da avval yaratilgan, hali qabul qilinmagan buyurtma raqami («EL-…») — dublikat tekshiruvi (`siteDuplicate.ts`). */
+  pendingOrder?: string;
+  /** Ehtimoliy dublikat: shu mijozning shu mahsulotli boshqa buyurtmasi («EL-…» yoki ro'yxatdagi qator). */
+  possibleDuplicate?: string;
 };
 
 /** Mahsulotlar: massiv — elementlari, matn — undan ajratilgan qatorlar (`readItemsText`), boshqasi — bo'sh. */
@@ -244,9 +248,13 @@ export const previewsTotal = (rows: readonly SiteOrderPreview[]): number =>
 /**
  * Buyurtma tizimda ALLAQACHON bor (avval yaratilgan, lekin qabul qilinmay qolgan bo'lishi mumkin — masalan
  * oldingi urinishda yaratildi, qabul esa kun tartibi sababli o'tmadi). Bunday qator xato emas: qabul
- * (`receive-by-scan`) baribir yuboriladi, u allaqachon qabul qilingan bo'lsa server o'z sababini qaytaradi.
+ * (`receive-by-scan`) baribir yuboriladi, u allaqachon qabul qilingan bo'lsa server `already_received` qaytaradi.
+ *
+ * ⚠️ `qr_code_conflict` BU YERDA EMAS (2026-12-17): sayt ID'si bor qatorda u QR BOSHQA buyurtmaga (boshqa sayt ID
+ * yoki manba) band degani — o'zimizniki bo'lsa server avval `already_exists` derdi. Ilgari u ham «bor» deb
+ * olinib, qabul begona posilkani qabul qilib yuborishi mumkin edi. Endi qatorda xato bo'lib qoladi.
  */
-export const EXISTING_SKIP_REASONS: readonly string[] = ["already_exists", "qr_code_conflict"];
+export const EXISTING_SKIP_REASONS: readonly string[] = ["already_exists"];
 
 /** Backend `skipped[].reason` → i18n kaliti (`newOrders:sites.reason.*`); noma'lumi — `null` (xom matn ko'rsatiladi). */
 const KNOWN_SKIP_REASONS = [
@@ -258,6 +266,7 @@ const KNOWN_SKIP_REASONS = [
   "district_unresolved",
   "region_unresolved",
   "region_mismatch",
+  "qr_code_conflict",
 ] as const;
 
 export type SiteSkipReason = (typeof KNOWN_SKIP_REASONS)[number];

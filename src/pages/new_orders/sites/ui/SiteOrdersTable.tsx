@@ -85,7 +85,27 @@ const SiteOrdersTable = ({ rows, onRemove, onEdit, errorOf, districts, busy }: P
 
   const problem = (row: SiteOrderPreview) => {
     const error = errorOf(row);
-    if (!error) return row.edited ? <Badge tone="info" size="sm">{t("sites.edit.badge")}</Badge> : null;
+    if (!error) {
+      // Dublikat tekshiruvi (2026-12-17): avval yaratilgan — qabul kutilmoqda; shu mijozda shu mahsulot — ehtimoliy dublikat.
+      const badges = [
+        row.possibleDuplicate ? (
+          <Badge key="possible" tone="warning" size="sm">
+            {t("sites.dup.possibleBadge", { order: row.possibleDuplicate })}
+          </Badge>
+        ) : null,
+        row.pendingOrder ? (
+          <Badge key="pending" tone="info" size="sm">
+            {t("sites.dup.pendingBadge", { order: row.pendingOrder })}
+          </Badge>
+        ) : null,
+        row.edited ? (
+          <Badge key="edited" tone="info" size="sm">
+            {t("sites.edit.badge")}
+          </Badge>
+        ) : null,
+      ].filter(Boolean);
+      return badges.length ? <span className="flex flex-wrap items-start gap-1">{badges}</span> : null;
+    }
     return (
       <span className="flex flex-col items-start gap-2">
         <RowError text={error} />
