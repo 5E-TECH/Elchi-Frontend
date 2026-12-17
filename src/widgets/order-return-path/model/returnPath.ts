@@ -74,11 +74,11 @@ export interface ReturnPath {
   currentPlace: string | null;
   /** Buyurtma marketining nomi («Nur Elektronika olib ketishi kutilmoqda»). */
   market: string | null;
-  /** Aniqlangan HQ nomi (`HQ_FALLBACK` emas) — tarix jumlalari ham shu nomni aytsin. */
+  /** Aniqlangan HQ nomi (zaxira tarjima emas) — tarix jumlalari ham shu nomni aytsin. */
   hqName: string | null;
 }
 
-/** HQ nomi noma'lum bo'lsa — «HQ» (uchala tilda bir xil). */
+/** HQ nomi noma'lum va tarjima (`hqFallback`) berilmagan bo'lsa — «HQ». UI har doim tarjimani beradi. */
 export const HQ_FALLBACK = "HQ";
 
 type Raw = Record<string, unknown>;
@@ -176,8 +176,13 @@ const roleOf = (event: TrackingEvent) => {
 };
 
 export interface BuildReturnPathOptions {
-  /** HQ filialining nomi («Toshkent HQ»), agar ma'lum bo'lsa. */
+  /** HQ filialining nomi («Bosh ofis (Toshkent)»), agar ma'lum bo'lsa. */
   hqName?: string | null;
+  /**
+   * Nom noma'lum bo'lsa ko'rsatiladigan tarjima («Bosh ofis», «Головной офис»). Foydalanuvchiga «HQ» chiqmasin
+   * (ega 2026-12-11); berilmasa — `HQ_FALLBACK`.
+   */
+  hqFallback?: string | null;
   now?: number;
 }
 
@@ -251,7 +256,8 @@ export const buildReturnPath = (
   const branchName = text(asRecord(record.branch).name) || null;
   const hqFromOrder =
     (stage === "market" && lastReceiveByHq) || (stage === "in_transit" && lastSendToHq) ? branchName : null;
-  const hq = options.hqName?.trim() || hqFromOrder || HQ_FALLBACK;
+  const knownHq = options.hqName?.trim() || hqFromOrder || null;
+  const hq = knownHq ?? (options.hqFallback?.trim() || HQ_FALLBACK);
 
   const steps: ReturnPathStep[] = [];
   let lastPlace: string | null = null;
@@ -368,6 +374,6 @@ export const buildReturnPath = (
     closedToWarehouse: closed && (isWarehouseReturn(order) || steps.some((step) => step.kind === "warehouse")),
     currentPlace: stage === "branch" || stage === "hq" ? (pending?.place ?? null) : null,
     market: marketName,
-    hqName: hq === HQ_FALLBACK ? null : hq,
+    hqName: knownHq,
   };
 };
