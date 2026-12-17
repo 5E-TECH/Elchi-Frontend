@@ -223,14 +223,20 @@ describe("DataTable — jadval", () => {
 });
 
 describe("DataTable — zichlik", () => {
-  it("`tight` — ichki katak 8, chetdagilar 16; `tablet-tight` — faqat < 1024 da shunday", () => {
+  it("`tight` — ichki katak 8, chetdagilar 16; `tablet-tight` — faqat < 1024 da, `laptop-tight` — < 1280 da shunday", () => {
     const { unmount } = render(<DataTable rows={ROWS} columns={COLUMNS} getRowKey={(row) => row.id} density="tight" />);
     expect(screen.getAllByRole("cell")[0]).toHaveClass("px-2", "first:pl-4", "last:pr-4");
     unmount();
 
-    render(<DataTable rows={ROWS} columns={COLUMNS} getRowKey={(row) => row.id} density="tablet-tight" />);
+    const tablet = render(<DataTable rows={ROWS} columns={COLUMNS} getRowKey={(row) => row.id} density="tablet-tight" />);
     expect(screen.getAllByRole("cell")[0]).toHaveClass("px-4", "max-lg:px-2", "max-lg:first:pl-4", "max-lg:last:pr-4");
     expect(screen.getAllByRole("columnheader")[0]).toHaveClass("px-4", "max-lg:px-2");
+    tablet.unmount();
+
+    render(<DataTable rows={ROWS} columns={COLUMNS} getRowKey={(row) => row.id} density="laptop-tight" />);
+    expect(screen.getAllByRole("cell")[0]).toHaveClass("px-4", "max-xl:px-2", "max-xl:first:pl-4", "max-xl:last:pr-4");
+    expect(screen.getAllByRole("cell")[0]).not.toHaveClass("max-lg:px-2");
+    expect(screen.getAllByRole("columnheader")[0]).toHaveClass("px-4", "max-xl:px-2");
   });
 });
 

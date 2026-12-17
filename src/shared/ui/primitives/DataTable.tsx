@@ -56,9 +56,11 @@ export type DataTableSort = { key: string; direction: DataTableSortDirection };
  * Zichlik: `default` — maket (`th` 40, `td` 56, chekka 16); `tight` — ustunlar ko'p (amallar ustuni,
  * `manager-orders-list-*`: ichki katak 8, birinchi/oxirgi 16); `tablet-tight` — desktopda `default`,
  * < 1024 da `tight` (planshetda jadval 736 px ga sig'ishi shart, ustunlar keng — `market-orders-list`);
+ * `laptop-tight` — xuddi shunday, lekin < 1280 da `tight` (1024 px da yon menyu ochiq — kontent ~700 px, olti
+ * ustunli jadval sig'ishi uchun; ombor e2e 2026-12-17, «Ombordan ketadigan buyurtmalar»);
  * `compact` — grafik egizagi (`.is-compact`).
  */
-export type DataTableDensity = "default" | "tight" | "tablet-tight" | "compact";
+export type DataTableDensity = "default" | "tight" | "tablet-tight" | "laptop-tight" | "compact";
 
 export type DataTableColumn<T> = {
   /** Ustun kaliti — saralashda `DataTableSort.key` ham shu. */
@@ -154,6 +156,7 @@ const TH_SIZE: Record<DataTableDensity, string> = {
   default: "h-10 px-4",
   tight: "h-10 px-2 first:pl-4 last:pr-4",
   "tablet-tight": "h-10 px-4 max-lg:px-2 max-lg:first:pl-4 max-lg:last:pr-4",
+  "laptop-tight": "h-10 px-4 max-xl:px-2 max-xl:first:pl-4 max-xl:last:pr-4",
   compact: "h-9 px-3",
 };
 
@@ -161,6 +164,7 @@ const TD_SIZE: Record<DataTableDensity, string> = {
   default: "h-14 px-4 py-2",
   tight: "h-14 px-2 py-2 first:pl-4 last:pr-4",
   "tablet-tight": "h-14 px-4 py-2 max-lg:px-2 max-lg:first:pl-4 max-lg:last:pr-4",
+  "laptop-tight": "h-14 px-4 py-2 max-xl:px-2 max-xl:first:pl-4 max-xl:last:pr-4",
   compact: "h-11 px-3 py-1.5",
 };
 
@@ -169,7 +173,13 @@ const SORT_BUTTON =
   "aria-pressed:text-text transition-[color] duration-150 motion-reduce:transition-none";
 
 /** Virtualizatsiyada qator balandligi taxmini (px; chizilgach o'lchanadi) — `TD_SIZE` va telefon kartasi. */
-const ROW_ESTIMATE: Record<DataTableDensity, number> = { default: 56, tight: 56, "tablet-tight": 56, compact: 44 };
+const ROW_ESTIMATE: Record<DataTableDensity, number> = {
+  default: 56,
+  tight: 56,
+  "tablet-tight": 56,
+  "laptop-tight": 56,
+  compact: 44,
+};
 const CARD_ESTIMATE = 112;
 
 const CHECKBOX = "size-[18px] cursor-pointer accent-action disabled:cursor-not-allowed disabled:opacity-45";
