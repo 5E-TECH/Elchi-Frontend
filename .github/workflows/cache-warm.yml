@@ -14,6 +14,8 @@ on:
   push:
     branches: [dev]
   workflow_dispatch:
+  # VAQTINCHA: hit yo'lini PR doirasida sinash uchun; keyingi commit olib tashlaydi.
+  pull_request:
 
 # Ketma-ket push'lar navbatda turadi — saqlash yarim yo'lda uzilmaydi.
 concurrency:
