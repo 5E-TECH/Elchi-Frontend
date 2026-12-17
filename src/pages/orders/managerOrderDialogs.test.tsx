@@ -4,6 +4,7 @@ import { AxiosError, type AxiosResponse } from "axios";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import Orders from "./index";
 import { renderWithProviders } from "../../test/test-utils";
+import { pickRollbackReason } from "../../test/rollbackReason";
 
 /**
  * Menejer ro'yxati → amal oynalari (haqiqiy `SellModal` / `CancelModal` / `RollbackOrderDialog`,
@@ -124,9 +125,13 @@ describe("Menejer ro'yxati — amal oynalari (dizayn v2)", () => {
     const dialog = await screen.findByRole("alertdialog", { name: "Buyurtmani qaytarish" });
     expect(dialog).toHaveTextContent("№10302 · Chilonzor Market · Uygacha");
     expect(dialog).toHaveTextContent("Buyurtma «Kutilmoqda» holatiga qaytariladi. Davom etasizmi?");
+    await pickRollbackReason(user, "Adashib bosildi", { scope: dialog });
     await user.click(within(dialog).getByRole("button", { name: "Ha, qaytarish" }));
 
-    expect(rollbackMutate).toHaveBeenCalledWith({ orderId: "10302", targetStatus: "waiting" }, expect.any(Object));
+    expect(rollbackMutate).toHaveBeenCalledWith(
+      { orderId: "10302", targetStatus: "waiting", reason: { reason: "mistake" } },
+      expect.any(Object),
+    );
     expect(await screen.findByText("Buyurtma «Kutilmoqda» holatiga qaytarildi")).toBeInTheDocument();
     expect(screen.getByText("№10302 · Malika Yusupova")).toBeInTheDocument();
   });
@@ -145,6 +150,7 @@ describe("Menejer ro'yxati — amal oynalari (dizayn v2)", () => {
 
     await user.click(rowAction("№10302 ni kutilmoqda holatiga qaytarish"));
     const dialog = await screen.findByRole("alertdialog", { name: "Buyurtmani qaytarish" });
+    await pickRollbackReason(user, "Adashib bosildi", { scope: dialog });
     await user.click(within(dialog).getByRole("button", { name: "Ha, qaytarish" }));
 
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("Kassa yopilgan — qaytarib bo'lmaydi");

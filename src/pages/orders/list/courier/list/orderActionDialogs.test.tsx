@@ -7,6 +7,7 @@ import CancelModal from "./CancelModal";
 import RollbackOrderDialog from "./RollbackOrderDialog";
 import { notifyOrderActionDone } from "./orderActionModel";
 import { renderWithProviders } from "../../../../../test/test-utils";
+import { pickRollbackReason } from "../../../../../test/rollbackReason";
 
 /**
  * Dizayn v2 amal oynalari: menejer varianti (`manager-orders-*-dialog`), dalil fayli,
@@ -180,8 +181,11 @@ describe("RollbackOrderDialog", () => {
     expect(within(dialog).getByText("Sotilgan holatidan Kutilmoqda holatiga")).toBeInTheDocument();
     await vi.waitFor(() => expect(screen.getByRole("button", { name: "Orqaga" })).toHaveFocus());
 
+    // (ega 2026-12-18) Sabab tanlanmaguncha tasdiq o'chiq.
+    expect(screen.getByRole("button", { name: "Ha, qayta tiklash" })).toBeDisabled();
+    await pickRollbackReason(user, "Mijoz fikrini o'zgartirdi");
     await user.click(screen.getByRole("button", { name: "Ha, qayta tiklash" }));
-    expect(onConfirm).toHaveBeenCalledTimes(1);
+    expect(onConfirm).toHaveBeenCalledWith("waiting", { reason: "customer_changed_mind" });
     await user.click(screen.getByRole("button", { name: "Orqaga" }));
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
@@ -198,8 +202,35 @@ describe("RollbackOrderDialog", () => {
       "№10237 · Chilonzor Market · Uygacha Buyurtma «Kutilmoqda» holatiga qaytariladi. Davom etasizmi?",
     );
     expect(within(dialog).getByRole("group", { name: "Mijoz" })).toHaveTextContent(/Jami summa\s*365\D000 so'm/);
+    expect(screen.getByRole("button", { name: "Ha, qaytarish" })).toBeDisabled();
+    await pickRollbackReason(user);
     await user.click(screen.getByRole("button", { name: "Ha, qaytarish" }));
-    expect(onConfirm).toHaveBeenCalledTimes(1);
+    expect(onConfirm).toHaveBeenCalledWith("waiting", { reason: "mistake" });
+  });
+
+  it("⭐ (ega 2026-12-18) sabab ro'yxati; «Boshqa» — izoh ≥3 belgi majburiy, izoh siqilib yuboriladi", async () => {
+    const onConfirm = vi.fn();
+    const user = userEvent.setup();
+    renderWithProviders(<RollbackOrderDialog order={soldOrder} variant="manager" onConfirm={onConfirm} onCancel={vi.fn()} />);
+
+    await user.click(screen.getByRole("combobox", { name: /^Qaytarish sababi/ }));
+    expect((await screen.findAllByRole("option")).map((option) => option.textContent)).toEqual([
+      "Adashib bosildi",
+      "Boshqa buyurtma o'rniga bosildi",
+      "Summa yoki mahsulot noto'g'ri kiritildi",
+      "Mijoz fikrini o'zgartirdi",
+      "Boshqa",
+    ]);
+    await user.click(screen.getByRole("option", { name: "Boshqa" }));
+    const confirm = screen.getByRole("button", { name: "Ha, qaytarish" });
+    expect(confirm).toBeDisabled();
+    const comment = screen.getByRole("textbox", { name: /^Sababni yozing/ });
+    await user.type(comment, " ab ");
+    expect(confirm).toBeDisabled();
+    await user.type(comment, "c  ertaga");
+    expect(confirm).toBeEnabled();
+    await user.click(confirm);
+    expect(onConfirm).toHaveBeenCalledWith("waiting", { reason: "other", reason_comment: "ab c ertaga" });
   });
 
   it("so'rov ketayotganda Esc va «Orqaga» yopmaydi, tasdiq tugmasi yuklanishda", async () => {
@@ -234,8 +265,9 @@ describe("RollbackOrderDialog", () => {
 
     await user.click(within(choice).getByRole("radio", { name: "Bekor qilish" }));
     expect(dialog).toHaveTextContent("Buyurtma «Bekor qilingan» holatiga qaytariladi. Davom etasizmi?");
+    await pickRollbackReason(user);
     await user.click(screen.getByRole("button", { name: "Ha, qaytarish" }));
-    expect(onConfirm).toHaveBeenCalledWith("cancelled");
+    expect(onConfirm).toHaveBeenCalledWith("cancelled", { reason: "mistake" });
   });
 
   it("⭐ y2RarzlT kuryer: «Bekor — jo'natilgan» varianti faqat kuryerda; holat o'zgarishi tanlovga qarab", async () => {
@@ -253,8 +285,9 @@ describe("RollbackOrderDialog", () => {
     await user.click(within(choice).getByRole("radio", { name: "Bekor — jo'natilgan" }));
     expect(within(dialog).getByText("Sotilgan holatidan Bekor — jo'natilgan holatiga")).toBeInTheDocument();
     expect(dialog).toHaveAccessibleDescription("Buyurtma «Bekor — jo'natilgan» holatiga qaytariladi. Davom etasizmi?");
+    await pickRollbackReason(user);
     await user.click(screen.getByRole("button", { name: "Ha, qayta tiklash" }));
-    expect(onConfirm).toHaveBeenCalledWith("cancelled_sent");
+    expect(onConfirm).toHaveBeenCalledWith("cancelled_sent", { reason: "mistake" });
   });
 
   it("bekor qilingan buyurtma — tanlov yo'q, faqat «Kutilmoqda» ga", async () => {
@@ -264,8 +297,9 @@ describe("RollbackOrderDialog", () => {
       <RollbackOrderDialog order={{ ...soldOrder, status: "cancelled" }} onConfirm={onConfirm} onCancel={vi.fn()} />,
     );
     expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
+    await pickRollbackReason(user, "Boshqa buyurtma o'rniga bosildi");
     await user.click(screen.getByRole("button", { name: "Ha, qayta tiklash" }));
-    expect(onConfirm).toHaveBeenCalledWith("waiting");
+    expect(onConfirm).toHaveBeenCalledWith("waiting", { reason: "wrong_order" });
   });
 });
 

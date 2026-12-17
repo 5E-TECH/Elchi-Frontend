@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import CourierOrders from "./index";
 import { renderWithProviders } from "../../../../test/test-utils";
+import { pickRollbackReason } from "../../../../test/rollbackReason";
 
 /**
  * fix3b LC-05 — "Hamma buyurtmalar" tabida bekor qilingan buyurtmada
@@ -183,9 +184,13 @@ describe("Kuryer — bekor qilinganni qayta tiklash (fix3b LC-05)", () => {
     await openAllTab(user);
 
     await user.click(restoreButtonIn("Qo'limdagi bekor")!);
+    await pickRollbackReason(user);
     await user.click(screen.getByRole("button", { name: "Ha, qayta tiklash" }));
 
-    expect(rollbackMutate).toHaveBeenCalledWith({ orderId: "502", targetStatus: "waiting" }, expect.anything());
+    expect(rollbackMutate).toHaveBeenCalledWith(
+      { orderId: "502", targetStatus: "waiting", reason: { reason: "mistake" } },
+      expect.anything(),
+    );
     expect(await screen.findByText("Ogohlantirish")).toBeInTheDocument();
     expect(screen.getByText(/pochtasiga qo'shilmadi \(403\)/)).toBeInTheDocument();
   });
@@ -198,9 +203,13 @@ describe("Kuryer — bekor qilinganni qayta tiklash (fix3b LC-05)", () => {
     await openAllTab(user);
 
     await user.click(restoreButtonIn("Sotilgan mijoz")!);
+    await pickRollbackReason(user);
     await user.click(screen.getByRole("button", { name: "Ha, qayta tiklash" }));
 
-    expect(rollbackMutate).toHaveBeenCalledWith({ orderId: "501", targetStatus: "waiting" }, expect.anything());
+    expect(rollbackMutate).toHaveBeenCalledWith(
+      { orderId: "501", targetStatus: "waiting", reason: { reason: "mistake" } },
+      expect.anything(),
+    );
     expect(screen.queryByText("Ogohlantirish")).not.toBeInTheDocument();
     // BE #738: sarlavha maqsad holat bilan («Kutilmoqda»).
     expect(await screen.findByText("Buyurtma «Kutilmoqda» holatiga qaytarildi")).toBeInTheDocument();

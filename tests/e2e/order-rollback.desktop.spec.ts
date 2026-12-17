@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { mockOrderDetailApi, openOrderDetail, ORDER_95 } from "./support/orderDetail";
+import { pickRollbackReason } from "./support/orderRollback";
 
 /**
  * y2RarzlT — superadmin buyurtma tafsilotida «Qaytarish» (backend: sotilgan, bekor, yopilgan, to'langan, qisman
@@ -100,10 +101,11 @@ test("⭐ superadmin /orders/edit/95 (sotilgan): «Bekor qilish» → POST { tar
   const readsBefore = requests.filter((entry) => entry === "GET orders/95").length;
   await choice.getByRole("radio", { name: "Bekor qilish" }).click();
   await expect(dialog).toContainText("Buyurtma «Bekor qilingan» holatiga qaytariladi.");
+  await pickRollbackReason(dialog);
   await dialog.getByRole("button", { name: "Ha, qaytarish" }).click();
 
   await expect(dialog).toBeHidden();
-  expect(bodies).toEqual([{ target_status: "cancelled" }]);
+  expect(bodies).toEqual([{ target_status: "cancelled", reason: "mistake" }]);
   expect(keys).toEqual([expect.stringMatching(/\S{8,}/)]);
   // Buyurtma qayta o'qildi — sahifadagi holat «Bekor qilingan».
   await expect.poll(() => requests.filter((entry) => entry === "GET orders/95").length).toBeGreaterThan(readsBefore);

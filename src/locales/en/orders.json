@@ -340,6 +340,19 @@
   "rollbackTargetLabel": "Return to status",
   "rollbackTargetCancel": "Cancel order",
   "rollbackCashNote": "The order's cashbox entries are reversed too.",
+  "rollbackReasonLabel": "Rollback reason",
+  "rollbackReasonPlaceholder": "Select a reason",
+  "rollbackReasonHint": "The reason is shown in the order history and the cash history",
+  "rollbackReasonCommentLabel": "Describe the reason",
+  "rollbackReasonCommentPlaceholder": "Why is the order being rolled back?",
+  "rollbackReasonCommentHint": "At least 3 characters for «Other»",
+  "rollbackReasons": {
+    "mistake": "Pressed by mistake",
+    "wrong_order": "Pressed instead of another order",
+    "wrong_amount": "Wrong amount or product entered",
+    "customer_changed_mind": "Customer changed their mind",
+    "other": "Other"
+  },
   "rollbackStatusChange": "From {{from}} to {{to}}",
   "rollbackErrorStateChanged": "The order state changed — please try again.",
   "rollbackErrorStateChangedHint": "“Try again” reloads the order and sends the request again.",
@@ -723,6 +736,7 @@
     "expand": "Show history",
     "collapse": "Collapse history",
     "noteLabel": "Note:",
+    "rollbackReason": "Rollback reason — {{reason}}",
     "audit": {
       "changesTitle": "Changes",
       "changedTo": "changed to:",

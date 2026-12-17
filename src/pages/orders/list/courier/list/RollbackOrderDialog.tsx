@@ -10,13 +10,30 @@ import {
   resolveDisplayOrderStatus,
 } from "../../../../../entities/order";
 import {
+  isRollbackReasonComplete,
+  ROLLBACK_REASON_COMMENT_MAX,
+  ROLLBACK_REASONS,
+  rollbackReasonNeedsComment,
+  toRollbackReasonPayload,
+  type RollbackReason,
+  type RollbackReasonPayload,
+} from "../../../../../entities/orders/rollbackReason";
+import {
   getRollbackTargets,
   ROLLBACK_TARGET_STATUS,
   type RollbackTarget,
 } from "../../../../../entities/orders/rollbackTarget";
 import { OrderActionErrorAlert } from "../../../../../entities/orders/ui/OrderActionErrorAlert";
 import { formatPhone } from "../../../../../shared/lib/formatPhone";
-import { Button, Dialog, SegmentedControl } from "../../../../../shared/ui/primitives";
+import {
+  Button,
+  Dialog,
+  Field,
+  SegmentedControl,
+  Select,
+  TextInput,
+  type SelectOption,
+} from "../../../../../shared/ui/primitives";
 import { OrderCustomerSummary } from "./OrderActionParts";
 import { getDeliveryLabelKey, type ActionOrder, type OrderActionVariant } from "./orderActionModel";
 import { useActionDialogSession } from "./useActionDialogSession";
@@ -35,6 +52,9 @@ import type { RollbackDialogError } from "./useRollbackOrderFlow";
  * (`getRollbackTargets`); bekor qilingan buyurtma faqat «Kutilmoqda» ga — tanlov chiqmaydi. Maketda tanlov va
  * kassa izohi yo'q (ega qarori kutilmoqda) — `SegmentedControl` va bir jumlalik izoh.
  *
+ * Sabab (ega 2026-12-18, BE #975): yopiq ro'yxat + «Boshqa» (matn ≥3 belgi) — MAJBURIY, tanlanmaguncha asosiy tugma
+ * o'chiq; sabab buyurtma tarixiga va kassa tarixidagi qaytarish qatoriga yoziladi.
+ *
  * BE #738: rad etish / xato OYNA ICHIDA (`error`, `OrderActionErrorAlert`; maketda xato holati yo'q — sotish
  * oynasidagi naqsh): qayta urinish mumkin bo'lsa asosiy tugma «Qayta urinish», aniq rad etishda o'chiq. Superadmin
  * oynasida daftar izohi (`ledgerNote`: pul HQ'ga o'tgan / market to'langan — naqd ko'chmaydi).
@@ -47,7 +67,7 @@ type Props = {
   /** Mutatsiya ketmoqda: tugmada yuklanish, Esc / fon / «Orqaga» ishlamaydi. */
   loading?: boolean;
   onCancel: () => void;
-  onConfirm: (target: RollbackTarget) => void;
+  onConfirm: (target: RollbackTarget, reason: RollbackReasonPayload) => void;
   /** So'rov rad etildi yoki javob kelmadi — oyna ichida (`useRollbackOrderFlow`). */
   error?: RollbackDialogError | null;
   /** Maqsad holat almashtirildi (avvalgi xato endi tegishli emas). */
@@ -84,6 +104,42 @@ const RollbackDialog = ({
     setSelected(next);
     if (next !== target) onTargetChange?.();
   };
+  const [reason, setReason] = useState<RollbackReason | "">("");
+  const [reasonComment, setReasonComment] = useState("");
+  const reasonInput = { reason, comment: reasonComment };
+  const reasonReady = isRollbackReasonComplete(reasonInput);
+  const commentRequired = rollbackReasonNeedsComment(reason);
+  const reasonOptions: SelectOption<RollbackReason>[] = ROLLBACK_REASONS.map((value) => ({
+    value,
+    label: t(`rollbackReasons.${value}`),
+  }));
+  const reasonFields = (
+    <>
+      <Field label={t("rollbackReasonLabel")} labelAs="span" required hint={t("rollbackReasonHint")}>
+        <Select<RollbackReason>
+          options={reasonOptions}
+          value={reason === "" ? null : reason}
+          onChange={(value) => setReason(value ?? "")}
+          placeholder={t("rollbackReasonPlaceholder")}
+          listLabel={t("rollbackReasonLabel")}
+          disabled={loading}
+        />
+      </Field>
+      {commentRequired ? (
+        <Field label={t("rollbackReasonCommentLabel")} required hint={t("rollbackReasonCommentHint")}>
+          <TextInput
+            multiline
+            rows={2}
+            maxLength={ROLLBACK_REASON_COMMENT_MAX}
+            value={reasonComment}
+            onValueChange={setReasonComment}
+            placeholder={t("rollbackReasonCommentPlaceholder")}
+            disabled={loading}
+          />
+        </Field>
+      ) : null}
+    </>
+  );
   const targetStatus = ROLLBACK_TARGET_STATUS[target];
   const targetLabel = statusLabel(targetStatus);
   const choice =
@@ -125,9 +181,12 @@ const RollbackDialog = ({
       <Button
         leftIcon={retry ? RefreshCw : RotateCcw}
         loading={loading}
-        // Aniq rad etish (qayta urinish ma'nosiz) — tugma o'chiq, sabab oynada.
-        disabled={Boolean(error) && !retry}
-        onClick={() => onConfirm(target)}
+        // Aniq rad etish (qayta urinish ma'nosiz) — tugma o'chiq, sabab oynada. Qaytarish sababi tanlanmaguncha ham.
+        disabled={(Boolean(error) && !retry) || !reasonReady}
+        onClick={() => {
+          const payload = toRollbackReasonPayload(reasonInput);
+          if (payload) onConfirm(target, payload);
+        }}
       >
         {retry ? t("retry", { ns: "common" }) : isManager ? t("rollbackConfirmLabel") : t("rollbackRestoreConfirm")}
       </Button>
@@ -175,6 +234,7 @@ const RollbackDialog = ({
           }
         />
         {choice}
+        {reasonFields}
         <p id={`${ids}-desc`} className="m-0 text-sm text-text">
           {t("rollbackManagerDescription", { status: targetLabel })}
         </p>
@@ -227,6 +287,7 @@ const RollbackDialog = ({
         }
       />
       {choice}
+      {reasonFields}
       {cashNote}
     </Dialog>
   );

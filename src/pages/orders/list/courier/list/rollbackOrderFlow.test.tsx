@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useOrders } from "../../../../../entities/orders";
 import { resetRollbackKeys } from "../../../../../entities/orders/rollbackIdempotency";
 import { renderWithProviders } from "../../../../../test/test-utils";
+import { pickRollbackReason } from "../../../../../test/rollbackReason";
 import { Button } from "../../../../../shared/ui/primitives";
 import RollbackOrderDialog from "./RollbackOrderDialog";
 import { getRollbackResultNotes, type ActionOrder } from "./orderActionModel";
@@ -50,6 +51,8 @@ const openDialog = async () => {
   renderWithProviders(<Harness />);
   await user.click(screen.getByRole("button", { name: "Ochish" }));
   const dialog = await screen.findByRole("alertdialog", { name: "Buyurtmani qaytarish" });
+  // (ega 2026-12-18, BE #975) sabab majburiy.
+  await pickRollbackReason(user, "Adashib bosildi", { scope: dialog });
   return { user, dialog };
 };
 
@@ -75,7 +78,7 @@ describe("qaytarish oynasi — BE #738 oqimi", () => {
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
     const [call] = rollbackCalls();
     expect(call[0]).toBe("orders/rollback/10302");
-    expect(call[1]).toEqual({ target_status: "waiting" });
+    expect(call[1]).toEqual({ target_status: "waiting", reason: "mistake" });
     expect(keyOf(call)).toEqual(expect.any(String));
     expect(await screen.findByText("Buyurtma «Kutilmoqda» holatiga qaytarildi")).toBeInTheDocument();
     expect(
@@ -209,6 +212,29 @@ describe("qaytarish oynasi — BE #738 oqimi", () => {
     expect(keyOf(calls[1])).not.toBe(keyOf(calls[0]));
   });
 
+  it("⭐ (BE #975) «Boshqa» izohi tanada; sabab o'zgarsa — boshqa tana, YANGI kalit (aks holda server 422)", async () => {
+    apiMock.post
+      .mockRejectedValueOnce(httpError(503, { statusCode: 503, message: "Xizmat javob bermadi" }))
+      .mockResolvedValueOnce({ data: { statusCode: 200, data: {} } });
+    const user = userEvent.setup();
+    renderWithProviders(<Harness />);
+    await user.click(screen.getByRole("button", { name: "Ochish" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Buyurtmani qaytarish" });
+    await pickRollbackReason(user, "Boshqa", { scope: dialog, comment: "  Mijoz   ertaga oladi " });
+    await user.click(within(dialog).getByRole("button", { name: "Ha, qaytarish" }));
+    await within(dialog).findByRole("alert");
+
+    await pickRollbackReason(user, "Mijoz fikrini o'zgartirdi", { scope: dialog });
+    await user.click(within(dialog).getByRole("button", { name: "Qayta urinish" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    const calls = rollbackCalls();
+    expect(calls.map((call) => call[1])).toEqual([
+      { target_status: "waiting", reason: "other", reason_comment: "Mijoz ertaga oladi" },
+      { target_status: "waiting", reason: "customer_changed_mind" },
+    ]);
+    expect(keyOf(calls[1])).not.toBe(keyOf(calls[0]));
+  });
+
   it("javob kelmadi (timeout) — oynada «qaytarilgan bo'lishi mumkin», qayta urinish ayni kalit bilan", async () => {
     apiMock.post
       .mockRejectedValueOnce(Object.assign(new Error("timeout of 120000ms exceeded"), { isAxiosError: true, code: "ECONNABORTED" }))
@@ -233,6 +259,7 @@ describe("qaytarish oynasi — BE #738 oqimi", () => {
     renderWithProviders(<Harness ledgerNote />);
     await user.click(screen.getByRole("button", { name: "Ochish" }));
     const dialog = await screen.findByRole("alertdialog", { name: "Buyurtmani qaytarish" });
+    await pickRollbackReason(user, "Adashib bosildi", { scope: dialog });
     expect(within(dialog).getByTestId("rollback-ledger-note")).toHaveTextContent(
       "Pul bosh ofisga o'tgan yoki market to'langan bo'lsa — naqd ko'chmaydi",
     );

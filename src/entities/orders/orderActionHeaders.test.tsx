@@ -205,6 +205,8 @@ describe("useOrders — sotish/bekor qilish sarlavhalari (j9KFyqlS) va kuryer am
  * yangi) va ≥ 60 s kutish; xatoda ham buyurtmalar keshi eskiradi (`rollback` maydoni yangilanadi).
  */
 describe("useOrders — RollbackOrder", () => {
+  // Ega 2026-12-18 (BE #975): sabab majburiy — tanaga qo'shiladi.
+  const MISTAKE = { reason: "mistake" } as const;
   const setup = () => {
     const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
     const invalidate = vi.spyOn(client, "invalidateQueries");
@@ -229,10 +231,10 @@ describe("useOrders — RollbackOrder", () => {
     apiMock.post.mockResolvedValue({ data: { statusCode: 200 } });
     const { result, invalidatedKeys } = setup();
 
-    await act(() => result.current.RollbackOrder.mutateAsync({ orderId: "95", targetStatus: "cancelled" }));
+    await act(() => result.current.RollbackOrder.mutateAsync({ orderId: "95", targetStatus: "cancelled", reason: MISTAKE }));
 
     const [url, body, config] = apiMock.post.mock.calls[0];
-    expect([url, body]).toEqual(["orders/rollback/95", { target_status: "cancelled" }]);
+    expect([url, body]).toEqual(["orders/rollback/95", { target_status: "cancelled", reason: "mistake" }]);
     expect(keyOf(apiMock.post.mock.calls[0])).toEqual(expect.any(String));
     expect(keyOf(apiMock.post.mock.calls[0]).length).toBeGreaterThan(8);
     expect((config as { timeout: number }).timeout).toBeGreaterThanOrEqual(60_000);
@@ -252,13 +254,13 @@ describe("useOrders — RollbackOrder", () => {
     for (const error of errors) {
       apiMock.post.mockRejectedValueOnce(error);
       await act(() =>
-        result.current.RollbackOrder.mutateAsync({ orderId: "95", targetStatus: "waiting" }).catch(() => undefined),
+        result.current.RollbackOrder.mutateAsync({ orderId: "95", targetStatus: "waiting", reason: MISTAKE }).catch(() => undefined),
       );
     }
     apiMock.post.mockResolvedValueOnce({ data: { statusCode: 200 } });
-    await act(() => result.current.RollbackOrder.mutateAsync({ orderId: "95", targetStatus: "waiting" }));
+    await act(() => result.current.RollbackOrder.mutateAsync({ orderId: "95", targetStatus: "waiting", reason: MISTAKE }));
     apiMock.post.mockResolvedValueOnce({ data: { statusCode: 200 } });
-    await act(() => result.current.RollbackOrder.mutateAsync({ orderId: "95", targetStatus: "waiting" }));
+    await act(() => result.current.RollbackOrder.mutateAsync({ orderId: "95", targetStatus: "waiting", reason: MISTAKE }));
 
     const sent = apiMock.post.mock.calls.map(keyOf);
     expect(sent).toHaveLength(6);
@@ -270,14 +272,33 @@ describe("useOrders — RollbackOrder", () => {
     const { result } = setup();
     apiMock.post.mockRejectedValueOnce(httpError(422, { statusCode: 422, code: "IDEMPOTENCY_KEY_MISMATCH" }));
     await act(() =>
-      result.current.RollbackOrder.mutateAsync({ orderId: "95", targetStatus: "waiting" }).catch(() => undefined),
+      result.current.RollbackOrder.mutateAsync({ orderId: "95", targetStatus: "waiting", reason: MISTAKE }).catch(() => undefined),
     );
     apiMock.post.mockResolvedValue({ data: { statusCode: 200 } });
-    await act(() => result.current.RollbackOrder.mutateAsync({ orderId: "95", targetStatus: "waiting" }));
-    await act(() => result.current.RollbackOrder.mutateAsync({ orderId: "95", targetStatus: "cancelled" }));
+    await act(() => result.current.RollbackOrder.mutateAsync({ orderId: "95", targetStatus: "waiting", reason: MISTAKE }));
+    await act(() => result.current.RollbackOrder.mutateAsync({ orderId: "95", targetStatus: "cancelled", reason: MISTAKE }));
     const [first, second, third] = apiMock.post.mock.calls.map(keyOf);
     expect(second).not.toBe(first);
     expect(third).not.toBe(second);
+  });
+
+  it("⭐ (BE #975) «Boshqa» izohi tanada; sabab yoki izoh o'zgarsa — boshqa kalit, ayni sabab — ayni kalit", async () => {
+    const { result } = setup();
+    const other = (comment: string) => ({ reason: "other" as const, reason_comment: comment });
+    for (const reason of [other("Mijoz ertaga oladi"), other("Mijoz ertaga oladi"), other("Boshqa izoh"), MISTAKE]) {
+      apiMock.post.mockRejectedValueOnce(httpError(503, { statusCode: 503, message: "Xizmat javob bermadi" }));
+      await act(() =>
+        result.current.RollbackOrder.mutateAsync({ orderId: "95", targetStatus: "waiting", reason }).catch(() => undefined),
+      );
+    }
+    expect(apiMock.post.mock.calls[0][1]).toEqual({
+      target_status: "waiting",
+      reason: "other",
+      reason_comment: "Mijoz ertaga oladi",
+    });
+    const [a, b, c, d] = apiMock.post.mock.calls.map(keyOf);
+    expect(b).toBe(a);
+    expect(new Set([a, c, d]).size).toBe(3);
   });
 
   it("rad etilsa (SUPERADMIN_ONLY) ham buyurtmalar keshi eskiradi, pul keshlari tegilmaydi", async () => {
@@ -286,7 +307,7 @@ describe("useOrders — RollbackOrder", () => {
       httpError(400, { statusCode: 400, code: "SUPERADMIN_ONLY", message: "Faqat superadmin qaytara oladi" }),
     );
     await act(() =>
-      result.current.RollbackOrder.mutateAsync({ orderId: "95", targetStatus: "waiting" }).catch(() => undefined),
+      result.current.RollbackOrder.mutateAsync({ orderId: "95", targetStatus: "waiting", reason: MISTAKE }).catch(() => undefined),
     );
     expect(invalidatedKeys()).toEqual(["orders"]);
   });

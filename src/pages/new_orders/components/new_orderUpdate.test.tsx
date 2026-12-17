@@ -6,6 +6,7 @@ import { vi } from "vitest";
 import NewOrderUpdate from "./new_orderUpdate";
 import { setProfile } from "../../../entities/user/model/slice";
 import { renderWithProviders } from "../../../test/test-utils";
+import { pickRollbackReason } from "../../../test/rollbackReason";
 
 const order = {
   id: "1251175",
@@ -952,9 +953,13 @@ describe("NewOrderUpdate — sotilgan buyurtmani qaytarish (RollbackOrderDialog)
 
     await user.click(screen.getByRole("button", { name: "Qaytarish" }));
     const dialog = await screen.findByRole("alertdialog", { name: "Buyurtmani qaytarish" });
+    await pickRollbackReason(user, "Summa yoki mahsulot noto'g'ri kiritildi", { scope: dialog });
     await user.click(within(dialog).getByRole("button", { name: "Ha, qaytarish" }));
 
-    expect(rollbackMutation.mutate).toHaveBeenCalledWith({ orderId: "1251175", targetStatus: "waiting" }, expect.anything());
+    expect(rollbackMutation.mutate).toHaveBeenCalledWith(
+      { orderId: "1251175", targetStatus: "waiting", reason: { reason: "wrong_amount" } },
+      expect.anything(),
+    );
     expect(await screen.findByText("Buyurtma «Kutilmoqda» holatiga qaytarildi")).toBeInTheDocument();
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   });
