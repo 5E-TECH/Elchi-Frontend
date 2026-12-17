@@ -134,6 +134,39 @@ export interface FinanceHistoryDetail {
   rollback_of?: FinanceHistoryLinkedRow | null;
   /** Ega 2026-12-07: sotuv qatorini keyinroq qaytargan (rollback) qator. */
   reversed_by?: FinanceHistoryLinkedRow | null;
+  /**
+   * (2026-12-17, Dilshod) «Marketga o'tkazma» (`click_to_market`) qarshi tomoni — faqat superadmin, admin, menejer,
+   * registrator (kuryer / marketda kalit yo'q). Boshqa usul, eski yozuv yoki shakl topilmasa — `null`.
+   */
+  market_transfer?: FinanceHistoryMarketTransfer | null;
+}
+
+export interface FinanceHistoryMarketTransferPerson {
+  id: string;
+  name: string | null;
+  phone_number: string | null;
+}
+
+/**
+ * `GET /finance/history/:id` → `market_transfer`. `leg` — ochilgan yozuv: `payer` — pulni o'tkazgan filial / kuryer
+ * kassasi (oynada «Qaysi marketga» = `market`), `market` — market kassasi («Kimdan tushdi» = `from`), `trace` — oraliq
+ * iz (MAIN, filialning +X/−X). `amount` — o'tkazmaning hamma oyog'idagi bir xil summa.
+ */
+export interface FinanceHistoryMarketTransfer {
+  variant: "courier_click" | "courier_click_branch" | "branch_click_market";
+  leg: "payer" | "market" | "trace";
+  amount: number;
+  market: FinanceHistoryMarketTransferPerson;
+  from: {
+    kind: "branch" | "courier";
+    id: string;
+    name: string | null;
+    phone_number: string | null;
+    /** Filialning hozirgi faol menejeri — faqat `kind: "branch"`. */
+    manager: FinanceHistoryMarketTransferPerson | null;
+    /** Kuryer → filial → market: pul o'tgan filial. */
+    via_branch: { id: string; name: string | null } | null;
+  };
 }
 
 /** Kassa tarixi tafsilotida bog'langan qator (rollback ↔ sotuv). */

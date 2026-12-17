@@ -366,6 +366,16 @@ const FinanceHistoryDetailPopup = memo(({ row, onClose, hideCashboxType = false,
   const partyRole = sourceBranch ? t("v2Common.roles.branch") : (roleLabel(party?.role) ?? roleLabel(display.cashbox_type));
   const partyPhone = sourceBranch ? "" : party?.phone_number?.trim() || party?.phone?.trim() || "";
   /**
+   * (2026-12-17, Dilshod; maket tasdiqlangan) «Marketga o'tkazma» qarshi tomoni — backend `market_transfer` (faqat
+   * xodimlarga). Filial / kuryer kassasidagi yozuvda «Qayerga» o'rnida — pul QAYSI MARKETGA o'tkazilgani (ilgari
+   * yozuvni kiritgan xodim chiqardi), market kassasidagi yozuvda — pul KIMDAN TUSHGANI (filial + menejeri yoki kuryer;
+   * ilgari marketning o'zi chiqardi). Oraliq iz (`trace`: MAIN, filialning +X/−X), kalit yo'q (kuryer, market, eski
+   * backend) — avvalgidek.
+   */
+  const marketTransfer = detail?.market_transfer ?? null;
+  const transferMarket = marketTransfer?.leg === "payer" ? marketTransfer.market : null;
+  const transferFrom = marketTransfer?.leg === "market" ? marketTransfer.from : null;
+  /**
    * P0 63HO6cBU (ega 2026-11-17): filial kassasi bitta jami — filial kassasi oyog'ida (`branch_leg`, har qanday rol) va
    * menejer / kuryer / registrator ko'rinishida usulsiz qatorda karta («Qaysi kartadan / kartaga») va o'tkazma manbasi
    * chizilmaydi (backend ham ularni olib tashlaydi; FE himoyasi). Superadmin/admin'ning asosiy kassa qatori o'zgarmagan.
@@ -496,6 +506,62 @@ const FinanceHistoryDetailPopup = memo(({ row, onClose, hideCashboxType = false,
       <dd className={DD}>{value}</dd>
     </>
   );
+  // Ism + rol belgisi, ostida izoh qatorlari (telefon bir qatorda — bo'linmaydi).
+  const personValue = (name: string, role: string, lines: Array<{ text: string; phone?: boolean }>) => (
+    <>
+      <span className="inline-flex flex-wrap items-center gap-2">
+        <span>{name}</span>
+        <Badge>{role}</Badge>
+      </span>
+      {lines.map((line) => (
+        <span
+          key={line.text}
+          className={cx("block text-[13px] font-normal text-text-muted", line.phone && "whitespace-nowrap")}
+        >
+          {line.text}
+        </span>
+      ))}
+    </>
+  );
+  const phoneLine = (value?: string | null) => (value?.trim() ? [{ text: formatPhone(value), phone: true }] : []);
+  const transferMarketRow = transferMarket
+    ? kvRow(
+        t("v2HistoryDetail.toMarket"),
+        <span data-history-transfer-market="">
+          {personValue(
+            transferMarket.name?.trim() || `#${transferMarket.id}`,
+            t("v2Common.roles.market"),
+            phoneLine(transferMarket.phone_number),
+          )}
+        </span>,
+      )
+    : null;
+  const transferFromRow = transferFrom
+    ? kvRow(
+        t("v2HistoryDetail.fromPayer"),
+        <span data-history-transfer-from={transferFrom.kind}>
+          {transferFrom.kind === "branch"
+            ? personValue(transferFrom.name?.trim() || `#${transferFrom.id}`, t("v2HistoryDetail.transferBranch"), [
+                ...(transferFrom.manager?.name?.trim()
+                  ? [{ text: t("v2HistoryDetail.transferManager", { name: transferFrom.manager.name.trim() }) }]
+                  : []),
+                ...phoneLine(transferFrom.manager?.phone_number),
+              ])
+            : personValue(transferFrom.name?.trim() || `#${transferFrom.id}`, t("v2Common.roles.courier"), [
+                ...phoneLine(transferFrom.phone_number),
+                ...(transferFrom.via_branch
+                  ? [
+                      {
+                        text: t("v2HistoryDetail.viaBranch", {
+                          name: transferFrom.via_branch.name?.trim() || `#${transferFrom.via_branch.id}`,
+                        }),
+                      },
+                    ]
+                  : []),
+              ])}
+        </span>,
+      )
+    : null;
 
   const details = (
     <>
@@ -510,7 +576,7 @@ const FinanceHistoryDetailPopup = memo(({ row, onClose, hideCashboxType = false,
         {hideCashboxType
           ? null
           : kvRow(t("v2HistoryDetail.cashboxType"), getCashboxTypeLabel(display.cashbox_type, t, viewerRole))}
-        {partyName
+        {transferMarketRow ?? transferFromRow ?? (partyName
           ? kvRow(
               t(isIncome ? "v2HistoryDetail.from" : "v2HistoryDetail.to"),
               <>
@@ -525,7 +591,7 @@ const FinanceHistoryDetailPopup = memo(({ row, onClose, hideCashboxType = false,
                 ) : null}
               </>,
             )
-          : null}
+          : null)}
         {transferUserName
           ? kvRow(
               t("v2HistoryDetail.transferredBy"),
