@@ -1211,12 +1211,18 @@ describe("Bekor qilinganlar — market roli", () => {
     const age = within(transit).getAllByTestId("cancel-return-age")[0];
     expect(age).toHaveTextContent("4 kun");
     expect(age.dataset.level).toBe("warn");
+    // Ega 2026-12-18: mahsulot ustuni planshetda ham ko'rinadi (`max-lg:hidden` emas).
+    const transitProducts = within(transit).getAllByText("Qishki shapka");
+    expect(transitProducts).toHaveLength(2);
+    expect(transitProducts[0].closest("td")).not.toHaveClass("max-lg:hidden");
 
     await user.click(chip(/Olganlarim/));
     expect(screen.getByRole("heading", { name: "Olgan bekor buyurtmalaringiz" })).toBeInTheDocument();
     const received = screen.getByTestId("market-returns-received");
     expect(within(received).getAllByText("Samarqand filiali").length).toBeGreaterThan(0);
     expect(within(received).getAllByText("QR orqali").length).toBeGreaterThan(0);
+    expect(within(received).getByRole("columnheader", { name: "Mahsulotlar" })).toBeInTheDocument();
+    expect(within(received).getByText("Qishki shapka").closest("td")).toHaveTextContent("Qishki shapka · 2 ta");
     expect(screen.getByRole("button", { name: /Olingan sana oralig'i/ })).toBeInTheDocument();
 
     await user.click(chip(/Olib ketishga tayyor/));

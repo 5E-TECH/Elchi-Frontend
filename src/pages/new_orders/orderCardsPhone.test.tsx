@@ -110,4 +110,28 @@ describe("telefon kartalarida mijoz telefoni", () => {
     expect(screen.getByText("Mijoz 31")).toBeInTheDocument();
     expect(screen.queryByText(PHONE)).toBeNull();
   });
+
+  it("ega 2026-12-18: «Yo'lda» va «Olganlarim» kartasida mahsulot nomi va soni (Rizo «Markazda» kabi)", () => {
+    mockPhone();
+    const rows = [
+      {
+        ...order("41"),
+        status: "cancelled (sent)",
+        items: [
+          { id: "i1", product_id: "9", product: { id: "9", name: "Smart soat X8" }, quantity: 2 },
+          { id: "i2", product_id: null, product_name: "Qishki shapka", quantity: 1 },
+        ],
+      },
+      { ...order("42"), status: "cancelled (sent)", items: [] },
+    ] as never;
+    const query = { data: rows, isLoading: false };
+    for (const view of ["transit", "received"] as const) {
+      const panel = renderWithProviders(<MarketReturnsPanel view={view} query={query} rows={rows} truncated={false} />);
+      const lines = screen.getAllByTestId("market-returns-card-products");
+      // Mahsulotsiz buyurtmada qator yo'q (bo'sh «—» chiqmaydi).
+      expect(lines).toHaveLength(1);
+      expect(lines[0]).toHaveTextContent("Smart soat X8 · 2 ta, Qishki shapka · 1 ta");
+      panel.unmount();
+    }
+  });
 });
