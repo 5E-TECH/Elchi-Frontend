@@ -85,6 +85,9 @@ const itemsText = (order: OrderListItem, line: (name: string, qty: number) => st
  * (raqam, mijoz, telefon — `search`), chiplar «Barchasi · Kuryerga berilmagan · Kuryerda · Qaytgan» (sonlari — alohida
  * `limit=10` so'rovlar `total` i); jadval «№ · Mijoz · Mahsulot · Tuman · Yaratilgan · Holat» (planshetda tuman va
  * sana yashirin), telefonda kartalar; pastda «N ta buyurtma · N tasi kuryerga berilmagan» yoki sahifalash.
+ * 1024 px da yon menyu ochiq bo'lsa kontent ~700 px (ombor e2e 2026-12-17: jadval 756 px, «Holat» yonga surilardi):
+ * `xl` (1280 px) dan tor ekranda kataklar zich (`laptop-tight`), mijoz ismi, tuman va sana ikki qatorga tushadi;
+ * 1280 px dan boshlab avvalgidek bir qatorda.
  * Maketdagi kuryer qatoridagi vaqt («· 11:20») chizilmagan — ro'yxat javobida kuryerga berilgan vaqt yo'q.
  */
 export const OutgoingOrdersCard = () => {
@@ -185,7 +188,7 @@ export const OutgoingOrdersCard = () => {
       header: t("outgoing.columns.customer"),
       cell: (order) => (
         <span className="flex min-w-0 flex-col gap-0.5">
-          <span className="whitespace-nowrap text-text">{order.customer?.name ?? "—"}</span>
+          <span className="text-text xl:whitespace-nowrap">{order.customer?.name ?? "—"}</span>
           {order.customer?.phone_number ? (
             <span className="whitespace-nowrap text-[13px] text-text-muted tabular-nums">
               {formatPhone(order.customer.phone_number)}
@@ -208,14 +211,14 @@ export const OutgoingOrdersCard = () => {
       id: "district",
       header: t("outgoing.columns.district"),
       hideBelow: "lg",
-      cellClassName: "whitespace-nowrap",
+      cellClassName: "xl:whitespace-nowrap",
       cell: (order) => order.district?.name ?? "—",
     },
     {
       id: "created",
       header: t("outgoing.columns.created"),
       hideBelow: "lg",
-      cellClassName: "whitespace-nowrap text-text-muted",
+      cellClassName: "text-text-muted xl:whitespace-nowrap",
       cell: (order) => text.dateTime(order.createdAt),
     },
     {
@@ -382,6 +385,7 @@ export const OutgoingOrdersCard = () => {
             cardsLabel={t("outgoing.tableLabel")}
             renderCard={renderCard}
             busy={query.isFetching && query.isPlaceholderData}
+            density="laptop-tight"
             className="border-t border-border"
           />
         )}
