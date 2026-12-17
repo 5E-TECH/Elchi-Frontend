@@ -56,7 +56,7 @@ URL is missing or would be blocked as mixed content.
 ## Deployment
 
 **Automatic.** Every push to `main` runs `.github/workflows/deploy.yml`: lint and
-build (`quality`) and unit tests (`unit`, three shards) run in parallel, then the
+build (`quality`) and unit tests (`unit`, three shards, 4 workers each; pure-logic tests in a `node` Vitest project) run in parallel, then the
 `deploy` job runs `wrangler deploy` on the checked `dist`. A pull request runs the
 same checks plus Playwright e2e (five shards) but stops before deploying. Until this workflow was added (Sep 2026) every release was a
 manual `npm run deploy` from someone's laptop, so `main` regularly sat weeks
