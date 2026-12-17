@@ -320,6 +320,13 @@ describe(".github/workflows/deploy.yml — test → staging, main → production
     }
   });
 
+  it("unit ishchilar soni muhit o'zgaruvchisi bilan (CLI'dagi --maxWorkers `projects` bilan ishlamaydi)", () => {
+    const unit = job("unit");
+    expect(unit).toMatch(/\n\s+VITEST_MAX_WORKERS: \d+\n/);
+    expect(unit).not.toMatch(/run: npm test.*--maxWorkers/);
+    expect(readFileSync("vitest.config.ts", "utf8")).toContain("maxWorkers: Number(process.env.VITEST_MAX_WORKERS) || 2");
+  });
+
   it("vaqt limiti hech bir job'da 60 daqiqadan oshmaydi (ega qarori: testlar tezlashadi, limit oshmaydi)", () => {
     const limits = [...workflow.matchAll(/timeout-minutes: (\d+)/g)].map((match) => Number(match[1]));
     expect(limits.length).toBeGreaterThanOrEqual(5);

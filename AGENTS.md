@@ -152,6 +152,11 @@ qo'riqchisi, `npm run build`, `npm run check:bundle`, staging build), `unit (i/3
 hammasi birga o'zgaradi (`src/test/stagingBuild.test.ts` tekshiradi); job vaqt limiti 60 daqiqadan oshirilmaydi (ega qarori).
 npm va Playwright brauzeri keshi `dev` ga har push'da «Kesh» workflow'ida (`.github/workflows/cache-warm.yml`) isitiladi —
 PR'lar uni tiklaydi; kalitlar «Deploy» bilan bir xil bo'lishi shart (`src/test/ciCacheWarm.test.ts`).
+Unit testlar ikki vitest loyihasida (`vitest.config.ts`): sukut `dom` (jsdom + `src/test/setup.ts`) va `node` —
+DOM'siz sof mantiq `.test.ts` lari (`src/test/nodeEnvironmentTests.ts` ro'yxati, `src/test/setup.node.ts`): jsdom va to'liq
+setup'ni har faylda qurmaydi. Yangi DOM'siz `.test.ts` ni ro'yxatga qo'shsangiz tezroq yuradi (qo'shmasangiz `dom` da
+yuradi — xato emas); ro'yxatni `src/test/nodeEnvironmentTests.test.ts` tekshiradi. CI'da `VITEST_MAX_WORKERS=4` (runner'da 4
+yadro), lokalda sukut 2; `--maxWorkers` CLI'da `projects` bilan ishlamaydi.
 CI'da e2e dev server'da emas, build qilingan ilovada yuradi (`E2E_SERVER=build`: dev rejimidagi build + `vite preview`);
 lokalda CI'dagidek: `E2E_SERVER=build npm run test:e2e`. Brauzerda `import("/src/…")` qiladigan spec faqat dev server'da
 ishlaydi — uni `tests/e2e/support/sourceModuleSpecs.ts` ga qo'shing (`src/test/e2eServerMode.test.ts` tekshiradi). E2E'ni push oldidan lokalda ham yurgizing: `npm run test:e2e`. Yonida alohida **«Visual»**
