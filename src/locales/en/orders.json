@@ -353,6 +353,9 @@
   "orderRolledBackTitle": "Order returned to “{{status}}”",
   "sellOrderTitle": "Sell order",
   "extraCostApprovalHint": "If entered, it needs the market's approval",
+  "extraCostReasonHint": "Write the reason for the cost — the market will see it",
+  "extraCostReasonPlaceholder": "For example: the customer changed the address",
+  "extraCostReasonRequired": "Write the cost reason in the note",
   "extraCostApprovalRequestedAction": "Requested action",
   "extraCostApprovalSentTime": "Sent at",
   "itemQuantityGroup": "{{name}} quantity",
@@ -1098,7 +1101,8 @@
     "extraCost": {
       "label": "Extra cost",
       "items": "Products: {{items}}",
-      "reason": "Reason: {{reason}}"
+      "reason": "Reason: {{reason}}",
+      "requesterComment": "Cost reason: {{reason}}"
     },
     "productsLockedTitle": "Products and amount are locked.",
     "productsLockedBody": "They cannot be changed after HQ receives the order.",

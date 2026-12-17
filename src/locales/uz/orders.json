@@ -353,6 +353,9 @@
   "orderRolledBackTitle": "Buyurtma «{{status}}» holatiga qaytarildi",
   "sellOrderTitle": "Buyurtmani sotish",
   "extraCostApprovalHint": "Kiritilsa, market tasdig'idan o'tadi",
+  "extraCostReasonHint": "Xarajat sababini yozing — market uni ko'radi",
+  "extraCostReasonPlaceholder": "Masalan: mijoz manzilni o'zgartirdi",
+  "extraCostReasonRequired": "Izohga xarajat sababini yozing",
   "extraCostApprovalRequestedAction": "So'ralgan amal",
   "extraCostApprovalSentTime": "Yuborilgan vaqt",
   "itemQuantityGroup": "{{name}} soni",
@@ -1098,7 +1101,8 @@
     "extraCost": {
       "label": "Qo'shimcha xarajat",
       "items": "Mahsulotlar: {{items}}",
-      "reason": "Sabab: {{reason}}"
+      "reason": "Sabab: {{reason}}",
+      "requesterComment": "Xarajat sababi: {{reason}}"
     },
     "productsLockedTitle": "Mahsulotlar va summa qulflangan.",
     "productsLockedBody": "Bosh ofis qabul qilgandan keyin ularni o'zgartirib bo'lmaydi.",

@@ -24,6 +24,7 @@ import {
 } from "../../../shared/ui/primitives";
 import { UserActivityStatus, useActivityNow } from "../../../entities/user/ui/UserActivityStatus";
 import { UserRowMenu, type UserRowMenuItem } from "./UserRowMenu";
+import { MarketExtraCostApprovalSwitch, marketRequiresExtraCostApproval } from "./MarketExtraCostApprovalSwitch";
 
 interface UserListTableProps {
   users: readonly User[];
@@ -44,6 +45,11 @@ interface UserListTableProps {
    * tablarida yoqadi (menejerda ham). Boshqa tablarda ustun yo'q.
    */
   showActivity?: boolean;
+  /**
+   * Ega 2026-12-17: «Xarajat tasdig'i» ustuni (market qatorida kalit «Tasdiq bilan» / «Tasdiqsiz») — sahifa faqat
+   * superadmin/admin uchun «Marketlar» tabida yoqadi (`PATCH /admin/markets/:id` ham faqat ularga ochiq).
+   */
+  showExtraCostApproval?: boolean;
   /** Fonda yangilanmoqda — ro'yxat xiralashadi. */
   busy?: boolean;
   /** Jadval yoki kartalar o'rami klassi (karta ichida — `border-t border-border`). */
@@ -112,17 +118,30 @@ const telegramBotState = (user: User): TelegramBotState => {
  * so'ng `deleteUser.mutate` + xabarlar. Qator bosilsa — `/all-users/:id`.
  * pe71yf8L: `showActivity` (sahifa: «Marketlar» / «Market operatorlari» tablari) — «Telegram boti» dan keyin (menejerda
  * «Holat» dan keyin) «Faollik»: «Online» yoki «Offline» + oxirgi faollik; telefon kartasida belgilar qatorida.
+ * Ega 2026-12-17: `showExtraCostApproval` («Marketlar» tabi, superadmin/admin) — «Holat» dan keyin «Xarajat tasdig'i»
+ * kaliti (`MarketExtraCostApprovalSwitch`), telefon kartasida alohida qator. Almashtirish — har doim tasdiq oynasi
+ * bilan (kalit qoidasi), so'ng `updateMarketExtraCost` (ro'yxat yangilanadi).
  */
-export const UserListTable = memo(({ users, canManage = false, showActivity = false, busy = false, investorIds, className }: UserListTableProps) => {
+export const UserListTable = memo(({
+  users,
+  canManage = false,
+  showActivity = false,
+  showExtraCostApproval = false,
+  busy = false,
+  investorIds,
+  className,
+}: UserListTableProps) => {
   const { t, i18n } = useTranslation(["users", "common"]);
   const now = useActivityNow(showActivity);
   const language = i18n.resolvedLanguage ?? i18n.language;
   const navigate = useNavigate();
-  const { updateUserStatus, deleteUser } = useUser();
+  const { updateUserStatus, deleteUser, updateMarketExtraCost } = useUser();
   const confirm = useConfirm();
 
   // Hozirda holat so'rovi ketayotgan foydalanuvchilar (ikki marta bosilmasin).
   const [loadingIds, setLoadingIds] = useState<Set<string>>(new Set());
+  // «Xarajat tasdig'i» so'rovi ketayotgan marketlar.
+  const [approvalLoadingIds, setApprovalLoadingIds] = useState<Set<string>>(new Set());
   const [deleteTarget, setDeleteTarget] = useState<User | null>(null);
   const [editTarget, setEditTarget] = useState<User | null>(null);
 
@@ -230,6 +249,64 @@ export const UserListTable = memo(({ users, canManage = false, showActivity = fa
       );
     },
     [confirm, loadingIds, phone, t, updateUserStatus],
+  );
+
+  const handleToggleExtraCostApproval = useCallback(
+    async (user: User) => {
+      if (approvalLoadingIds.has(user.id)) return;
+      const nextValue = !marketRequiresExtraCostApproval(user);
+      const ok = await confirm({
+        tone: "primary",
+        title: t(nextValue ? "extraCostApproval.toRequiredTitle" : "extraCostApproval.toNotRequiredTitle"),
+        description: t(nextValue ? "extraCostApproval.toRequiredText" : "extraCostApproval.toNotRequiredText", {
+          name: user.name,
+        }),
+        note: t("extraCostApproval.pendingNote"),
+        confirmLabel: t(nextValue ? "extraCostApproval.toRequiredAction" : "extraCostApproval.toNotRequiredAction"),
+        cancelLabel: t("cancel"),
+      });
+      if (!ok) return;
+
+      setApprovalLoadingIds((prev) => new Set([...prev, user.id]));
+      updateMarketExtraCost.mutate(
+        { id: user.id, extra_cost_requires_approval: nextValue },
+        {
+          onSuccess: () => {
+            notify.success(t(nextValue ? "marketExtraCostApprovalEnabled" : "marketExtraCostApprovalDisabled"), {
+              description: user.name,
+            });
+          },
+          onError: (error: unknown) => {
+            notify.error(t("extraCostApproval.errorTitle"), {
+              description: serverMessage(error) ?? t("extraCostApproval.errorDescription"),
+            });
+          },
+          onSettled: () => {
+            setApprovalLoadingIds((prev) => {
+              const next = new Set(prev);
+              next.delete(user.id);
+              return next;
+            });
+          },
+        },
+      );
+    },
+    [approvalLoadingIds, confirm, t, updateMarketExtraCost],
+  );
+
+  const extraCostApprovalCell = useCallback(
+    (user: User, layout: "table" | "card") =>
+      user.role === "market" ? (
+        <MarketExtraCostApprovalSwitch
+          user={user}
+          layout={layout}
+          pending={approvalLoadingIds.has(user.id)}
+          onToggle={(target) => void handleToggleExtraCostApproval(target)}
+        />
+      ) : layout === "table" ? (
+        <span className="text-text-subtle">—</span>
+      ) : null,
+    [approvalLoadingIds, handleToggleExtraCostApproval],
   );
 
   const handleDeleteConfirm = useCallback(() => {
@@ -349,6 +426,20 @@ export const UserListTable = memo(({ users, canManage = false, showActivity = fa
           ]
         : []),
       { id: "status", header: t("v2.list.columns.status"), cell: statusBadge },
+      ...(showExtraCostApproval
+        ? [
+            {
+              id: "extraCostApproval",
+              header: (
+                <abbr title={t("extraCostApproval.columnHint")} className="no-underline">
+                  {t("extraCostApproval.column")}
+                </abbr>
+              ),
+              className: "whitespace-nowrap",
+              cell: (user: User) => extraCostApprovalCell(user, "table"),
+            } satisfies DataTableColumn<User>,
+          ]
+        : []),
       ...(canManage
         ? [
             {
@@ -392,34 +483,73 @@ export const UserListTable = memo(({ users, canManage = false, showActivity = fa
         cell: renderActions,
       },
     ],
-    [branchName, canManage, joined, now, phone, renderActions, roleLabel, showActivity, statusBadge, t, telegramBadge],
+    [
+      branchName,
+      canManage,
+      extraCostApprovalCell,
+      joined,
+      now,
+      phone,
+      renderActions,
+      roleLabel,
+      showActivity,
+      showExtraCostApproval,
+      statusBadge,
+      t,
+      telegramBadge,
+    ],
   );
 
   // Telefon kartasi (maket `.el-list-item`): avatar, ism, «telefon · filial» (superadmin/admin), rol + holat, kebab yoki ›.
   const renderCard = useCallback(
-    (user: User) => (
-      <div className="flex min-h-14 items-center gap-3 px-4 py-3 text-sm text-text">
-        <span aria-hidden="true" className={AVATAR}>
-          {userInitials(user.name)}
-        </span>
-        <Link to={userHref(user)} className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className={cx("min-w-0 font-semibold", user.status === "active" ? "text-text" : "text-text-muted")}>
-            {user.name}
+    (user: User) => {
+      const card = (
+        <div className="flex min-h-14 items-center gap-3 px-4 py-3 text-sm text-text">
+          <span aria-hidden="true" className={AVATAR}>
+            {userInitials(user.name)}
           </span>
-          <span className={SUB}>
-            {canManage && branchName(user) ? t("v2.list.phoneBranch", { phone: phone(user), branch: branchName(user) }) : phone(user)}
-          </span>
-          <span className="flex flex-wrap gap-1.5">
-            <Badge>{roleLabel(user)}</Badge>
-            {statusBadge(user)}
-            {canManage ? telegramBadge(user, "card") : null}
-            {showActivity ? <UserActivityStatus user={user} now={now} variant="card" /> : null}
-          </span>
-        </Link>
-        {canManage ? renderActions(user) : <ChevronRight aria-hidden="true" size={18} className="shrink-0 text-text-subtle" />}
-      </div>
-    ),
-    [branchName, canManage, now, phone, renderActions, roleLabel, showActivity, statusBadge, t, telegramBadge],
+          <Link to={userHref(user)} className="flex min-w-0 flex-1 flex-col gap-1">
+            <span className={cx("min-w-0 font-semibold", user.status === "active" ? "text-text" : "text-text-muted")}>
+              {user.name}
+            </span>
+            <span className={SUB}>
+              {canManage && branchName(user) ? t("v2.list.phoneBranch", { phone: phone(user), branch: branchName(user) }) : phone(user)}
+            </span>
+            <span className="flex flex-wrap gap-1.5">
+              <Badge>{roleLabel(user)}</Badge>
+              {statusBadge(user)}
+              {canManage ? telegramBadge(user, "card") : null}
+              {showActivity ? <UserActivityStatus user={user} now={now} variant="card" /> : null}
+            </span>
+          </Link>
+          {canManage ? renderActions(user) : <ChevronRight aria-hidden="true" size={18} className="shrink-0 text-text-subtle" />}
+        </div>
+      );
+      // «Xarajat tasdig'i» — havoladan tashqarida (kalit havola ichida bo'lmaydi), kartaning pastki qatorida.
+      const approval = showExtraCostApproval ? extraCostApprovalCell(user, "card") : null;
+      return approval ? (
+        <div className="flex min-w-0 flex-col">
+          {card}
+          <div className="-mt-1 px-4 pb-3">{approval}</div>
+        </div>
+      ) : (
+        card
+      );
+    },
+    [
+      branchName,
+      canManage,
+      extraCostApprovalCell,
+      now,
+      phone,
+      renderActions,
+      roleLabel,
+      showActivity,
+      showExtraCostApproval,
+      statusBadge,
+      t,
+      telegramBadge,
+    ],
   );
 
   const deletePhone = deleteTarget ? phone(deleteTarget) : "";

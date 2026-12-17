@@ -308,6 +308,7 @@ describe("Amal oynalari — fokus va e'lonlar (a11y)", () => {
     const user = userEvent.setup();
     renderWithProviders(<SellHarness />);
     await user.type(screen.getByLabelText("Qo'shimcha xarajat"), "20000");
+    await user.type(screen.getByLabelText(/^Izoh/), "Mijoz kutdirdi");
     await user.click(screen.getByRole("button", { name: /^Sotish$/ }));
 
     const dialog = screen.getByRole("dialog", { name: "Market tasdig'i kutilmoqda" });
@@ -318,6 +319,7 @@ describe("Amal oynalari — fokus va e'lonlar (a11y)", () => {
     const user = userEvent.setup();
     renderWithProviders(<CancelHarness />);
     await user.type(screen.getByLabelText("Qo'shimcha xarajat"), "15000");
+    await user.type(screen.getByLabelText(/^Izoh/), "Ikki marta borildi");
     await user.click(screen.getByRole("combobox", { name: /^Sabab/ }));
     await user.click(await screen.findByRole("option", { name: "Mijoz rad etdi" }));
     await user.click(screen.getAllByRole("button", { name: /^Bekor qilish$/ }).at(-1)!);

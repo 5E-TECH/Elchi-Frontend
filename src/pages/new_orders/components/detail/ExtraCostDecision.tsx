@@ -6,6 +6,7 @@ import { useOrders, type ExtraCostApproval } from "../../../../entities/orders";
 import { extraCostOrderNumber } from "../../../../entities/orders/extraCostApprovalView";
 import { isExtraCostAlreadyDecidedError } from "../../../../entities/orders/extraCostDecision";
 import { useFormatExtraCostItems } from "../../../../entities/orders/extraCostRequest";
+import { readExtraCostRequesterComment } from "../../../../entities/orders/extraCostReason";
 import { getActionErrorMessage } from "../../../../shared/lib/actionError";
 import { cx } from "../../../../shared/lib/cx";
 import { formatDateTimeLocalized } from "../../../../shared/lib/formatDateTime";
@@ -79,14 +80,17 @@ export const ExtraCostDecisionButtons = ({
 
   const handleApprove = async () => {
     const items = formatItems(approval.items, approval.action, 5);
+    const comment = readExtraCostRequesterComment(approval.requester_comment);
+    const rows = [
+      ...(comment ? [{ label: t("market.extra_cost_requester_comment"), value: comment, stacked: true }] : []),
+      ...(items ? [{ label: t("market.extra_cost_items"), value: items, stacked: true }] : []),
+    ];
     const ok = await confirm({
       tone: "success",
       title: t("market.extra_cost_confirm_title"),
       description: t(extraCostConfirmDescriptionKey(approval), { id: orderNumber }),
       amount: { value: approval.amount, label: t("market.extra_cost_requested_amount") },
-      ...(items
-        ? { rows: [{ label: t("market.extra_cost_items"), value: items, stacked: true }] }
-        : {}),
+      ...(rows.length ? { rows } : {}),
       consequences: [
         {
           text: t(extraCostConsequenceKey(approval), {

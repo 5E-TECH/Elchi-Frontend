@@ -82,6 +82,7 @@ describe("Courier orders — extra cost approval flow", () => {
     const extraCostInput = screen.getByLabelText("Qo'shimcha xarajat");
     await user.clear(extraCostInput);
     await user.type(extraCostInput, "5000");
+    await user.type(screen.getByLabelText(/^Izoh/), "Mijoz kutdirdi");
     // Sabab — `Select` (combobox): ochib, variantni bosish.
     await user.click(screen.getByRole("combobox", { name: /^Sabab/ }));
     await user.click(await screen.findByRole("option", { name: "Mijoz rad etdi" }));
@@ -108,6 +109,7 @@ describe("Courier orders — extra cost approval flow", () => {
     const extraCostInput = screen.getByLabelText("Qo'shimcha xarajat");
     await user.clear(extraCostInput);
     await user.type(extraCostInput, "5000");
+    await user.type(screen.getByLabelText(/^Izoh/), "Mijoz kutdirdi");
     // Sabab — `Select` (combobox): ochib, variantni bosish.
     await user.click(screen.getByRole("combobox", { name: /^Sabab/ }));
     await user.click(await screen.findByRole("option", { name: "Mijoz rad etdi" }));
@@ -150,6 +152,7 @@ describe("Courier orders — extra cost approval flow", () => {
     const extraCostInput = screen.getByLabelText("Qo'shimcha xarajat");
     await user.clear(extraCostInput);
     await user.type(extraCostInput, "20000");
+    await user.type(screen.getByLabelText(/^Izoh/), "Mijoz kutdirdi");
     // Oldindan: buyurtma darhol sotiladi, xarajat alohida kutadi (avvalgi «holat o'zgarmaydi» emas).
     expect(within(screen.getByRole("dialog")).getByText(/^Buyurtma darhol sotiladi\./)).toBeInTheDocument();
     await user.click(dialogButton(/^Sotish$/));

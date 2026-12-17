@@ -12,7 +12,11 @@ import UserListPage from "./UserListPage";
  * marketlar, 2026-11-12), KPI va amallar yo'q.
  */
 
-const mocks = vi.hoisted(() => ({ useGetUser: vi.fn(), useInvestorIdsByUser: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  useGetUser: vi.fn(),
+  useInvestorIdsByUser: vi.fn(),
+  updateMarketExtraCost: vi.fn(),
+}));
 
 // LIuf0DcD: investor kabineti xaritasi (`GET /investors`) — tarmoqqa chiqmasin; `enabled` sharti tekshiriladi.
 vi.mock("../../../entities/investors", () => ({
@@ -27,6 +31,7 @@ vi.mock("../../../entities/user/api/userApi", () => ({
     useGetUserById: () => ({ data: undefined, isLoading: false }),
     updateUser: { mutateAsync: vi.fn(), isPending: false },
     updateMyProfile: { mutateAsync: vi.fn(), isPending: false },
+    updateMarketExtraCost: { mutate: mocks.updateMarketExtraCost, isPending: false },
   }),
 }));
 
@@ -524,5 +529,121 @@ describe("UserListPage — «Faollik» (pe71yf8L)", () => {
     mocks.useGetUser.mockReset().mockReturnValue(listResponse());
     render("/all-users?role=courier");
     expect(listOptions()?.refetchInterval).toBe(false);
+  });
+});
+
+describe("UserListPage — «Xarajat tasdig'i» (ega 2026-12-17)", () => {
+  const MARKETS = [
+    { id: "11", name: "Mehr Kosmetika", phone_number: "+998941173984", role: "market", status: "active", extra_cost_enabled: true, extra_cost_requires_approval: true, createdAt: "2026-10-01T09:40:00.000Z" },
+    { id: "12", name: "Baraka Shop", phone_number: "+998901112244", role: "market", status: "active", extra_cost_enabled: true, extra_cost_requires_approval: false, createdAt: "2026-10-02T09:40:00.000Z" },
+    { id: "13", name: "Yopiq Market", phone_number: "+998901112255", role: "market", status: "active", extra_cost_enabled: false, extra_cost_requires_approval: true, createdAt: "2026-10-03T09:40:00.000Z" },
+  ];
+
+  beforeEach(() => {
+    mocks.updateMarketExtraCost.mockReset();
+    mocks.useGetUser.mockReset().mockImplementation(() => listResponse({}, MARKETS));
+  });
+
+  it("⭐ «Marketlar» tabi: ustun, kalitlar (Tasdiq bilan / Tasdiqsiz), xarajat yopiq marketda kalit yo'q", () => {
+    render("/all-users?role=market", "admin");
+    expect(screen.getByRole("columnheader", { name: /Xarajat tasdig'i/ })).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "Mehr Kosmetika: qo'shimcha xarajat market tasdig'idan o'tadi" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    expect(screen.getByRole("switch", { name: "Baraka Shop: qo'shimcha xarajat market tasdig'idan o'tadi" })).toHaveAttribute(
+      "aria-checked",
+      "false",
+    );
+    const table = screen.getByRole("table");
+    expect(within(table).getByText("Tasdiq bilan")).toBeInTheDocument();
+    expect(within(table).getByText("Tasdiqsiz")).toBeInTheDocument();
+    expect(screen.queryByRole("switch", { name: /^Yopiq Market/ })).not.toBeInTheDocument();
+    expect(within(table).getByText("Xarajat yopiq")).toBeInTheDocument();
+  });
+
+  it("boshqa tabda va menejerda — ustun ham, chiplar ham yo'q; URL `extra_cost` so'rovga ketmaydi", () => {
+    const { unmount } = render("/all-users?extra_cost=not_required");
+    expect(screen.queryByRole("columnheader", { name: /Xarajat tasdig'i/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Xarajat tasdig'i" })).not.toBeInTheDocument();
+    expect(lastListParams()).toEqual({ page: 1, limit: 10 });
+    unmount();
+
+    render("/all-users?role=market&extra_cost=not_required", "manager", MANAGER_USER);
+    expect(screen.queryByRole("switch", { name: /qo'shimcha xarajat market tasdig'idan o'tadi/ })).not.toBeInTheDocument();
+    expect(lastListParams()).not.toHaveProperty("extra_cost_approval");
+  });
+
+  it("⭐ chiplar «Barchasi · Tasdiq bilan · Tasdiqsiz» — server filtri `extra_cost_approval`, URL `extra_cost`, sahifa 1", async () => {
+    const user = userEvent.setup();
+    render("/all-users?role=market&page=3");
+
+    const group = screen.getByRole("group", { name: "Xarajat tasdig'i" });
+    expect(within(group).getAllByRole("button").map((chip) => chip.textContent)).toEqual([
+      "Barchasi",
+      "Tasdiq bilan",
+      "Tasdiqsiz",
+    ]);
+    expect(within(group).getByText(/Market rad eta olmaydi, faqat xabar oladi/)).toBeInTheDocument();
+
+    await user.click(within(group).getByRole("button", { name: "Tasdiqsiz" }));
+    expect(currentSearch().get("extra_cost")).toBe("not_required");
+    expect(currentSearch().get("page")).toBe("1");
+    expect(lastListParams()).toEqual({ page: 1, limit: 10, role: "market", extra_cost_approval: "not_required" });
+
+    await user.click(within(group).getByRole("button", { name: "Tasdiq bilan" }));
+    expect(lastListParams()).toEqual({ page: 1, limit: 10, role: "market", extra_cost_approval: "required" });
+
+    await user.click(within(group).getByRole("button", { name: "Barchasi" }));
+    expect(currentSearch().has("extra_cost")).toBe(false);
+    expect(lastListParams()).toEqual({ page: 1, limit: 10, role: "market" });
+  });
+
+  it("⭐ kalit: tasdiq oynasi («Tasdiqsiz qilish»), so'ng PATCH `extra_cost_requires_approval: false`; «Bekor qilish» — so'rov yo'q", async () => {
+    const user = userEvent.setup();
+    render("/all-users?role=market");
+
+    const mehr = screen.getByRole("switch", { name: "Mehr Kosmetika: qo'shimcha xarajat market tasdig'idan o'tadi" });
+    await user.click(mehr);
+    let dialog = await screen.findByRole("alertdialog", { name: "Tasdiqsiz qilinsinmi?" });
+    expect(dialog).toHaveTextContent("«Mehr Kosmetika» marketiga yangi qo'shimcha xarajatlar tasdiqsiz, darhol yoziladi.");
+    expect(dialog).toHaveTextContent("Hozir kutilayotgan so'rovlar o'z holicha qoladi.");
+    await user.click(within(dialog).getByRole("button", { name: "Bekor qilish" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(mocks.updateMarketExtraCost).not.toHaveBeenCalled();
+    // Optimistik emas — kalit o'zgarmagan.
+    expect(mehr).toHaveAttribute("aria-checked", "true");
+
+    await user.click(mehr);
+    dialog = await screen.findByRole("alertdialog", { name: "Tasdiqsiz qilinsinmi?" });
+    await user.click(within(dialog).getByRole("button", { name: "Tasdiqsiz qilish" }));
+    await waitFor(() =>
+      expect(mocks.updateMarketExtraCost).toHaveBeenCalledWith(
+        { id: "11", extra_cost_requires_approval: false },
+        expect.objectContaining({ onSuccess: expect.any(Function), onError: expect.any(Function) }),
+      ),
+    );
+    // Qator bosilgani tafsilotga o'tkazmaydi (kalit — interaktiv element).
+    expect(screen.getByRole("heading", { level: 1, name: "Foydalanuvchilar" })).toBeInTheDocument();
+  });
+
+  it("tasdiqsiz marketni qaytarish — «Tasdiq bilan qilish», PATCH `true`; muvaffaqiyat xabari", async () => {
+    const user = userEvent.setup();
+    mocks.updateMarketExtraCost.mockImplementation((_vars, options: { onSuccess?: () => void; onSettled?: () => void }) => {
+      options.onSuccess?.();
+      options.onSettled?.();
+    });
+    render("/all-users?role=market");
+
+    await user.click(screen.getByRole("switch", { name: "Baraka Shop: qo'shimcha xarajat market tasdig'idan o'tadi" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Tasdiq bilan qilinsinmi?" });
+    await user.click(within(dialog).getByRole("button", { name: "Tasdiq bilan qilish" }));
+    await waitFor(() =>
+      expect(mocks.updateMarketExtraCost).toHaveBeenCalledWith(
+        { id: "12", extra_cost_requires_approval: true },
+        expect.anything(),
+      ),
+    );
+    expect(await screen.findByText("Qo'shimcha xarajat endi market tasdig'idan o'tadi")).toBeInTheDocument();
   });
 });

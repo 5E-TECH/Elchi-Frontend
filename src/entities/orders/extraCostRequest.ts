@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { formatNumberLocalized } from "../../shared/lib/formatMoney";
 import type { ExtraCostAction } from "./extraCostApproval";
+import { readExtraCostRequesterComment } from "./extraCostReason";
 import type { ExtraCostApprovalStatus } from "./index";
 
 /**
@@ -55,6 +56,8 @@ export type ExtraCostRequest = {
   /** Tasdiqsiz market: xarajat darhol yozilgan. */
   immediate: boolean;
   auto_approved: boolean;
+  /** Yozuvchining izohi — xarajat sababi (eski javobda yo'q — `null`). */
+  requester_comment?: string | null;
 };
 
 type UnknownRecord = Record<string, unknown>;
@@ -140,6 +143,7 @@ export const readExtraCostRequest = (value: unknown): ExtraCostRequest | null =>
     reject_reason_label: text(record.reject_reason_label),
     immediate: record.immediate === true,
     auto_approved: record.auto_approved === true,
+    requester_comment: readExtraCostRequesterComment(record.requester_comment),
   };
 };
 

@@ -54,6 +54,7 @@
     "extra_cost_on_approve_deferred_cancel": "Buyurtma allaqachon bekor qilingan. Tasdiqlansa — {{amount}} xarajat yoziladi",
     "extra_cost_items": "Mahsulotlar",
     "extra_cost_requester": "So'rovchi",
+    "extra_cost_requester_comment": "Xarajat sababi",
     "extra_cost_proofs": "Isbotlar",
     "extra_cost_approve": "Tasdiqlash",
     "extra_cost_reject": "Rad etish",

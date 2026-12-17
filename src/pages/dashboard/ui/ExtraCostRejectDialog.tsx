@@ -9,6 +9,7 @@ import {
   type ExtraCostRejectReason,
 } from "../../../entities/orders/extraCostDecision";
 import { useFormatExtraCostItems } from "../../../entities/orders/extraCostRequest";
+import { readExtraCostRequesterComment } from "../../../entities/orders/extraCostReason";
 import { formatMoneyLocalized } from "../../../shared/lib/formatMoney";
 import { Button, Dialog, Field, Select, TextInput, type SelectOption } from "../../../shared/ui/primitives";
 import { extraCostRejectNoteKey } from "../model/extraCostDecisionText";
@@ -48,6 +49,7 @@ export const ExtraCostRejectDialog = ({ approval, actionLabel, open, pending, on
   const [comment, setComment] = useState("");
   const formatItems = useFormatExtraCostItems();
   const items = formatItems(approval.items, approval.action, 5);
+  const requesterComment = readExtraCostRequesterComment(approval.requester_comment);
 
   const reasonLabel = t("market.extra_cost_reject_reason");
   const options: SelectOption<ExtraCostRejectReason>[] = EXTRA_COST_REJECT_REASONS.map((value) => ({
@@ -99,6 +101,12 @@ export const ExtraCostRejectDialog = ({ approval, actionLabel, open, pending, on
         </div>
       }
     >
+      {requesterComment ? (
+        <p className="m-0 break-words text-[13px] text-text" data-testid="reject-requester-comment">
+          <span className="text-text-muted">{t("market.extra_cost_requester_comment")}: </span>
+          {requesterComment}
+        </p>
+      ) : null}
       {items ? (
         <p className="m-0 text-[13px] text-text" data-testid="reject-items">
           <span className="text-text-muted">{t("market.extra_cost_items")}: </span>

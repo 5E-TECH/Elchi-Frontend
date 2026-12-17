@@ -26,6 +26,7 @@ import {
   ExtraCostSentAlert,
 } from "../../../../../entities/orders/ui/ExtraCostApprovalAlerts";
 import { isExtraCostReplayOrder } from "../../../../../entities/orders/extraCostRequest";
+import { isExtraCostReasonMissing } from "../../../../../entities/orders/extraCostReason";
 import {
   isProofRequiredByConditions,
   toKnownAmount,
@@ -233,6 +234,10 @@ const SellDialog = ({
       partly: isPartial,
     });
   const isProofMissing = sellRequiresMedia && !proof;
+  // Ega qarori 2026-12-17 («Ko'rinsin va majburiy»): xarajat yozilsa sababi «Izoh» da majburiy — market uni ko'radi
+  // (tasdiq so'rovi, ro'yxat, xabar). Backend ham 400 qaytaradi; operator xatoni bosishdan oldin ko'radi.
+  const reasonNeeded = effectiveExtraCost > 0;
+  const isReasonMissing = isExtraCostReasonMissing(effectiveExtraCost, note);
 
   const getItemQty = (item: OrderItem) =>
     itemQuantities[item.id] ?? item.quantity;
@@ -304,7 +309,10 @@ const SellDialog = ({
   const oldItemBlockReason = isOldItemConfirmMissing ? t("replacementSell.confirmRequired") : null;
   // Pastdagi izoh — nega «Sotish» o'chiq (maketdagidek tugma yonida).
   const blockReason =
-    partialBlockReason ?? oldItemBlockReason ?? (isProofMissing ? t("sellMediaProofRequiredNotice") : null);
+    partialBlockReason ??
+    oldItemBlockReason ??
+    (isReasonMissing ? t("extraCostReasonRequired") : null) ??
+    (isProofMissing ? t("sellMediaProofRequiredNotice") : null);
   // Faqat almashtirish buyurtmasida — oddiy buyurtma tanasi o'zgarmaydi.
   const oldItemPayload = replacement.needsOldItemConfirm ? { oldItemCollected: true } : {};
 
@@ -332,7 +340,7 @@ const SellDialog = ({
     event?.preventDefault();
     if (isLoading) return;
     // Tugma o'chiq; Enter bilan yuborishda ham tasdiqsiz so'rov ketmaydi.
-    if (isOldItemConfirmMissing) return;
+    if (isOldItemConfirmMissing || isReasonMissing) return;
     if (sellRequiresMedia && !proof) {
       setProofError(t("mediaProofRequired"));
       return;
@@ -461,8 +469,19 @@ const SellDialog = ({
   );
 
   const noteField = (
-    <Field label={t("note")} optional>
-      <TextInput multiline rows={2} value={note} onValueChange={setNote} placeholder={t("writeNote")} />
+    <Field
+      label={t("note")}
+      optional={!reasonNeeded}
+      required={reasonNeeded}
+      hint={reasonNeeded ? t("extraCostReasonHint") : undefined}
+    >
+      <TextInput
+        multiline
+        rows={2}
+        value={note}
+        onValueChange={setNote}
+        placeholder={reasonNeeded ? t("extraCostReasonPlaceholder") : t("writeNote")}
+      />
     </Field>
   );
 
@@ -704,7 +723,7 @@ const SellDialog = ({
             variant={isManager ? "primary" : "success"}
             leftIcon={SubmitIcon}
             loading={isLoading}
-            disabled={isProofMissing || Boolean(partialBlockReason) || isOldItemConfirmMissing}
+            disabled={isProofMissing || Boolean(partialBlockReason) || isOldItemConfirmMissing || isReasonMissing}
             aria-describedby={blockReason ? id("block") : undefined}
           >
             {t("sell")}

@@ -225,6 +225,7 @@ describe("Menejer ro'yxati — amal oynalari (dizayn v2)", () => {
     await user.click(rowAction("№10293 ni sotish"));
     let dialog = await screen.findByRole("dialog", { name: "Buyurtmani sotish" });
     await user.type(within(dialog).getByLabelText("Qo'shimcha xarajat"), "50000");
+    await user.type(within(dialog).getByLabelText(/^Izoh/), "Mijoz kutdirdi");
     await user.click(within(dialog).getByRole("button", { name: "Sotish" }));
 
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(reason);
@@ -282,6 +283,7 @@ describe("Menejer ro'yxati — amal oynalari (dizayn v2)", () => {
     await user.click(rowAction("№10293 ni sotish"));
     const dialog = await screen.findByRole("dialog", { name: "Buyurtmani sotish" });
     await user.type(within(dialog).getByLabelText("Qo'shimcha xarajat"), "20000");
+    await user.type(within(dialog).getByLabelText(/^Izoh/), "Mijoz kutdirdi");
     await user.click(within(dialog).getByRole("button", { name: "Sotish" }));
 
     expect(await screen.findByRole("dialog", { name: "Market tasdig'i kutilmoqda" })).toBeInTheDocument();
@@ -335,6 +337,7 @@ describe("Menejer ro'yxati — amal oynalari (dizayn v2)", () => {
     await user.click(rowAction("№10293 ni sotish"));
     const dialog = await screen.findByRole("dialog", { name: "Buyurtmani sotish" });
     await user.type(within(dialog).getByLabelText("Qo'shimcha xarajat"), "20000");
+    await user.type(within(dialog).getByLabelText(/^Izoh/), "Mijoz kutdirdi");
     await user.click(within(dialog).getByRole("button", { name: "Sotish" }));
 
     expect(sellMutate).toHaveBeenCalledWith(
