@@ -153,7 +153,7 @@
     "dup": {
       "received": "{{order}} — already received",
       "cancelled": "{{order}} — this QR belongs to a previously cancelled order",
-      "cancelledHint": "a re-sent parcel can't be received yet",
+      "cancelledHint": "a cancelled order can't be received again",
       "qrTaken": "{{order}} — this QR is taken by another order",
       "possible": "{{order}} — possible duplicate",
       "possibleDetail": "This customer already has {{order}}: {{items}} ({{status}}). Remove it if it's a mistake",
