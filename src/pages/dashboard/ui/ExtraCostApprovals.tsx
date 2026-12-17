@@ -9,6 +9,7 @@ import { useOrders, type ExtraCostApproval, type ExtraCostApprovalsResponse } fr
 import { extraCostOrderNumber, extraCostRequesterName } from "../../../entities/orders/extraCostApprovalView";
 import { canDecideExtraCost, isExtraCostAlreadyDecidedError } from "../../../entities/orders/extraCostDecision";
 import { useFormatExtraCostItems } from "../../../entities/orders/extraCostRequest";
+import { readExtraCostRequesterComment } from "../../../entities/orders/extraCostReason";
 import { getActionErrorMessage } from "../../../shared/lib/actionError";
 import { formatDateTimeLocalized } from "../../../shared/lib/formatDateTime";
 import { formatMoneyLocalized } from "../../../shared/lib/formatMoney";
@@ -131,6 +132,7 @@ const ApprovalRow = ({ approval, canDecide, approving, rejecting, onApprove, onR
   const busy = approving || rejecting;
   const formatItems = useFormatExtraCostItems();
   const items = formatItems(approval.items, approval.action);
+  const comment = readExtraCostRequesterComment(approval.requester_comment);
   const amountText = formatMoneyLocalized(approval.amount, { language });
 
   return (
@@ -185,6 +187,18 @@ const ApprovalRow = ({ approval, canDecide, approving, rejecting, onApprove, onR
 
       <div className="flex min-w-0 flex-wrap items-end justify-between gap-3 max-md:flex-col max-md:items-stretch">
         <dl className="m-0 grid min-w-0 grid-cols-[auto_auto] gap-x-2.5 gap-y-0.5 text-[13px] max-md:grid-cols-[auto_minmax(0,1fr)] max-md:gap-x-3 max-md:gap-y-1">
+          {comment ? (
+            // Ega 2026-12-17: market nega yozilganini ko'rib qaror qiladi (sababsiz rad etish shikoyati).
+            <>
+              <dt className="text-text-muted">{t("market.extra_cost_requester_comment")}</dt>
+              <dd
+                className="m-0 min-w-0 break-words font-semibold text-text"
+                data-testid={`approval-comment-${approval.id}`}
+              >
+                {comment}
+              </dd>
+            </>
+          ) : null}
           {items ? (
             <>
               <dt className="text-text-muted">{t("market.extra_cost_items")}</dt>
@@ -271,12 +285,17 @@ export const ExtraCostApprovals = memo(() => {
 
   const handleApprove = async (approval: ExtraCostApproval) => {
     const items = formatItems(approval.items, approval.action, 5);
+    const comment = readExtraCostRequesterComment(approval.requester_comment);
+    const rows = [
+      ...(comment ? [{ label: t("market.extra_cost_requester_comment"), value: comment, stacked: true }] : []),
+      ...(items ? [{ label: t("market.extra_cost_items"), value: items, stacked: true }] : []),
+    ];
     const ok = await confirm({
       tone: "success",
       title: t("market.extra_cost_confirm_title"),
       description: t(extraCostConfirmDescriptionKey(approval), { id: extraCostOrderNumber(approval) }),
       amount: { value: approval.amount, label: t("market.extra_cost_requested_amount") },
-      ...(items ? { rows: [{ label: t("market.extra_cost_items"), value: items, stacked: true }] } : {}),
+      ...(rows.length ? { rows } : {}),
       consequences: [
         {
           text: t(extraCostConsequenceKey(approval), {

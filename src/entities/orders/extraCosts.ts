@@ -4,6 +4,7 @@ import { API_ENDPOINTS } from "../../shared/api";
 import { ORDER_KEY } from "../order/api/orderApi";
 import { EXTRA_COST_REJECT_REASONS, type ExtraCostRejectReason } from "./extraCostDecision";
 import { readExtraCostItems, readExtraCostMode, type ExtraCostItem, type ExtraCostMode } from "./extraCostRequest";
+import { readExtraCostRequesterComment } from "./extraCostReason";
 import type { ExtraCostApproval, ExtraCostApprovalStatus } from "./index";
 
 /**
@@ -151,6 +152,7 @@ const toRow = (row: UnknownRecord): ExtraCostRow => {
     reject_reason_label: text(row.reject_reason_label),
     mode: readExtraCostMode(row.mode),
     items: readExtraCostItems(row.items),
+    requester_comment: readExtraCostRequesterComment(row.requester_comment),
   };
 };
 

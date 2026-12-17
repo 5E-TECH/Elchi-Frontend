@@ -54,6 +54,7 @@
     "extra_cost_on_approve_deferred_cancel": "Заказ уже отменён. При подтверждении будет записан расход {{amount}}",
     "extra_cost_items": "Товары",
     "extra_cost_requester": "Запросил",
+    "extra_cost_requester_comment": "Причина расхода",
     "extra_cost_proofs": "Доказательства",
     "extra_cost_approve": "Подтвердить",
     "extra_cost_reject": "Отклонить",

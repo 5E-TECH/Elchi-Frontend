@@ -63,6 +63,7 @@ export const readPendingExtraCostDecision = (
       amount: request.amount,
       mode: request.mode,
       items: request.items,
+      requester_comment: request.requester_comment ?? null,
       auto_approve_at: request.auto_approve_at,
       ...(request.created_at ? { createdAt: request.created_at } : {}),
     };

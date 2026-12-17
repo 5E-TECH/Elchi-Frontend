@@ -266,6 +266,37 @@ describe("ExtraCostApprovals — market dashboardidagi tasdiqlar bloki", () => {
     expect(rejectDialog).not.toHaveTextContent("amal bajarilmaydi");
   });
 
+  it("⭐ ega 2026-12-17: yozuvchi sababi (`requester_comment`) — qatorda, tasdiq va rad etish oynalarida «Xarajat sababi»", async () => {
+    const user = userEvent.setup();
+    http.get.mockResolvedValue(
+      listResponse([
+        approval("ap-1", "sell", "53", { requester_comment: "Mijoz 2 soat kutdirdi" }),
+        approval("ap-2", "cancel", "54", { requester_comment: null }),
+      ]),
+    );
+    renderBlock();
+
+    const withReason = await screen.findByRole("listitem", { name: "Sotishdagi qo'shimcha xarajat, buyurtma №53" });
+    expect(within(withReason).getByText("Xarajat sababi")).toBeInTheDocument();
+    expect(within(withReason).getByTestId("approval-comment-ap-1")).toHaveTextContent("Mijoz 2 soat kutdirdi");
+    // Eski yozuv (sababsiz) — qator chizilmaydi.
+    const withoutReason = screen.getByRole("listitem", { name: "Bekor qilishdagi qo'shimcha xarajat, buyurtma №54" });
+    expect(within(withoutReason).queryByText("Xarajat sababi")).not.toBeInTheDocument();
+
+    await user.click(within(withReason).getByRole("button", { name: "Tasdiqlash" }));
+    const confirmDialog = await screen.findByRole("alertdialog", { name: "Qo'shimcha xarajatni tasdiqlang" });
+    expect(within(confirmDialog).getByText("Xarajat sababi")).toBeInTheDocument();
+    expect(within(confirmDialog).getByText("Mijoz 2 soat kutdirdi")).toBeInTheDocument();
+    await user.click(within(confirmDialog).getByRole("button", { name: "Bekor qilish" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+
+    await user.click(within(withReason).getByRole("button", { name: "Rad etish" }));
+    const rejectDialog = await screen.findByRole("dialog", { name: "So'rovni rad etish" });
+    expect(within(rejectDialog).getByTestId("reject-requester-comment")).toHaveTextContent(
+      "Xarajat sababi: Mijoz 2 soat kutdirdi",
+    );
+  });
+
   it("tasdiq oynasida «Bekor qilish» — so'rov yuborilmaydi", async () => {
     const user = userEvent.setup();
     http.get.mockResolvedValue(listResponse([approval("ap-1", "sell", "53")]));

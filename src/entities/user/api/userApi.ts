@@ -37,6 +37,11 @@ export interface IUserFilter {
   limit?: number;
   /** yA31z7Rr — `GET /users?telegram_linked=true|false` (server filtri; boshqa qiymat — 400). */
   telegram_linked?: "true" | "false";
+  /**
+   * Ega 2026-12-17 — `GET /users?extra_cost_approval=required|not_required`: faqat marketlar, qo'shimcha xarajat
+   * market tasdig'i bilan / tasdiqsiz (boshqa qiymat — 400).
+   */
+  extra_cost_approval?: "required" | "not_required";
 }
 
 type UserListMeta = {

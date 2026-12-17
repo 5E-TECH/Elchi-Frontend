@@ -75,9 +75,14 @@ describe("Sotish oynasi — tasdiqsiz market, menejer (2KisY7DL)", () => {
     await user.type(extraCostInput()!, "20000");
     expect(screen.queryByText(NOTICE)).not.toBeInTheDocument();
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    // Ega 2026-12-17: tasdiqsiz marketda ham sabab majburiy — market uni xabarda ko'radi.
+    await user.type(screen.getByLabelText(/^Izoh/), "Mijoz kutdirdi");
 
     await user.click(screen.getByRole("button", { name: "Sotish" }));
-    expect(onSell).toHaveBeenCalledWith("10293", expect.objectContaining({ extraCost: 20000 }));
+    expect(onSell).toHaveBeenCalledWith(
+      "10293",
+      expect.objectContaining({ extraCost: 20000, comment: "Mijoz kutdirdi" }),
+    );
   });
 
   it("uyga yetkazishda — kuryerdagi izoh, xarajat maydoni yo'q, so'rovda extraCost: 0", async () => {
@@ -139,9 +144,13 @@ describe("Sotish oynasi — kuryer, market tasdig'i yozuvi (QoYyRl6S)", () => {
     await user.type(extraCostInput()!, "10000");
     expect(screen.queryByText(NOTICE)).not.toBeInTheDocument();
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText(/^Izoh/), "Mijoz kutdirdi");
 
     await user.click(screen.getByRole("button", { name: "Sotish" }));
-    expect(onSell).toHaveBeenCalledWith("10293", expect.objectContaining({ extraCost: 10000 }));
+    expect(onSell).toHaveBeenCalledWith(
+      "10293",
+      expect.objectContaining({ extraCost: 10000, comment: "Mijoz kutdirdi" }),
+    );
   });
 
   it.each([

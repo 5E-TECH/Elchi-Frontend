@@ -54,6 +54,7 @@
     "extra_cost_on_approve_deferred_cancel": "The order is already cancelled. If approved, an extra cost of {{amount}} is recorded",
     "extra_cost_items": "Products",
     "extra_cost_requester": "Requester",
+    "extra_cost_requester_comment": "Cost reason",
     "extra_cost_proofs": "Proofs",
     "extra_cost_approve": "Approve",
     "extra_cost_reject": "Reject",

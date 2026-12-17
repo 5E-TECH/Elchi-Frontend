@@ -441,6 +441,38 @@ describe("«Qo'shimcha xarajatli buyurtmalar» sahifasi (GykuOz8f)", () => {
     expect(within(card).queryByTestId("extra-cost-items-ap-1")).not.toBeInTheDocument();
   });
 
+  it("⭐ ega 2026-12-17: yozuvchi sababi — «Buyurtma» katagida va tasdiq oynasida «Xarajat sababi»; sababsiz qatorda yo'q", async () => {
+    const user = userEvent.setup();
+    mockList(() =>
+      listPage([
+        { ...PENDING, requester_comment: "Mijoz manzilni o'zgartirdi" },
+        { ...PENDING, id: "ap-9", order_id: "89", order_number: "EL-100089", requester_comment: null },
+      ]),
+    );
+    renderPage("market", { route: "/extra-costs?tab=pending" });
+
+    await findTable();
+    expect(screen.getByTestId("extra-cost-comment-ap-1")).toHaveTextContent(
+      "Xarajat sababi: Mijoz manzilni o'zgartirdi",
+    );
+    expect(screen.queryByTestId("extra-cost-comment-ap-9")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /^Tasdiqlash — №EL-100081/ }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Qo'shimcha xarajatni tasdiqlang" });
+    expect(within(dialog).getByText("Xarajat sababi")).toBeInTheDocument();
+    expect(within(dialog).getByText("Mijoz manzilni o'zgartirdi")).toBeInTheDocument();
+  });
+
+  it("⭐ telefon: kartada yozuvchi sababi", async () => {
+    mockPhone(true);
+    mockList(() => listPage([{ ...PENDING, immediate: true, status: "approved", requester_comment: "Qavatga ko'tarildi" }]));
+    renderPage("market");
+
+    const cards = await screen.findByRole("list", { name: "Qo'shimcha xarajatli buyurtmalar" });
+    const [card] = within(cards).getAllByRole("listitem");
+    expect(within(card).getByTestId("extra-cost-comment-ap-1")).toHaveTextContent("Xarajat sababi: Qavatga ko'tarildi");
+  });
+
   it("⭐ telefon (SPEC v2): kartada qaysi mahsulot uchun", async () => {
     mockPhone(true);
     mockList(() =>

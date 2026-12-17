@@ -2,7 +2,7 @@
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useSelector } from "react-redux";
-import { CircleCheck, Plus, SearchX, Send, Users } from "lucide-react";
+import { CircleCheck, Plus, Receipt, SearchX, Send, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { RootState } from "../../../app/config/store";
 import { useInvestorIdsByUser } from "../../../entities/investors";
@@ -49,6 +49,14 @@ const TELEGRAM_VALUES = ["linked", "unlinked"] as const;
 type TelegramFilter = (typeof TELEGRAM_VALUES)[number];
 const isTelegramFilter = (value: string): value is TelegramFilter =>
   (TELEGRAM_VALUES as readonly string[]).includes(value);
+/**
+ * Ega 2026-12-17 — «Xarajat tasdig'i: Barchasi · Tasdiq bilan · Tasdiqsiz» (faqat superadmin/admin, «Marketlar» tabi).
+ * URL kaliti `extra_cost` → server filtri `GET /users?extra_cost_approval=required|not_required`.
+ */
+const EXTRA_COST_APPROVAL_VALUES = ["required", "not_required"] as const;
+type ExtraCostApprovalFilter = (typeof EXTRA_COST_APPROVAL_VALUES)[number];
+const isExtraCostApprovalFilter = (value: string): value is ExtraCostApprovalFilter =>
+  (EXTRA_COST_APPROVAL_VALUES as readonly string[]).includes(value);
 
 /** `.el-chip` (CODE-MAP §2): `aria-pressed` — tanlangan. */
 const CHIP =
@@ -89,6 +97,10 @@ const normalizeRole = (value: string) => (value === "marketing" ? "market" : val
  * dan boshqa filtrlarga (qidiruv, holat) bo'ysunadi — ro'yxat bilan bir xil. Superadmin/admin maketida tab soni yo'q.
  *
  * «Telegram boti» chiplari (yA31z7Rr / td89SKXQ) — superadmin/admin (ustun ham faqat ularda), URL `telegram`.
+ *
+ * «Xarajat tasdig'i» (ega 2026-12-17: «UNi ID dan turib xohagan marketlarimni o'chirib chiqishim mumkin bo'lsin!») —
+ * superadmin/admin, faqat «Marketlar» tabida: ustun (har market qatorida kalit) va chiplar, URL `extra_cost`.
+ * Maket yo'q — eng yaqini «Telegram boti» chiplari (`*-users-list-telegram`) va ustuni.
  */
 const UserListPage = memo(() => {
   const { t } = useTranslation(["users", "common", "ui"]);
@@ -104,6 +116,7 @@ const UserListPage = memo(() => {
 
   const { page, limit, setPage, setLimit } = usePagination({ key: "users", defaultLimit: 10 });
   const telegramLabelId = useId();
+  const extraCostLabelId = useId();
 
   const read = (key: keyof typeof LEGACY_KEYS) => searchParams.get(key) ?? searchParams.get(LEGACY_KEYS[key]) ?? "";
   // 2026-11-12: PICKUP/HYBRID menejerida «Marketlar» tabi ham (o'zi yaratgan marketlar, `roleTabs.ts`).
@@ -119,6 +132,11 @@ const UserListPage = memo(() => {
   const telegramParam = searchParams.get("telegram") ?? "";
   // Ustun va chiplar faqat superadmin/admin'da — boshqa rol uchun URL kaliti so'rovga ketmaydi.
   const telegram: TelegramFilter | "" = canManageUsers && isTelegramFilter(telegramParam) ? telegramParam : "";
+  // «Xarajat tasdig'i» — faqat superadmin/admin va «Marketlar» tabida (boshqa tabda URL kaliti so'rovga ketmaydi).
+  const showExtraCostApproval = canManageUsers && role === "market";
+  const extraCostParam = searchParams.get("extra_cost") ?? "";
+  const extraCostApproval: ExtraCostApprovalFilter | "" =
+    showExtraCostApproval && isExtraCostApprovalFilter(extraCostParam) ? extraCostParam : "";
 
   // Eski kalitlar — bir marta yangisiga ko'chiriladi (havola va xatcho'plar ishlayveradi).
   const hasLegacyKeys = Object.values(LEGACY_KEYS).some((key) => searchParams.has(key));
@@ -140,13 +158,13 @@ const UserListPage = memo(() => {
 
   /** Filtrni yozadi va sahifani 1 ga qaytaradi (avvalgi `resetPagination` xulqi). */
   const writeFilter = useCallback(
-    (key: "role" | "status" | "search" | "telegram", value: string) => {
+    (key: "role" | "status" | "search" | "telegram" | "extra_cost", value: string) => {
       setSearchParams(
         (prev) => {
           const next = new URLSearchParams(prev);
           if (value) next.set(key, value);
           else next.delete(key);
-          if (key !== "telegram") next.delete(LEGACY_KEYS[key]);
+          if (key !== "telegram" && key !== "extra_cost") next.delete(LEGACY_KEYS[key]);
           if (next.has("page")) next.set("page", "1");
           return next;
         },
@@ -186,8 +204,9 @@ const UserListPage = memo(() => {
     if (status) params.status = status;
     if (search) params.search = search;
     if (telegram) params.telegram_linked = telegram === "linked" ? "true" : "false";
+    if (extraCostApproval) params.extra_cost_approval = extraCostApproval;
     return params;
-  }, [limit, page, role, search, status, telegram]);
+  }, [extraCostApproval, limit, page, role, search, status, telegram]);
 
   const { useGetUser } = useUser();
   // Ikkala so'rov xatosi sahifada (`ErrorState`) — global xabar takrorlanmaydi.
@@ -243,14 +262,16 @@ const UserListPage = memo(() => {
     [t],
   );
 
-  const activeFilters = (status ? 1 : 0) + (search ? 1 : 0) + (telegram ? 1 : 0);
+  const activeFilters = (status ? 1 : 0) + (search ? 1 : 0) + (telegram ? 1 : 0) + (extraCostApproval ? 1 : 0);
   const clearFilters = () => {
     window.clearTimeout(searchTimer.current);
     setSearchText("");
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
-        ["status", "search", "telegram", ...Object.values(LEGACY_KEYS)].forEach((key) => next.delete(key));
+        ["status", "search", "telegram", "extra_cost", ...Object.values(LEGACY_KEYS)].forEach((key) =>
+          next.delete(key),
+        );
         if (next.has("page")) next.set("page", "1");
         return next;
       },
@@ -406,6 +427,37 @@ const UserListPage = memo(() => {
               <p className="m-0 basis-full text-[13px] leading-[18px] text-text-muted">{t("tgBot.listHint")}</p>
             </div>
           ) : null}
+          {showExtraCostApproval ? (
+            <div
+              role="group"
+              aria-labelledby={extraCostLabelId}
+              className="flex basis-full flex-wrap items-center gap-2"
+              data-testid="extra-cost-approval-filter"
+            >
+              <span
+                id={extraCostLabelId}
+                className="inline-flex flex-none items-center gap-1.5 text-[13px] text-text-muted"
+              >
+                <Receipt size={16} aria-hidden="true" />
+                {t("extraCostApproval.filterLabel")}
+              </span>
+              <span className="inline-flex flex-wrap gap-2">
+                {(["", ...EXTRA_COST_APPROVAL_VALUES] as const).map((value) => (
+                  <Pressable
+                    key={value || "all"}
+                    aria-pressed={extraCostApproval === value}
+                    className={CHIP}
+                    onClick={() => writeFilter("extra_cost", value)}
+                  >
+                    {value ? t(`extraCostApproval.${value}`) : t("extraCostApproval.filterAll")}
+                  </Pressable>
+                ))}
+              </span>
+              <p className="m-0 basis-full text-[13px] leading-[18px] text-text-muted">
+                {t("extraCostApproval.listHint")}
+              </p>
+            </div>
+          ) : null}
         </div>
 
         <QueryBoundary
@@ -425,6 +477,7 @@ const UserListPage = memo(() => {
                 t("v2.list.columns.role"),
                 t("v2.list.columns.status"),
                 // TG-B: «Telegram boti» ustuni (superadmin/admin) — skelet ham shu tartibda.
+                ...(showExtraCostApproval ? [t("extraCostApproval.column")] : []),
                 ...(canManageUsers ? [t("tgBot.column")] : []),
                 ...(showActivity ? [t("activity.column")] : []),
                 t("v2.list.columns.joined"),
@@ -458,6 +511,7 @@ const UserListPage = memo(() => {
               users={list}
               canManage={canManageUsers}
               showActivity={showActivity}
+              showExtraCostApproval={showExtraCostApproval}
               busy={isRefetching}
               investorIds={investorIds}
             />

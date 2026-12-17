@@ -14,6 +14,7 @@ import {
   ExtraCostSentAlert,
 } from "../../../../../entities/orders/ui/ExtraCostApprovalAlerts";
 import { isExtraCostReplayOrder } from "../../../../../entities/orders/extraCostRequest";
+import { isExtraCostReasonMissing } from "../../../../../entities/orders/extraCostReason";
 import { OrderActionErrorAlert } from "../../../../../entities/orders/ui/OrderActionErrorAlert";
 import {
   isProofRequiredByConditions,
@@ -137,8 +138,13 @@ const CancelDialog = ({
       totalPrice: toKnownAmount(order.total_price),
     });
   const isProofMissing = cancelRequiresMedia && !proof;
-  const commentRequired = cancelReasonNeedsComment(reason);
-  const reasonReady = isCancelReasonComplete(reason, comment);
+  // Ega qarori 2026-12-17 («Ko'rinsin va majburiy»): xarajat yozilsa uning sababi «Izoh» da majburiy — market uni
+  // ko'radi. «Boshqa» sababi kabi; backend ham 400 qaytaradi.
+  const extraCostReasonNeeded = extraCostAmount > 0;
+  const isExtraCostReasonMissingNow = isExtraCostReasonMissing(extraCostAmount, comment);
+  const otherCommentRequired = cancelReasonNeedsComment(reason);
+  const commentRequired = otherCommentRequired || extraCostReasonNeeded;
+  const reasonReady = isCancelReasonComplete(reason, comment) && !isExtraCostReasonMissingNow;
   // Tasdiqsiz marketda «market tasdig'idan o'tadi» eslatmasi yo'q — kuryer va menejer uchun bir xil (sotish
   // oynasidagidek; 2KisY7DL menejer, QoYyRl6S kuryer).
   const approvalRequired = order.market?.extra_cost_requires_approval !== false;
@@ -206,6 +212,13 @@ const CancelDialog = ({
     );
   }
 
+  // Sabab tanlanmagan bo'lsa — maydonning o'zi aytadi (avvalgidek); bu yerda faqat xarajat sababi va isbot.
+  const blockReason = isExtraCostReasonMissingNow
+    ? t("extraCostReasonRequired")
+    : isProofMissing
+      ? t("cancelMediaProofRequiredNotice")
+      : null;
+
   const proofHint = !cancelRequiresMedia
     ? undefined
     : requiredByExtraCost
@@ -231,12 +244,12 @@ const CancelDialog = ({
         // Bitta o'ram: telefonda sabab o'z qatorida, tugmalar teng enli ikkinchi qatorda.
         <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2 max-md:[&>button]:flex-1">
           {/* Nega «Bekor qilish» o'chiq — tugma yonida (uzun matn tugmaga sig'maydi). */}
-          {isProofMissing ? (
+          {blockReason ? (
             <p
               id={id("block")}
               className="m-0 mr-auto min-w-0 text-[13px] text-text-muted max-md:basis-full max-md:text-center"
             >
-              {t("cancelMediaProofRequiredNotice")}
+              {blockReason}
             </p>
           ) : null}
           <Button variant="secondary" disabled={isLoading} onClick={onClose}>
@@ -248,7 +261,7 @@ const CancelDialog = ({
             leftIcon={CircleX}
             loading={isLoading}
             disabled={isProofMissing || !reasonReady}
-            aria-describedby={isProofMissing ? id("block") : undefined}
+            aria-describedby={blockReason ? id("block") : undefined}
           >
             {t("cancelOrderAction")}
           </Button>
@@ -292,14 +305,15 @@ const CancelDialog = ({
       <Field
         label={t("note")}
         required={commentRequired}
-        error={commentRequired && comment.trim() === "" ? t("cancelReasonOtherHint") : undefined}
+        hint={extraCostReasonNeeded ? t("extraCostReasonHint") : undefined}
+        error={otherCommentRequired && comment.trim() === "" ? t("cancelReasonOtherHint") : undefined}
       >
         <TextInput
           multiline
           rows={2}
           value={comment}
           onValueChange={setComment}
-          placeholder={t("cancelReason")}
+          placeholder={extraCostReasonNeeded ? t("extraCostReasonPlaceholder") : t("cancelReason")}
         />
       </Field>
 

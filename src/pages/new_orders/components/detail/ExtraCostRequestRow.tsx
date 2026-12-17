@@ -16,7 +16,7 @@ import type { OrderDetail } from "./orderDetailModel";
 
 /**
  * «QO'SHIMCHA XARAJAT» qatori (SPEC v2) — «To'lov» kartasining `dl` i ichida: summa, holat («Tasdiq kutilmoqda»,
- * «Tasdiqlandi», «Rad etildi» …), qaysi tovar uchun («Telefon g'ilofi ×1, Zaryadka ×2»), kutilayotganda avtomatik
+ * «Tasdiqlandi», «Rad etildi» …), qaysi tovar uchun («Telefon g'ilofi ×1, Zaryadka ×2»), yozuvchi sababi, kutilayotganda avtomatik
  * tasdiq muddati, rad etilganda sababi. Manba — buyurtmaning `extra_cost_request` maydoni (har holat va rejimda);
  * yo'q bo'lsa qator chizilmaydi.
  *
@@ -74,6 +74,12 @@ export const ExtraCostRequestRow = ({
         {items ? (
           <span className="text-text-muted">
             {t("orders:orderDetail.extraCost.items", { items })}
+          </span>
+        ) : null}
+        {/* Yozuvchi sababi (ega 2026-12-17) — market nega yozilganini ko'radi. */}
+        {request.requester_comment ? (
+          <span className="text-text" data-testid="extra-cost-requester-comment">
+            {t("orders:orderDetail.extraCost.requesterComment", { reason: request.requester_comment })}
           </span>
         ) : null}
         {autoAt ? <span className="text-text-muted">{autoAt}</span> : null}
