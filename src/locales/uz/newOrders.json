@@ -149,7 +149,7 @@
     "dup": {
       "received": "{{order}} — allaqachon qabul qilingan",
       "cancelled": "{{order}} — bu QR avval bekor qilingan buyurtmada",
-      "cancelledHint": "qayta yuborilgan posilkani hozircha qabul qilib bo'lmaydi",
+      "cancelledHint": "bekor qilingan buyurtma qayta qabul qilinmaydi",
       "qrTaken": "{{order}} — bu QR boshqa buyurtmaga band",
       "possible": "{{order}} — ehtimoliy dublikat",
       "possibleDetail": "Shu mijozda {{order}} bor: {{items}} ({{status}}). Xato bo'lsa — olib tashlang",

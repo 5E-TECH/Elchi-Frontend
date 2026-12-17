@@ -474,7 +474,7 @@ describe("«Tashqi saytlar» — QR skan va qabul", () => {
       scan("ADQ-501");
 
       expect(await screen.findByText("Rustam Jo'rayev — bu QR avval bekor qilingan buyurtmada")).toBeInTheDocument();
-      expect(screen.getByText(/qayta yuborilgan posilkani hozircha qabul qilib bo'lmaydi/)).toBeInTheDocument();
+      expect(screen.getByText(/bekor qilingan buyurtma qayta qabul qilinmaydi/)).toBeInTheDocument();
       expect(screen.getByText("Skanerlangan buyurtmalar yo'q")).toBeInTheDocument();
     });
 
