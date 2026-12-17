@@ -84,6 +84,7 @@ describe("Kuryer ro'yxati — rad javobi ko'rinadi (fix3 FE-ORD-02)", () => {
 
     await openFirst(user, /ni sotish$/);
     await user.type(screen.getByLabelText("Qo'shimcha xarajat"), "5000");
+    await user.type(screen.getByLabelText(/^Izoh/), "Mijoz kutdirdi");
     await user.click(dialogButton(/^Sotish$/));
 
     expect(sellMutate).toHaveBeenCalledWith(
@@ -186,6 +187,8 @@ describe("Market isbot shartlari — xarajat yozilganda isbot (fix3 FE-ORD-02)",
     const extraCostInput = screen.getByLabelText("Qo'shimcha xarajat");
     await user.clear(extraCostInput);
     await user.type(extraCostInput, "5000");
+    // Xarajat sababi (ega 2026-12-17) yozilgach — navbatdagi shart: isbot.
+    await user.type(screen.getByLabelText(/^Izoh/), "Mijoz kutdirdi");
 
     // Sabab tugma yonida yoziladi, «Bekor qilish» o'chiq.
     expect(screen.getAllByText("Bekor qilishda rasm yoki video majburiy").length).toBeGreaterThan(0);
@@ -201,6 +204,7 @@ describe("Market isbot shartlari — xarajat yozilganda isbot (fix3 FE-ORD-02)",
     expect(dialogButton(/^Sotish$/)).toBeEnabled();
 
     await user.type(screen.getByLabelText("Qo'shimcha xarajat"), "3000");
+    await user.type(screen.getByLabelText(/^Izoh/), "Mijoz kutdirdi");
 
     // Sabab tugma yonida yoziladi, «Sotish» o'chiq.
     expect(screen.getAllByText("Sotishda rasm yoki video majburiy").length).toBeGreaterThan(0);

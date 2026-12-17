@@ -170,6 +170,11 @@ export type ExtraCostApproval = {
   mode?: ExtraCostMode | null;
   /** Qaysi tovar uchun (xom; `readExtraCostItems` bilan o'qiladi). */
   items?: ExtraCostItem[] | null;
+  /**
+   * Yozuvchining izohi — xarajat sababi (ega 2026-12-17: majburiy, marketga ko'rinadi; 300 belgigacha). Eski yozuvda
+   * yoki izohsiz yozilganda `null`. O'qish — `readExtraCostRequesterComment`.
+   */
+  requester_comment?: string | null;
 };
 
 /** So'rov holati (hwTkXsGi: `void`, `reversed` ham). */

@@ -501,8 +501,14 @@ describe("CancelModal — sabab yopiq ro'yxatdan majburiy (GNWDKvmZ)", () => {
     await user.type(screen.getByLabelText("Qo'shimcha xarajat"), "15000");
     expect(screen.getByLabelText("Qo'shimcha xarajat")).toHaveValue("15 000");
     await chooseReason(user, "Mijoz rad etdi");
+    // Ega 2026-12-17: xarajat yozilsa sababi «Izoh» da majburiy (market ko'radi).
+    await user.type(screen.getByLabelText(/^Izoh/), "Ikki marta borildi");
     await user.click(submit());
-    expect(onCancel).toHaveBeenCalledWith("o-1", { reason: "CUSTOMER_REFUSED", comment: "", extraCost: 15000 });
+    expect(onCancel).toHaveBeenCalledWith("o-1", {
+      reason: "CUSTOMER_REFUSED",
+      comment: "Ikki marta borildi",
+      extraCost: 15000,
+    });
   });
 
   it("oyna qayta ochilganda sabab tozalanadi", async () => {

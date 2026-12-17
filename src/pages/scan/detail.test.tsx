@@ -361,6 +361,7 @@ describe("ScanDetailPage — kuryer: sotish va bekor qilish (skan = qabul)", () 
     await user.click(await screen.findByRole("button", { name: "Sotish" }));
     const dialog = await screen.findByRole("dialog", { name: "Sotish" });
     await user.type(within(dialog).getByLabelText("Qo'shimcha xarajat"), "15000");
+    await user.type(within(dialog).getByLabelText(/^Izoh/), "Mijoz kutdirdi");
     expect(within(dialog).getByText(/^Buyurtma darhol sotiladi\./)).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Sotish" }));
 

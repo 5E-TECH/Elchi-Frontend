@@ -54,6 +54,21 @@ describe("«To'lov» kartasi — «Qo'shimcha xarajat» qatori (SPEC v2)", () =>
     expect(row()).toHaveTextContent(/gacha javob bo'lmasa — avtomatik tasdiqlanadi/);
   });
 
+  it("⭐ ega 2026-12-17: yozuvchi sababi — «Xarajat sababi: …» (tasdiqsiz darhol yozilganda ham); yo'q bo'lsa qator yo'q", () => {
+    const { unmount } = renderCard({
+      ...REQUEST,
+      status: "approved",
+      immediate: true,
+      requester_comment: "Mijoz 2 soat kutdirdi",
+    });
+    expect(screen.getByTestId("extra-cost-requester-comment")).toHaveTextContent(
+      "Xarajat sababi: Mijoz 2 soat kutdirdi",
+    );
+    unmount();
+    renderCard({ ...REQUEST, requester_comment: "   " });
+    expect(screen.queryByTestId("extra-cost-requester-comment")).not.toBeInTheDocument();
+  });
+
   it("rad etilgan: «Rad etildi» va sabab; avtomatik tasdiq muddati yo'q", () => {
     renderCard({
       ...REQUEST,

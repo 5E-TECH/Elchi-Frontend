@@ -213,12 +213,19 @@ const ExtraCostsPage = () => {
 
   const handleApprove = async (row: ExtraCostRow) => {
     const items = itemsOf(row, 5);
+    const comment = row.requester_comment ?? null;
+    const rows = [
+      ...(comment
+        ? [{ label: t("dashboard:market.extra_cost_requester_comment"), value: comment, stacked: true }]
+        : []),
+      ...(items ? [{ label: t("dashboard:market.extra_cost_items"), value: items, stacked: true }] : []),
+    ];
     const ok = await confirm({
       tone: "success",
       title: t("dashboard:market.extra_cost_confirm_title"),
       description: t(`dashboard:${extraCostConfirmDescriptionKey(row)}`, { id: extraCostOrderNumber(row) }),
       amount: { value: row.amount, label: t("dashboard:market.extra_cost_requested_amount") },
-      ...(items ? { rows: [{ label: t("dashboard:market.extra_cost_items"), value: items, stacked: true }] } : {}),
+      ...(rows.length ? { rows } : {}),
       consequences: [
         { text: t(`dashboard:${extraCostConsequenceKey(row)}`, { amount: money(row.amount) }), tone: "warning" },
       ],
@@ -318,6 +325,18 @@ const ExtraCostsPage = () => {
     ) : null;
   };
 
+  /**
+   * Yozuvchi sababi (ega 2026-12-17, «Ko'rinsin va majburiy») — «Xarajat sababi: …». Qaror sababi («Sabab yoki izoh»
+   * ustuni) bilan aralashmasin: u marketning javobi, bu — kuryer / menejer nega yozgani.
+   */
+  const requesterCommentLine = (row: ExtraCostRow) =>
+    row.requester_comment ? (
+      <span className="break-words text-[13px] text-text" data-testid={`extra-cost-comment-${row.id}`}>
+        <span className="text-text-muted">{t("dashboard:market.extra_cost_requester_comment")}: </span>
+        {row.requester_comment}
+      </span>
+    ) : null;
+
   /** Kim yozgan — bir qatorda (planshet jadvali: «Kim yozgan» ustuni yashirin bo'lganda buyurtma katagida). */
   const requesterInline = (row: ExtraCostRow, className: string) => {
     const requester = requesterOf(row);
@@ -355,6 +374,7 @@ const ExtraCostsPage = () => {
             </Link>
             <span className="text-[13px] text-text-muted">{t(`action.${row.action}`)}</span>
             {itemsLine(row)}
+            {requesterCommentLine(row)}
             {withRequester ? requesterInline(row, "lg:hidden") : null}
           </span>
         );
@@ -475,6 +495,7 @@ const ExtraCostsPage = () => {
           <span className="text-text-muted">· {t(`action.${row.action}`)}</span>
         </span>
         {itemsLine(row)}
+        {requesterCommentLine(row)}
         <span className="text-[13px] text-text-muted">
           {customer.name}
           {customer.phone ? (

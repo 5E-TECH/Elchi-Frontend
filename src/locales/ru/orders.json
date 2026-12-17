@@ -353,6 +353,9 @@
   "orderRolledBackTitle": "Заказ возвращён в статус «{{status}}»",
   "sellOrderTitle": "Продажа заказа",
   "extraCostApprovalHint": "Если указать, потребуется подтверждение маркета",
+  "extraCostReasonHint": "Напишите причину расхода — маркет её увидит",
+  "extraCostReasonPlaceholder": "Например: клиент изменил адрес",
+  "extraCostReasonRequired": "Укажите причину расхода в примечании",
   "extraCostApprovalRequestedAction": "Запрошенное действие",
   "extraCostApprovalSentTime": "Время отправки",
   "itemQuantityGroup": "Количество: {{name}}",
@@ -1098,7 +1101,8 @@
     "extraCost": {
       "label": "Дополнительный расход",
       "items": "Товары: {{items}}",
-      "reason": "Причина: {{reason}}"
+      "reason": "Причина: {{reason}}",
+      "requesterComment": "Причина расхода: {{reason}}"
     },
     "productsLockedTitle": "Товары и сумма заблокированы.",
     "productsLockedBody": "После приёма в головном офисе их нельзя изменить.",

@@ -1194,8 +1194,69 @@ const partnersMock = (path) => {
   return null;
 };
 
+/**
+ * Qo'shimcha xarajat: «Tasdiq bilan / Tasdiqsiz» va yozuvchi sababi (ega 2026-12-17). `--tag extra-cost`:
+ * `GET users?role=market` — uch market (tasdiq bilan, tasdiqsiz, xarajat yopiq); market rolida
+ * `GET orders/extra-cost-approvals` va `GET orders/extra-costs` — sababli so'rovlar (biri tasdiqsiz darhol yozilgan).
+ *   npm run app:shot -- "/all-users?role=market" --tag extra-cost
+ *   npm run app:shot -- / "/extra-costs?tab=all" --role market --tag extra-cost
+ */
+const EXTRA_COST_SHOT = Boolean(tagArg?.startsWith('extra-cost'));
+const EXTRA_COST_MARKETS = [
+  ['3101', 'Mehr Kosmetika', '+998941173984', true, true],
+  ['3102', 'Baraka Shop', '+998901112244', true, false],
+  ['3103', 'Nur Elektronika', '+998935406611', true, false],
+  ['3104', 'Chilonzor Market', '+998977120045', false, true],
+].map(([id, name, phone, enabled, approval], index) => ({
+  id, name, phone_number: phone, role: 'market', status: 'active', telegram_linked: index !== 2,
+  extra_cost_enabled: enabled, extra_cost_requires_approval: approval, last_activity_at: ago(15 + index * 90),
+  createdAt: `2026-1${index % 2}-0${index + 3}T09:40:00.000Z`,
+}));
+const extraCostShotRequest = (id, orderId, action, amount, requester, role, comment, over = {}) => ({
+  id, order_id: orderId, order_number: `EL-${Number(orderId) + 100000}`, market_id: '3101', requested_by_user_id: requester[0],
+  requested_by_role: role, requested_by: { id: requester[0], name: requester[1] }, action, amount, mode: 'deferred',
+  status: 'pending', proof_file_keys: [], proof_count: 0, auto_approve_at: ago(-1200), createdAt: ago(40),
+  requester_comment: comment, immediate: false, order_status: action === 'cancel' ? 'cancelled' : 'sold',
+  customer: { name: 'Sevara Tursunova', phone: '+998905621407' }, market: { id: '3101', name: 'Mehr Kosmetika' },
+  items: [{ order_item_id: `i-${id}`, product_id: `p-${id}`, product_name: 'Telefon g\'ilofi', quantity: 1 }],
+  ...over,
+});
+const EXTRA_COST_REQUESTS = [
+  extraCostShotRequest('ec-1', '7012', 'sell', 15000, ['604', 'Jasur Tursunov'], 'courier', "Mijoz manzilni o'zgartirdi, ikkinchi marta bordim"),
+  extraCostShotRequest('ec-2', '7019', 'cancel', 10000, ['295', 'Dilshod Karimov'], 'manager', 'Mijoz 2 soat kutdirdi, keyin rad etdi'),
+  extraCostShotRequest('ec-3', '7005', 'sell', 8000, ['604', 'Jasur Tursunov'], 'courier', "5-qavatga ko'tarib chiqildi", {
+    status: 'approved', immediate: true, auto_approve_at: null, decided_at: null, createdAt: ago(300),
+  }),
+];
+const extraCostShotMock = (path, query) => {
+  if (!EXTRA_COST_SHOT) return null;
+  if (path === 'users' && query?.get('role') === 'market') {
+    const approval = query.get('extra_cost_approval');
+    const items = EXTRA_COST_MARKETS.filter((market) =>
+      approval ? market.extra_cost_requires_approval === (approval === 'required') : true,
+    );
+    return { statusCode: 200, data: { items, meta: { page: 1, limit: 10, total: items.length, totalPages: 1, totalMarket: 342, totalEmployees: 944, totalUsers: 1286 } } };
+  }
+  if (path === 'users') {
+    return { statusCode: 200, data: { items: [], meta: { page: 1, limit: 1, total: 1286, totalPages: 1286, totalMarket: 342, totalEmployees: 944, totalUsers: 1286 } } };
+  }
+  if (path === 'orders/extra-cost-approvals') {
+    return { statusCode: 200, message: 'Extra cost approvals', data: EXTRA_COST_REQUESTS.filter((row) => row.status === 'pending') };
+  }
+  if (path === 'orders/extra-costs') {
+    const tab = query?.get('tab') ?? 'all';
+    const rows = EXTRA_COST_REQUESTS.filter((row) =>
+      tab === 'pending' ? row.status === 'pending' : tab === 'approved' ? row.status === 'approved' : tab === 'cancelled' ? false : true,
+    );
+    return { statusCode: 200, data: { items: rows, total: rows.length, page: 1, limit: 25, counts: { all: 3, pending: 2, approved: 1, cancelled: 0 } } };
+  }
+  return null;
+};
+
 const mockBody = (path, themeName, query) => {
   if (path.endsWith('auth/my-profile')) return profile(themeName);
+  const extraCostShot = extraCostShotMock(path, query);
+  if (extraCostShot) return extraCostShot;
   const managerMarkets = managerMarketsMock(path, query);
   if (managerMarkets) return managerMarkets;
   const rollbackShot = rollbackShotMock(path);
