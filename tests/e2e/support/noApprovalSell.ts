@@ -57,6 +57,8 @@ export const runNoApprovalSell = async (
   await expect(dialog.getByText(HINT)).toHaveCount(0);
 
   await dialog.getByRole("textbox", { name: "Qo'shimcha xarajat" }).fill("50000");
+  // Ega 2026-12-17: xarajat bo'lsa sabab (izoh) majburiy.
+  await dialog.getByRole("textbox", { name: /^Izoh/ }).fill("Mijoz kutdirdi");
   await expect(dialog.getByRole("status")).toHaveCount(0);
   await dialog.getByRole("button", { name: "Sotish", exact: true }).click();
 
