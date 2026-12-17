@@ -9,6 +9,7 @@ import {
   isRetryableRollbackError,
   type RollbackErrorKind,
 } from "../../../../../entities/orders/rollbackError";
+import type { RollbackReasonPayload } from "../../../../../entities/orders/rollbackReason";
 import type { RollbackTarget } from "../../../../../entities/orders/rollbackTarget";
 import { notifyRollbackDone, type ActionOrder } from "./orderActionModel";
 
@@ -34,7 +35,7 @@ export type RollbackDialogError = {
 
 type RollbackMutation = {
   mutate: (
-    variables: { orderId: string; targetStatus: RollbackTarget },
+    variables: { orderId: string; targetStatus: RollbackTarget; reason: RollbackReasonPayload },
     options?: { onSuccess?: (response: unknown) => void; onError?: (error: unknown) => void },
   ) => void;
   isPending: boolean;
@@ -104,9 +105,9 @@ export const useRollbackOrderFlow = <T extends ActionOrder>({
   }, [busy]);
 
   const send = useCallback(
-    (current: T, target: RollbackTarget) => {
+    (current: T, target: RollbackTarget, reason: RollbackReasonPayload) => {
       mutation.mutate(
-        { orderId: current.id, targetStatus: target },
+        { orderId: current.id, targetStatus: target, reason },
         {
           onSuccess: (response) => {
             setOrder(null);
@@ -122,7 +123,7 @@ export const useRollbackOrderFlow = <T extends ActionOrder>({
   );
 
   const confirm = useCallback(
-    async (target: RollbackTarget) => {
+    async (target: RollbackTarget, reason: RollbackReasonPayload) => {
       if (!order || busy) return;
       let current = order;
       if (error?.kind === "state_changed") {
@@ -151,7 +152,7 @@ export const useRollbackOrderFlow = <T extends ActionOrder>({
         }
       }
       setError(null);
-      send(current, target);
+      send(current, target, reason);
     },
     [busy, client, error?.kind, order, send, t],
   );
@@ -169,7 +170,7 @@ export const useRollbackOrderFlow = <T extends ActionOrder>({
       loading: busy,
       error,
       onCancel: close,
-      onConfirm: (target: RollbackTarget) => void confirm(target),
+      onConfirm: (target: RollbackTarget, reason: RollbackReasonPayload) => void confirm(target, reason),
       onTargetChange: clearError,
     },
   };

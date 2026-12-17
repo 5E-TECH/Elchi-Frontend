@@ -793,6 +793,12 @@ export const describeTrackingEvent = (
     if (typeof formatted === "string") note = formatted;
     else template = formatted;
   }
+  // Ega 2026-12-18 (BE #975): qaytarish sababi — jurnal izohi (`audit.note`), holat yozuvining o'zida ham.
+  const rollbackReason = event.audit?.actions?.includes("order.rollback") ? String(event.audit.note ?? "").trim() : "";
+  if (rollbackReason && !note.includes(rollbackReason)) {
+    const reasonNote = t("tracking.rollbackReason", { reason: rollbackReason });
+    note = note ? `${note} · ${reasonNote}` : reasonNote;
+  }
 
   const sentence = (() => {
     if (!template) return { before: "", after: "" };

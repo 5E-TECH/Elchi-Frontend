@@ -245,7 +245,7 @@ describe("amaldan keyin boshqa ekranlar ham yangilanadi", () => {
 
   it("pul amali (qaytarish) — KPI, «Moliyaviy tahlil», kuryer / market / menejer / filial summalari", async () => {
     const keys = await run(useOrderActions, (m) =>
-      m.RollbackOrder.mutateAsync({ orderId: "1", targetStatus: "waiting" as never }),
+      m.RollbackOrder.mutateAsync({ orderId: "1", targetStatus: "waiting" as never, reason: { reason: "mistake" } }),
     );
     expectKeys(keys, [
       ["orders"],

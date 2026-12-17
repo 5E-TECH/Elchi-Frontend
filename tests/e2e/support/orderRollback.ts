@@ -1,4 +1,4 @@
-import type { Page, Route } from "@playwright/test";
+import type { Locator, Page, Route } from "@playwright/test";
 
 /**
  * BE #738 (ega qarorlari D1–D4) — «Qaytarish» e2e soxta backendi: menejer `/orders` ro'yxati (`GET orders`,
@@ -161,4 +161,13 @@ export const mockRollbackApi = async (
 export const markRolledBack = (order: Record<string, unknown>, target: string) => {
   order.status = target === "cancelled" ? "cancelled" : "waiting";
   order.rollback = STATUS_NOT_ROLLBACKABLE(String(order.status));
+};
+
+/**
+ * Ega 2026-12-18 (BE #975): qaytarish sababi majburiy — oynadagi «Qaytarish sababi» ro'yxatidan variant tanlash
+ * (ro'yxat portalda — sahifa bo'yicha qidiriladi).
+ */
+export const pickRollbackReason = async (dialog: Locator, option = "Adashib bosildi") => {
+  await dialog.getByRole("combobox", { name: /^Qaytarish sababi/ }).click();
+  await dialog.page().getByRole("option", { name: option, exact: true }).click();
 };

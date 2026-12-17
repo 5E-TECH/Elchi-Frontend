@@ -33,6 +33,28 @@ const t = (key: string, options?: Record<string, unknown>) =>
   key === "tracking.audit.items" ? `${String(options?.count)} ta` : key;
 
 describe("TrackingTimelineItem — audit (ega 2026-12-07, #7175)", () => {
+  it("⭐ (ega 2026-12-18, BE #975) qaytarish sababi holat yozuvida ham ko'rinadi (jurnal `audit.note`)", () => {
+    render({
+      action: "rollback",
+      from_status: "sold",
+      to_status: "waiting",
+      old_value: { status: "sold" },
+      new_value: { status: "waiting" },
+      audit: { actions: ["order.rollback"], note: "Boshqa: Mijoz ertaga oladi" },
+    });
+    expect(screen.getByText(/Qaytarish sababi — Boshqa: Mijoz ertaga oladi/)).toBeInTheDocument();
+  });
+
+  it("boshqa amal jurnal izohi holat yozuviga qo'shilmaydi", () => {
+    render({
+      action: "sold",
+      old_value: { status: "waiting" },
+      new_value: { status: "sold" },
+      audit: { actions: ["order.sell"], note: "ichki izoh" },
+    });
+    expect(screen.queryByText(/ichki izoh/)).toBeNull();
+  });
+
   it("⭐ qisman sotuv: «Umumiy summa: 820 000 so'm → 420 000 so'm», IP va qurilma (admin) — «Batafsil» ostida", async () => {
     const user = userEvent.setup();
     render({

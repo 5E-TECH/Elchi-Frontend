@@ -7,6 +7,7 @@ import {
   rollbackOrder,
   SUPERADMIN_ONLY,
   SUPERADMIN_ONLY_MESSAGE,
+  pickRollbackReason,
 } from "./support/orderRollback";
 import { toast } from "./support/toast";
 
@@ -48,12 +49,13 @@ test("⭐ ruxsat bor qator: «Qaytarish» → tasdiq → POST (Idempotency-Key),
   await allowedRow.getByRole("button", { name: "№10302 ni kutilmoqda holatiga qaytarish" }).click();
   const dialog = page.getByRole("alertdialog", { name: "Buyurtmani qaytarish" });
   await expect(dialog).toBeVisible();
+  await pickRollbackReason(dialog);
   await dialog.getByRole("button", { name: "Ha, qaytarish" }).click();
 
   await expect(dialog).toBeHidden();
   await expect(toast(page, "Buyurtma «Kutilmoqda» holatiga qaytarildi")).toBeVisible();
   expect(state.rollbacks).toHaveLength(1);
-  expect(state.rollbacks[0]).toMatchObject({ id: "10302", body: { target_status: "waiting" } });
+  expect(state.rollbacks[0]).toMatchObject({ id: "10302", body: { target_status: "waiting", reason: "mistake" } });
   expect(state.rollbacks[0].key).toMatch(/\S{8,}/);
   // Ro'yxat qayta o'qildi: qator «Kutilmoqda», qaytarish tugmasi yo'q.
   await expect(allowedRow.getByRole("button", { name: "№10302 ni kutilmoqda holatiga qaytarish" })).toHaveCount(0);
@@ -110,6 +112,7 @@ test("⭐ `rollback: null` — zaxira tugma; server STATE_CHANGED → oynada sab
 
   await rowOf(page, "10298").getByRole("button", { name: "№10298 ni kutilmoqda holatiga qaytarish" }).click();
   const dialog = page.getByRole("alertdialog", { name: "Buyurtmani qaytarish" });
+  await pickRollbackReason(dialog);
   await dialog.getByRole("button", { name: "Ha, qaytarish" }).click();
 
   const alert = dialog.getByRole("alert");
@@ -136,6 +139,7 @@ test("aniq rad (SUPERADMIN_ONLY, zaxira tugmadan): server matni oynada, asosiy t
 
   await rowOf(page, "10298").getByRole("button", { name: "№10298 ni kutilmoqda holatiga qaytarish" }).click();
   const dialog = page.getByRole("alertdialog", { name: "Buyurtmani qaytarish" });
+  await pickRollbackReason(dialog);
   await dialog.getByRole("button", { name: "Ha, qaytarish" }).click();
 
   await expect(dialog.getByRole("alert")).toContainText(SUPERADMIN_ONLY_MESSAGE);
