@@ -340,6 +340,19 @@
   "rollbackTargetLabel": "Qaysi holatga qaytariladi",
   "rollbackTargetCancel": "Bekor qilish",
   "rollbackCashNote": "Buyurtmaning kassa yozuvlari ham qaytariladi.",
+  "rollbackReasonLabel": "Qaytarish sababi",
+  "rollbackReasonPlaceholder": "Sababni tanlang",
+  "rollbackReasonHint": "Sabab buyurtma tarixida va kassa tarixida ko'rinadi",
+  "rollbackReasonCommentLabel": "Sababni yozing",
+  "rollbackReasonCommentPlaceholder": "Nima uchun qaytarilyapti?",
+  "rollbackReasonCommentHint": "«Boshqa» tanlanganda kamida 3 belgi",
+  "rollbackReasons": {
+    "mistake": "Adashib bosildi",
+    "wrong_order": "Boshqa buyurtma o'rniga bosildi",
+    "wrong_amount": "Summa yoki mahsulot noto'g'ri kiritildi",
+    "customer_changed_mind": "Mijoz fikrini o'zgartirdi",
+    "other": "Boshqa"
+  },
   "rollbackStatusChange": "{{from}} holatidan {{to}} holatiga",
   "rollbackErrorStateChanged": "Buyurtma holati o'zgardi — qayta urinib ko'ring.",
   "rollbackErrorStateChangedHint": "«Qayta urinish» buyurtmani yangidan o'qiydi va so'rovni qayta yuboradi.",
@@ -723,6 +736,7 @@
     "expand": "Tarixni ko'rsatish",
     "collapse": "Tarixni yig'ish",
     "noteLabel": "Izoh:",
+    "rollbackReason": "Qaytarish sababi — {{reason}}",
     "audit": {
       "changesTitle": "O'zgarishlar",
       "changedTo": "o'zgardi:",

@@ -340,6 +340,19 @@
   "rollbackTargetLabel": "В какой статус вернуть",
   "rollbackTargetCancel": "Отменить",
   "rollbackCashNote": "Записи кассы по заказу тоже будут возвращены.",
+  "rollbackReasonLabel": "Причина возврата",
+  "rollbackReasonPlaceholder": "Выберите причину",
+  "rollbackReasonHint": "Причина видна в истории заказа и в истории кассы",
+  "rollbackReasonCommentLabel": "Укажите причину",
+  "rollbackReasonCommentPlaceholder": "Почему заказ возвращается?",
+  "rollbackReasonCommentHint": "Для «Другое» — минимум 3 символа",
+  "rollbackReasons": {
+    "mistake": "Нажато по ошибке",
+    "wrong_order": "Нажато вместо другого заказа",
+    "wrong_amount": "Неверно указана сумма или товар",
+    "customer_changed_mind": "Клиент передумал",
+    "other": "Другое"
+  },
   "rollbackStatusChange": "Из статуса «{{from}}» в статус «{{to}}»",
   "rollbackErrorStateChanged": "Статус заказа изменился — повторите попытку.",
   "rollbackErrorStateChangedHint": "«Повторить» заново загрузит заказ и отправит запрос ещё раз.",
@@ -723,6 +736,7 @@
     "expand": "Показать историю",
     "collapse": "Свернуть историю",
     "noteLabel": "Комментарий:",
+    "rollbackReason": "Причина возврата — {{reason}}",
     "audit": {
       "changesTitle": "Изменения",
       "changedTo": "изменено на:",
