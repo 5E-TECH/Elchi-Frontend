@@ -150,8 +150,11 @@ qo'riqchisi, `npm run build`, `npm run check:bundle`, staging build), `unit (i/3
 `e2e (i/5)` (Playwright, `tests/e2e`, API mock, besh bo'lakda; `e2e hisoboti` ularni birlashtiradi). Majburiy check
 `deploy` hammasini kutadi: biri yiqilsa, merge va deploy bo'lmaydi. Bo'lak qo'shsangiz — matritsadagi `"i/N"` qiymatlarining
 hammasi birga o'zgaradi (`src/test/stagingBuild.test.ts` tekshiradi); job vaqt limiti 60 daqiqadan oshirilmaydi (ega qarori).
-npm va Playwright brauzeri keshi `dev` ga har push'da «Kesh» workflow'ida (`.github/workflows/cache-warm.yml`) isitiladi —
-PR'lar uni tiklaydi; kalitlar «Deploy» bilan bir xil bo'lishi shart (`src/test/ciCacheWarm.test.ts`).
+`node_modules`, npm va Playwright brauzeri keshi `dev` ga har push'da «Kesh» workflow'ida (`.github/workflows/cache-warm.yml`)
+isitiladi — PR'lar uni tiklaydi; kalitlar «Deploy» bilan bir xil bo'lishi shart (`src/test/ciCacheWarm.test.ts`).
+«Deploy» va «Kesh» `npm ci` ni faqat `.github/actions/npm-ci` orqali qiladi: PR'da `node_modules` aniq kalit (obraz + Node
+ABI + `package-lock.json` hash'i) bilan tiklanadi va `npm ci` o'tkazib yuboriladi; lock o'zgarsa — toza `npm ci`.
+PR keshga yozmaydi, `test`/`main` deploy yo'li har doim toza `npm ci`.
 Unit testlar ikki vitest loyihasida (`vitest.config.ts`): sukut `dom` (jsdom + `src/test/setup.ts`) va `node` —
 DOM'siz sof mantiq `.test.ts` lari (`src/test/nodeEnvironmentTests.ts` ro'yxati, `src/test/setup.node.ts`): jsdom va to'liq
 setup'ni har faylda qurmaydi. Yangi DOM'siz `.test.ts` ni ro'yxatga qo'shsangiz tezroq yuradi (qo'shmasangiz `dom` da

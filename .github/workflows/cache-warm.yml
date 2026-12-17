@@ -1,4 +1,4 @@
-# Keshni isitish: `dev` ga har push'da npm va Playwright brauzeri keshi `dev` doirasida bo'lsin.
+# Keshni isitish: `dev` ga har push'da `node_modules`, npm va Playwright brauzeri keshi `dev` doirasida bo'lsin.
 #
 # GitHub keshi branch doirasida saqlanadi: PR saqlagan keshni faqat o'sha PR ko'radi, base branch (`dev`) keshini esa
 # hamma PR ko'radi. «Deploy» `dev` da yurmaydi, shuning uchun `dev` da kesh yo'q edi:
@@ -6,8 +6,8 @@
 #   - har PR o'z nusxasini saqlardi (npm ~224 MB + brauzer ~265 MB), repo kesh chegarasi (10 GB) to'lib, eskilari
 #     o'chib turardi (2026-12-17: 44 ta yozuv, 10,5 GB).
 # `dev` da kesh bo'lsa PR uni tiklaydi va kalit bir xil bo'lgani uchun yangi nusxa saqlamaydi.
-# Kalitlar «Deploy» bilan AYNAN bir xil bo'lishi shart (`src/test/ciCacheWarm.test.ts` tekshiradi). Kesh allaqachon
-# bo'lsa job hech narsa yuklamaydi (~40 s).
+# Kalitlar «Deploy» bilan AYNAN bir xil bo'lishi shart (`src/test/ciCacheWarm.test.ts` tekshiradi). `node_modules`
+# keshini faqat shu workflow saqlaydi (PR'lar faqat o'qiydi) — `.github/actions/npm-ci`.
 name: Kesh
 
 on:
@@ -30,12 +30,11 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      # Tiklaydi; kalit topilmasa — job oxirida `~/.npm` ni saqlaydi («Deploy» dagi bilan bir xil kalit).
-      - uses: actions/setup-node@v6
-        id: node
+      # `node_modules` keshi topilmasa — toza `npm ci` va darhol saqlaydi; `~/.npm` keshini ham to'ldiradi
+      # (`.github/actions/npm-ci`, «Deploy» bilan bitta kalit). Playwright'ni o'rnatish uchun ham kerak.
+      - uses: ./.github/actions/npm-ci
         with:
-          node-version-file: .node-version
-          cache: npm
+          node-modules: save
 
       - name: Playwright brauzeri keshi
         id: playwright-cache
@@ -43,11 +42,6 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-
-      # npm keshini to'ldiradi; Playwright'ni o'rnatish uchun ham kerak (aynan package.json dagi versiya).
-      - name: npm ci (kesh yo'q bo'lsa)
-        if: steps.node.outputs.cache-hit != 'true' || steps.playwright-cache.outputs.cache-hit != 'true'
-        run: npm ci --ignore-scripts --no-audit --no-fund
 
       # Faqat brauzer fayllari (tizim kutubxonalari keshlanmaydi — e2e job'i `install-deps` qiladi).
       - name: Playwright brauzerini yuklab olish (kesh yo'q bo'lsa)
