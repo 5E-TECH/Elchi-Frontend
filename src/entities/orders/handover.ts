@@ -9,6 +9,7 @@
  * `cashHandover.*` va matnlar «Pul …».
  */
 import type { Tone } from "../../shared/ui/primitives/tone";
+import type { CashHandoverFilter } from "../order/types/order";
 
 export type CashHandoverStage = "open" | "partial" | "covered" | "handed" | "nothing_due";
 export type BranchCashStage = CashHandoverStage | "at_courier";
@@ -119,3 +120,22 @@ export const cashHandoverBadge = (
   if (courier) return viewOf(courier.to === "hq" ? "staffCourierHq" : "staffCourier", courier, courier.stage);
   return null;
 };
+
+// ── «Pul holati» filtri (ega 2026-12-18, BE #973 / #980) ─────────────────
+/** Filtr qiymatlari — belgi rangi bo'yicha guruh: `open` (sariq), `partial` (ko'k), `handed` (yashil). */
+export const CASH_HANDOVER_FILTERS: readonly CashHandoverFilter[] = ["open", "partial", "handed"];
+
+export const isCashHandoverFilter = (value: unknown): value is CashHandoverFilter =>
+  typeof value === "string" && (CASH_HANDOVER_FILTERS as readonly string[]).includes(value);
+
+/** URL'dagi qiymat → filtr (kichik harf, bo'shliqsiz); noma'lum — bo'sh (backend noma'lumiga 400 beradi). */
+export const parseCashHandoverFilter = (value: unknown): CashHandoverFilter | "" => {
+  const text = typeof value === "string" ? value.trim().toLowerCase() : "";
+  return isCashHandoverFilter(text) ? text : "";
+};
+
+/** Backend ruxsati bilan bir xil: kuryer, menejer, filial, superadmin, admin; registrator va market — 403. */
+const CASH_HANDOVER_FILTER_ROLES = new Set(["superadmin", "admin", "manager", "branch", "courier"]);
+
+export const canFilterCashHandover = (role: string | null | undefined): boolean =>
+  CASH_HANDOVER_FILTER_ROLES.has(String(role ?? "").trim().toLowerCase());

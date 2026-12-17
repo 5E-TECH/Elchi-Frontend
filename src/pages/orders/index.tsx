@@ -15,6 +15,7 @@ import {
 import type { OrderListItem, OrderListParams } from "../../entities/order/types/order";
 import { orderIdFromSearch } from "../../entities/order/model/orderNumber";
 import { canViewCourierHold, parseCourierHoldFilter } from "../../entities/orders/courierHold";
+import { parseCashHandoverFilter } from "../../entities/orders/handover";
 import OrderFilters from "./list/OrderFilters";
 import CancelStageChips from "./list/CancelStageChips";
 import {
@@ -286,6 +287,8 @@ const Orders = () => {
   const urlFulfillmentSource = urlParams[ORDER_FILTER_KEYS.fulfillmentSource] ?? "";
   // onXzDc5n: «Kuryerda turgan vaqti» (`?courier_hold=near_48|over_48|over_72|any`); noma'lumi — filtr yo'q.
   const urlCourierHold = parseCourierHoldFilter(urlParams[ORDER_FILTER_KEYS.courierHold]);
+  // Ega 2026-12-18: «Pul holati» (`?cash_handover=open|partial|handed`); noma'lumi — filtr yo'q.
+  const urlCashHandover = parseCashHandoverFilter(urlParams[ORDER_FILTER_KEYS.cashHandover]);
   // Noto'g'ri sana (`?startDay=falonchi`) va bo'sh / «№53» qidiruv API'ga xom ketmaydi (D-08, D-11).
   const urlDateFrom = sanitizeDayParam(urlParams[ORDER_FILTER_KEYS.dateFrom] ?? urlParams[LEGACY_DATE_FROM_KEY]);
   const urlDateTo = sanitizeDayParam(urlParams[ORDER_FILTER_KEYS.dateTo] ?? urlParams[LEGACY_DATE_TO_KEY]);
@@ -355,6 +358,7 @@ const Orders = () => {
       deliveryType: isDeliveryType(urlDeliveryType) ? urlDeliveryType : "",
       fulfillmentSource: isFulfillmentSource(urlFulfillmentSource) ? urlFulfillmentSource : "",
       courierHold: urlCourierHold,
+      cashHandover: urlCashHandover,
       statuses: urlStatuses,
       cancelStage: urlCancelStage,
       dateFrom: urlDateFrom,
@@ -370,6 +374,7 @@ const Orders = () => {
       urlDeliveryType,
       urlFulfillmentSource,
       urlCourierHold,
+      urlCashHandover,
       urlStatuses,
       urlCancelStage,
       urlDateFrom,
@@ -1151,6 +1156,7 @@ const Orders = () => {
         urlDeliveryType ||
         isFulfillmentSource(urlFulfillmentSource) ||
         urlCourierHold ||
+        urlCashHandover ||
         urlDateFrom ||
         urlDateTo ||
         urlSearch,
@@ -1168,6 +1174,7 @@ const Orders = () => {
       [ORDER_FILTER_KEYS.deliveryType]: "",
       [ORDER_FILTER_KEYS.fulfillmentSource]: "",
       [ORDER_FILTER_KEYS.courierHold]: "",
+      [ORDER_FILTER_KEYS.cashHandover]: "",
       [ORDER_FILTER_KEYS.dateFrom]: "",
       [ORDER_FILTER_KEYS.dateTo]: "",
       [ORDER_FILTER_KEYS.search]: "",

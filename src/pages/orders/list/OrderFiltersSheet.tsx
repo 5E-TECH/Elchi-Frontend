@@ -5,6 +5,7 @@ import { ORDER_STATUS_NS, orderListStatusLabelKey } from "../../../entities/orde
 import { useOrders } from "../../../entities/order/api/orderApi";
 import type { DeliveryType, OrderFulfillmentSource } from "../../../entities/order/types/order";
 import { COURIER_HOLD_FILTERS } from "../../../entities/orders/courierHold";
+import { CASH_HANDOVER_FILTERS } from "../../../entities/orders/handover";
 import { formatNumberLocalized } from "../../../shared/lib/formatMoney";
 import {
   Button,
@@ -336,6 +337,24 @@ export const OrderFiltersSheet = ({ open, onClose, initial, role, withDate, sear
                 className={CHIP}
               >
                 {t(`courierHold.option.${value}`)}
+              </Pressable>
+            ))}
+          </div>
+        </Section>
+      ) : null}
+
+      {/* Ega 2026-12-18: «Pul holati» — bitta tanlov, «Kuryerda turgan vaqti» kabi. */}
+      {scope.cashHandover ? (
+        <Section labelId={`${idBase}-cash-handover`} label={t("cashHandover.title")}>
+          <div className="flex flex-wrap gap-2">
+            {CASH_HANDOVER_FILTERS.map((value) => (
+              <Pressable
+                key={value}
+                aria-pressed={draft.cashHandover === value}
+                onClick={() => patch({ cashHandover: draft.cashHandover === value ? "" : value })}
+                className={CHIP}
+              >
+                {t(`cashHandover.filterOption.${value}`)}
               </Pressable>
             ))}
           </div>

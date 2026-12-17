@@ -1,6 +1,7 @@
 import { CANCEL_RETURN_STAGE_ORDER, ORDER_STATUSES, RETURNED_TO_WAREHOUSE, toOrderSearchTerm } from "../../../entities/order";
 import type { CancelReturnStage } from "../../../entities/order";
 import type {
+  CashHandoverFilter,
   CourierHoldFilter,
   DeliveryType,
   OrderFulfillmentSource,
@@ -11,6 +12,7 @@ import { getThisMonthRange, getThisWeekRange, getTodayRange } from "../../../sha
 import { isMarketSideRole } from "../../../entities/user/lib/role";
 import { hidesMarketMoney } from "../../../entities/order/model/marketMoney";
 import { canViewCourierHold, isCourierHoldFilter } from "../../../entities/orders/courierHold";
+import { canFilterCashHandover, isCashHandoverFilter } from "../../../entities/orders/handover";
 
 /**
  * «Buyurtmalar» ro'yxati filtrlari — sof mantiq (UI'siz): URL kalitlari, holat tablari, API parametrlari,
@@ -34,6 +36,8 @@ export const ORDER_FILTER_KEYS = {
   fulfillmentSource: "fulfillment_source",
   /** onXzDc5n: «Kuryerda turgan vaqti» — `near_48` · `over_48` · `over_72` · `any` (API param bilan bir xil nom). */
   courierHold: "courier_hold",
+  /** Ega 2026-12-18: «Pul holati» — `open` · `partial` · `handed` (API param bilan bir xil nom, BE #973). */
+  cashHandover: "cash_handover",
 } as const;
 
 export const ORDER_STATUS_URL_KEY = "status";
@@ -218,6 +222,8 @@ export type OrderFilterValues = {
   cancelStage?: "" | CancelReturnStage;
   /** onXzDc5n: «Kuryerda turgan vaqti» (`scope.courierHold` bo'lgan rollarda). */
   courierHold?: "" | CourierHoldFilter;
+  /** Ega 2026-12-18: «Pul holati» (`scope.cashHandover` bo'lgan rollarda). */
+  cashHandover?: "" | CashHandoverFilter;
 };
 
 export const EMPTY_ORDER_FILTERS: OrderFilterValues = {
@@ -232,6 +238,7 @@ export const EMPTY_ORDER_FILTERS: OrderFilterValues = {
   dateTo: "",
   fulfillmentSource: "",
   courierHold: "",
+  cashHandover: "",
 };
 
 /** Rolga qarab qaysi filtrlar ishlaydi — `pages/orders/index.tsx` dagi API parametrlari bilan bir xil qoida. */
@@ -259,6 +266,11 @@ export type OrderFilterScope = {
    * menejer, kuryer, market (backend `COURIER_HOLD_ROLES`; boshqasiga 403).
    */
   courierHold: boolean;
+  /**
+   * Ega 2026-12-18: «Pul holati» (Topshirilmagan · Qisman · Topshirilgan) — superadmin, admin, menejer, filial, kuryer
+   * (backend #973; registrator va market — 403).
+   */
+  cashHandover: boolean;
 };
 
 /**
@@ -276,6 +288,7 @@ export const getOrderFilterScope = (role: string | null): OrderFilterScope => {
     courier: !marketSide,
     source: isAdmin || role === "registrator" || role === "manager",
     courierHold: canViewCourierHold(role),
+    cashHandover: canFilterCashHandover(role),
   };
 };
 
@@ -322,6 +335,7 @@ export const buildOrderListParams = (
     params.fulfillment_source = values.fulfillmentSource;
   }
   if (scope.courierHold && isCourierHoldFilter(values.courierHold)) params.courier_hold = values.courierHold;
+  if (scope.cashHandover && isCashHandoverFilter(values.cashHandover)) params.cash_handover = values.cashHandover;
   if (values.dateFrom) params.start_day = values.dateFrom;
   if (values.dateTo) params.end_day = values.dateTo;
   // rwAy8Qyk: ro'yxatdagi raqam («EL-100081») bilan qidirish — backend hozircha faqat ichki id'ni oladi.
@@ -332,7 +346,7 @@ export const buildOrderListParams = (
 
 /**
  * Panel filtrlari soni («Filtrlar N»): market, filial, viloyat/tuman, kuryer, yetkazish turi, manba, kuryerda turgan
- * vaqti va holat (bir nechta holat — bitta filtr). `includeStatus=false` — holat tab bilan ko'rsatilgan (filtr emas).
+ * vaqti, pul holati va holat (bir nechta holat — bitta filtr). `includeStatus=false` — holat tab bilan ko'rsatilgan (filtr emas).
  * Sana va qidiruv bu songa kirmaydi — ular asboblar qatorida ko'rinib turadi.
  */
 export const countPanelFilters = (
@@ -347,6 +361,7 @@ export const countPanelFilters = (
   Number(Boolean(values.deliveryType)) +
   Number(scope.source && Boolean(values.fulfillmentSource)) +
   Number(scope.courierHold && isCourierHoldFilter(values.courierHold)) +
+  Number(scope.cashHandover && isCashHandoverFilter(values.cashHandover)) +
   Number(includeStatus && values.statuses.length > 0);
 
 export const hasDateRange = (values: Pick<OrderFilterValues, "dateFrom" | "dateTo">) =>

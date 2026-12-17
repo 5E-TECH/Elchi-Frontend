@@ -137,6 +137,7 @@ describe("orderFilterModel", () => {
       courier: false,
       source: false,
       courierHold: false,
+      cashHandover: false,
     });
     expect(buildOrderListParams({ ...filled, search: "Ali" }, "market_operator", { page: 1, limit: 10 })).toEqual({
       page: 1,
@@ -284,6 +285,38 @@ describe("onXzDc5n `courier_hold` — «Kuryerda turgan vaqti» filtri", () => {
     const values = { ...EMPTY_ORDER_FILTERS, courierHold: "near_48" as const };
     expect(countPanelFilters(values, getOrderFilterScope("manager"))).toBe(1);
     expect(countPanelFilters(values, getOrderFilterScope("registrator"))).toBe(0);
+  });
+});
+
+describe("ega 2026-12-18 `cash_handover` — «Pul holati» filtri (BE #973)", () => {
+  it("⭐ superadmin / admin / menejer / filial / kuryer — filtr bor; registrator / market / operator — yo'q (backend 403)", () => {
+    for (const role of ["superadmin", "admin", "manager", "branch", "courier"]) {
+      expect(getOrderFilterScope(role).cashHandover, role).toBe(true);
+    }
+    for (const role of ["registrator", "market", "operator", "market_operator", "logist", null]) {
+      expect(getOrderFilterScope(role).cashHandover, String(role)).toBe(false);
+    }
+  });
+
+  it("⭐ API parametri: tanlangan qiymat `cash_handover` bo'lib ketadi; ruxsatsiz rolda va noma'lumida — yuborilmaydi", () => {
+    const values = { ...EMPTY_ORDER_FILTERS, cashHandover: "open" as const };
+    expect(buildOrderListParams(values, "manager", { page: 1, limit: 25 })).toMatchObject({ cash_handover: "open" });
+    expect(buildOrderListParams(values, "superadmin", { page: 1, limit: 25 })).toMatchObject({ cash_handover: "open" });
+    expect(buildOrderListParams(values, "registrator", { page: 1, limit: 25 })).not.toHaveProperty("cash_handover");
+    expect(buildOrderListParams(values, "market", { page: 1, limit: 25 })).not.toHaveProperty("cash_handover");
+    expect(
+      buildOrderListParams(
+        { ...EMPTY_ORDER_FILTERS, cashHandover: "paid" as never },
+        "manager",
+        { page: 1, limit: 25 },
+      ),
+    ).not.toHaveProperty("cash_handover");
+  });
+
+  it("«Filtrlar N» soniga kiradi (faqat ruxsatli rolda)", () => {
+    const values = { ...EMPTY_ORDER_FILTERS, cashHandover: "handed" as const };
+    expect(countPanelFilters(values, getOrderFilterScope("admin"))).toBe(1);
+    expect(countPanelFilters(values, getOrderFilterScope("market"))).toBe(0);
   });
 });
 

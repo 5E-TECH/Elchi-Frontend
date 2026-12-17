@@ -219,6 +219,41 @@ describe("Kuryer buyurtmalari — sarlavha, tablar va so'rov (v2)", () => {
     expect(screen.queryByRole("combobox", { name: "Yetkazish turi" })).toBeNull();
   });
 
+  it("ega 2026-12-18: «Pul holati» chiplari faqat «Barchasi» tabida → `cash_handover` va 1-sahifa", async () => {
+    const user = userEvent.setup();
+    renderPage("/orders?status=waiting&cash_handover=open");
+    // «Kutilmoqda» da sotilgan buyurtma yo'q — chiplar yo'q, URL'dagi qiymat ham ketmaydi.
+    expect(screen.queryByRole("group", { name: "Pul holati" })).toBeNull();
+    expect(lastCall()).not.toHaveProperty("cash_handover");
+
+    await user.click(screen.getByRole("tab", { name: "Barchasi" }));
+    expect(lastCall()).toMatchObject({ cash_handover: "open" });
+    expect(screen.getByRole("button", { name: "Topshirilmagan" })).toHaveAttribute("aria-pressed", "true");
+
+    await user.click(screen.getByRole("button", { name: "Topshirilgan" }));
+    expect(lastCall()).toMatchObject({ cash_handover: "handed", page: 1 });
+    expect(search().get("cash_handover")).toBe("handed");
+
+    await user.click(screen.getByRole("button", { name: "Barchasi" }));
+    expect(lastCall()).not.toHaveProperty("cash_handover");
+    expect(search().get("cash_handover")).toBeNull();
+
+    await user.click(screen.getByRole("tab", { name: "Bekor qilingan" }));
+    expect(screen.queryByRole("group", { name: "Pul holati" })).toBeNull();
+  });
+
+  it("ega 2026-12-18: telefonda ham «Pul holati» chiplari bor (kuryer asosan telefonda)", () => {
+    const restore = mockPhone(true);
+    try {
+      renderPage("/orders?status=all&cash_handover=partial");
+      expect(screen.getByRole("group", { name: "Pul holati" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Qisman topshirilgan" })).toHaveAttribute("aria-pressed", "true");
+      expect(lastCall()).toMatchObject({ cash_handover: "partial" });
+    } finally {
+      restore();
+    }
+  });
+
   it("yKtzKXeM: URL'dagi yaroqsiz «Yetkazish» API'ga ketmaydi va filtr hisoblanmaydi", () => {
     renderPage("/orders?status=waiting&where_deliver=xyz");
     expect(lastCall()).not.toHaveProperty("where_deliver");
