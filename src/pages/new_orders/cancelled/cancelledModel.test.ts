@@ -12,6 +12,8 @@ import {
   spellHandoverPin,
   resolveHandoverQrStage,
   scannerContainsMarketCancelledQr,
+  readCancelReceivedAt,
+  sortByCancelReceivedDesc,
   splitCountdown,
   toOrderCardData,
   HANDOVER_RETRY_DELAYS_MS,
@@ -304,5 +306,50 @@ describe("withHandoverRetry — darhol natija so'rovining fondagi qayta urinishi
     const run = vi.fn().mockRejectedValue(http(503));
     await expect(withHandoverRetry(run, [10, 20], async () => undefined)).rejects.toEqual(http(503));
     expect(run).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("ega 2026-12-18: topshirish jadvalidagi sana — bekor tovar qabul qilingan vaqt", () => {
+  const cancelReturn = (receivedAt: string | null) => ({
+    stage: "hq" as const,
+    place_type: "HQ" as const,
+    place_id: "1",
+    place_name: "Bosh ofis (Toshkent)",
+    received_at: receivedAt,
+    sent_at: null,
+    handed_over_at: null,
+    handover_method: null,
+  });
+
+  it("`cancel_return.received_at` o'qiladi; yo'q, bo'sh yoki buzuq bo'lsa `null` (yaratilgan vaqt qo'yilmaydi)", () => {
+    expect(readCancelReceivedAt({ cancel_return: cancelReturn("2026-12-17T14:38:52.940Z") })).toBe(
+      "2026-12-17T14:38:52.940Z",
+    );
+    expect(readCancelReceivedAt({ cancel_return: cancelReturn(null) })).toBeNull();
+    expect(readCancelReceivedAt({ cancel_return: cancelReturn("  ") })).toBeNull();
+    expect(readCancelReceivedAt({ cancel_return: cancelReturn("buzuq") })).toBeNull();
+    expect(readCancelReceivedAt({ cancel_return: null })).toBeNull();
+    expect(readCancelReceivedAt({})).toBeNull();
+  });
+
+  it("`toOrderCardData` `cancel_return` ni jadvalga uzatadi", () => {
+    const view = toOrderCardData(order({ cancel_return: cancelReturn("2026-12-17T14:38:52.940Z") }));
+    expect(readCancelReceivedAt(view)).toBe("2026-12-17T14:38:52.940Z");
+    expect(toOrderCardData(order()).cancel_return).toBeNull();
+  });
+
+  it("tartib: qabul vaqti bo'yicha yangisi tepada; teng bo'lsa server tartibi; noma'lumlar oxirida", () => {
+    const row = (id: string, receivedAt: string | null) => ({ id, cancel_return: cancelReturn(receivedAt) });
+    const rows = [
+      row("17576", "2026-12-15T09:00:00.000Z"), // yangi yaratilgan, lekin ertaroq qabul qilingan
+      row("16196", "2026-12-16T14:02:50.602Z"),
+      row("x1", null),
+      row("16045", "2026-12-17T13:18:35.634Z"),
+      row("x2", null),
+      row("17571", "2026-12-16T14:02:50.602Z"),
+    ];
+    expect(sortByCancelReceivedDesc(rows).map((r) => r.id)).toEqual(["16045", "16196", "17571", "17576", "x1", "x2"]);
+    // Kirish massivi o'zgarmaydi.
+    expect(rows.map((r) => r.id)).toEqual(["17576", "16196", "x1", "16045", "x2", "17571"]);
   });
 });

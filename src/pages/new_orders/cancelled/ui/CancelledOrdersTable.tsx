@@ -22,13 +22,16 @@ import {
   readProductLines,
   type MarketOrder,
 } from "../../components/marketOrders/marketOrdersModel";
+import { readCancelReceivedAt } from "../cancelledModel";
 
 /**
  * Bekor qilingan buyurtmalar jadvali (`.el-table`, telefonda `.el-list` kartalari).
  *
  *  - `handover` — xodim (superadmin/admin/HQ registratori), maket `*-cancelled-handover|detail`:
- *    Buyurtma (№ → tafsilot, sana) · Mijoz · Manzil · Mahsulotlar · Yetkazish · Summa · «Amal» («QR buzilgan» →
- *    «QR buzilganini tasdiqlash» oynasi; so'rov ketayotganida «Topshirilmoqda…»).
+ *    Buyurtma (№ → tafsilot, «Qabul qilingan: sana») · Mijoz · Manzil · Mahsulotlar · Yetkazish · Summa · «Amal»
+ *    («QR buzilgan» → «QR buzilganini tasdiqlash» oynasi; so'rov ketayotganida «Topshirilmoqda…»).
+ *    Sana (ega 2026-12-18) — bekor tovar shu joyda qabul qilingan vaqt (`cancel_return.received_at`), yaratilgan vaqt
+ *    emas; noma'lum bo'lsa «—». Qatorlar tartibini sahifa beradi (`sortByCancelReceivedDesc`).
  *    SKAN = TOPSHIRISH (ega qarori 2026-11-15, BeePost naqshi): jadvalda faqat hali topshirilmaganlar; skanerlangani
  *    darhol marketga topshiriladi va ro'yxatdan chiqadi. BELGILAB TOPSHIRISH (ega qarori 2026-12-08): `selection`
  *    berilsa — chapda tanlov belgisi (sarlavhada «hammasi»), so'rovi ketayotgan qator tanlanmaydi; topshirishni
@@ -82,6 +85,19 @@ export const CancelledOrdersTable = (props: CancelledOrdersTableProps) => {
   const money = useCallback((value: unknown) => formatMoneyLocalized(value, { language }), [language]);
   const dateTime = useCallback((value: string) => formatDateTimeLocalized(value, { language }), [language]);
   const number = useCallback((value: number) => formatNumberLocalized(value, { language }), [language]);
+
+  /**
+   * Buyurtma raqami ostidagi sana: topshirish jadvalida — «Qabul qilingan: …» (bekor tovar shu joyda qabul qilingan
+   * vaqt, ega 2026-12-18; noma'lum — «—», yaratilgan vaqt qo'yilmaydi); market ro'yxatida — yaratilgan vaqt.
+   */
+  const orderDate = useCallback(
+    (order: MarketOrder) => {
+      if (!isHandover) return dateTime(order.createdAt);
+      const receivedAt = readCancelReceivedAt(order);
+      return t("cancelled.table.receivedAt", { date: receivedAt ? dateTime(receivedAt) : "—" });
+    },
+    [dateTime, isHandover, t],
+  );
 
   /** Mahsulot qatori: xodimda «Bolalar kurtkasi × 1», marketda «Bolalar kurtkasi · 1 ta» (maketlardagidek). */
   const productLines = useCallback(
@@ -145,7 +161,7 @@ export const CancelledOrdersTable = (props: CancelledOrdersTableProps) => {
         ) : (
           <div className="whitespace-nowrap font-semibold text-text">№{order.id}</div>
         )}
-        <div className="whitespace-nowrap text-[13px] text-text-muted">{dateTime(order.createdAt)}</div>
+        <div className="whitespace-nowrap text-[13px] text-text-muted">{orderDate(order)}</div>
       </>
     );
 
@@ -226,7 +242,7 @@ export const CancelledOrdersTable = (props: CancelledOrdersTableProps) => {
       });
     }
     return list;
-  }, [actionCell, dateTime, deliveryBadge, isHandover, linkOrders, money, productLines, t]);
+  }, [actionCell, deliveryBadge, isHandover, linkOrders, money, orderDate, productLines, t]);
 
   const renderCard = useCallback(
     (order: MarketOrder) => {
@@ -250,7 +266,7 @@ export const CancelledOrdersTable = (props: CancelledOrdersTableProps) => {
             №{order.id}
             {district ? ` · ${district}` : null}
             {" · "}
-            <span className="whitespace-nowrap">{dateTime(order.createdAt)}</span>
+            <span className="whitespace-nowrap">{orderDate(order)}</span>
           </span>
           {products ? <span className="text-[13px] text-text">{products}</span> : null}
           {badges.length > 0 ? <span className="flex flex-wrap items-center gap-1.5">{badges}</span> : null}
@@ -275,7 +291,7 @@ export const CancelledOrdersTable = (props: CancelledOrdersTableProps) => {
         </div>
       );
     },
-    [actionCell, dateTime, deliveryBadge, hasSelection, isHandover, linkOrders, money, productLines],
+    [actionCell, deliveryBadge, hasSelection, isHandover, linkOrders, money, orderDate, productLines],
   );
 
   return (

@@ -54,6 +54,7 @@ import {
   readHandoverPinError,
   resolveHandoverQrStage,
   scannerContainsMarketCancelledQr,
+  sortByCancelReceivedDesc,
   toOrderCardData,
   withHandoverRetry,
   type CancelledMarketQr,
@@ -761,6 +762,10 @@ const CancelledMarketDetail = () => {
   const titleText = marketName ?? t("cancelled.titleFallback");
 
   const listQuery = { ...query, data: isLoaded ? rows : undefined };
+  // ega 2026-12-18: xodimning topshirish jadvali — sana «Qabul qilingan» va tartib shu vaqt bo'yicha (market roli
+  // ro'yxati o'z saralashida qoladi).
+  const handoverRows = useMemo(() => sortByCancelReceivedDesc(rows), [rows]);
+  const handoverListQuery = { ...query, data: isLoaded ? handoverRows : undefined };
 
   const stage = resolveHandoverQrStage({
     qrRequired: isCancelledHandoverQrRequired,
@@ -1210,7 +1215,7 @@ const CancelledMarketDetail = () => {
         ) : null}
 
         <QueryBoundary
-          query={listQuery}
+          query={handoverListQuery}
           skeleton="table"
           loadingLabel={t("cancelled.table.loading")}
           empty={

@@ -576,6 +576,7 @@
         "action": "Amal"
       },
       "sortByDate": "Sana bo'yicha saralash",
+      "receivedAt": "Qabul qilingan: {{date}}",
       "damaged": "QR buzilgan",
       "loading": "Buyurtmalar yuklanmoqda",
       "emptyTitle": "Bekor qilingan buyurtma yo'q",
