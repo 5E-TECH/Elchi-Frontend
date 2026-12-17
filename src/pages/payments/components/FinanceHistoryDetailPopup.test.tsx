@@ -1092,3 +1092,179 @@ describe("FinanceHistoryDetailPopup — qaytarish ↔ sotuv (ega 2026-12-07, #71
     expect(dialog.querySelector("[data-history-rollback-link]")).toBeNull();
   });
 });
+
+describe("FinanceHistoryDetailPopup — «Marketga o'tkazma» qarshi tomoni (2026-12-17)", () => {
+  const market = { id: "201", name: "Baraka Shop", phone_number: "+998901234567" };
+  const branchFrom = {
+    kind: "branch",
+    id: "15",
+    name: "Buxoro filiali",
+    phone_number: null,
+    manager: { id: "15001", name: "Akmal Karimov", phone_number: "+998915551234" },
+    via_branch: null,
+  };
+  const transfer = (leg: string, from: Record<string, unknown> = branchFrom) => ({
+    variant: from.kind === "branch" ? "branch_click_market" : "courier_click_branch",
+    leg,
+    amount: 1_200_000,
+    market,
+    from,
+  });
+  const branchLegRow: PaymentRow = {
+    id: "48812",
+    amount: 1_200_000,
+    balance_after: 3_450_000,
+    operation_type: "expense",
+    cashbox_id: "20",
+    cashbox_type: "branch",
+    source_type: "branch_to_main",
+    payment_method: "click_to_market",
+    branch_leg: true,
+    payment_date: "2026-12-17T10:40:00.000Z",
+  };
+  const marketLegRow: PaymentRow = {
+    id: "48815",
+    amount: 1_200_000,
+    balance_after: 2_300_000,
+    operation_type: "expense",
+    cashbox_id: "30",
+    cashbox_type: "markets",
+    source_type: "market_payment",
+    payment_method: "click_to_market",
+    payment_date: "2026-12-17T10:40:00.000Z",
+  };
+  const detailOf = (row: PaymentRow, extra: Record<string, unknown>) => ({
+    data: {
+      id: row.id,
+      amount: row.amount,
+      cashbox_id: row.cashbox_id,
+      cashbox: { id: row.cashbox_id, cashbox_type: row.cashbox_type },
+      source_type: row.source_type,
+      payment_method: row.payment_method,
+      created_by_user: { id: "1", name: "Super Admin", phone_number: "+998900000000", role: "superadmin" },
+      ...extra,
+    },
+  });
+
+  it("⭐ filial kassasi yozuvi: «Qaysi marketga» — market, «Market» belgisi, telefon; kiritgan xodim «Qayerga» da chiqmaydi", async () => {
+    detailState.result = {
+      data: detailOf(branchLegRow, { market_transfer: transfer("payer") }),
+      isLoading: false,
+      isError: false,
+    };
+    open(branchLegRow);
+
+    const dialog = await screen.findByRole("dialog", { name: "Chiqim operatsiyasi" });
+    expect(dialog.querySelector("[data-history-amount]")).toHaveTextContent("−1 200 000so'm");
+    expect(valueOf(dialog, "Manba turi")).toHaveTextContent("Filialdan marketga o'tkazma");
+    const value = valueOf(dialog, "Qaysi marketga");
+    expect(value.querySelector("[data-history-transfer-market]")).not.toBeNull();
+    expect(value).toHaveTextContent("Baraka Shop");
+    expect(within(value).getByText("Market")).toBeInTheDocument();
+    expect(within(value).getByText("+998 90 123 45 67")).toBeInTheDocument();
+    expect(within(dialog).queryByText("Qayerga", { selector: "dt" })).not.toBeInTheDocument();
+    expect(dialog).not.toHaveTextContent("Super Admin");
+  });
+
+  it("menejer o'z filiali yozuvida ham «Qaysi marketga» ni ko'radi", async () => {
+    detailState.result = {
+      data: detailOf(branchLegRow, { market_transfer: transfer("payer") }),
+      isLoading: false,
+      isError: false,
+    };
+    open(branchLegRow, "manager");
+    const dialog = await screen.findByRole("dialog");
+    expect(valueOf(dialog, "Qaysi marketga")).toHaveTextContent("Baraka Shop");
+  });
+
+  it("⭐ market kassasi yozuvi: «Kimdan tushdi» — filial, «Filial» belgisi, menejer ismi va telefoni; summa filial yozuvidagi bilan bir xil", async () => {
+    detailState.result = {
+      data: detailOf(marketLegRow, {
+        source_user: { id: "201", name: "Baraka Shop", role: "market" },
+        market_transfer: transfer("market"),
+      }),
+      isLoading: false,
+      isError: false,
+    };
+    open(marketLegRow);
+
+    const dialog = await screen.findByRole("dialog", { name: "Chiqim operatsiyasi" });
+    expect(dialog.querySelector("[data-history-amount]")).toHaveTextContent("−1 200 000so'm");
+    const value = valueOf(dialog, "Kimdan tushdi");
+    expect(value.querySelector("[data-history-transfer-from='branch']")).not.toBeNull();
+    expect(value).toHaveTextContent("Buxoro filiali");
+    expect(within(value).getByText("Filial")).toBeInTheDocument();
+    expect(within(value).getByText("Menejer: Akmal Karimov")).toBeInTheDocument();
+    expect(within(value).getByText("+998 91 555 12 34")).toBeInTheDocument();
+    // Ilgari «Qayerga» da marketning o'zi chiqardi.
+    expect(within(dialog).queryByText("Qayerga", { selector: "dt" })).not.toBeInTheDocument();
+    expect(within(dialog).queryByText("Qayerdan", { selector: "dt" })).not.toBeInTheDocument();
+  });
+
+  it("kuryer filial orqali o'tkazgan: «Kimdan tushdi» — kuryer, telefon va «Buxoro filiali orqali»", async () => {
+    detailState.result = {
+      data: detailOf(marketLegRow, {
+        market_transfer: transfer("market", {
+          kind: "courier",
+          id: "26",
+          name: "Jasur Tursunov",
+          phone_number: "+998904121855",
+          manager: null,
+          via_branch: { id: "15", name: "Buxoro filiali" },
+        }),
+      }),
+      isLoading: false,
+      isError: false,
+    };
+    open(marketLegRow);
+
+    const value = valueOf(await screen.findByRole("dialog"), "Kimdan tushdi");
+    expect(value.querySelector("[data-history-transfer-from='courier']")).not.toBeNull();
+    expect(value).toHaveTextContent("Jasur Tursunov");
+    expect(within(value).getByText("Kuryer")).toBeInTheDocument();
+    expect(within(value).getByText("+998 90 412 18 55")).toBeInTheDocument();
+    expect(within(value).getByText("Buxoro filiali orqali")).toBeInTheDocument();
+  });
+
+  it("nom kelmasa — #id; menejer yo'q — faqat filial", async () => {
+    detailState.result = {
+      data: detailOf(marketLegRow, {
+        market_transfer: transfer("market", { ...branchFrom, name: null, manager: null }),
+      }),
+      isLoading: false,
+      isError: false,
+    };
+    open(marketLegRow);
+    const value = valueOf(await screen.findByRole("dialog"), "Kimdan tushdi");
+    expect(value).toHaveTextContent("#15");
+    expect(value).not.toHaveTextContent("Menejer");
+  });
+
+  it("oraliq iz (trace) va kalit yo'q (market / kuryer roli, eski backend) — avvalgidek «Qayerga»", async () => {
+    const mainLegRow: PaymentRow = { ...marketLegRow, id: "48814", cashbox_id: "1", cashbox_type: "main" };
+    detailState.result = {
+      data: detailOf(mainLegRow, {
+        source_user: { id: "201", name: "Baraka Shop", role: "market" },
+        market_transfer: transfer("trace"),
+      }),
+      isLoading: false,
+      isError: false,
+    };
+    const trace = open(mainLegRow);
+    let dialog = await screen.findByRole("dialog");
+    expect(valueOf(dialog, "Qayerga")).toHaveTextContent("Baraka Shop");
+    expect(within(dialog).queryByText("Kimdan tushdi", { selector: "dt" })).not.toBeInTheDocument();
+    expect(within(dialog).queryByText("Qaysi marketga", { selector: "dt" })).not.toBeInTheDocument();
+    trace.unmount();
+
+    detailState.result = {
+      data: detailOf(branchLegRow, {}),
+      isLoading: false,
+      isError: false,
+    };
+    open(branchLegRow);
+    dialog = await screen.findByRole("dialog");
+    expect(valueOf(dialog, "Qayerga")).toHaveTextContent("Super Admin");
+    expect(within(dialog).queryByText("Qaysi marketga", { selector: "dt" })).not.toBeInTheDocument();
+  });
+});
