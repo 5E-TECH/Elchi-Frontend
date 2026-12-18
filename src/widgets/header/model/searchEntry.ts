@@ -1,7 +1,8 @@
 import type { GlobalSearchItem } from "../../../features/search/api/useGlobalSearch";
-import { orderDisplayStatus, orderNumberOf } from "../../../entities/order";
+import { orderDisplayStatus, orderNumberOf, orderSearchPhone } from "../../../entities/order";
 import type { OrderListItem } from "../../../entities/order/types/order";
 import { formatPhone } from "../../../shared/lib/formatPhone";
+import { splitByMatches } from "../../../shared/lib/searchMatch";
 
 /**
  * Global qidiruv natijasini ko'rinishga tayyorlash: qaysi guruh (maket: «Buyurtmalar», «Foydalanuvchilar»),
@@ -27,8 +28,15 @@ export type SearchEntry = {
   status: string | null;
   /** Foydalanuvchi roli (`metadata.role` yoki `type`). */
   role: string | null;
-  /** Foydalanuvchi telefoni (`metadata.phone_number`). */
+  /** Foydalanuvchi telefoni (`metadata.phone_number`); buyurtmada — ko'rsatiladigan (mos kelgan) mijoz raqami. */
   phone: string | null;
+  /** Buyurtma: mijoz ismi (pastki qatorda alohida — belgilash va «Qo'shimcha raqam» yorlig'i uchun). */
+  customerName?: string | null;
+  /**
+   * Buyurtma qo'shimcha raqami bo'yicha topildi (ega 2026-12-19) — `phone` o'sha raqam, yonida «Qo'shimcha raqam»
+   * yorlig'i: aks holda foydalanuvchi asosiy raqamni ko'rib, nega shu buyurtma chiqqanini tushunmaydi.
+   */
+  phoneIsExtra?: boolean;
   item: GlobalSearchItem;
 };
 
@@ -101,13 +109,16 @@ export const toSearchEntry = (item: GlobalSearchItem): SearchEntry => {
 /**
  * Rol ro'yxatidan (`GET /orders?search=`, `useOrderSearch`) kelgan buyurtma: sarlavha — ko'rinadigan raqam
  * («Buyurtma №EL-100081», yorliqdagi), ostida mijoz ismi va telefoni, yonida holat. Ochish — `/orders/edit/:id`.
+ * Qo'shimcha raqam bo'yicha topilsa (`query`) — asosiy raqam o'rniga o'sha raqam (`phoneIsExtra`).
  */
-export const orderToSearchEntry = (order: OrderListItem): SearchEntry => {
+export const orderToSearchEntry = (order: OrderListItem, query = ""): SearchEntry => {
   const id = String(order.id);
   const number = orderNumberOf(order);
   const customer = order.customer;
-  const phone = text(customer?.phone_number);
-  const subtitle = [text(customer?.name), phone ? formatPhone(phone) : null].filter(Boolean).join(" · ");
+  const name = text(customer?.name);
+  const matched = orderSearchPhone(order, query);
+  const phone = matched.phone ? formatPhone(matched.phone) : null;
+  const subtitle = [name, phone].filter(Boolean).join(" · ");
   return {
     key: `order:${id}`,
     kind: "orders",
@@ -117,7 +128,9 @@ export const orderToSearchEntry = (order: OrderListItem): SearchEntry => {
     subtitle: subtitle || null,
     status: text(orderDisplayStatus(order)),
     role: null,
-    phone: null,
+    phone,
+    customerName: name,
+    phoneIsExtra: matched.extra,
     item: {
       id: `order:${id}`,
       sourceId: id,
@@ -139,11 +152,11 @@ export const groupSearchEntries = (entries: readonly SearchEntry[]): SearchGroup
     (group) => group.entries.length > 0,
   );
 
-/** Matndagi qidiruv so'zi bo'laklari (ajratib ko'rsatish uchun), katta-kichik harf farqsiz. */
+/**
+ * Matndagi qidiruv so'zi bo'laklari (ajratib ko'rsatish uchun), katta-kichik harf farqsiz; telefon / buyurtma raqami
+ * formatdan qat'i nazar raqamlari bo'yicha (2026-12-19, `shared/lib/searchMatch`).
+ */
 export const splitByQuery = (value: string, query: string): { text: string; match: boolean }[] => {
-  const needle = query.trim();
-  if (!needle) return [{ text: value, match: false }];
-  const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const parts = value.split(new RegExp(`(${escaped})`, "gi")).filter((part) => part.length > 0);
-  return parts.map((part) => ({ text: part, match: part.toLowerCase() === needle.toLowerCase() }));
+  const parts = splitByMatches(value, query);
+  return parts.length ? parts : [{ text: value, match: false }];
 };

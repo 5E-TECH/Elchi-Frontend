@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { formatOrderRef, orderIdFromSearch, orderNumberFromId, orderNumberOf, toOrderSearchTerm } from "./orderNumber";
+import {
+  exactOrderIdFromSearch,
+  formatOrderRef,
+  orderIdFromSearch,
+  orderNumberFromId,
+  orderNumberOf,
+  toOrderSearchTerm,
+} from "./orderNumber";
 
 describe("buyurtma raqami — order_number (rwAy8Qyk)", () => {
   it("order_number bor — «№EL-100081», nusxa «EL-100081»", () => {
@@ -56,5 +63,28 @@ describe("qidiruv — «EL-…» faqat ID bo'yicha (ega qarori 2026-10-25, FoCaU
     expect(toOrderSearchTerm("1251138")).toBe("1251138");
     expect(toOrderSearchTerm("EL-100000")).toBe("EL-100000");
     expect(toOrderSearchTerm("EL-12")).toBe("EL-12");
+  });
+});
+
+describe("exactOrderIdFromSearch — «Aniq» qadaladigan buyurtma (ega 2026-12-19: «EL-» shart emas)", () => {
+  it("«EL-» siz ko'rinadigan raqam — o'sha buyurtma (id = raqam − 100000), ichki id emas", () => {
+    expect(exactOrderIdFromSearch("100653")).toBe("653");
+    expect(exactOrderIdFromSearch(" 1251138 ")).toBe("1151138");
+  });
+
+  it("«EL-» bilan — o'sha", () => {
+    expect(exactOrderIdFromSearch("EL-100653")).toBe("653");
+    expect(exactOrderIdFromSearch("#el 100653")).toBe("653");
+  });
+
+  it("ko'rinadigan raqam shaklida bo'lmagan sof raqam — ichki id", () => {
+    expect(exactOrderIdFromSearch("653")).toBe("653");
+    expect(exactOrderIdFromSearch("99999")).toBe("99999");
+  });
+
+  it("matn / bo'sh / telefon shakli — null", () => {
+    expect(exactOrderIdFromSearch("Ali")).toBeNull();
+    expect(exactOrderIdFromSearch("")).toBeNull();
+    expect(exactOrderIdFromSearch("+998 90 777 11 04")).toBeNull();
   });
 });

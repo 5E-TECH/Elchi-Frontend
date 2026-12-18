@@ -53,7 +53,8 @@
       "hintSelect": "выбрать",
       "hintOpen": "открыть",
       "hintClose": "закрыть",
-      "orderTitle": "Заказ №{{id}}"
+      "orderTitle": "Заказ №{{id}}",
+      "extraNumber": "Доп. номер"
     },
     "notifications": {
       "title": "Уведомления",

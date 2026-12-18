@@ -649,3 +649,48 @@ describe("OrdersTable — qaytarish so'ralgan belgisi", () => {
     expect(screen.queryByTestId("return-requested-badge")).not.toBeInTheDocument();
   });
 });
+
+describe("OrdersTable — qidiruv mosligi (ega 2026-12-19)", () => {
+  const searched = {
+    ...orders[0],
+    id: "653",
+    order_number: "EL-100653",
+    customer: { name: "Ali Valiyev", phone_number: "+998958285220", extra_number: "+998907771104" },
+  };
+  const markedText = () => screen.getAllByTestId("search-match").map((mark) => mark.textContent);
+
+  it("qo'shimcha raqam bo'yicha topilsa — o'sha raqam «Qo'shimcha raqam» yorlig'i bilan, mos qismi belgilangan", () => {
+    renderWithProviders(<OrdersTable data={[searched] as never} isLoading={false} searchQuery="71104" />);
+    const [row] = bodyRows();
+    const extra = within(row).getByTestId("order-extra-phone");
+    expect(extra).toHaveTextContent("Qo'shimcha raqam: +998 90 777 11 04");
+    expect(within(extra).getByTestId("search-match")).toHaveTextContent("7 11 04");
+    expect(within(row).queryByText("+998 95 828 52 20")).not.toBeInTheDocument();
+  });
+
+  it("«EL-» siz buyurtma raqami va ism belgilanadi; asosiy telefon o'zgarmaydi", () => {
+    renderWithProviders(<OrdersTable data={[searched] as never} isLoading={false} searchQuery="100653" />);
+    expect(markedText()).toEqual(["100653"]);
+    expect(screen.queryByTestId("order-extra-phone")).not.toBeInTheDocument();
+    expect(screen.getByText("+998 95 828 52 20")).toBeInTheDocument();
+  });
+
+  it("ism bo'yicha — ism qismi belgilanadi", () => {
+    renderWithProviders(<OrdersTable data={[searched] as never} isLoading={false} searchQuery="vali" />);
+    expect(markedText()).toEqual(["Vali"]);
+  });
+
+  it("qidiruv yo'q — belgi ham, yorliq ham yo'q", () => {
+    renderWithProviders(<OrdersTable data={[searched] as never} isLoading={false} />);
+    expect(screen.queryByTestId("search-match")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("order-extra-phone")).not.toBeInTheDocument();
+  });
+
+  it("telefon kartasida ham: qo'shimcha raqam yorlig'i va belgisi", () => {
+    mockPhone();
+    renderWithProviders(<OrdersTable data={[searched] as never} isLoading={false} searchQuery="+998 90 777 11 04" />);
+    expect(screen.getByTestId("order-extra-phone")).toHaveTextContent("Qo'shimcha raqam: +998 90 777 11 04");
+    // Matn aynan mos — «+» ham belgilanadi.
+    expect(markedText()).toEqual(["+998 90 777 11 04"]);
+  });
+});

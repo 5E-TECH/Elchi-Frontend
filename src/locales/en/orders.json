@@ -1,6 +1,7 @@
 {
   "title": "Orders",
   "ordersList": {
+    "searchExtraNumber": "Extra number",
     "total": "Total orders: {{total}}",
     "exportExcel": "Export to Excel",
     "exportAllHint": "All pages matching the filter are exported to an Excel file",

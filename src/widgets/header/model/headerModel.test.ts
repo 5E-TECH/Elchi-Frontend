@@ -7,7 +7,7 @@ import {
   readRecentSearches,
   rememberSearch,
 } from "./recentSearches";
-import { groupSearchEntries, splitByQuery, toSearchEntry } from "./searchEntry";
+import { groupSearchEntries, orderToSearchEntry, splitByQuery, toSearchEntry } from "./searchEntry";
 import { clearStoredUiPreferences } from "../../../shared/lib/preferencesStorage";
 import { getInitials, joinRoleAndBranch, readBranchName, readDisplayName } from "./userIdentity";
 
@@ -156,5 +156,32 @@ describe("searchEntry", () => {
       { text: "(c)", match: true },
     ]);
     expect(splitByQuery("abc", " ")).toEqual([{ text: "abc", match: false }]);
+  });
+
+  it("ega 2026-12-19: formatlangan telefonda qisman raqam ham belgilanadi", () => {
+    expect(splitByQuery("+998 90 777 11 04", "71104")).toEqual([
+      { text: "+998 90 77", match: false },
+      { text: "7 11 04", match: true },
+    ]);
+  });
+
+  it("ega 2026-12-19: buyurtma qo'shimcha raqam bo'yicha topilsa — natijada o'sha raqam, `phoneIsExtra`", () => {
+    const order = {
+      id: "653",
+      order_number: "EL-100653",
+      status: "new",
+      customer: { id: "c", name: "Ali", phone_number: "+998958285220", extra_number: "+998907771104" },
+    };
+    const byExtra = orderToSearchEntry(order as never, "71104");
+    expect(byExtra).toMatchObject({
+      title: "EL-100653",
+      customerName: "Ali",
+      phone: "+998 90 777 11 04",
+      phoneIsExtra: true,
+      subtitle: "Ali · +998 90 777 11 04",
+    });
+    const byName = orderToSearchEntry(order as never, "Ali");
+    expect(byName).toMatchObject({ phone: "+998 95 828 52 20", phoneIsExtra: false });
+    expect(orderToSearchEntry(order as never)).toMatchObject({ phone: "+998 95 828 52 20", phoneIsExtra: false });
   });
 });

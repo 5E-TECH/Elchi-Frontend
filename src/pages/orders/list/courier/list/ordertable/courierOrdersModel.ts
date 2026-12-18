@@ -36,7 +36,9 @@ export type Order = {
   where_deliver: string;
   product_quantity: number;
   market: { name: string; expense_proof_conditions?: string[] | null };
-  customer: { name: string; phone_number: string };
+  customer: { name: string; phone_number: string; extra_number?: string | null };
+  /** Buyurtmaning qo'shimcha raqami (chekda chiqadi) — qidiruv shu bo'yicha ham topadi (2026-12-19). */
+  extra_number?: string | null;
   district: { name: string; region?: { name?: string | null } | null };
   region: { name: string };
   items: OrderItem[];
