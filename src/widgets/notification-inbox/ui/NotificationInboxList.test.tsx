@@ -286,6 +286,16 @@ describe("Inbox qatori — amallar", () => {
     expect(mocks.patch).toHaveBeenCalledWith("notifications/inbox/9/read", { read: true });
   });
 
+  it("matndagi qator ko'chishlari saqlanadi (`\\n` bir qatorga qo'shilmaydi) — «Qo'shimcha xarajat yozildi» 4 qatori ko'rinadi", async () => {
+    const body =
+      "Buyurtma EL-100616 sotildi.\nKuryer Ali 5 000 so'm qo'shimcha xarajat yozdi.\nSabab: Mijoz manzilni o'zgartirdi\nXarajat balansingizdan yechildi — marketingiz uchun tasdiq talab qilinmaydi.";
+    listItems = [note(11, { type: "order.extra_cost_charged", priority: "high", title: "Qo'shimcha xarajat yozildi", body })];
+    open();
+    const text = await screen.findByText((_, el) => el?.tagName === "SPAN" && el.textContent === body);
+    expect(text).toHaveClass("whitespace-pre-line");
+    expect(text).toHaveClass("line-clamp-4");
+  });
+
   it("muhimlik badge'i: critical — «Muhim», high — «Yuqori»; o'qilgan qatorda o'qildi tugmasi yo'q", async () => {
     listItems = [
       note(1, { priority: "critical", title: "Kassa qoldig'i" }),

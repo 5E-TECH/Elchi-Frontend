@@ -109,7 +109,10 @@ const NotificationRow = ({
             ) : null}
           </span>
           {notification.body ? (
-            <span className={cx("text-[13px] text-text-muted", !sheet && "truncate")}>{notification.body}</span>
+            // Telefon varaqasida to'liq matn — server qator ko'chishlari (`\n`) saqlanadi; ochiladigan menyuda bir qator.
+            <span className={cx("text-[13px] text-text-muted", sheet ? "whitespace-pre-line" : "truncate")}>
+              {notification.body}
+            </span>
           ) : null}
           <span className="text-xs text-text-subtle">
             {t(`notifications:category.${notification.category}`)} ·{" "}
