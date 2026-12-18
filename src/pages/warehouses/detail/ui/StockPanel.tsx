@@ -1,6 +1,6 @@
 // dizayn-v2: superadmin-warehouse-detail, admin-warehouse-detail, manager-warehouse-detail
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUp, History, PackagePlus, SearchX, Tag, Trash2 } from "lucide-react";
+import { ArrowUp, History, PackagePlus, Printer, SearchX, Tag, Trash2 } from "lucide-react";
 import {
   ProductCodeTag,
   StockLevelBadge,
@@ -60,6 +60,11 @@ export type StockPanelProps = {
   historyHref?: (row: WarehouseStockRow) => string;
   /** Havola bosilganda (tablar kartasiga aylantirish). */
   onHistoryOpen?: () => void;
+  /**
+   * Ega 2026-12-18 («Faqat qoldiq qatorida»): mahsulot QR stikerini chop etish (`StockLabelDialog`). Berilsa — Elchi kodi
+   * (`skuCode`) bor qatorda oxirgi ustunda printer tugmasi, telefon kartasida «Stiker chop etish».
+   */
+  onPrintLabel?: (row: WarehouseStockRow) => void;
   /** XtcEyQjb: to'xtatilgan ombor — bo'sh holatdagi «Mahsulot qo'shish» ham o'chiq. */
   addStockDisabled?: boolean;
   /** Joriy filtrlar (Excel eksporti shu filtrlar bilan). */
@@ -73,6 +78,7 @@ export type StockPanelProps = {
  * bo'yicha; planshetda kod, market, band, chegara, hisob vazni yashirin — market · kod nom ostida), telefonda
  * kartalar. Superadmin/admin uchun «Chegara» bosiladi — `ThresholdDialog` (maketda tugma ko'rinmaydi — qo'shimcha).
  * 2026-11-13: superadmin/admin uchun oxirgi ustunda (telefonda — karta ostida) «Ombordan o'chirish» — `RemoveStockDialog`.
+ * 2026-12-18 (ega: «Faqat qoldiq qatorida»): o'sha ustunda (telefonda — karta ostida) «Stiker chop etish» — `onPrintLabel`.
  */
 export const StockPanel = ({
   warehouseId,
@@ -84,6 +90,7 @@ export const StockPanel = ({
   onAddStock,
   historyHref,
   onHistoryOpen,
+  onPrintLabel,
   addStockDisabled = false,
   onFiltersChange,
 }: StockPanelProps) => {
@@ -284,26 +291,44 @@ export const StockPanel = ({
       header: t("detail.stock.columns.level"),
       cell: (row) => <StockLevelBadge level={row.level} />,
     },
-    ...(canManage && onRemove
+    ...(onPrintLabel || (canManage && onRemove)
       ? [
           {
             id: "actions",
             header: <span className="sr-only">{t("detail.stock.columns.actions")}</span>,
             align: "end",
+            // Jadval sig'masa ham (uzun nom/market, 1024 px va yon menyu) printer va o'chirish aylantirishsiz ko'rinadi.
+            sticky: "end",
             cell: (row) => (
-              <IconButton
-                size="sm"
-                variant="danger"
-                icon={Trash2}
-                label={t("detail.stock.removeAria", { name: row.product.name })}
-                aria-haspopup="dialog"
-                onClick={() => onRemove(row)}
-              />
+              <span className="inline-flex items-center gap-1">
+                {onPrintLabel && row.product.skuCode ? (
+                  <IconButton
+                    size="sm"
+                    variant="ghost"
+                    icon={Printer}
+                    label={t("detail.stock.printLabelAria", { name: row.product.name })}
+                    aria-haspopup="dialog"
+                    onClick={() => onPrintLabel(row)}
+                  />
+                ) : null}
+                {canManage && onRemove ? (
+                  <IconButton
+                    size="sm"
+                    variant="danger"
+                    icon={Trash2}
+                    label={t("detail.stock.removeAria", { name: row.product.name })}
+                    aria-haspopup="dialog"
+                    onClick={() => onRemove(row)}
+                  />
+                ) : null}
+              </span>
             ),
           } satisfies DataTableColumn<WarehouseStockRow>,
         ]
       : []),
   ];
+
+  const printable = (row: WarehouseStockRow) => Boolean(onPrintLabel && row.product.skuCode);
 
   const renderCard = (row: WarehouseStockRow) => {
     const value = weight(row);
@@ -344,7 +369,7 @@ export const StockPanel = ({
               <span className={cx("font-semibold", AVAILABLE_TONE[row.level])}>{text.number(row.available)}</span>
             </span>
           </span>
-          {historyHref || (canManage && onRemove) ? (
+          {historyHref || printable(row) || (canManage && onRemove) ? (
             <span className="flex flex-wrap items-center gap-x-4">
               {historyHref ? (
                 <Link
@@ -356,6 +381,19 @@ export const StockPanel = ({
                   <History aria-hidden="true" size={16} />
                   {t("detail.stock.history")}
                 </Link>
+              ) : null}
+              {printable(row) ? (
+                <Button
+                  variant="link"
+                  size="sm"
+                  leftIcon={Printer}
+                  aria-haspopup="dialog"
+                  aria-label={t("detail.stock.printLabelAria", { name: row.product.name })}
+                  className="max-md:min-h-11"
+                  onClick={() => onPrintLabel?.(row)}
+                >
+                  {t("detail.stock.printLabel")}
+                </Button>
               ) : null}
               {canManage && onRemove ? (
                 <Button

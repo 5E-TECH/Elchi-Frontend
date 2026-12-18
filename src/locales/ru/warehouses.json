@@ -264,6 +264,12 @@
       "remove": "Удалить со склада",
       "history": "История",
       "historyAria": "История «{{name}}»",
+      "printLabel": "Печать наклейки",
+      "printLabelAria": "Печать наклейки «{{name}}»",
+      "labelDialog": {
+        "description": "{{name}} · {{market}}",
+        "submit": "Печать"
+      },
       "positions_one": "{{value}} позиция",
       "positions_few": "{{value}} позиции",
       "positions_many": "{{value}} позиций",
@@ -739,11 +745,16 @@
     "copies": "Количество",
     "copiesDecrease": "Уменьшить количество наклеек",
     "copiesIncrease": "Увеличить количество наклеек",
+    "copiesInput": "Количество наклеек (1–{{max}})",
     "print": "Печать QR-наклейки",
     "printSize": "Размер наклейки",
     "size": {
       "40x30": "Термо 40×30 мм",
       "58x40": "Термо 58×40 мм"
+    },
+    "sizeShort": {
+      "40x30": "40×30 мм",
+      "58x40": "58×40 мм"
     },
     "printTitle": "Наклейка {{code}}",
     "printBlocked": "Окно печати не открылось",

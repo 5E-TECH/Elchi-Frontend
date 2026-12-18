@@ -240,6 +240,12 @@
       "remove": "Remove from warehouse",
       "history": "History",
       "historyAria": "History of «{{name}}»",
+      "printLabel": "Print sticker",
+      "printLabelAria": "Print sticker for «{{name}}»",
+      "labelDialog": {
+        "description": "{{name}} · {{market}}",
+        "submit": "Print"
+      },
       "positions_one": "{{value}} item",
       "positions_other": "{{value}} items",
       "summary": "{{positions}} · {{pcs}}",
@@ -691,11 +697,16 @@
     "copies": "Copies",
     "copiesDecrease": "Fewer stickers",
     "copiesIncrease": "More stickers",
+    "copiesInput": "Number of stickers (1–{{max}})",
     "print": "Print QR sticker",
     "printSize": "Sticker size",
     "size": {
       "40x30": "Thermal 40×30 mm",
       "58x40": "Thermal 58×40 mm"
+    },
+    "sizeShort": {
+      "40x30": "40×30 mm",
+      "58x40": "58×40 mm"
     },
     "printTitle": "Sticker {{code}}",
     "printBlocked": "The print window didn't open",

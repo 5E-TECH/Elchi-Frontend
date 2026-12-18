@@ -14,7 +14,12 @@ import {
   Warehouse as WarehouseIcon,
 } from "lucide-react";
 import type { RootState } from "../../../app/config/store";
-import { canManageWarehouses, canViewAllWarehouses, warehouseStockWritable } from "../../../app/lib/access";
+import {
+  canCreateProducts,
+  canManageWarehouses,
+  canViewAllWarehouses,
+  warehouseStockWritable,
+} from "../../../app/lib/access";
 import {
   exportWarehouseStock,
   HqWarehouseBadge,
@@ -56,6 +61,7 @@ import { StockInDialog } from "./ui/StockInDialog";
 import { StockPanel, type StockFilters } from "./ui/StockPanel";
 import { RemoveStockDialog } from "./ui/RemoveStockDialog";
 import { EditWarehouseDialog } from "./ui/EditWarehouseDialog";
+import { StockLabelDialog } from "./ui/StockLabelDialog";
 import { ThresholdDialog } from "./ui/ThresholdDialog";
 import { WarehouseActionsMenu } from "./ui/WarehouseActionsMenu";
 import { WarehouseKpis } from "./ui/WarehouseKpis";
@@ -96,6 +102,9 @@ const WarehouseDetailPage = () => {
   const text = useWarehouseText();
   const { t } = text;
   const canManage = useSelector(canManageWarehouses);
+  // Mahsulot stikeri — mahsulot kodiga kira oladiganlar (`canCreateProducts`: superadmin, admin, registrator, menejer).
+  // Omborni ko'radiganlarning hammasi shu ro'yxatda (`canViewWarehouses`), ya'ni amalda — omborni ko'rgan har kim.
+  const canPrintLabels = useSelector(canCreateProducts);
   // Registrator — hamma omborlar ro'yxati bor (orqaga havola), lekin yozish yo'q.
   const canViewAll = useSelector(canViewAllWarehouses);
   const pausedHintId = useId();
@@ -140,6 +149,7 @@ const WarehouseDetailPage = () => {
   const [inventoryOpen, setInventoryOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [thresholdRow, setThresholdRow] = useState<WarehouseStockRow | null>(null);
+  const [labelRow, setLabelRow] = useState<WarehouseStockRow | null>(null);
   const [removeRow, setRemoveRow] = useState<WarehouseStockRow | null>(null);
   const [exporting, setExporting] = useState(false);
   const stockFilters = useRef<StockFilters>({ search: "", marketId: "", level: "" });
@@ -353,6 +363,7 @@ const WarehouseDetailPage = () => {
                   onHandTotal={warehouse.summary.onHand}
                   onEditThreshold={setThresholdRow}
                   onRemove={setRemoveRow}
+                  onPrintLabel={canPrintLabels ? setLabelRow : undefined}
                   onAddStock={() => setStockInOpen(true)}
                   historyHref={(row) => {
                     const params = writeHistoryFilters(searchParams, {
@@ -379,6 +390,7 @@ const WarehouseDetailPage = () => {
         </>
       )}
 
+      {canPrintLabels ? <StockLabelDialog row={labelRow} onClose={() => setLabelRow(null)} /> : null}
       {canWriteStock ? (
         <>
           <StockInDialog open={stockInOpen} warehouse={warehouse ?? null} onClose={() => setStockInOpen(false)} />
