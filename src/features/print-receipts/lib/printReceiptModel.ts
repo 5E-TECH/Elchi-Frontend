@@ -1,4 +1,8 @@
 import { formatOrderRef } from "../../../entities/order/model/orderNumber";
+import {
+  formatReplacementOrderRef,
+  readOrderReplacement,
+} from "../../../entities/order/model/orderReplacement";
 import { normalizeOrderStatus } from "../../../entities/order/model/statusRegistry";
 import type { OrderStatus } from "../../../entities/order/types/order";
 import { CURRENCY_LABEL, formatMoneyLocalized } from "../../../shared/lib/formatMoney";
@@ -73,6 +77,11 @@ export interface ReceiptOrderSource extends ReceiptContactSource {
    * Tashqi import texnik belgisi (`external_*`) chop etilmaydi.
    */
   operator?: string | null;
+  /**
+   * Almashtirish (lQjt6sKP, `readOrderReplacement`): bu buyurtma ESKI buyurtma o'rniga yuborilgan — eski buyurtmaning
+   * ichki id'si. Backend buyurtmaning to'liq yozuvida beradi (`GET /orders`, `/orders/:id`, pochta, market yangilari).
+   */
+  replacement_of_order_id?: string | number | null;
 }
 
 /**
@@ -111,6 +120,11 @@ export interface ReceiptOrderModel {
   operator: string;
   /** «Muammo bo'lsa» raqamlari. */
   contacts: string[];
+  /**
+   * Almashtirish buyurtmasi — ESKI buyurtma raqami «№EL-100081» (ekrandagi `formatReplacementOrderRef` bilan bir xil);
+   * oddiy buyurtma — `""`. Chek tepasida qora belgi: kuryer eski mahsulotni mijozdan olishi kerak (Rizo cheki kabi).
+   */
+  replacementOf: string;
 }
 
 /** Chek matnlari (doim o'zbekcha — maket «Til va format»). */
@@ -129,6 +143,15 @@ export const RECEIPT_TEXT = Object.freeze({
   operatorSeparator: "/",
   contact: "Muammo bo'lsa:",
   noQr: "QR yo'q",
+  /**
+   * Almashtirish belgisi (ega, 2026-12-18; Rizo chekidagi «ALMASHTIRISH — eski #… mahsuloti mijozdan olinib marketga
+   * qaytarilsin»). Joy yetmasa qisqarog'i olinadi — eski raqam hech qachon tushib qolmaydi.
+   */
+  replacement: Object.freeze([
+    (ref: string) => `ALMASHTIRISH · eski ${ref} mahsulotini oling`,
+    (ref: string) => `ALMASHTIRISH · eski ${ref} ni oling`,
+    (ref: string) => `ALMASHTIRISH · eski ${ref}`,
+  ] as const),
 });
 
 /** Ega qarori 3 (2026-10-29): qaytayotgan buyurtma qayta chop etilsa — ramkada «Qaytarish». */
@@ -303,5 +326,12 @@ export const toReceiptOrderModel = (source: ReceiptOrderSource): ReceiptOrderMod
     sender,
     operator: receiptOperatorOf(source.operator, sender),
     contacts: getReceiptContactPhones(source),
+    replacementOf: receiptReplacementOf(source),
   };
+};
+
+/** Almashtirish buyurtmasi → eski buyurtma raqami «№EL-100081»; oddiy buyurtma — `""`. */
+export const receiptReplacementOf = (source: Pick<ReceiptOrderSource, "replacement_of_order_id">): string => {
+  const { oldOrderId } = readOrderReplacement(source);
+  return oldOrderId ? normalizeReceiptText(formatReplacementOrderRef(oldOrderId)) : "";
 };

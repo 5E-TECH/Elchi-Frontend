@@ -266,6 +266,18 @@ describe("buildReturnPath — review tuzatishlari", () => {
     expect(buildReturnPath([], { ...HQ_ORDER, branch: null })!.hqName).toBeNull();
   });
 
+  it("HQ nomi noma'lum — «HQ» emas, berilgan tarjima («Bosh ofis»), `hqName` esa `null` (ega 2026-12-11)", () => {
+    const path = buildReturnPath([...BRANCH_TO_HQ].reverse(), HQ_ORDER, {
+      hqFallback: "Bosh ofis",
+      now: Date.parse("2026-10-08T21:00:00+05:00"),
+    })!;
+    const receivedAtHq = path.steps.at(-1)!;
+    expect(receivedAtHq).toMatchObject({ kind: "received", place: "Bosh ofis" });
+    const shown = path.steps.flatMap((step) => [step.place, step.to]).concat(path.pending?.place ?? null);
+    expect(shown).not.toContain("HQ");
+    expect(path.hqName).toBeNull();
+  });
+
   it("bekor qilinib, tiklangan va keyin `/returns` oqimida topshirilgan — eski bekor zanjiri olinmaydi", () => {
     const events = [
       ...BRANCH_TO_HQ.slice(0, 1),

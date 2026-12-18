@@ -96,9 +96,14 @@ type PanelProps = {
 
 /**
  * «Yo'lda» (maket `market-new-orders-cancelled-transit`: Buyurtma · Mijoz · Tuman / viloyat · Qayerda · Mahsulotlar ·
- * Summa) va «Olganlarim» (`…-received`: Buyurtma · Mijoz · Olingan · Joy va usul · Summa + sana oralig'i). Maketdagi
- * «Topshirgan xodim» ustuni yo'q — backend xodim nomini bermaydi (faqat `market_handover_by` id). Ro'yxat ≤ 5000 —
- * sahifalash brauzerda.
+ * Summa) va «Olganlarim» (`…-received`: Buyurtma · Mijoz · Olingan · Joy va usul · Mahsulotlar · Summa + sana
+ * oralig'i). Maketdagi «Topshirgan xodim» ustuni yo'q — backend xodim nomini bermaydi (faqat `market_handover_by` id).
+ * Ro'yxat ≤ 5000 — sahifalash brauzerda.
+ *
+ * MAHSULOT (ega, 2026-12-18; Rizo «Markazda turgan qaytarishlar» kabi): market posilkani raqam bilan emas, mahsulot
+ * bilan eslaydi — olib ketishga kelishdan oldin qaysi buyurtmaning qaysi mahsuloti ekanini bir qarashda ko'rsin.
+ * Shuning uchun mahsulot ustuni planshetda ham yashirilmaydi, telefon kartasida ham chiqadi («Olib ketishga tayyor»
+ * jadvali `CancelledOrdersTable` dagidek: har mahsulot alohida qatorda, «Nom · 2 ta»).
  */
 export const MarketReturnsPanel = ({ view, query, rows, truncated, range, onRangeChange }: PanelProps) => {
   const { t, i18n } = useTranslation(["newOrders", "orders"]);
@@ -126,12 +131,36 @@ export const MarketReturnsPanel = ({ view, query, rows, truncated, range, onRang
     (order: OrderListItem) => placeText(resolveCancelReturnPlace(order, "market")),
     [placeText],
   );
-  const productsText = useCallback(
+  /** «Bolalar kurtkasi · 1 ta» — «Olib ketishga tayyor» jadvalidagidek. */
+  const productLines = useCallback(
     (order: OrderListItem) =>
-      readProductLines(toOrderCardData(order))
-        .map((line) => `${line.name} · ${t("marketOrders.itemsQty", { value: number(line.quantity) })}`)
-        .join(", "),
+      readProductLines(toOrderCardData(order)).map((line) => ({
+        key: line.key,
+        name: line.name,
+        qty: `· ${t("marketOrders.itemsQty", { value: number(line.quantity) })}`,
+      })),
     [number, t],
+  );
+
+  const products: DataTableColumn<OrderListItem> = useMemo(
+    () => ({
+      id: "products",
+      header: t("cancelled.table.columns.products"),
+      cell: (order) => {
+        const lines = productLines(order);
+        if (lines.length === 0) return <span className="text-text-subtle">—</span>;
+        return (
+          <div className="flex flex-col gap-0.5 text-[13px]">
+            {lines.map((line) => (
+              <span key={line.key} className="whitespace-nowrap">
+                {line.name} <span className="text-text-muted">{line.qty}</span>
+              </span>
+            ))}
+          </div>
+        );
+      },
+    }),
+    [productLines, t],
   );
 
   const columns = useMemo<DataTableColumn<OrderListItem>[]>(() => {
@@ -189,12 +218,7 @@ export const MarketReturnsPanel = ({ view, query, rows, truncated, range, onRang
           header: t("cancelled.returns.columns.where"),
           cell: (order) => <OrderStatusBadge status={order.status} order={order} withPlace />,
         },
-        {
-          id: "products",
-          header: t("cancelled.table.columns.products"),
-          hideBelow: "lg",
-          cell: (order) => <span className="text-[13px]">{productsText(order) || "—"}</span>,
-        },
+        products,
         amount,
       ];
     }
@@ -225,14 +249,18 @@ export const MarketReturnsPanel = ({ view, query, rows, truncated, range, onRang
           );
         },
       },
+      products,
       amount,
     ];
-  }, [dateTime, isTransit, marketPlace, money, productsText, t]);
+  }, [dateTime, isTransit, marketPlace, money, products, t]);
 
   const renderCard = useCallback(
     (order: OrderListItem) => {
       const district = readOrderDistrict(toOrderCardData(order));
       const place = isTransit ? null : marketPlace(order);
+      const productsText = productLines(order)
+        .map((line) => `${line.name} ${line.qty}`)
+        .join(", ");
       return (
         <div className="flex min-w-0 flex-col gap-1 px-4 py-3">
           <span className="flex min-w-0 justify-between gap-2">
@@ -253,6 +281,12 @@ export const MarketReturnsPanel = ({ view, query, rows, truncated, range, onRang
               </>
             ) : null}
           </span>
+          {/* Mahsulot — telefonda ham (market olib ketishdan oldin nima olishini ko'rsin; «Olib ketishga tayyor» kartasidagidek). */}
+          {productsText ? (
+            <span className="text-[13px] text-text" data-testid="market-returns-card-products">
+              {productsText}
+            </span>
+          ) : null}
           {isTransit ? (
             <OrderStatusBadge status={order.status} order={order} withPlace />
           ) : (
@@ -266,7 +300,7 @@ export const MarketReturnsPanel = ({ view, query, rows, truncated, range, onRang
         </div>
       );
     },
-    [dateTime, isTransit, marketPlace, money],
+    [dateTime, isTransit, marketPlace, money, productLines],
   );
 
   const titleKey = isTransit ? "cancelled.returns.transitTitle" : "cancelled.returns.receivedTitle";

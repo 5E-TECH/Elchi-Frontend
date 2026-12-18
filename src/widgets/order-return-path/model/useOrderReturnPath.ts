@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import {
   orderActivityLogApi,
   resolveCancelReturnStage,
@@ -59,10 +60,13 @@ export const useOrderReturnPath = (
     meta: { silentError: true },
   });
 
+  const { t } = useTranslation("orders");
+  // HQ nomi noma'lum bo'lsa «HQ» emas — «Bosh ofis» / «Головной офис» (ega 2026-12-11).
+  const hqFallback = t("tracking.holderValue.hq");
   const events = useMemo(() => readEvents(query.data), [query.data]);
   const path = useMemo(
-    () => (enabled ? buildReturnPath(events, order, { hqName: options.hqName }) : null),
-    [enabled, events, order, options.hqName],
+    () => (enabled ? buildReturnPath(events, order, { hqName: options.hqName, hqFallback }) : null),
+    [enabled, events, order, options.hqName, hqFallback],
   );
 
   return {

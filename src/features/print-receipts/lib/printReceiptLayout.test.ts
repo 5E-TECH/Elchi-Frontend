@@ -995,3 +995,112 @@ describe("faint Elchi mark in the background (ega so'rovi 2026-11-09)", () => {
     ]);
   });
 });
+
+describe("almashtirish belgisi (ega, 2026-12-18; Rizo cheki kabi)", () => {
+  const replacement = (source: ReceiptOrderSource, oldId: string | number = "81") => ({
+    ...source,
+    replacement_of_order_id: oldId,
+  });
+  const bannerOf = (label: ReceiptLabel) => texts(label).find((op) => op.text.startsWith("ALMASHTIRISH"));
+
+  it("oddiy buyurtmada belgi yo'q — chek o'zgarmaydi", () => {
+    const plain = layout(RECEIPT_SAMPLES.main);
+    expect(plain.some((label) => bannerOf(label))).toBe(false);
+    expect(layout({ ...RECEIPT_SAMPLES.main, replacement_of_order_id: null })).toEqual(plain);
+  });
+
+  it("termal: sarlavha chizig'i ostida, R1 enida qora belgi; eski raqam to'liq; ism belgi ostidan boshlanadi", () => {
+    const [label, ...rest] = layout(replacement(RECEIPT_SAMPLES.main));
+    expect(rest).toHaveLength(0);
+    const { r1, banner } = THERMAL_ORDER_SPEC;
+    expect(rects(label)).toContainEqual({
+      kind: "rect",
+      x: r1.x,
+      y: r1.top,
+      w: r1.w,
+      h: banner.h,
+      radius: banner.radius,
+    });
+    const mark = bannerOf(label)!;
+    expect(mark).toMatchObject({ weight: 700, paper: true });
+    expect(mark.text).toBe("ALMASHTIRISH · eski №EL-100081 mahsulotini oling");
+    expect(mark.pt).toBeGreaterThanOrEqual(banner.pt - 1.5);
+    // Belgi R1 ichida, markazda — QR ustuniga (74 mm) tegmaydi.
+    const width = measure(mark.text, mark.pt, 700);
+    expect(mark.x).toBeGreaterThanOrEqual(r1.x + banner.radius - 1e-9);
+    expect(mark.x + width).toBeLessThanOrEqual(r1.x + r1.w - banner.radius + 1e-9);
+    near(mark.x + width / 2, r1.x + r1.w / 2, 0.01);
+    // A blok belgidan keyin: ism qatori belgi + oraliqdan pastda; hamma narsa hali ham bitta yorliqda.
+    const [name] = lines(label, 13);
+    expect(name.text).toBe("Dilnoza Karimova");
+    // (baseline 0,001 mm ga yaxlitlanadi)
+    expect(name.top).toBeGreaterThanOrEqual(r1.top + banner.h + banner.gap - 0.01);
+    // Sarlavha, QR, yetkazish turi va sana joyida qoladi.
+    expect(text(label, "№10241")).toMatchObject({ x: 2, pt: 18 });
+    expect(qrOf(label)).toMatchObject({ x: 74, y: 4 });
+    expect(text(label, "UYGACHA")).toMatchObject({ paper: true });
+    // Mahsulot va izoh baribir chiqadi (kesilmaydi).
+    const printed = texts(label).map((op) => op.text).join(" ");
+    expect(printed).toContain("Smart soat X8 Pro ×1");
+    expect(printed).toContain("Soat 18:00 dan keyin qo'ng'iroq qiling");
+  });
+
+  it("1/2 + 2/2: belgi har yorliqda; manzil va izoh kesilmaydi", () => {
+    const labels = layout(replacement(RECEIPT_SAMPLES.e));
+    expect(labels.length).toBeGreaterThanOrEqual(2);
+    for (const label of labels) expect(bannerOf(label)?.text).toContain("№EL-100081");
+    const printed = labels
+      .flatMap((label) => texts(label).map((op) => op.text))
+      .join(" ")
+      .replace(/\s+/g, " ");
+    for (const word of `${RECEIPT_SAMPLES.e.address} ${LONG_COMMENT}`.split(" ")) expect(printed).toContain(word);
+  });
+
+  it("uzun raqam — qisqaroq matn, lekin eski raqam doim to'liq; hamma narsa 2 mm chekka ichida", () => {
+    const sources = [
+      replacement(RECEIPT_SAMPLES.main),
+      replacement(RECEIPT_SAMPLES.longName, "123456789"),
+      replacement(RECEIPT_SAMPLES.a, "9999999999999"),
+      replacement(RECEIPT_SAMPLES.e),
+    ];
+    for (const source of sources) {
+      for (const label of layout(source)) {
+        const mark = bannerOf(label)!;
+        expect(mark.text).toMatch(/^ALMASHTIRISH · eski №EL-\d+/);
+        for (const op of label.ops) {
+          if (op.kind === "text") {
+            expect(op.x).toBeGreaterThanOrEqual(2 - 1e-9);
+            expect(op.x + measure(op.text, op.pt, op.weight)).toBeLessThanOrEqual(98 + 0.05);
+            expect(op.baseline).toBeLessThanOrEqual(58);
+          } else if (op.kind === "rect" || op.kind === "frame") {
+            expect(op.x).toBeGreaterThanOrEqual(2 - 1e-9);
+            expect(op.x + op.w).toBeLessThanOrEqual(98 + 1e-9);
+            expect(op.y + op.h).toBeLessThanOrEqual(58 + 1e-9);
+          }
+        }
+      }
+    }
+    const [long] = layout(replacement(RECEIPT_SAMPLES.main, "9999999999999"));
+    expect(bannerOf(long)!.text).toContain("№EL-10000000099999");
+  });
+
+  it("A4 katagi: belgi R1 ichida, matn sig'adi", () => {
+    const [label] = layoutOrderReceipt(
+      toReceiptOrderModel(replacement(RECEIPT_SAMPLES.main)),
+      { measure },
+      A4_ORDER_SPEC,
+    );
+    const { r1, banner } = A4_ORDER_SPEC;
+    expect(rects(label)).toContainEqual({
+      kind: "rect",
+      x: r1.x,
+      y: r1.top,
+      w: r1.w,
+      h: banner.h,
+      radius: banner.radius,
+    });
+    const mark = bannerOf(label)!;
+    expect(mark.x + measure(mark.text, mark.pt, 700)).toBeLessThanOrEqual(r1.x + r1.w + 1e-9);
+    expect(mark.text).toContain("№EL-100081");
+  });
+});

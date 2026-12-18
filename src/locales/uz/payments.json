@@ -182,7 +182,7 @@
   "fillCashbox": "Kassani to'ldirish",
   "spendFromCashbox": "Kassadan xarajat",
   "courierToBranchTransfer": "Kuryerdan filialga o'tkazma",
-  "hqToMarketTransfer": "HQdan marketga o'tkazma",
+  "hqToMarketTransfer": "Bosh ofisdan marketga o'tkazma",
   "cashDetailTypeUnknown": "Kassa turi aniqlanmadi — xavfsizlik uchun to'lov formasi ko'rsatilmaydi. Kassalar ro'yxatidan qaytadan oching.",
   "cashDetailNotMarketCashbox": "Bu market kassasi emas — to'lov yuborilmadi.",
   "financialBalanceSourceManualIncome": "Qo'lda kirim",
@@ -230,7 +230,7 @@
   ,"branchToMainPaymentError": "Asosiy filialga to'lov o'tkazishda xatolik yuz berdi"
   ,"branchToMarketPaymentSuccess": "Filialdan marketga o'tkazma qabul qilindi"
   ,"branchToMarketPaymentError": "Filialdan marketga o'tkazmani yozishda xatolik yuz berdi"
-  ,"branchToMainSource": "Filialdan HQga o'tkazma"
+  ,"branchToMainSource": "Filialdan bosh ofisga o'tkazma"
   ,"mainBranchFallback": "Asosiy filial"
   ,"unknown": "Noma'lum"
   ,"statusSold": "Sotilgan"

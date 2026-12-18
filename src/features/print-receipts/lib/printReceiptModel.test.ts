@@ -4,6 +4,7 @@ import {
   formatReceiptDate,
   movedDistrictRegionName,
   receiptAmountOf,
+  receiptReplacementOf,
   toReceiptOrderModel,
   type ReceiptOrderSource,
 } from "./printReceiptModel";
@@ -110,6 +111,7 @@ describe("receipt fields (TZ F3)", () => {
       sender: "Baraka Shop",
       operator: "",
       contacts: ["+998 71 200 11 22"],
+      replacementOf: "",
     });
   });
 
@@ -347,5 +349,15 @@ describe("receipt text: Cyrillic and Uzbek apostrophes (TZ F2)", () => {
     ]);
     expect(splitFaceRuns("ғ", 500)).toEqual([{ face: "noto-500", text: "ғ" }]);
     expect(splitFaceRuns("ҳ", 600)).toEqual([{ face: "noto-700", text: "ҳ" }]);
+  });
+});
+
+describe("almashtirish (ega, 2026-12-18)", () => {
+  it("`replacement_of_order_id` → eski buyurtma raqami «№EL-…» (ekrandagi bilan bir xil); yo'q — bo'sh", () => {
+    expect(toReceiptOrderModel(order({ replacement_of_order_id: "81" })).replacementOf).toBe("№EL-100081");
+    expect(toReceiptOrderModel(order({ replacement_of_order_id: 7 })).replacementOf).toBe("№EL-100007");
+    expect(toReceiptOrderModel(order()).replacementOf).toBe("");
+    expect(receiptReplacementOf({ replacement_of_order_id: null })).toBe("");
+    expect(receiptReplacementOf({ replacement_of_order_id: "  " })).toBe("");
   });
 });
