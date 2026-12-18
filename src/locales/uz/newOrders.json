@@ -793,6 +793,7 @@
     "noneSelected": "Buyurtma tanlanmagan",
     "selectionHint": "Chop etish va qabul qilish faqat tanlanganlarga qo'llanadi",
     "selectionHintPrintOnly": "Chop etish faqat tanlanganlarga qo'llanadi",
+    "selectionHintMarket": "Tanlanganlarning chekini chop etib, posilkaga yopishtiring — qabul qilishni pochta xodimi bajaradi",
     "transferHint": "Qabul qilinganlar bosh ofisga jo'natish uchun yangi paketga qo'shiladi — <batches>Paketlar</batches>",
     "clearSelection": "Tanlovni bekor qilish",
     "printMenuTitle": "{{value}} ta yorliq · 100×60 mm",

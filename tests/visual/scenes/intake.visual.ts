@@ -1,8 +1,8 @@
 import { defineScene, expect, fixture } from "../support/test";
 
 /**
- * «Qabul va yaratish» sahnalari: market yangi buyurtmalari (menejer, HYBRID — tanlov paneli) va bekor
- * qilinganlarni marketga topshirish (superadmin — «Market QR kerak», USB skaner tayyor).
+ * «Qabul va yaratish» sahnalari: market yangi buyurtmalari (menejer, HYBRID — tanlov paneli; market o'zi — faqat
+ * chop etish) va bekor qilinganlarni marketga topshirish (superadmin — «Market QR kerak», USB skaner tayyor).
  * Ma'lumot sintetik (`tests/visual/fixtures/<sahna>/`), raqamlar maketdan; vaqtlar muzlatilgan soatdan oldin.
  *
  * Market id raqam: `/new-orders/:marketId` sahifasi `Number(marketId)` bilan so'raydi (spec'dagi `m7` — o'rinbosar).
@@ -27,6 +27,27 @@ defineScene({
     await row.uncheck();
     await expect(row).not.toBeChecked();
     await expect(page.getByRole("button", { name: /Qabul qilish — 5 ta/ }).first()).toBeVisible();
+  },
+});
+
+// Ega 2026-12-18: market o'z ro'yxatida chekni o'zi chop etadi (qabul yo'q) — ikkita buyurtma tanlangan,
+// «Chop etish 2», izoh «… qabul qilishni pochta xodimi bajaradi»; «Qabul qilish» tugmasi va skaner yo'q.
+defineScene({
+  id: "market-own-new-orders",
+  route: "/new-orders/5",
+  role: "market",
+  maket: ["market-new-orders-list"],
+  api: {
+    "GET orders/markets/5/new": fixture("market-new-orders/orders.json"),
+  },
+  act: async (page) => {
+    for (const id of ["10331", "10327"]) {
+      const box = page.getByRole("checkbox", { name: `№${id} ni tanlash` }).first();
+      await box.check();
+      await expect(box).toBeChecked();
+    }
+    await expect(page.getByRole("button", { name: "Chop etish 2" }).first()).toBeEnabled();
+    await expect(page.getByRole("button", { name: /Qabul qilish/ })).toHaveCount(0);
   },
 });
 

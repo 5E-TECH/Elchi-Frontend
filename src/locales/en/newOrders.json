@@ -821,6 +821,7 @@
     "noneSelected": "No orders selected",
     "selectionHint": "Printing and receiving apply only to the selected orders",
     "selectionHintPrintOnly": "Printing applies only to the selected orders",
+    "selectionHintMarket": "Print labels for the selected orders and stick them on the parcels — post staff will receive them",
     "transferHint": "Received orders are added to a new batch to send to HQ — <batches>Batches</batches>",
     "clearSelection": "Clear selection",
     "printMenuTitle": "Labels: {{value}} · 100×60 mm",
