@@ -92,7 +92,9 @@ export type SiteOrderEdit = {
 
 /**
  * Tuzatilgan qator: payload ulanish xaritasi bo'yicha yangilanadi, ko'rinish undan qayta o'qiladi. Kalit (QR)
- * o'zgarmaydi, eski xato o'chadi, `edited` belgisi qoladi.
+ * o'zgarmaydi, eski xato o'chadi, `edited` belgisi qoladi. Dublikat tekshiruvi belgilari (`pendingOrder`,
+ * `possibleDuplicate`, `confirmed`) saqlanadi: tuzatish «ehtimoliy dublikat»ni tasdiqlash EMAS — aks holda
+ * skanerlash = qabul (2026-12-18) qatorni operator so'ramay qabul qilib yuborardi.
  */
 export const applySiteEdit = (
   row: SiteOrderPreview,
@@ -115,5 +117,14 @@ export const applySiteEdit = (
     set(mapping.total_price_field, edit.amount);
     set(mapping.delivery_price_field, 0);
   }
-  return { ...toSitePreview(payload, mapping, row.qr), key: row.key, qr: row.qr, error: undefined, edited: true };
+  return {
+    ...toSitePreview(payload, mapping, row.qr),
+    key: row.key,
+    qr: row.qr,
+    pendingOrder: row.pendingOrder,
+    possibleDuplicate: row.possibleDuplicate,
+    confirmed: row.confirmed,
+    error: undefined,
+    edited: true,
+  };
 };

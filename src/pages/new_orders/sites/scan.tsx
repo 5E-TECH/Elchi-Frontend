@@ -3,12 +3,11 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, Clock, Globe, ScanLine } from "lucide-react";
+import { Clock, Globe, ScanLine } from "lucide-react";
 import { getBackendErrorMessage } from "../../../shared/lib/backendError";
 import { cx } from "../../../shared/lib/cx";
 import { formatDateTimeLocalized, formatTimeLocalized } from "../../../shared/lib/formatDateTime";
 import { formatMoneyLocalized, formatNumberLocalized } from "../../../shared/lib/formatMoney";
-import { notify } from "../../../shared/lib/notify";
 import { latinizeKeyboardLayout } from "../../../shared/lib/scanToken";
 import { playScanFeedback } from "../../../shared/lib/scanner/feedback";
 import { useScanTarget, type ScanTargetListItem } from "../../../shared/lib/scanner/scanTargets";
@@ -21,7 +20,6 @@ import { incomingOrdersKey, incomingSourcesKey, receiveTokensInChunks } from "..
 import { isOrderReceiveClosedError, useOrderIntake } from "../../../entities/order-intake";
 import {
   Badge,
-  Button,
   Card,
   EmptyState,
   ErrorState,
@@ -29,7 +27,6 @@ import {
   Skeleton,
   Spinner,
   TONE_SOFT,
-  useConfirm,
 } from "../../../shared/ui/primitives";
 import ScanInput from "../../incoming-orders/ui/ScanInput";
 import { ScanMessage, type ScanMessageData, type ScanMessageUndo } from "../../incoming-orders/ui/ScanMessage";
@@ -44,6 +41,7 @@ import {
   type SiteOrderPreview,
 } from "./model/siteOrder";
 import { applySiteEdit, siteProblems, type SiteOrderEdit } from "./model/siteEdit";
+import { isEditableState, isWaitingState, siteRowState, type SiteRowState } from "./model/siteAccept";
 import {
   decideSiteScan,
   findListDuplicate,
@@ -69,36 +67,49 @@ const httpStatus = (error: unknown) => (error as { response?: { status?: number 
 /** Skan xabarining kulrang davomi: «Rustam Jo'rayev, +998 90 …». */
 const previewDetail = (row: SiteOrderPreview) => [row.name, row.address].filter(Boolean).join(", ") || undefined;
 
+/** Kamera ro'yxatidagi rang: qabul qilingan — yashil, tuzatish kerak — qizil, tasdiq yoki qabul ochilishini kutadi — sariq. */
+const CAMERA_TONE: Record<SiteRowState, ScanTargetListItem["tone"]> = {
+  accepted: "success",
+  already: "neutral",
+  sending: "neutral",
+  ready: "neutral",
+  failed: "danger",
+  problem: "danger",
+  possible: "warning",
+  closed: "warning",
+};
+
 /** Saytdan QR qidiruvi — bir vaqtda ko'pi bilan shuncha so'rov (skan auditi #23). */
 const SITE_SEARCH_CONCURRENCY = 2;
 
 /**
  * «TASHQI SAYTLAR» → SAYT SKANI (BeePost «Tashqi buyurtmalar» naqshi).
  *
- * Oqim:
+ * Oqim — SKANERLASH = QABUL (ega 2026-12-18, `model/siteAccept.ts`):
  *  1. Operator posilkadagi saytning QR'ini skanerlaydi (USB skaner, maydon yoki kamera).
- *  2. Elchi saytdan shu QR bo'yicha buyurtmani so'raydi (`search-by-qr`) va uni RO'YXATGA qo'shadi — hali hech
- *     narsa yaratilmaydi; noto'g'ri skanerlangan posilka «olib tashlash» bilan chiqariladi.
- *  3. «Qabul qilish» (tasdiq bilan): buyurtmalar ulanishning marketi nomidan yaratiladi (`orders/external/receive`)
- *     va o'sha zahoti QR bo'yicha qabul qilinadi (`orders/external/receive-by-scan` — skan qabulining yagona yo'li,
- *     kun tartibi va filial chegarasi bilan). O'tmagan qator ro'yxatda sababi bilan qoladi.
+ *  2. Elchi saytdan shu QR bo'yicha buyurtmani so'raydi (`search-by-qr`), bazadagi dublikatni tekshiradi va qatorni
+ *     ro'yxatga qo'shadi.
+ *  3. Muammosiz qator O'ZI qabulga ketadi — «Qabul qilish» tugmasi yo'q: buyurtma ulanishning marketi nomidan
+ *     yaratiladi (`orders/external/receive`) va o'sha zahoti QR bo'yicha qabul qilinadi
+ *     (`orders/external/receive-by-scan` — skan qabulining yagona yo'li, kun tartibi va filial chegarasi bilan).
+ *     Qabul qilingan qator ro'yxatda «Qabul qilindi» bo'lib qoladi; o'tmagani — sababi bilan.
  *
  * XATO MA'LUMOT SHU YERDA TUZATILADI (ega 2026-11-25): telefon xato / yo'q, tuman aniqlanmagan yoki summa o'qilmagan
  * bo'lsa qator skanerlanishi bilan qizil bo'ladi va «Tuzatish» oynasi ochiladi (`SiteOrderEditDialog`). Tuzatilmagan
- * qator serverga yuborilmaydi — qolganlari qabul qilinaveradi.
+ * qator serverga yuborilmaydi, saqlangach o'zi qabulga ketadi. «Ehtimoliy dublikat» operator tasdig'ini kutadi.
  *
  * SKANLAR NAVBATDA: har skan saytga so'rov, USB skaner esa tez — so'rovlar ketma-ket yuboriladi, takror QR
- * navbatdaligida ham ushlanadi (aks holda bitta posilka ikki qator bo'lardi).
+ * navbatdaligida ham ushlanadi (aks holda bitta posilka ikki qator bo'lardi). Qabul ham navbatda: bitta yuborish
+ * ketayotganda tayyor bo'lgan qatorlar keyingi bo'lakda birga ketadi (har posilkaga alohida so'rov emas).
  *
  * Maket yo'q — eng yaqini eski `*-integrations-legacy-source-detail` (2026-12-03 da olib tashlandi; sarlavha «← orqaga · nom · Ulangan»,
  * «Skanerlash» kartasi, «Skanerlangan buyurtmalar» jadvali) va `superadmin-neworders-incoming-scan` (skaner maydoni,
- * raqamlar, oxirgi skan xabari, «Qabul qilish» — yagona asosiy tugma).
+ * raqamlar, oxirgi skan xabari).
  */
 const SiteScanPage = () => {
   const { t, i18n } = useTranslation(["newOrders", ORDER_STATUS_NS]);
   const language = i18n.resolvedLanguage ?? i18n.language;
   const { integrationId } = useParams<{ integrationId: string }>();
-  const confirm = useConfirm();
   const client = useQueryClient();
 
   const query = useGetIntegrationById(integrationId, { silentError: true });
@@ -135,7 +146,20 @@ const SiteScanPage = () => {
   const editing = rows.find((row) => row.key === editingKey) ?? null;
 
   const [message, setMessage] = useState<ScanMessageData | null>(null);
-  const [accepting, setAccepting] = useState(false);
+  /**
+   * Ogohlantirishlar hisobi (skan rad etildi, tuzatish kerak, dublikat …). Qabul natijasi kech keladi: shu orada
+   * keyingi skan ogohlantirish chiqargan bo'lsa, «qabul qilindi» uni bosib ketmaydi (ovozi baribir chalinadi).
+   */
+  const alertSeqRef = useRef(0);
+  const show = useCallback((next: ScanMessageData) => {
+    if (next.tone !== "success") alertSeqRef.current += 1;
+    setMessage(next);
+  }, []);
+
+  /** Kun tartibi bo'yicha qabul yopiq — qatorlar kutadi (`siteAccept.ts` → `closed`), ochilgach o'zi ketadi. */
+  const receiveClosedRef = useRef(receiveClosed);
+  /** Qabul navbati ishlayapti (bir vaqtda bitta yuborish). */
+  const sendingRef = useRef(false);
 
   /** Saytga ketishi kerak bo'lgan QR'lar (navbat) va hozir so'ralayotgani — takror skanni ushlash uchun. */
   const queueRef = useRef<string[]>([]);
@@ -182,7 +206,7 @@ const SiteScanPage = () => {
       if (!previews.length) {
         const text = t("sites.notFound");
         void playScanFeedback("missing", text, undefined, { voice: "notFound" });
-        setMessage({ tone: "error", text, detail: qr });
+        show({ tone: "error", text, detail: qr });
         return;
       }
       const inList = (preview: SiteOrderPreview, list: readonly SiteOrderPreview[]) =>
@@ -196,7 +220,7 @@ const SiteScanPage = () => {
       const showListDuplicate = () => {
         const text = t("sites.duplicate", { order: siteOrderLabel(previews[0]) });
         void playScanFeedback("error", text, undefined, { voice: "duplicate" });
-        setMessage({ tone: "warn", text });
+        show({ tone: "warn", text });
       };
       if (!candidates.length) {
         showListDuplicate();
@@ -252,49 +276,54 @@ const SiteScanPage = () => {
         if (blocked.reason === "received") {
           const text = t("sites.dup.received", { order });
           void playScanFeedback("error", text, undefined, { voice: "duplicate" });
-          setMessage({ tone: "warn", text, detail: matchDetail(blocked.match) });
+          show({ tone: "warn", text, detail: matchDetail(blocked.match) });
         } else if (blocked.reason === "cancelled") {
           const text = t("sites.dup.cancelled", { order });
           void playScanFeedback("error", text, undefined, { voice: "error" });
-          setMessage({ tone: "warn", text, detail: matchDetail(blocked.match, t("sites.dup.cancelledHint")) });
+          show({ tone: "warn", text, detail: matchDetail(blocked.match, t("sites.dup.cancelledHint")) });
         } else {
           const text = t("sites.dup.qrTaken", { order });
           void playScanFeedback("error", text, undefined, { voice: "error" });
-          setMessage({ tone: "error", text, detail: matchDetail(blocked.match) });
+          show({ tone: "error", text, detail: matchDetail(blocked.match) });
         }
         return;
       }
       updateRows((prev) => [...fresh, ...prev]);
+      // Muammosiz qatorlar shu zahoti qabulga ketadi; xabar va ovoz — qabul natijasida (`announce`).
+      void drain();
       const twin = fresh.find((row) => row.possibleDuplicate);
       if (twin) {
         const text = t("sites.dup.possible", { order: siteOrderLabel(twin) });
         void playScanFeedback("error", text, undefined, { voice: "duplicate" });
-        setMessage({ tone: "warn", text, detail: possible.get(twin.key), undoIds: [twin.key] });
+        show({ tone: "warn", text, detail: possible.get(twin.key), undoIds: [twin.key] });
         return;
       }
-      const broken = fresh.find((row) => siteProblems(row, districtsRef.current).length);
-      if (broken) {
-        const [problem] = siteProblems(broken, districtsRef.current);
-        const text = t("sites.addedProblem", { order: siteOrderLabel(broken) });
-        void playScanFeedback("error", text, undefined, { voice: "added" });
-        setMessage({ tone: "warn", text, detail: t(`sites.reason.${problem}`), undoIds: fresh.map((row) => row.key) });
+      const broken = fresh.filter((row) => siteProblems(row, districtsRef.current).length);
+      if (broken.length) {
+        const [problem] = siteProblems(broken[0], districtsRef.current);
+        const text = t("sites.addedProblem", { order: siteOrderLabel(broken[0]) });
+        void playScanFeedback("error", text, undefined, { voice: "error" });
+        show({ tone: "warn", text, detail: t(`sites.reason.${problem}`), undoIds: broken.map((row) => row.key) });
         return;
       }
-      const text = t("sites.added", { order: siteOrderLabel(fresh[0]) });
-      void playScanFeedback("success", text, undefined, { voice: "added" });
-      setMessage({
+      if (receiveClosedRef.current) {
+        const text = t("sites.addedClosed", { order: siteOrderLabel(fresh[0]) });
+        void playScanFeedback("error", text, undefined, { voice: "wait" });
+        show({ tone: "warn", text, detail: t("sites.addedClosedDetail"), undoIds: fresh.map((row) => row.key) });
+        return;
+      }
+      show({
         tone: "success",
         text:
           fresh.length > 1
-            ? t("sites.addedMany", { value: formatNumberLocalized(fresh.length, { language }) })
-            : text,
+            ? t("sites.receivingMany", { value: formatNumberLocalized(fresh.length, { language }) })
+            : t("sites.receiving", { order: siteOrderLabel(fresh[0]) }),
         detail:
           fresh.length > 1
             ? undefined
             : fresh[0].pendingOrder
               ? t("sites.dup.pendingDetail", { order: fresh[0].pendingOrder })
               : previewDetail(fresh[0]),
-        undoIds: fresh.map((row) => row.key),
       });
     } catch (error) {
       const notFound = httpStatus(error) === 404;
@@ -302,7 +331,7 @@ const SiteScanPage = () => {
       void playScanFeedback(notFound ? "missing" : "error", text, undefined, {
         voice: notFound ? "notFound" : "error",
       });
-      setMessage({ tone: "error", text, detail: getBackendErrorMessage(error) ?? qr });
+      show({ tone: "error", text, detail: getBackendErrorMessage(error) ?? qr });
     }
   };
 
@@ -329,7 +358,7 @@ const SiteScanPage = () => {
     if (!integration) {
       const text = t("sites.notReady");
       void playScanFeedback("error", text, undefined, { voice: "wait" });
-      setMessage({ tone: "error", text });
+      show({ tone: "error", text });
       return;
     }
     const queued = queueRef.current.includes(qr) || inFlightRef.current.has(qr);
@@ -337,14 +366,18 @@ const SiteScanPage = () => {
       // Hali saytdan javob kelmagan — «allaqachon ro'yxatda» emas (u yolg'on bo'lardi), «qidirilmoqda».
       const text = t("sites.inProgress", { qr });
       void playScanFeedback("duplicate", text, undefined, { silent: true, step: true });
-      setMessage({ tone: "warn", text });
+      show({ tone: "warn", text });
       return;
     }
     const existing = rowsRef.current.find((row) => row.key === qr);
     if (existing) {
-      const text = t("sites.duplicate", { order: siteOrderLabel(existing) });
+      // Shu sessiyada qabul qilingan posilka — «allaqachon qabul qilingan» (Q1 bilan bir xil matn).
+      const text =
+        existing.stage === "accepted"
+          ? t("sites.dup.received", { order: siteOrderLabel(existing) })
+          : t("sites.duplicate", { order: siteOrderLabel(existing) });
       void playScanFeedback("error", text, undefined, { voice: "duplicate" });
-      setMessage({ tone: "warn", text });
+      show({ tone: "warn", text });
       return;
     }
     queueRef.current.push(qr);
@@ -363,7 +396,8 @@ const SiteScanPage = () => {
   const removeRows = useCallback(
     (keys: readonly string[]) => {
       const drop = new Set(keys);
-      updateRows((prev) => prev.filter((row) => !drop.has(row.key)));
+      // Qabulga ketgan yoki qabul qilingan qator — endi buyurtma, ro'yxatdan «olib tashlab» bo'lmaydi.
+      updateRows((prev) => prev.filter((row) => !drop.has(row.key) || row.stage !== undefined));
       inputRef.current?.focus();
     },
     [updateRows],
@@ -395,55 +429,67 @@ const SiteScanPage = () => {
     const row = editing;
     if (!row) return;
     updateRows((prev) => prev.map((item) => (item.key === row.key ? applySiteEdit(item, mapping, edit) : item)));
-    setMessage({ tone: "success", text: t("sites.edit.saved", { order: edit.name || siteOrderLabel(row) }) });
+    show({ tone: "success", text: t("sites.edit.saved", { order: edit.name || siteOrderLabel(row) }) });
     closeEdit();
+    // Tuzatilgan qator endi muammosiz bo'lsa — o'zi qabulga ketadi.
+    void drain();
   };
 
-  /** Serverga ketadiganlar — oldindan tekshiruvdan o'tganlari (tuzatilmagani ro'yxatda qoladi). */
-  const readyRows = rows.filter((row) => !siteProblems(row, districts).length);
-
-  const accept = async () => {
-    const current = rowsRef.current.filter((row) => !siteProblems(row, districtsRef.current).length);
-    if (!integration || !current.length) return;
+  /**
+   * Bir bo'lak qatorni qabul qiladi: avval yaratish (`orders/external/receive`), so'ng QR bo'yicha qabul
+   * (`receive-by-scan`). Qabul qilingani ro'yxatda «Qabul qilindi» bo'lib qoladi, o'tmagani — sababi bilan; kun
+   * tartibi bo'yicha yopilgan bo'lsa — qatorlar kutishga qaytadi (qabul ochilgach o'zi ketadi).
+   */
+  const sendRows = async (batch: readonly SiteOrderPreview[]) => {
     const errors = new Map<string, string>();
-
-    // 1) Yaratish. Birinchi bo'lak yiqilsa — hech narsa yaratilmagan, xato yuqoriga (qatorlar o'zgarmaydi).
-    const imported = await importSiteOrders(
-      integration.id,
-      current.map((row) => ({ key: row.key, payload: row.payload })),
-    );
-    imported.skipped.forEach((skip) => {
-      // `already_exists` — bor buyurtma, qabul baribir so'raladi; sayt ID'siz qatorni topib bo'lmaydi.
-      if (EXISTING_SKIP_REASONS.includes(skip.reason) || skip.external_id === null) return;
-      const row = current.find((item) => item.externalId === String(skip.external_id));
-      if (row) errors.set(row.key, reasonText(skip.reason));
-    });
-    imported.failed.forEach((fail) => {
-      errors.set(fail.key, getBackendErrorMessage(fail.reason) ?? t("sites.sendFailed"));
-    });
-
-    // 2) Qabul — yaratilgan (yoki avval yaratilib, qabul qilinmay qolgan) buyurtmalar QR bo'yicha.
-    const toReceive = current.filter((row) => !errors.has(row.key));
-    let received = 0;
+    let closed = false;
     /** Avval qabul qilingan (boshqa xodim yoki oldingi urinish) — xato emas, lekin jim ham emas (2026-12-17). */
-    let already = 0;
-    if (toReceive.length) {
-      try {
-        const result = await receiveTokensInChunks(toReceive.map((row) => row.qr));
-        received = result.received;
-        const alreadyTokens = new Set((result.alreadyReceived ?? []).map((item) => item.token));
-        already = toReceive.filter((row) => alreadyTokens.has(row.qr)).length;
-        result.unmatched.forEach((miss) => {
-          const row = toReceive.find((item) => item.qr === miss.token);
-          if (row) errors.set(row.key, miss.reason);
-        });
-      } catch (error) {
-        // Buyurtmalar yaratildi, qabul esa o'tmadi (masalan kun tartibi bo'yicha yopildi): qatorlar qoladi, keyingi
-        // urinishda yaratish «already_exists» bilan o'tadi va qabul qaytadan so'raladi.
-        if (isOrderReceiveClosedError(error)) void refetchIntake();
-        const reason = getBackendErrorMessage(error) ?? t("sites.acceptError");
-        toReceive.forEach((row) => errors.set(row.key, reason));
+    let alreadyTokens = new Set<string>();
+    const onFailure = (error: unknown, rows: readonly SiteOrderPreview[]) => {
+      if (isOrderReceiveClosedError(error)) {
+        closed = true;
+        receiveClosedRef.current = true;
+        void refetchIntake();
+        return;
       }
+      const reason = getBackendErrorMessage(error) ?? t("sites.acceptError");
+      rows.forEach((row) => errors.set(row.key, reason));
+    };
+
+    try {
+      // 1) Yaratish. Birinchi bo'lak yiqilsa — hech narsa yaratilmagan.
+      const imported = await importSiteOrders(
+        contextRef.current.id,
+        batch.map((row) => ({ key: row.key, payload: row.payload })),
+      );
+      imported.skipped.forEach((skip) => {
+        // `already_exists` — bor buyurtma, qabul baribir so'raladi; sayt ID'siz qatorni topib bo'lmaydi.
+        if (EXISTING_SKIP_REASONS.includes(skip.reason) || skip.external_id === null) return;
+        const row = batch.find((item) => item.externalId === String(skip.external_id));
+        if (row) errors.set(row.key, reasonText(skip.reason));
+      });
+      imported.failed.forEach((fail) => {
+        errors.set(fail.key, getBackendErrorMessage(fail.reason) ?? t("sites.sendFailed"));
+      });
+
+      // 2) Qabul — yaratilgan (yoki avval yaratilib, qabul qilinmay qolgan) buyurtmalar QR bo'yicha.
+      const toReceive = batch.filter((row) => !errors.has(row.key));
+      if (toReceive.length) {
+        try {
+          const result = await receiveTokensInChunks(toReceive.map((row) => row.qr));
+          alreadyTokens = new Set((result.alreadyReceived ?? []).map((item) => item.token));
+          result.unmatched.forEach((miss) => {
+            const row = toReceive.find((item) => item.qr === miss.token);
+            if (row) errors.set(row.key, miss.reason);
+          });
+        } catch (error) {
+          // Buyurtmalar yaratildi, qabul esa o'tmadi: keyingi urinishda yaratish «already_exists» bilan o'tadi va
+          // qabul qaytadan so'raladi.
+          onFailure(error, toReceive);
+        }
+      }
+    } catch (error) {
+      onFailure(error, batch);
     }
 
     client.invalidateQueries({ queryKey: ["orders"] });
@@ -452,86 +498,138 @@ const SiteScanPage = () => {
     client.invalidateQueries({ queryKey: [incomingSourcesKey] });
     client.invalidateQueries({ queryKey: integrationKeys.all });
 
-    // Qabul qilinganlar ro'yxatdan chiqadi; qolganlarida — sababi. Shu orada skanerlangan yangi qatorlar tegilmaydi.
-    const sent = new Set(current.map((row) => row.key));
+    const sent = new Set(batch.map((row) => row.key));
     updateRows((prev) =>
-      prev
-        .filter((row) => !sent.has(row.key) || errors.has(row.key))
-        .map((row) => (sent.has(row.key) ? { ...row, error: errors.get(row.key) } : row)),
+      prev.map((row): SiteOrderPreview => {
+        if (!sent.has(row.key)) return row;
+        const error = errors.get(row.key);
+        if (error) return { ...row, stage: undefined, error };
+        if (closed) return { ...row, stage: undefined };
+        return { ...row, stage: "accepted", alreadyReceived: alreadyTokens.has(row.qr) || undefined, error: undefined };
+      }),
     );
-    return { received, already, failed: errors.size };
+    const already = batch.filter((row) => !errors.has(row.key) && alreadyTokens.has(row.qr)).length;
+    /** Shu skan qabul qilganlari (qatorlar bo'yicha — server soni qop a'zolarini ham sanashi mumkin). */
+    const received = closed ? 0 : batch.length - errors.size - already;
+    return { received, already, failed: errors.size, closed };
   };
 
-  const handleAccept = async () => {
-    const current = rowsRef.current.filter((row) => !siteProblems(row, districtsRef.current).length);
-    if (!current.length || accepting || receiveClosed || searching > 0) return;
-    const value = formatNumberLocalized(current.length, { language });
-    const ok = await confirm({
-      title: t("sites.acceptTitle", { value }),
-      description: t("sites.acceptDescription", { market: marketName ?? integration?.name ?? "" }),
-      icon: Check,
-      iconTone: "info",
-      confirmLabel: t("sites.acceptAction"),
-      confirmIcon: Check,
-      rows: [
-        { label: t("sites.statScanned"), value: t("sites.countValue", { value }) },
-        { label: t("sites.statSum"), value: formatMoneyLocalized(previewsTotal(current), { language }) },
-      ],
-    });
-    if (!ok) {
-      inputRef.current?.focus();
+  /** Qabul natijasi — ovoz va xabar (bitta posilka — uning nomi bilan, bir nechtasi — soni bilan). */
+  const announce = (batch: readonly SiteOrderPreview[], outcome: Awaited<ReturnType<typeof sendRows>>, alertAt: number) => {
+    if (outcome.closed && !outcome.failed) {
+      const text = t("sites.closedHold");
+      void playScanFeedback("error", text, undefined, { voice: "wait" });
+      show({ tone: "warn", text, detail: t("sites.addedClosedDetail") });
       return;
     }
-    setAccepting(true);
-    try {
-      const outcome = await accept();
-      if (!outcome) return;
-      const received = formatNumberLocalized(outcome.received, { language });
-      const already = outcome.already
-        ? t("sites.acceptAlready", { value: formatNumberLocalized(outcome.already, { language }) })
-        : undefined;
-      if (!outcome.failed) {
-        if (outcome.received > 0) {
-          notify.success(t("sites.acceptDone", { value: received }));
-          setMessage({ tone: "success", text: t("sites.acceptDone", { value: received }), detail: already });
-        } else {
-          // Hammasi avval qabul qilingan — «0 ta qabul qilindi» emas, sababi bilan.
-          setMessage({
-            tone: "warn",
-            text: t("sites.acceptNothingNew", { value: formatNumberLocalized(outcome.already, { language }) }),
-          });
-        }
-      } else {
-        const failed = formatNumberLocalized(outcome.failed, { language });
-        setMessage({
-          tone: outcome.received > 0 ? "warn" : "error",
-          text: t("sites.acceptPartial", { received, failed }),
-          detail: [already, t("sites.acceptPartialDetail")].filter(Boolean).join(". "),
-        });
-      }
-    } catch (error) {
-      if (isOrderReceiveClosedError(error)) void refetchIntake();
-      setMessage({ tone: "error", text: getBackendErrorMessage(error) ?? t("sites.acceptError") });
-    } finally {
-      setAccepting(false);
-      inputRef.current?.focus();
+    const received = formatNumberLocalized(outcome.received, { language });
+    const already = outcome.already
+      ? t("sites.acceptAlready", { value: formatNumberLocalized(outcome.already, { language }) })
+      : undefined;
+    if (outcome.failed) {
+      const text = t("sites.acceptPartial", { received, failed: formatNumberLocalized(outcome.failed, { language }) });
+      void playScanFeedback("error", text, undefined, { voice: "error" });
+      show({
+        tone: outcome.received > 0 ? "warn" : "error",
+        text,
+        detail: [already, t("sites.acceptPartialDetail")].filter(Boolean).join(". "),
+      });
+      return;
     }
+    if (outcome.received <= 0) {
+      // Hammasi avval qabul qilingan — «0 ta qabul qilindi» emas, sababi bilan.
+      const text = t("sites.acceptNothingNew", { value: formatNumberLocalized(outcome.already, { language }) });
+      void playScanFeedback("error", text, undefined, { voice: "duplicate" });
+      show({ tone: "warn", text });
+      return;
+    }
+    const single = batch.length === 1 ? batch[0] : null;
+    const text = single ? t("sites.received", { order: siteOrderLabel(single) }) : t("sites.acceptDone", { value: received });
+    void playScanFeedback("success", text, undefined, { voice: "received" });
+    // Shu orada keyingi skan ogohlantirish chiqargan bo'lsa — u ekranda qoladi.
+    if (alertSeqRef.current !== alertAt) return;
+    setMessage({ tone: "success", text, detail: already ?? (single ? previewDetail(single) : undefined) });
   };
 
+  /**
+   * QABUL NAVBATI: tayyor (`siteAccept.ts` → `ready`) qatorlarning hammasi bitta bo'lak bo'lib ketadi; shu orada
+   * skanerlanganlari keyingi bo'lakda. Bir vaqtda bitta yuborish — `sendingRef`.
+   */
+  const drain = async () => {
+    if (sendingRef.current) return;
+    sendingRef.current = true;
+    try {
+      for (;;) {
+        const batch = rowsRef.current.filter(
+          (row) => siteRowState(row, districtsRef.current, receiveClosedRef.current) === "ready",
+        );
+        if (!batch.length || !contextRef.current.id) break;
+        const keys = new Set(batch.map((row) => row.key));
+        updateRows((prev) => prev.map((row) => (keys.has(row.key) ? { ...row, stage: "sending" } : row)));
+        const alertAt = alertSeqRef.current;
+        const outcome = await sendRows(batch);
+        announce(batch, outcome, alertAt);
+      }
+    } finally {
+      sendingRef.current = false;
+    }
+  };
+  // Jadval tugmalari (memo) har renderda yangi `drain` ni olsin.
+  const drainRef = useRef(drain);
+  useEffect(() => {
+    drainRef.current = drain;
+  });
+
+  // Kun tartibi bo'yicha qabul ochildi — kutib turgan qatorlar o'zi ketadi.
+  useEffect(() => {
+    receiveClosedRef.current = receiveClosed;
+    if (!receiveClosed) void drainRef.current();
+  }, [receiveClosed]);
+
+  /** Server rad etgan qatorni qayta yuborish (masalan internet uzilgan edi). */
+  const handleRetry = useCallback(
+    (row: SiteOrderPreview) => {
+      updateRows((prev) => prev.map((item) => (item.key === row.key ? { ...item, error: undefined } : item)));
+      inputRef.current?.focus();
+      void drainRef.current();
+    },
+    [updateRows],
+  );
+
+  /** «Ehtimoliy dublikat» — operator tekshirdi, bu alohida posilka: qabul qilinadi (Q2). */
+  const handleConfirm = useCallback(
+    (row: SiteOrderPreview) => {
+      updateRows((prev) => prev.map((item) => (item.key === row.key ? { ...item, confirmed: true } : item)));
+      inputRef.current?.focus();
+      void drainRef.current();
+    },
+    [updateRows],
+  );
+
+  const stateOf = useCallback(
+    (row: SiteOrderPreview): SiteRowState => siteRowState(row, districts, receiveClosed),
+    [districts, receiveClosed],
+  );
+  const acceptedRows = rows.filter((row) => stateOf(row) === "accepted");
+  const waitingCount = rows.filter((row) => isWaitingState(stateOf(row))).length;
+
   const unit = t("sites.unitTa");
-  const total = previewsTotal(rows);
+  const total = previewsTotal(acceptedRows);
   const siteName = integration?.name ?? "";
 
   // Kamera (markaziy «Skaner» tugmasi) — skan aynan `handleScan` ga tushadi, ro'yxat ham shu.
-  const cameraList: ScanTargetListItem[] = rows.map((row) => ({
-    key: row.key,
-    title: siteOrderLabel(row),
-    subtitle: [row.qr, row.amount === null ? null : formatMoneyLocalized(row.amount, { language })]
-      .filter(Boolean)
-      .join(" · "),
-    tone: errorOf(row) ? "danger" : "success",
-    onUndo: () => handleRemove(row),
-  }));
+  const cameraList: ScanTargetListItem[] = rows.map((row) => {
+    const state = stateOf(row);
+    return {
+      key: row.key,
+      title: siteOrderLabel(row),
+      subtitle: [row.qr, row.amount === null ? null : formatMoneyLocalized(row.amount, { language })]
+        .filter(Boolean)
+        .join(" · "),
+      tone: CAMERA_TONE[state],
+      onUndo: isEditableState(state) ? () => handleRemove(row) : undefined,
+    };
+  });
 
   useScanTarget(
     integration
@@ -539,7 +637,7 @@ const SiteScanPage = () => {
           id: `site:${integration.id}`,
           title: t("sites.cameraTitle"),
           context: t("sites.cameraContext", { site: siteName, market: marketName ?? "—" }),
-          progress: { done: rows.length, label: t("sites.statScanned") },
+          progress: { done: acceptedRows.length, label: t("sites.statAccepted") },
           list: cameraList,
           listTitle: t("sites.listTitle"),
           onScan: (raw) => handleScan(raw),
@@ -548,7 +646,10 @@ const SiteScanPage = () => {
       : null,
   );
 
-  const messageUndoKeys = (message?.undoIds ?? []).filter((key) => rows.some((row) => row.key === key));
+  // «Olib tashlash» — faqat hali qabulga ketmagan qatorlar (qabul qilingani endi buyurtma).
+  const messageUndoKeys = (message?.undoIds ?? []).filter((key) =>
+    rows.some((row) => row.key === key && isEditableState(stateOf(row))),
+  );
   const messageUndo: ScanMessageUndo | null = messageUndoKeys.length
     ? {
         label: t("sites.removeLast", { value: formatNumberLocalized(messageUndoKeys.length, { language }) }),
@@ -596,18 +697,6 @@ const SiteScanPage = () => {
           ) : null
         }
         description={integration ? t("sites.scanDescription", { market: marketName ?? "—" }) : undefined}
-        actions={
-          <Button
-            leftIcon={Check}
-            disabled={!readyRows.length || receiveClosed || searching > 0}
-            loading={accepting}
-            loadingText={t("sites.accepting")}
-            onClick={() => void handleAccept()}
-          >
-            {t("sites.accept", { value: formatNumberLocalized(readyRows.length, { language }) })}
-            <span className="max-md:hidden">{t("sites.acceptUnit", { count: readyRows.length })}</span>
-          </Button>
-        }
       />
 
       {receiveClosed ? (
@@ -654,14 +743,24 @@ const SiteScanPage = () => {
             </div>
           </div>
 
-          <dl className="m-0 flex items-end gap-8">
+          <dl className="m-0 flex flex-wrap items-end gap-x-8 gap-y-3 max-md:gap-x-6">
             <div className="flex flex-col gap-0.5">
-              <dt className={OVERLINE}>{t("sites.statScanned")}</dt>
-              <dd className={STAT_VALUE}>
-                <span className="text-success-fg">{formatNumberLocalized(rows.length, { language })}</span>
+              <dt className={OVERLINE}>{t("sites.statAccepted")}</dt>
+              <dd className={STAT_VALUE} data-testid="sites-stat-accepted">
+                <span className="text-success-fg">{formatNumberLocalized(acceptedRows.length, { language })}</span>
                 {unit ? <span className={STAT_UNIT}>{unit}</span> : null}
               </dd>
             </div>
+            {waitingCount ? (
+              // Operator amalini kutayotganlar (tuzatish, dublikat tasdig'i, qabul yopiq) — esdan chiqmasin.
+              <div className="flex flex-col gap-0.5">
+                <dt className={OVERLINE}>{t("sites.statWaiting")}</dt>
+                <dd className={STAT_VALUE} data-testid="sites-stat-waiting">
+                  <span className="text-danger-fg">{formatNumberLocalized(waitingCount, { language })}</span>
+                  {unit ? <span className={STAT_UNIT}>{unit}</span> : null}
+                </dd>
+              </div>
+            ) : null}
             <div className="flex flex-col gap-0.5">
               <dt className={OVERLINE}>{t("sites.statSum")}</dt>
               <dd className={STAT_VALUE}>{formatMoneyLocalized(total, { language })}</dd>
@@ -679,9 +778,11 @@ const SiteScanPage = () => {
             rows={rows}
             onRemove={handleRemove}
             onEdit={handleEdit}
+            onRetry={handleRetry}
+            onConfirm={handleConfirm}
+            stateOf={stateOf}
             errorOf={errorOf}
             districts={districts}
-            busy={accepting}
           />
         ) : (
           <EmptyState
