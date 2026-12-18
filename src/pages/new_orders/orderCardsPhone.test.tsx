@@ -98,16 +98,24 @@ describe("telefon kartalarida mijoz telefoni", () => {
     expect(screen.getByText(PHONE)).toBeInTheDocument();
   });
 
-  it("marketga qaytarishlar: «Yo'lda» kartasida raqam (jadvaldagidek), «Qabul qilingan» da yo'q", () => {
+  it("ega 2026-12-19: marketga qaytarishlar — «Yo'lda» va «Olganlarim» kartasida ism ostida mijoz raqami", () => {
     mockPhone();
     const rows = [{ ...order("31"), status: "cancelled (sent)" }] as never;
     const query = { data: rows, isLoading: false };
-    const transit = renderWithProviders(<MarketReturnsPanel view="transit" query={query} rows={rows} truncated={false} />);
-    expect(screen.getByText(PHONE)).toBeInTheDocument();
-    transit.unmount();
+    for (const view of ["transit", "received"] as const) {
+      const panel = renderWithProviders(<MarketReturnsPanel view={view} query={query} rows={rows} truncated={false} />);
+      expect(screen.getByText("Mijoz 31")).toBeInTheDocument();
+      expect(screen.getByText(PHONE)).toBeInTheDocument();
+      panel.unmount();
+    }
+  });
 
+  it("marketga qaytarishlar: raqamsiz mijozda kartada bo'sh qator chiqmaydi", () => {
+    mockPhone();
+    const rows = [{ ...order("32", null), status: "cancelled (sent)" }] as never;
+    const query = { data: rows, isLoading: false };
     renderWithProviders(<MarketReturnsPanel view="received" query={query} rows={rows} truncated={false} />);
-    expect(screen.getByText("Mijoz 31")).toBeInTheDocument();
+    expect(screen.getByText("Mijoz 32")).toBeInTheDocument();
     expect(screen.queryByText(PHONE)).toBeNull();
   });
 
