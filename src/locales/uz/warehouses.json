@@ -240,6 +240,12 @@
       "remove": "Ombordan o'chirish",
       "history": "Tarix",
       "historyAria": "«{{name}}» tarixi",
+      "printLabel": "Stiker chop etish",
+      "printLabelAria": "«{{name}}» stikerini chop etish",
+      "labelDialog": {
+        "description": "{{name}} · {{market}}",
+        "submit": "Chop etish"
+      },
       "positions_one": "{{value}} ta pozitsiya",
       "positions_other": "{{value}} ta pozitsiya",
       "summary": "{{positions}} · {{pcs}}",
@@ -691,11 +697,16 @@
     "copies": "Soni",
     "copiesDecrease": "Stikerlar sonini kamaytirish",
     "copiesIncrease": "Stikerlar sonini oshirish",
+    "copiesInput": "Stikerlar soni (1–{{max}})",
     "print": "QR stiker chop etish",
     "printSize": "Stiker o'lchami",
     "size": {
       "40x30": "Termal 40×30 mm",
       "58x40": "Termal 58×40 mm"
+    },
+    "sizeShort": {
+      "40x30": "40×30 mm",
+      "58x40": "58×40 mm"
     },
     "printTitle": "Stiker {{code}}",
     "printBlocked": "Chop etish oynasi ochilmadi",

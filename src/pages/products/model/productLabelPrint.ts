@@ -43,6 +43,13 @@ export const LABEL_SPECS: Record<LabelSize, LabelSpec> = {
 
 export type ProductLabel = { name: string; market: string | null; code: string };
 
+/** Bir martada chop etiladigan stikerlar soni: 1…500 (forma maydoni ham, hujjat ham shu chegarada). */
+export const MAX_LABEL_COPIES = 500;
+
+/** Butun songa va 1…`MAX_LABEL_COPIES` ga qisadi (bo'sh / 0 / noto'g'ri — 1). */
+export const clampLabelCopies = (value: number): number =>
+  Math.max(1, Math.min(MAX_LABEL_COPIES, Math.trunc(value) || 1));
+
 const escapeHtml = (value: string) =>
   value
     .replace(/&/g, "&amp;")
@@ -86,7 +93,7 @@ export const labelHtml = (label: ProductLabel, size: LabelSize): string => {
 /** To'liq chop etish hujjati: `copies` ta stiker, har biri alohida sahifa (`@page` — stiker o'lchami). */
 export const labelsDocument = (label: ProductLabel, size: LabelSize, copies: number, title: string): string => {
   const spec = LABEL_SPECS[size];
-  const count = Math.max(1, Math.min(500, Math.trunc(copies) || 1));
+  const count = clampLabelCopies(copies);
   const one = labelHtml(label, size);
   return `<!doctype html><html lang="uz"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title>
 <style>
