@@ -775,7 +775,10 @@
         "customer_id": "Mijoz",
         "home_branch_id": "Asosiy filial",
         "canceled_post_id": "Bekor qilingan pochta",
-        "market_handover_branch_id": "Topshirilgan filial"
+        "market_handover_branch_id": "Topshirilgan filial",
+        "warehouse_id": "Ombor",
+        "warehouse_kind": "Ombor turi",
+        "fulfillment_source": "Manba"
       },
       "sentence": {
         "updated": "{{actor}} buyurtmani tahrirladi",
@@ -1170,6 +1173,7 @@
     "title": "Qaytarish yo'li",
     "subtitleClosed": "Zanjir yopildi — posilka marketga qaytdi",
     "subtitleOpen": "Kuryerdan marketgacha — oxirgi qadam kutilmoqda",
+    "subtitleOpenWarehouse": "Kuryerdan omborgacha — oxirgi qadam kutilmoqda",
     "subtitleMarketReady": "Posilka hozir: {{place}} — olib ketishingiz mumkin",
     "step": {
       "cancelled": "Bekor qilindi",
@@ -1181,7 +1185,9 @@
     "pending": {
       "send": "Qaytarish pochtasiga jo'natish",
       "receive": "Qabul qilish",
-      "handover": "Marketga topshirish"
+      "handover": "Marketga topshirish",
+      "warehouse": "Omborga qaytarish",
+      "warehouseHq": "Markaziy omborga qaytarish"
     },
     "pendingText": {
       "send": "Kuryer qaytarish pochtasiga qo'shishi kutilmoqda",
@@ -1189,7 +1195,10 @@
       "receiveUnknown": "Qabul qilinishi kutilmoqda",
       "handover": "{{market}} olib ketishi kutilmoqda",
       "handoverSelf": "Olib ketishingiz kutilmoqda",
-      "handoverBranch": "{{market}} olib ketishi yoki bosh ofisga jo'natilishi kutilmoqda"
+      "handoverBranch": "{{market}} olib ketishi yoki bosh ofisga jo'natilishi kutilmoqda",
+      "warehouse": "Mahsulot omborga qaytarilishi kutilmoqda",
+      "warehouseHqBranch": "Bosh ofisga jo'natilishi kutilmoqda — mahsulot Markaziy omborga qaytadi",
+      "warehouseHq": "Markaziy omborga qabul qilinishi kutilmoqda"
     },
     "post": "Pochta №{{id}}",
     "reason": "Sabab: {{reason}}",
@@ -1340,6 +1349,7 @@
     "tag": "Ombordan",
     "tagNamed": "Ombordan · {{name}}",
     "tagTitle": "Mahsulot viloyat omboridan olinadi",
+    "tagTitleHq": "Mahsulot Markaziy ombordan olinadi",
     "filter": "Manba",
     "filterWarehouse": "Ombordan",
     "filterHq": "Bosh ofis orqali",

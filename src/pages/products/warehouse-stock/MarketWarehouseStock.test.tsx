@@ -183,6 +183,29 @@ describe("market «Ombordagi qoldiq» (yXC91RRx)", () => {
     ).toBeInTheDocument();
   });
 
+  it("ombor e2e G bloki: kalit yoqiq (`hq_tier_enabled: true`) — «keyingi bosqichda ulanadi» izohi yo'q", async () => {
+    mocks.get.mockImplementation((url: string) => {
+      if (url === "market/warehouse-stock") {
+        return Promise.resolve({
+          data: {
+            ...STOCK,
+            hq_tier_enabled: true,
+            warehouses: [
+              ...STOCK.warehouses,
+              { id: "12", name: "Markaziy ombor", status: "ACTIVE", kind: "HQ", branch: { id: "1", name: "Toshkent HQ" }, region: null },
+            ],
+          },
+        });
+      }
+      if (url === "product/my-products") return Promise.resolve({ data: { data: [], total: 12, page: 1, limit: 10 } });
+      return Promise.reject(new Error(`kutilmagan: ${url}`));
+    });
+    renderAs("market");
+    const table = await screen.findByRole("table", { name: "Mahsulotlar omborlar bo'yicha" });
+    expect(within(table).getByRole("columnheader", { name: "Markaziy ombor" })).toBeInTheDocument();
+    expect(within(screen.getByRole("note")).queryByText(/keyingi bosqichda ulanadi/)).not.toBeInTheDocument();
+  });
+
   it("qisqa ombor nomi", () => {
     expect(shortWarehouseName({ name: "Samarqand filiali ombori", branch: null })).toBe("Samarqand");
     expect(shortWarehouseName({ name: "X", branch: { id: "1", name: "Urgut filiali" } })).toBe("Urgut");

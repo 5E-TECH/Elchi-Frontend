@@ -266,7 +266,7 @@ describe("ReturnMails — tasdiq oynasi va natija (u5HTJtqK)", () => {
 
     expect(mocks.approveMutateAsync).not.toHaveBeenCalled();
     expect(dialog).toHaveTextContent(
-      "7 ta buyurtma kuryerlardan olinadi va bosh ofis omboriga qaytariladi. Holati «Qabul qilindi» bo'ladi va qayta jo'natish uchun viloyatning yangi pochtasiga qo'shiladi.",
+      "7 ta buyurtma kuryerlardan olinadi va bosh ofisga qaytariladi. Holati «Qabul qilindi» bo'ladi va qayta jo'natish uchun viloyatning yangi pochtasiga qo'shiladi.",
     );
     expect(within(dialog).getByText("Buyurtmalar").nextSibling).toHaveTextContent("7 ta");
     expect(within(dialog).getByText("Kuryerlar").nextSibling).toHaveTextContent("2 ta");
@@ -310,6 +310,10 @@ describe("ReturnMails — tasdiq oynasi va natija (u5HTJtqK)", () => {
     const dialog = await openDialog(user);
 
     expect(dialog).toHaveTextContent("7 ta buyurtma kuryerlardan olinadi va filial omboriga qaytariladi.");
+    // Filial yo'li matni o'zgarmagan (ombor e2e G06 — faqat HQ doirasi «bosh ofisga»).
+    expect(selectionRegion()).toHaveTextContent("Tasdiqlangan buyurtmalar kuryerdan olinib omborga qaytadi;");
+    await user.click(within(dialog).getByRole("button", { name: "7 tasini tasdiqlash" }));
+    expect(await screen.findByText("7 ta buyurtma omborga qaytarildi.")).toBeInTheDocument();
   });
 
   it("⭐ hammasi tasdiqlansa — `{ order_ids }` oynadan, muvaffaqiyat xabari, oyna yopiladi, tanlov tozalanadi", async () => {
@@ -322,7 +326,9 @@ describe("ReturnMails — tasdiq oynasi va natija (u5HTJtqK)", () => {
     expect(mocks.approveMutateAsync).toHaveBeenCalledWith({ order_ids: ALL_IDS });
     expect(mocks.rejectMutateAsync).not.toHaveBeenCalled();
     expect(await screen.findByText("7 ta tasdiqlandi")).toBeInTheDocument();
-    expect(screen.getByText("7 ta buyurtma omborga qaytarildi.")).toBeInTheDocument();
+    // Ombor e2e G06: HQ doirasi — «bosh ofisga» (Markaziy ombor qoldig'i o'zgarmaydi), «omborga» emas.
+    expect(selectionRegion()).toHaveTextContent("Tasdiqlangan buyurtmalar kuryerdan olinib bosh ofisga qaytadi;");
+    expect(screen.getByText("7 ta buyurtma bosh ofisga qaytarildi.")).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole("alertdialog", APPROVE_DIALOG)).not.toBeInTheDocument());
     expect(within(selectionRegion()).getByText("Hech biri tanlanmagan")).toBeInTheDocument();
     expect(within(selectionRegion()).getByRole("button", { name: "Tasdiqlash" })).toBeDisabled();
@@ -339,7 +345,7 @@ describe("ReturnMails — tasdiq oynasi va natija (u5HTJtqK)", () => {
     expect(await screen.findByText("6 ta tasdiqlandi, 1 tasi o'tkazib yuborildi")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "6 ta buyurtma omborga qaytarildi. №9004 ni shu orada boshqa xodim ko'rib chiqqan yoki holati o'zgargan.",
+        "6 ta buyurtma bosh ofisga qaytarildi. №9004 ni shu orada boshqa xodim ko'rib chiqqan yoki holati o'zgargan.",
       ),
     ).toBeInTheDocument();
   });
@@ -358,12 +364,12 @@ describe("ReturnMails — tasdiq oynasi va natija (u5HTJtqK)", () => {
     expect(await screen.findByText("2 ta tasdiqlandi, 5 tasi o'tkazib yuborildi")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "2 ta buyurtma omborga qaytarildi. №9001, №9002, №9003 va yana 2 tasini shu orada boshqa xodim ko'rib chiqqan yoki holati o'zgargan.",
+        "2 ta buyurtma bosh ofisga qaytarildi. №9001, №9002, №9003 va yana 2 tasini shu orada boshqa xodim ko'rib chiqqan yoki holati o'zgargan.",
       ),
     ).toBeInTheDocument();
   });
 
-  it("hech biri tasdiqlanmasa — «0 ta buyurtma omborga qaytarildi» yozilmaydi", async () => {
+  it("hech biri tasdiqlanmasa — «0 ta buyurtma bosh ofisga qaytarildi» yozilmaydi", async () => {
     const user = userEvent.setup();
     mocks.approveMutateAsync.mockResolvedValue({ statusCode: 200, data: { approved: 0, skipped_order_ids: ["9004"] } });
     renderWithProviders(<ReturnMails layout="card" />);
@@ -373,7 +379,7 @@ describe("ReturnMails — tasdiq oynasi va natija (u5HTJtqK)", () => {
 
     expect(await screen.findByText("0 ta tasdiqlandi, 1 tasi o'tkazib yuborildi")).toBeInTheDocument();
     expect(screen.getByText("№9004 ni shu orada boshqa xodim ko'rib chiqqan yoki holati o'zgargan.")).toBeInTheDocument();
-    expect(screen.queryByText(/omborga qaytarildi/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/qaytarildi\./)).not.toBeInTheDocument();
   });
 
   it("javobda son bo'lmasa — yuborilganlar soni (o'tkazilganlarsiz)", async () => {
@@ -558,7 +564,7 @@ describe("ReturnMails — tasdiq oynasi va natija (u5HTJtqK)", () => {
     await approveAll();
     expect(
       await screen.findByText(
-        "Returned to the warehouse: 5. №9001, №9002: another employee reviewed them meanwhile or their status changed.",
+        "Returned to HQ: 5. №9001, №9002: another employee reviewed them meanwhile or their status changed.",
       ),
     ).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
@@ -566,13 +572,13 @@ describe("ReturnMails — tasdiq oynasi va natija (u5HTJtqK)", () => {
     await approveAll();
     expect(
       await screen.findByText(
-        "Returned to the warehouse: 2. №9001, №9002, №9003 and 2 more: another employee reviewed them meanwhile or their status changed.",
+        "Returned to HQ: 2. №9001, №9002, №9003 and 2 more: another employee reviewed them meanwhile or their status changed.",
       ),
     ).toBeInTheDocument();
   });
 
   it.each([
-    ["ru", "Выбрать все запросы", "Выбранные запросы", "Подтвердить", "Подтвердите запросы на возврат", "Подтвердить 7", "Заказы (7) будут изъяты у курьеров и возвращены на склад головного офиса."],
+    ["ru", "Выбрать все запросы", "Выбранные запросы", "Подтвердить", "Подтвердите запросы на возврат", "Подтвердить 7", "Заказы (7) будут изъяты у курьеров и возвращены в головной офис."],
     ["ru", "Выбрать все запросы", "Выбранные запросы", "Отклонить", "Отклоните запросы на возврат", "Отклонить 7", "Запросы (7) будут отклонены"],
     ["en", "Select all requests", "Selected requests", "Reject", "Reject return requests", "Reject 7", "Requests (7) will be rejected"],
   ] as const)("%s: «%s» → «%s» — oyna tanlangan tilda", async (language, selectAll, region, button, title, confirmLabel, description) => {
@@ -654,7 +660,7 @@ describe("ReturnMails — filial o'tkazmasi so'rovlari (menejer «kelmagan», HQ
     const dialog = await screen.findByRole("alertdialog", APPROVE_DIALOG);
     // Faqat filialga kelmaganlar — «Kutilmoqda» emas: «Qabul qilindi» + qayta jo'natish uchun yangi pochta.
     expect(dialog).toHaveTextContent(
-      "2 ta buyurtma filialga kelmagan — bosh ofis omboriga qaytariladi. Holati «Qabul qilindi» bo'ladi va qayta jo'natish uchun viloyatning yangi pochtasiga qo'shiladi.",
+      "2 ta buyurtma filialga kelmagan — bosh ofisga qaytariladi. Holati «Qabul qilindi» bo'ladi va qayta jo'natish uchun viloyatning yangi pochtasiga qo'shiladi.",
     );
     expect(dialog).not.toHaveTextContent("kuryerlardan olinadi");
     await user.click(within(dialog).getByRole("button", { name: "2 tasini tasdiqlash" }));
@@ -672,7 +678,7 @@ describe("ReturnMails — filial o'tkazmasi so'rovlari (menejer «kelmagan», HQ
 
     // Aralash tanlov (kuryerdagi + filialga kelmagan) — ikkala natija ham aytiladi (backend `returnDtoOf`).
     expect(dialog).toHaveTextContent(
-      "4 ta buyurtma bosh ofis omboriga qaytariladi: kuryerdagilar ham, filialga kelmaganlari ham «Qabul qilindi» bo'lib, qayta jo'natish uchun viloyatning yangi pochtasiga qo'shiladi.",
+      "4 ta buyurtma bosh ofisga qaytariladi: kuryerdagilar ham, filialga kelmaganlari ham «Qabul qilindi» bo'lib, qayta jo'natish uchun viloyatning yangi pochtasiga qo'shiladi.",
     );
     expect(within(dialog).getByText("Kuryerlar").nextSibling).toHaveTextContent("1 ta");
     expect(within(dialog).getByText("+ 3 ta buyurtma kuryersiz")).toBeInTheDocument();

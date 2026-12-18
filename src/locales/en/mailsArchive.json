@@ -7,6 +7,7 @@
     "selected_other": "{{count}} requests selected",
     "noneSelected": "Nothing selected",
     "selectionHint": "Approved orders are taken from the courier and go back to the warehouse; rejected ones stay with the courier as “Waiting” and the courier can sell them (a branch transfer stays in the branch post)",
+    "selectionHintHq": "Approved orders are taken from the courier and go back to HQ; rejected ones stay with the courier as “Waiting” and the courier can sell them (a branch transfer stays in the branch post)",
     "clearSelection": "Clear selection",
     "tableLabel": "Return requests",
     "selectAll": "Select all requests",
@@ -39,10 +40,10 @@
     "approve": {
       "title": "Confirm return requests",
       "description": {
-        "hq": "Orders ({{value}}) will be taken from couriers and returned to the HQ warehouse. Their status becomes “Received” and they are added to the region's new mail to be sent again.",
+        "hq": "Orders ({{value}}) will be taken from couriers and returned to HQ. Their status becomes “Received” and they are added to the region's new mail to be sent again.",
         "branch": "Orders ({{value}}) will be taken from couriers and returned to the branch warehouse. Their status becomes “Waiting” and they are detached from the courier and the mail.",
-        "transfer": "Orders ({{value}}) did not arrive at the branch and return to the HQ warehouse. Their status becomes “Received” and they are added to the region's new mail to be sent again.",
-        "mixed": "Orders ({{value}}) return to the HQ warehouse: both those with couriers and those that did not arrive at the branch become “Received” and are added to the region's new mail to be sent again."
+        "transfer": "Orders ({{value}}) did not arrive at the branch and return to HQ. Their status becomes “Received” and they are added to the region's new mail to be sent again.",
+        "mixed": "Orders ({{value}}) return to HQ: both those with couriers and those that did not arrive at the branch become “Received” and are added to the region's new mail to be sent again."
       },
       "confirm": "Approve {{value}}",
       "loading": "Approving…",
@@ -55,6 +56,7 @@
       "result": {
         "successTitle": "{{value}} approved",
         "returned": "Returned to the warehouse: {{value}}.",
+        "returnedHq": "Returned to HQ: {{value}}.",
         "partialTitle": "{{done}} approved, {{skipped}} skipped"
       }
     },

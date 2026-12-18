@@ -45,13 +45,26 @@ export type AuditValueFormatOptions = {
   language?: string | null;
   /** Holat maydoni — `useTrackingStatusLabel` («Sotildi», «Kutilmoqda»). */
   statusLabel?: (status: string) => string;
+  /**
+   * Ombor e2e G bloki (2026-12-18): `*_id` maydonining nomi (gateway karta bermagan, lekin buyurtmada bor — masalan
+   * ombor) — «#1» o'rniga «Markaziy ombor». Topilmasa — `null` (zaxira «#1»).
+   */
+  idName?: (field: string, id: string) => string | null;
+};
+
+/**
+ * Ombor e2e G bloki: kod qiymatli maydonlar — xom «HQ» / «WAREHOUSE» emas, inson tilida. Noma'lum kod — o'zi.
+ */
+const CODE_VALUE_KEYS: Record<string, (code: string) => string> = {
+  warehouse_kind: (code) => `tracking.warehouseKind.${code.toLowerCase()}`,
+  fulfillment_source: (code) => (code.toUpperCase() === "WAREHOUSE" ? "fulfillment.filterWarehouse" : "fulfillment.filterHq"),
 };
 
 /** Bitta qiymat matni; bo'sh — `null` (UI «—» yoki eski qiymatni umuman ko'rsatmaydi). */
 export const formatAuditValue = (
   field: string,
   value: unknown,
-  { t, language, statusLabel }: AuditValueFormatOptions,
+  { t, language, statusLabel, idName }: AuditValueFormatOptions,
 ): string | null => {
   if (isEmpty(value)) return null;
   if (typeof value === "boolean") return t(value ? "common:yes" : "common:no");
@@ -60,7 +73,11 @@ export const formatAuditValue = (
     if (amount !== null) return formatMoneyLocalized(amount, { language });
   }
   if (field === "status" && typeof value === "string" && statusLabel) return statusLabel(value);
-  if (isIdField(field) && (typeof value === "string" || typeof value === "number")) return `#${value}`;
+  const codeKey = CODE_VALUE_KEYS[field];
+  if (codeKey && typeof value === "string") return t(codeKey(value.trim()), { defaultValue: value });
+  if (isIdField(field) && (typeof value === "string" || typeof value === "number")) {
+    return idName?.(field, String(value)) ?? `#${value}`;
+  }
   if (Array.isArray(value)) return t("tracking.audit.items", { count: value.length });
   if (typeof value === "object") {
     const json = JSON.stringify(value);

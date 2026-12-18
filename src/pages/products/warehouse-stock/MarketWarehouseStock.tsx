@@ -96,6 +96,8 @@ export const MarketWarehouseStock = ({
   // Markaziy ombor — birinchi ustun (Pa1KaXmj).
   const warehouses = useMemo(() => hqFirst(data?.warehouses ?? []), [data?.warehouses]);
   const hasHq = warehouses.some((warehouse) => warehouse.isHq);
+  // Ombor e2e G bloki: kalit yoqiq (`hq_tier_enabled: true`, BE #993) — «keyingi bosqichda ulanadi» eslatmasi yo'q.
+  const showHqNote = hasHq && data?.hqTierEnabled !== true;
   const columnName = (warehouse: MarketStockWarehouse) =>
     warehouse.isHq ? t("kind.hqWarehouse") : shortWarehouseName(warehouse);
   const filtersActive = Boolean(search || lowOnly);
@@ -290,7 +292,7 @@ export const MarketWarehouseStock = ({
           <span className="text-[13px] leading-[18px]">{t("market.noteText")}</span>
           {/* Pa1KaXmj 1-bosqich (vaqtinchalik — FE-2 da olinadi): Markaziy ombor ustuni va «Omborlardagi jami dona»
               qoldiqni ko'rsatadi, lekin buyurtma manbasi hali faqat viloyat ombori — market buni bilsin. */}
-          {hasHq ? <span className="text-[13px] leading-[18px]">{t("market.hqNote")}</span> : null}
+          {showHqNote ? <span className="text-[13px] leading-[18px]">{t("market.hqNote")}</span> : null}
         </span>
       </div>
 
