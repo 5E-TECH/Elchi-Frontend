@@ -623,50 +623,47 @@ const NewOrderDetail = () => {
   });
 
   // «Barchasini tanlash» — qabul qilinmagan barcha buyurtmalar (qidiruvdan qat'i nazar, avvalgidek).
+  // Market ham tanlaydi — faqat chop etish uchun (ega 2026-12-18: «o'zi chiqarib olib kelaversin», qabul yo'q).
   const allSelected = orders.length > 0 && orders.every((order) => selectedIds.has(order.id));
   const toggleSelectAll = useCallback(() => {
-    if (isMarketRole) return;
     setSelectedIds((prev) =>
       orders.length > 0 && orders.every((order) => prev.has(order.id))
         ? new Set()
         : new Set(orders.map((order) => order.id)),
     );
-  }, [isMarketRole, orders]);
+  }, [orders]);
 
-  const selection = useMemo<DataTableSelection<MarketOrder> | undefined>(
-    () =>
-      isMarketRole
-        ? undefined
-        : {
-            isSelected: (order) => selectedIds.has(order.id),
-            onToggle: (order, checked) =>
-              setSelectedIds((prev) => {
-                const next = new Set(prev);
-                if (checked) next.add(order.id);
-                else next.delete(order.id);
-                return next;
-              }),
-            // Sarlavhadagi belgi — ko'rinib turgan (qidiruvdagi) qatorlar.
-            onToggleAll: (checked) =>
-              setSelectedIds((prev) => {
-                const next = new Set(prev);
-                visibleRows.forEach((order) => (checked ? next.add(order.id) : next.delete(order.id)));
-                return next;
-              }),
-            headerLabel: t("marketOrders.selectAllLabel"),
-            rowLabel: (order) => t("marketOrders.selectRow", { id: order.id }),
-          },
-    [isMarketRole, selectedIds, t, visibleRows],
+  const selection = useMemo<DataTableSelection<MarketOrder>>(
+    () => ({
+      isSelected: (order) => selectedIds.has(order.id),
+      onToggle: (order, checked) =>
+        setSelectedIds((prev) => {
+          const next = new Set(prev);
+          if (checked) next.add(order.id);
+          else next.delete(order.id);
+          return next;
+        }),
+      // Sarlavhadagi belgi — ko'rinib turgan (qidiruvdagi) qatorlar.
+      onToggleAll: (checked) =>
+        setSelectedIds((prev) => {
+          const next = new Set(prev);
+          visibleRows.forEach((order) => (checked ? next.add(order.id) : next.delete(order.id)));
+          return next;
+        }),
+      headerLabel: t("marketOrders.selectAllLabel"),
+      rowLabel: (order) => t("marketOrders.selectRow", { id: order.id }),
+    }),
+    [selectedIds, t, visibleRows],
   );
 
-  // Xodimda qator (karta) bosilsa — tanlov (avvalgi kartadagidek); marketda — buyurtmani ochish.
+  // Xodimda qator (karta) bosilsa — tanlov (avvalgi kartadagidek); marketda — buyurtmani ochish (tanlov — belgi bilan).
   const handleRowClick = useCallback(
     (order: MarketOrder) => {
       if (isMarketRole) {
         navigate(`/new-orders/${marketId}/edit/${order.id}`);
         return;
       }
-      selection?.onToggle(order, !selectedIds.has(order.id));
+      selection.onToggle(order, !selectedIds.has(order.id));
     },
     [isMarketRole, marketId, navigate, selectedIds, selection],
   );
@@ -910,6 +907,24 @@ const NewOrderDetail = () => {
     />
   );
 
+  // Tanlov paneli. Market — faqat chop etish (qabul tugmasi va skaneri yo'q; izohda qabulni pochta xodimi qilishi).
+  const selectionBar =
+    orders.length > 0 ? (
+      <SelectionBar
+        selectedCount={selectedOrders.length}
+        selectedTotal={selectedTotal}
+        allSelected={allSelected}
+        onToggleAll={toggleSelectAll}
+        transferHint={canReceive && receiveMode === "transfer"}
+        printOnly={!canReceive}
+        hint={isMarketRole ? t("marketOrders.selectionHintMarket") : undefined}
+        canOpenBatches={canOpenBatches}
+        onPrint={handlePrint}
+        printing={receiptPrint.printing}
+        onPrintMenuOpen={preloadReceiptPrinting}
+      />
+    ) : null;
+
   // Market — sarlavha va sahifa ildizi qobiqda (`hosted`); karta tablar bilan boshlanadi.
   if (isMarketRole) {
     return (
@@ -923,6 +938,7 @@ const NewOrderDetail = () => {
           <NewOrdersTabs />
           {duplicateAlert ? <div className="px-5 pt-4 max-md:px-4">{duplicateAlert}</div> : null}
           {toolbar}
+          {selectionBar}
           {list}
         </Card>
         {deleteDialog}
@@ -997,20 +1013,7 @@ const NewOrderDetail = () => {
 
       <Card as="section" padding="none" aria-label={t("marketOrders.cardLabel", { market: cardTitle })}>
         {toolbar}
-        {orders.length > 0 ? (
-          <SelectionBar
-            selectedCount={selectedOrders.length}
-            selectedTotal={selectedTotal}
-            allSelected={allSelected}
-            onToggleAll={toggleSelectAll}
-            transferHint={receiveMode === "transfer"}
-            printOnly={!canReceive}
-            canOpenBatches={canOpenBatches}
-            onPrint={handlePrint}
-            printing={receiptPrint.printing}
-            onPrintMenuOpen={preloadReceiptPrinting}
-          />
-        ) : null}
+        {selectionBar}
         {list}
       </Card>
 

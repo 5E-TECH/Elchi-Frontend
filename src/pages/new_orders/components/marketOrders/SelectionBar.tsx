@@ -1,5 +1,5 @@
 // dizayn-v2: superadmin-neworders-market-orders, admin-neworders-market-detail, manager-new-orders-market-detail, registrator-new-orders-market-detail
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { FileText, ListChecks, Printer } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next";
@@ -23,8 +23,10 @@ type SelectionBarProps = {
   allSelected: boolean;
   onToggleAll: () => void;
   transferHint: boolean;
-  /** Qabul yo'q (REGIONAL) — tanlov faqat chop etish uchun, izoh shunga mos. */
+  /** Qabul yo'q (REGIONAL, market) — tanlov faqat chop etish uchun, izoh shunga mos. */
   printOnly?: boolean;
+  /** Izohni almashtiradi (market: «chop eting … qabulni pochta xodimi qiladi»). */
+  hint?: ReactNode;
   canOpenBatches: boolean;
   onPrint: (mode: string) => void;
   /** Chek tayyorlanmoqda — «Chop etish» tugmasi `loading`. */
@@ -42,6 +44,7 @@ export const SelectionBar = ({
   onToggleAll,
   transferHint,
   printOnly = false,
+  hint,
   canOpenBatches,
   onPrint,
   printing = false,
@@ -70,7 +73,8 @@ export const SelectionBar = ({
           : t("marketOrders.noneSelected")
       }
       hint={
-        transferHint ? (
+        hint ??
+        (transferHint ? (
           <Trans
             t={t}
             i18nKey="marketOrders.transferHint"
@@ -80,7 +84,7 @@ export const SelectionBar = ({
           t("marketOrders.selectionHintPrintOnly")
         ) : (
           t("marketOrders.selectionHint")
-        )
+        ))
       }
       action={
         <>

@@ -24,7 +24,8 @@ import { readOrderDistrict, readOrderRegion, readProductLines, type MarketOrder 
  *  - `staff` — superadmin/admin/menejer/registrator: tanlov belgisi, «Tahrirlash» (havola) + «O'chirish».
  *    Planshetda (< 1024) superadmin/admin «Yetkazish»ni, menejer/registrator «Mahsulotlar»ni qoldiradi
  *    (`compactKeeps`, maketlar `*-market-detail`); menejer/registratorda tuman «Mijoz» ostiga tushadi.
- *  - `market` — o'z ro'yxati (`market-new-orders-list`): tanlovsiz, «O'chirish» + «Ochish» (›).
+ *  - `market` — o'z ro'yxati (`market-new-orders-list`): «O'chirish» + «Ochish» (›); tanlov belgisi faqat chek chop etish
+ *    uchun (ega 2026-12-18), qator bosilsa — buyurtma ochiladi.
  */
 
 export type MarketOrdersTableVariant = "staff" | "market";
