@@ -56,6 +56,8 @@ test("⭐ 390px: market 3 tabi — kartalar, sahifa sig'adi", async ({ page }) =
   await tabs.getByRole("button", { name: /Olganlarim/ }).click();
   const received = page.getByTestId("market-returns-received");
   await expect(received.getByText("Parol orqali").first()).toBeVisible();
+  // Ega 2026-12-19: telefon kartasida ham mijoz raqami (ism ostida).
+  await expect(received.getByText("+998 99 107 63 29").first()).toBeVisible();
   expect(await pageFits(page)).toBe(true);
   expect(leaked).toEqual([]);
 });

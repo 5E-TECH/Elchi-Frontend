@@ -29,7 +29,7 @@ test.describe("Bekor bosqichi, 2-bosqich — 1440px", () => {
     // 8 kun (received_at; last_handover_at — 1 kun): sariq + ikonka, «Eskalatsiya», «Marketga eslatildi (sana)».
     const hqRow = table.getByRole("row").filter({ has: page.getByRole("link", { name: "№10188" }) });
     await expect(hqRow.getByText("Bekor · Bosh ofisda")).toBeVisible();
-    await expect(hqRow.getByTestId("cancel-return-place")).toHaveText("Toshkent HQ · 8 kun");
+    await expect(hqRow.getByTestId("cancel-return-place")).toHaveText("Bosh ofis (Toshkent) · 8 kun");
     await expect(hqRow.getByTestId("cancel-return-age")).toHaveAttribute("data-level", "alert");
     await expect(hqRow.getByTestId("cancel-return-age")).toHaveClass(/text-warning-fg/);
     await expect(hqRow.getByTestId("cancel-return-escalated")).toHaveText("Eskalatsiya");
@@ -42,7 +42,7 @@ test.describe("Bekor bosqichi, 2-bosqich — 1440px", () => {
 
     // «Marketga topshirildi» — ro'yxatda vaqt va usul.
     const handedRow = table.getByRole("row").filter({ has: page.getByRole("link", { name: "№10179" }) });
-    await expect(handedRow.getByTestId("cancel-return-place")).toHaveText(/^Toshkent HQ · 03\.10\.2026, \d\d:\d\d · Parol orqali$/);
+    await expect(handedRow.getByTestId("cancel-return-place")).toHaveText(/^Bosh ofis \(Toshkent\) · 03\.10\.2026, \d\d:\d\d · Parol orqali$/);
 
     const chips = page.getByRole("group", { name: "Bekor bosqichi bo'yicha" });
     await expect(chips.getByRole("button")).toHaveText(["Barchasi", "Kuryerda", "Yo'lda", "Filialda", "Bosh ofisda", "Topshirilgan"]);
@@ -104,8 +104,10 @@ test.describe("Bekor bosqichi, 2-bosqich — 1440px", () => {
     await expect(page.getByRole("heading", { name: "Olgan bekor buyurtmalaringiz" })).toBeVisible();
     const handed = page.getByTestId("market-returns-received").getByRole("table").getByRole("row").filter({ hasText: "Odil Ismoilov" });
     await expect(handed).toContainText("03.10.2026");
-    await expect(handed).toContainText("Toshkent HQ");
+    await expect(handed).toContainText("Bosh ofis (Toshkent)");
     await expect(handed).toContainText("Parol orqali");
+    // Ega 2026-12-19: «Mijoz» katagida ism ostida telefon (ilgari «Olganlarim» da faqat ism edi).
+    await expect(handed.getByText("+998 99 107 63 29")).toBeVisible();
 
     await tabs.getByRole("button", { name: /Olib ketishga tayyor/ }).click();
     await expect(page.getByRole("button", { name: "Qabul qilish" })).toBeVisible();
