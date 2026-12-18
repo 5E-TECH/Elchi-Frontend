@@ -148,23 +148,27 @@ describe("«Tashqi saytlar» — QR skan va qabul", () => {
 
   let receiveOpen = true;
   let siteOrders: Record<string, unknown> = {};
-  let importResult: { created: unknown[]; skipped: unknown[] } = { created: [], skipped: [] };
-  let receiveResult: { received: number; unmatched: unknown[]; already_received?: unknown[] } = {
-    received: 0,
-    unmatched: [],
-  };
+  /** `orders/external/receive` javobi; `null` — yuborilgan har buyurtma yaratildi (`external_id` = sayt id). */
+  let importResult: { created: unknown[]; skipped: unknown[] } | null = null;
+  /** `receive-by-scan` javobi; `null` — yuborilgan har token qabul qilindi. */
+  let receiveResult: { received: number; unmatched: unknown[]; already_received?: unknown[] } | null = null;
+  /** Berilsa — `orders/external/receive` shu va'dani kutadi (navbatni tekshirish uchun). */
+  let importGate: Promise<void> | null = null;
   /** `orders/external/check-duplicates` javobi (`null` — so'rov yiqiladi, eski backend kabi). */
   let duplicates: unknown[] | null = [];
 
   const postCalls = (url: string) => apiPostMock.mock.calls.filter(([called]) => called === url);
+  /** Qabulga yuborilgan hamma tokenlar (bo'laklar bo'yicha). */
+  const receivedTokens = () => postCalls("orders/external/receive-by-scan").flatMap(([, body]) => body.tokens as string[]);
 
   beforeEach(() => {
     apiGetMock.mockReset();
     apiPostMock.mockReset();
     receiveOpen = true;
     siteOrders = { "ADQ-501": siteOrder(501), "ADQ-502": siteOrder(502) };
-    importResult = { created: [], skipped: [] };
-    receiveResult = { received: 0, unmatched: [] };
+    importResult = null;
+    receiveResult = null;
+    importGate = null;
     duplicates = [];
     apiGetMock.mockImplementation((url: string) => {
       if (url === "integrations/7") {
@@ -175,22 +179,30 @@ describe("«Tashqi saytlar» — QR skan va qabul", () => {
       if (url === "orders/intake-settings") return Promise.resolve({ data: { data: intakeSettings(receiveOpen) } });
       return Promise.resolve({ data: [] });
     });
-    apiPostMock.mockImplementation((url: string, body: { qr_code?: string }) => {
-      if (url === "integrations/adosh/search-by-qr") {
-        const order = siteOrders[String(body.qr_code)];
-        return Promise.resolve(order ? found(order) : { data: { statusCode: 200, data: { data: null } } });
-      }
-      if (url === "orders/external/receive") {
-        return Promise.resolve({ data: { statusCode: 200, data: { integration: {}, ...importResult } } });
-      }
-      if (url === "orders/external/receive-by-scan") return Promise.resolve({ data: { data: receiveResult } });
-      if (url === "orders/external/check-duplicates") {
-        return duplicates === null
-          ? Promise.reject({ response: { status: 404 } })
-          : Promise.resolve({ data: { statusCode: 200, message: "ok", data: { items: duplicates } } });
-      }
-      return Promise.reject(new Error(`unexpected ${url}`));
-    });
+    apiPostMock.mockImplementation(
+      async (url: string, body: { qr_code?: string; orders?: Array<{ id: number }>; tokens?: string[] }) => {
+        if (url === "integrations/adosh/search-by-qr") {
+          const order = siteOrders[String(body.qr_code)];
+          return order ? found(order) : { data: { statusCode: 200, data: { data: null } } };
+        }
+        if (url === "orders/external/receive") {
+          if (importGate) await importGate;
+          const result = importResult ?? {
+            created: (body.orders ?? []).map((order) => ({ id: `o-${order.id}`, external_id: String(order.id), status: "new" })),
+            skipped: [],
+          };
+          return { data: { statusCode: 200, data: { integration: {}, ...result } } };
+        }
+        if (url === "orders/external/receive-by-scan") {
+          return { data: { data: receiveResult ?? { received: body.tokens?.length ?? 0, unmatched: [] } } };
+        }
+        if (url === "orders/external/check-duplicates") {
+          if (duplicates === null) throw { response: { status: 404 } };
+          return { data: { statusCode: 200, message: "ok", data: { items: duplicates } } };
+        }
+        throw new Error(`unexpected ${url}`);
+      },
+    );
   });
 
   const renderScan = () =>
@@ -207,48 +219,64 @@ describe("«Tashqi saytlar» — QR skan va qabul", () => {
     fireEvent.submit(input.closest("form")!);
   };
 
-  const acceptButton = () => screen.getByRole("button", { name: /^Qabul qilish — / });
+  const table = () => screen.getByRole("table", { name: "Skanerlangan buyurtmalar" });
+  /** Jadvaldagi mijoz qatori (`<tr>`). */
+  const rowOf = (name: string) => within(table()).getByText(name).closest("tr") as HTMLElement;
+  const acceptedStat = () => screen.getByTestId("sites-stat-accepted");
 
-  it("⭐ skan saytdan buyurtmani oladi va ro'yxatga qo'shadi (hali hech narsa yaratilmaydi)", async () => {
+  /** SKANERLASH = QABUL (ega 2026-12-18): «Qabul qilish» tugmasi esdan chiqib, posilka qabul qilinmay qolardi. */
+  it("⭐ skan = qabul: saytdan olinadi, yaratiladi va QR bo'yicha darhol qabul qilinadi — «Qabul qilish» tugmasi yo'q", async () => {
     renderScan();
     expect(await screen.findByRole("heading", { level: 1, name: "Adosh" })).toBeInTheDocument();
-    expect(screen.getByText(/Market: Adosh market/)).toBeInTheDocument();
-    expect(acceptButton()).toBeDisabled();
+    expect(screen.getByText(/Market: Adosh market · .*darhol qabul qilinadi/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Qabul qilish/ })).toBeNull();
 
     scan("ADQ-501");
 
-    expect(await screen.findByText("Rustam Jo'rayev — ro'yxatga qo'shildi")).toBeInTheDocument();
-    const table = screen.getByRole("table", { name: "Skanerlangan buyurtmalar" });
-    expect(within(table).getByText("Rustam Jo'rayev")).toBeInTheDocument();
-    expect(within(table).getByText("ADQ-501")).toBeInTheDocument();
+    expect(await screen.findByText("Rustam Jo'rayev — qabul qilindi")).toBeInTheDocument();
     expect(postCalls("integrations/adosh/search-by-qr")[0][1]).toEqual({ qr_code: "ADQ-501", endpoint: "/qrorder/find" });
-    expect(postCalls("orders/external/receive")).toHaveLength(0);
-    expect(acceptButton()).toBeEnabled();
+    expect(postCalls("orders/external/receive")[0][1]).toEqual({ integration_id: "7", orders: [siteOrder(501)] });
+    expect(postCalls("orders/external/receive-by-scan")[0][1]).toEqual({ tokens: ["ADQ-501"] });
+    // Qabul qilingan qator ro'yxatda qoladi — belgisi bilan, olib tashlab bo'lmaydi.
+    expect(within(rowOf("Rustam Jo'rayev")).getByText("Qabul qilindi")).toBeInTheDocument();
+    expect(within(rowOf("Rustam Jo'rayev")).queryByRole("button")).toBeNull();
+    expect(acceptedStat()).toHaveTextContent("1");
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("qabul qilingan QR qayta skanerlansa — «allaqachon qabul qilingan», saytga qayta so'ralmaydi; topilmagan QR — xato", async () => {
+    renderScan();
+    await screen.findByRole("heading", { level: 1, name: "Adosh" });
+
+    scan("ADQ-501");
+    await screen.findByText("Rustam Jo'rayev — qabul qilindi");
+    scan("ADQ-501");
+    expect(await screen.findByText("Rustam Jo'rayev — allaqachon qabul qilingan")).toBeInTheDocument();
+    expect(postCalls("integrations/adosh/search-by-qr")).toHaveLength(1);
+    expect(postCalls("orders/external/receive")).toHaveLength(1);
+
+    scan("ADQ-404");
+    expect(await screen.findByText("Saytda bu QR bo'yicha buyurtma topilmadi")).toBeInTheDocument();
+    expect(within(table()).getAllByRole("row")).toHaveLength(2);
   });
 
   /** XATO MA'LUMOT SHU YERDA TUZATILADI (ega 2026-11-25). */
-  it("⭐ telefon xato — qator darhol belgilanadi, qabulga ketmaydi; tuzatilgach to'g'ri raqam bilan qabul qilinadi", async () => {
+  it("⭐ telefon xato — qator qabulga ketmaydi, boshqasi o'zi qabul qilinadi; tuzatilgach o'zi qabul qilinadi", async () => {
     siteOrders = { "ADQ-501": siteOrder(501, { phone: "+99890123456" }), "ADQ-502": siteOrder(502) };
-    importResult = { created: [{ id: "9001", external_id: "502" }], skipped: [] };
-    receiveResult = { received: 1, unmatched: [] };
     renderScan();
     await screen.findByRole("heading", { level: 1, name: "Adosh" });
     scan("ADQ-501");
-    expect((await screen.findAllByText("Mijoz telefoni noto'g'ri")).length).toBeGreaterThan(0);
-    expect(acceptButton()).toBeDisabled();
+    expect(await screen.findByText("Rustam Jo'rayev — qabul qilinmadi, avval tuzating")).toBeInTheDocument();
+    expect(within(rowOf("Rustam Jo'rayev")).getByText("Mijoz telefoni noto'g'ri")).toBeInTheDocument();
+    expect(screen.getByTestId("sites-stat-waiting")).toHaveTextContent("1");
 
-    // Muammosiz qator bilan birga: faqat o'sha qabul qilinadi, xatosi ro'yxatda qoladi.
+    // Muammosiz qator — o'zi qabul qilinadi, xatosi kutib turadi.
     scan("ADQ-502");
-    await screen.findAllByText("Dilnoza Karimova");
-    expect(acceptButton()).toBeEnabled();
-    fireEvent.click(acceptButton());
-    fireEvent.click(await screen.findByRole("button", { name: "Qabul qilish" }));
-    await waitFor(() => expect(postCalls("orders/external/receive")).toHaveLength(1));
+    await screen.findByText("Dilnoza Karimova — qabul qilindi");
+    expect(postCalls("orders/external/receive")).toHaveLength(1);
     expect(postCalls("orders/external/receive")[0][1]).toEqual({ integration_id: "7", orders: [siteOrder(502)] });
-    await waitFor(() => expect(screen.queryByText("Dilnoza Karimova")).toBeNull());
-    expect(screen.getAllByText("Rustam Jo'rayev").length).toBeGreaterThan(0);
 
-    // Tuzatish — serverga hech narsa ketmaydi, qator tozalanadi.
+    // Tuzatish — saqlangach shu qator o'zi qabulga ketadi.
     fireEvent.click(screen.getAllByRole("button", { name: "Rustam Jo'rayev ma'lumotini tuzatish" })[0]);
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText("Saytdan kelgan: +99890123456")).toBeInTheDocument();
@@ -257,17 +285,16 @@ describe("«Tashqi saytlar» — QR skan va qabul", () => {
     fireEvent.change(within(dialog).getByLabelText(/Telefon/), { target: { value: "90 123 45 67" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Saqlash" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(screen.queryByText("Mijoz telefoni noto'g'ri")).toBeNull();
-    expect(postCalls("orders/external/receive")).toHaveLength(1);
 
-    importResult = { created: [{ id: "9002", external_id: "501" }], skipped: [] };
-    fireEvent.click(acceptButton());
-    fireEvent.click(await screen.findByRole("button", { name: "Qabul qilish" }));
     await waitFor(() => expect(postCalls("orders/external/receive")).toHaveLength(2));
     expect(postCalls("orders/external/receive")[1][1]).toEqual({
       integration_id: "7",
       orders: [siteOrder(501, { phone: "+998901234567" })],
     });
+    await waitFor(() => expect(within(rowOf("Rustam Jo'rayev")).getByText("Qabul qilindi")).toBeInTheDocument());
+    expect(screen.queryByText("Mijoz telefoni noto'g'ri")).toBeNull();
+    expect(screen.queryByTestId("sites-stat-waiting")).toBeNull();
+    expect(acceptedStat()).toHaveTextContent("2");
   });
 
   it("⭐ tuman kodi topilmasa — qo'lda tanlanadi; topilgani qabuldan oldin nomi bilan ko'rinadi", async () => {
@@ -295,6 +322,8 @@ describe("«Tashqi saytlar» — QR skan va qabul", () => {
     expect((await screen.findAllByText("Jalaquduq, Andijon")).length).toBeGreaterThan(0);
     scan("ADQ-502");
     expect((await screen.findAllByText("Tuman aniqlanmadi")).length).toBeGreaterThan(0);
+    // Tumani topilmagan qator qabulga ketmaydi.
+    await waitFor(() => expect(receivedTokens()).toEqual(["ADQ-501"]));
 
     fireEvent.click(screen.getAllByRole("button", { name: "Dilnoza Karimova ma'lumotini tuzatish" })[0]);
     const dialog = await screen.findByRole("dialog");
@@ -305,56 +334,51 @@ describe("«Tashqi saytlar» — QR skan va qabul", () => {
     expect(await within(dialog).findByText("Viloyatni tanlang")).toBeInTheDocument();
   });
 
-  it("takror skan — saytga qayta so'ralmaydi, ogohlantirish; topilmagan QR — xato", async () => {
-    renderScan();
-    await screen.findByRole("heading", { level: 1, name: "Adosh" });
-
-    scan("ADQ-501");
-    await screen.findByText("Rustam Jo'rayev — ro'yxatga qo'shildi");
-    scan("ADQ-501");
-    expect(await screen.findByText("Rustam Jo'rayev — allaqachon ro'yxatda")).toBeInTheDocument();
-    expect(postCalls("integrations/adosh/search-by-qr")).toHaveLength(1);
-
-    scan("ADQ-404");
-    expect(await screen.findByText("Saytda bu QR bo'yicha buyurtma topilmadi")).toBeInTheDocument();
-    expect(within(screen.getByRole("table", { name: "Skanerlangan buyurtmalar" })).getAllByRole("row")).toHaveLength(2);
-  });
-
-  it("qatorni olib tashlash — ro'yxatdan chiqadi", async () => {
+  it("tuzatish kerak qatorni olib tashlash — ro'yxatdan chiqadi, serverga hech narsa ketmaydi", async () => {
     const user = userEvent.setup();
+    siteOrders = { "ADQ-501": siteOrder(501, { phone: "" }) };
     renderScan();
     await screen.findByRole("heading", { level: 1, name: "Adosh" });
     scan("ADQ-501");
-    await screen.findByText("Rustam Jo'rayev — ro'yxatga qo'shildi");
+    await screen.findByText("Rustam Jo'rayev — qabul qilinmadi, avval tuzating");
 
-    await user.click(screen.getByRole("button", { name: "Rustam Jo'rayev ni ro'yxatdan olib tashlash" }));
+    await user.click(screen.getAllByRole("button", { name: "Rustam Jo'rayev ni ro'yxatdan olib tashlash" })[0]);
 
     expect(await screen.findByText("Skanerlangan buyurtmalar yo'q")).toBeInTheDocument();
-    expect(acceptButton()).toBeDisabled();
+    expect(postCalls("orders/external/receive")).toHaveLength(0);
   });
 
-  it("⭐ «Qabul qilish» — tasdiq, so'ng yaratish va QR bo'yicha qabul; qabul qilingan qator ro'yxatdan chiqadi", async () => {
-    const user = userEvent.setup();
-    importResult = { created: [{ id: "o-1", external_id: "501", status: "new" }], skipped: [] };
-    receiveResult = { received: 1, unmatched: [] };
+  it("⭐ qabul navbati: yuborish ketayotganda skanerlanganlar kutadi va keyingi bo'lakda birga ketadi", async () => {
+    siteOrders["ADQ-503"] = siteOrder(503, { full_name: "Aziz Rahimov" });
+    let open!: () => void;
+    importGate = new Promise((resolve) => {
+      open = resolve;
+    });
     renderScan();
     await screen.findByRole("heading", { level: 1, name: "Adosh" });
     scan("ADQ-501");
-    await screen.findByText("Rustam Jo'rayev — ro'yxatga qo'shildi");
+    await waitFor(() => expect(postCalls("orders/external/receive")).toHaveLength(1));
+    expect(within(rowOf("Rustam Jo'rayev")).getByText("Qabul qilinmoqda…")).toBeInTheDocument();
 
-    await user.click(acceptButton());
-    const dialog = await screen.findByRole("alertdialog", { name: "1 ta buyurtmani qabul qilasizmi?" });
-    expect(within(dialog).getByText(/«Adosh market» marketi nomidan yaratiladi/)).toBeInTheDocument();
-    await user.click(within(dialog).getByRole("button", { name: "Qabul qilish" }));
+    scan("ADQ-502");
+    await screen.findByText("Dilnoza Karimova — qabul qilinmoqda…");
+    scan("ADQ-503");
+    await screen.findByText("Aziz Rahimov — qabul qilinmoqda…");
+    // Bir vaqtda bitta yuborish.
+    expect(postCalls("orders/external/receive")).toHaveLength(1);
 
-    expect(await screen.findByText("Skanerlangan buyurtmalar yo'q")).toBeInTheDocument();
-    expect(postCalls("orders/external/receive")[0][1]).toEqual({ integration_id: "7", orders: [siteOrder(501)] });
-    expect(postCalls("orders/external/receive-by-scan")[0][1]).toEqual({ tokens: ["ADQ-501"] });
-    expect(screen.getAllByText("1 ta buyurtma qabul qilindi").length).toBeGreaterThan(0);
+    importGate = null;
+    open();
+    await waitFor(() => expect(postCalls("orders/external/receive")).toHaveLength(2));
+    expect(postCalls("orders/external/receive")[1][1]).toEqual({
+      integration_id: "7",
+      orders: [siteOrders["ADQ-503"], siteOrder(502)],
+    });
+    expect(await screen.findByText("2 ta buyurtma qabul qilindi")).toBeInTheDocument();
+    expect(acceptedStat()).toHaveTextContent("3");
   });
 
   it("⭐ yaratilmagan buyurtma sababi bilan qoladi va qabulga yuborilmaydi; «allaqachon bor» — qabul qilinadi", async () => {
-    const user = userEvent.setup();
     siteOrders["ADQ-503"] = siteOrder(503, { full_name: "Aziz Rahimov" });
     importResult = {
       created: [{ id: "o-1", external_id: "501", status: "new" }],
@@ -363,61 +387,55 @@ describe("«Tashqi saytlar» — QR skan va qabul", () => {
         { external_id: "503", reason: "already_exists" },
       ],
     };
-    receiveResult = { received: 2, unmatched: [] };
     renderScan();
     await screen.findByRole("heading", { level: 1, name: "Adosh" });
     scan("ADQ-501");
-    await screen.findByText("Rustam Jo'rayev — ro'yxatga qo'shildi");
+    await screen.findByText("Rustam Jo'rayev — qabul qilindi");
     scan("ADQ-502");
-    await screen.findByText("Dilnoza Karimova — ro'yxatga qo'shildi");
+    expect(await screen.findByText("0 ta qabul qilindi, 1 tasi o'tmadi")).toBeInTheDocument();
     scan("ADQ-503");
-    await screen.findByText("Aziz Rahimov — ro'yxatga qo'shildi");
+    await screen.findByText("Aziz Rahimov — qabul qilindi");
 
-    await user.click(acceptButton());
-    const dialog = await screen.findByRole("alertdialog", { name: "3 ta buyurtmani qabul qilasizmi?" });
-    await user.click(within(dialog).getByRole("button", { name: "Qabul qilish" }));
-
-    expect(await screen.findByText("2 ta qabul qilindi, 1 tasi o'tmadi")).toBeInTheDocument();
-    expect(postCalls("orders/external/receive-by-scan")[0][1]).toEqual({ tokens: ["ADQ-503", "ADQ-501"] });
-    const table = screen.getByRole("table", { name: "Skanerlangan buyurtmalar" });
-    expect(within(table).getByText("Dilnoza Karimova")).toBeInTheDocument();
-    expect(within(table).getByText("Mijoz telefoni yo'q")).toBeInTheDocument();
-    expect(within(table).queryByText("Rustam Jo'rayev")).not.toBeInTheDocument();
-    expect(within(table).queryByText("Aziz Rahimov")).not.toBeInTheDocument();
+    expect(receivedTokens()).toEqual(["ADQ-501", "ADQ-503"]);
+    expect(within(rowOf("Dilnoza Karimova")).getByText("Mijoz telefoni yo'q")).toBeInTheDocument();
+    expect(within(rowOf("Dilnoza Karimova")).getByRole("button", { name: "Dilnoza Karimova uchun qayta urinish" })).toBeInTheDocument();
+    expect(within(rowOf("Rustam Jo'rayev")).getByText("Qabul qilindi")).toBeInTheDocument();
+    expect(within(rowOf("Aziz Rahimov")).getByText("Qabul qilindi")).toBeInTheDocument();
   });
 
-  it("qabul serverda o'tmasa — qatorlar sababi bilan qoladi", async () => {
+  it("qabul serverda o'tmasa — qator sababi bilan qoladi, «Qayta urinish» bilan qayta yuboriladi", async () => {
     const user = userEvent.setup();
-    importResult = { created: [{ id: "o-1", external_id: "501", status: "new" }], skipped: [] };
     receiveResult = { received: 0, unmatched: [{ token: "ADQ-501", reason: "Boshqa filial buyurtmasi" }] };
     renderScan();
     await screen.findByRole("heading", { level: 1, name: "Adosh" });
     scan("ADQ-501");
-    await screen.findByText("Rustam Jo'rayev — ro'yxatga qo'shildi");
-
-    await user.click(acceptButton());
-    await user.click(
-      within(await screen.findByRole("alertdialog", { name: "1 ta buyurtmani qabul qilasizmi?" })).getByRole("button", {
-        name: "Qabul qilish",
-      }),
-    );
 
     expect(await screen.findByText("0 ta qabul qilindi, 1 tasi o'tmadi")).toBeInTheDocument();
-    expect(within(screen.getByRole("table", { name: "Skanerlangan buyurtmalar" })).getByText("Boshqa filial buyurtmasi")).toBeInTheDocument();
+    expect(within(rowOf("Rustam Jo'rayev")).getByText("Boshqa filial buyurtmasi")).toBeInTheDocument();
+    expect(screen.getByTestId("sites-stat-waiting")).toHaveTextContent("1");
+
+    receiveResult = null;
+    await user.click(within(rowOf("Rustam Jo'rayev")).getByRole("button", { name: "Rustam Jo'rayev uchun qayta urinish" }));
+
+    expect(await screen.findByText("Rustam Jo'rayev — qabul qilindi")).toBeInTheDocument();
+    expect(postCalls("orders/external/receive-by-scan")).toHaveLength(2);
+    expect(within(rowOf("Rustam Jo'rayev")).getByText("Qabul qilindi")).toBeInTheDocument();
   });
 
-  it("kun tartibi bo'yicha qabul yopiq — ogohlantirish, skan ishlaydi, «Qabul qilish» o'chiq", async () => {
+  it("kun tartibi bo'yicha qabul yopiq — ogohlantirish, skan ro'yxatga qo'shadi, qabulga yubormaydi", async () => {
     receiveOpen = false;
     renderScan();
     expect(await screen.findByTestId("sites-receive-closed")).toBeInTheDocument();
 
     scan("ADQ-501");
-    await screen.findByText("Rustam Jo'rayev — ro'yxatga qo'shildi");
-    await waitFor(() => expect(acceptButton()).toBeDisabled());
+    expect(await screen.findByText("Rustam Jo'rayev — ro'yxatga qo'shildi, qabul hozir yopiq")).toBeInTheDocument();
+    expect(within(rowOf("Rustam Jo'rayev")).getByText("Qabul yopiq — kutmoqda")).toBeInTheDocument();
+    expect(screen.getByTestId("sites-stat-waiting")).toHaveTextContent("1");
+    expect(postCalls("orders/external/receive")).toHaveLength(0);
   });
 
   describe("dublikat tekshiruvi (2026-12-17)", () => {
-    const table = () => screen.queryByRole("table", { name: "Skanerlangan buyurtmalar" });
+    const listTable = () => screen.queryByRole("table", { name: "Skanerlangan buyurtmalar" });
     const match = (over: Record<string, unknown> = {}) => ({
       id: "123",
       order_number: "EL-123",
@@ -433,6 +451,14 @@ describe("«Tashqi saytlar» — QR skan va qabul", () => {
       phone_matches: [],
       ...over,
     });
+    const phoneMatch = {
+      id: "55",
+      order_number: "EL-55",
+      status: "on the road",
+      created_at: "2026-12-16T08:00:00.000Z",
+      items: [{ name: "Ko'ylak", quantity: 2 }],
+      same_products: true,
+    };
 
     it("⭐ Q1: qabul qilingan QR qayta skanerlansa — ro'yxatga qo'shilmaydi, kim va qachon ko'rinadi", async () => {
       duplicates = [check("received", { match: match({ received_at: "2026-12-16T09:05:00.000Z", received_by: "Dilshod" }) })];
@@ -443,6 +469,7 @@ describe("«Tashqi saytlar» — QR skan va qabul", () => {
       expect(await screen.findByText("Rustam Jo'rayev — allaqachon qabul qilingan")).toBeInTheDocument();
       expect(screen.getByText(/EL-123 · .* · Dilshod/)).toBeInTheDocument();
       expect(screen.getByText("Skanerlangan buyurtmalar yo'q")).toBeInTheDocument();
+      expect(postCalls("orders/external/receive")).toHaveLength(0);
       expect(postCalls("orders/external/check-duplicates")[0][1]).toEqual({
         integration_id: "7",
         items: [
@@ -476,113 +503,96 @@ describe("«Tashqi saytlar» — QR skan va qabul", () => {
       expect(await screen.findByText("Rustam Jo'rayev — bu QR avval bekor qilingan buyurtmada")).toBeInTheDocument();
       expect(screen.getByText(/bekor qilingan buyurtma qayta qabul qilinmaydi/)).toBeInTheDocument();
       expect(screen.getByText("Skanerlangan buyurtmalar yo'q")).toBeInTheDocument();
+      expect(postCalls("orders/external/receive")).toHaveLength(0);
     });
 
-    it("avval yaratilgan, qabul qilinmagan — qo'shiladi, «Qabul kutilmoqda» belgisi bilan", async () => {
+    it("avval yaratilgan, qabul qilinmagan — o'zi qabul qilinadi", async () => {
       duplicates = [check("pending", { match: match({ status: "new" }) })];
+      importResult = { created: [], skipped: [{ external_id: "501", reason: "already_exists" }] };
       renderScan();
       await screen.findByRole("heading", { level: 1, name: "Adosh" });
       scan("ADQ-501");
 
-      await screen.findByText("Rustam Jo'rayev — ro'yxatga qo'shildi");
-      expect(screen.getByText(/Avval yaratilgan \(EL-123\) — qabul kutilmoqda/)).toBeInTheDocument();
-      expect(within(table()!).getByText("Qabul kutilmoqda · EL-123")).toBeInTheDocument();
+      expect(await screen.findByText("Rustam Jo'rayev — qabul qilindi")).toBeInTheDocument();
+      expect(receivedTokens()).toEqual(["ADQ-501"]);
+      expect(within(rowOf("Rustam Jo'rayev")).getByText("Qabul qilindi")).toBeInTheDocument();
     });
 
-    it("⭐ Q2: shu mijozda shu mahsulot bor — «ehtimoliy dublikat», olib tashlash mumkin", async () => {
+    it("⭐ Q2: shu mijozda shu mahsulot bor — «ehtimoliy dublikat», o'zi qabul qilinmaydi; olib tashlash mumkin", async () => {
       const user = userEvent.setup();
-      duplicates = [
-        check("ok", {
-          phone_matches: [
-            {
-              id: "55",
-              order_number: "EL-55",
-              status: "on the road",
-              created_at: "2026-12-16T08:00:00.000Z",
-              items: [{ name: "Ko'ylak", quantity: 2 }],
-              same_products: true,
-            },
-          ],
-        }),
-      ];
+      duplicates = [check("ok", { phone_matches: [phoneMatch] })];
       renderScan();
       await screen.findByRole("heading", { level: 1, name: "Adosh" });
       scan("ADQ-501");
 
       expect(await screen.findByText("Rustam Jo'rayev — ehtimoliy dublikat")).toBeInTheDocument();
       expect(screen.getByText(/Shu mijozda EL-55 bor: Ko'ylak ×2/)).toBeInTheDocument();
-      expect(within(table()!).getByText("Ehtimoliy dublikat · EL-55")).toBeInTheDocument();
+      expect(within(listTable()!).getByText("Ehtimoliy dublikat · EL-55")).toBeInTheDocument();
+      expect(postCalls("orders/external/receive")).toHaveLength(0);
 
       await user.click(screen.getAllByRole("button", { name: /olib tashlash/i })[0]);
       expect(await screen.findByText("Skanerlangan buyurtmalar yo'q")).toBeInTheDocument();
+      expect(postCalls("orders/external/receive")).toHaveLength(0);
     });
 
-    it("ro'yxatning o'zida shu mijoz va shu mahsulot — ikkinchisi «ehtimoliy dublikat»", async () => {
+    it("⭐ Q2: «Baribir qabul qilish» — operator tasdig'idan keyin qabul qilinadi", async () => {
+      const user = userEvent.setup();
+      duplicates = [check("ok", { phone_matches: [phoneMatch] })];
+      renderScan();
+      await screen.findByRole("heading", { level: 1, name: "Adosh" });
+      scan("ADQ-501");
+      await screen.findByText("Rustam Jo'rayev — ehtimoliy dublikat");
+
+      await user.click(within(rowOf("Rustam Jo'rayev")).getByRole("button", { name: "Rustam Jo'rayev ni baribir qabul qilish" }));
+
+      expect(await screen.findByText("Rustam Jo'rayev — qabul qilindi")).toBeInTheDocument();
+      expect(receivedTokens()).toEqual(["ADQ-501"]);
+      expect(within(rowOf("Rustam Jo'rayev")).getByText("Qabul qilindi")).toBeInTheDocument();
+    });
+
+    it("ro'yxatning o'zida shu mijoz va shu mahsulot — ikkinchisi «ehtimoliy dublikat», o'zi ketmaydi", async () => {
       siteOrders["ADQ-502"] = siteOrder(502, { phone: "+998901234501" });
       renderScan();
       await screen.findByRole("heading", { level: 1, name: "Adosh" });
       scan("ADQ-501");
-      await screen.findByText("Rustam Jo'rayev — ro'yxatga qo'shildi");
+      await screen.findByText("Rustam Jo'rayev — qabul qilindi");
       scan("ADQ-502");
 
       expect(await screen.findByText("Dilnoza Karimova — ehtimoliy dublikat")).toBeInTheDocument();
-      expect(within(table()!).getByText("Ehtimoliy dublikat · Rustam Jo'rayev")).toBeInTheDocument();
+      expect(within(listTable()!).getByText("Ehtimoliy dublikat · Rustam Jo'rayev")).toBeInTheDocument();
+      expect(receivedTokens()).toEqual(["ADQ-501"]);
     });
 
-    it("tekshiruv ishlamasa — skan avvalgidek qo'shiladi", async () => {
+    it("tekshiruv ishlamasa — skan avvalgidek qabul qilinadi", async () => {
       duplicates = null;
       renderScan();
       await screen.findByRole("heading", { level: 1, name: "Adosh" });
       scan("ADQ-501");
-      expect(await screen.findByText("Rustam Jo'rayev — ro'yxatga qo'shildi")).toBeInTheDocument();
+      expect(await screen.findByText("Rustam Jo'rayev — qabul qilindi")).toBeInTheDocument();
     });
 
-    it("⭐ «Qabul qilish»: avval qabul qilingani jim o'tib ketmaydi", async () => {
-      const user = userEvent.setup();
+    it("⭐ avval qabul qilingani jim o'tib ketmaydi", async () => {
       importResult = { created: [], skipped: [{ external_id: "501", reason: "already_exists" }] };
       receiveResult = { received: 0, unmatched: [], already_received: [{ token: "ADQ-501", order_id: "123" }] };
       renderScan();
       await screen.findByRole("heading", { level: 1, name: "Adosh" });
       scan("ADQ-501");
-      await screen.findByText("Rustam Jo'rayev — ro'yxatga qo'shildi");
-
-      await user.click(acceptButton());
-      await user.click(
-        within(await screen.findByRole("alertdialog", { name: "1 ta buyurtmani qabul qilasizmi?" })).getByRole(
-          "button",
-          { name: "Qabul qilish" },
-        ),
-      );
 
       expect(await screen.findByText("Yangi qabul yo'q: 1 tasi avval qabul qilingan edi")).toBeInTheDocument();
-      expect(screen.queryByText("0 ta buyurtma qabul qilindi")).not.toBeInTheDocument();
+      expect(screen.queryByText("Rustam Jo'rayev — qabul qilindi")).not.toBeInTheDocument();
+      expect(within(rowOf("Rustam Jo'rayev")).getByText("Avval qabul qilingan")).toBeInTheDocument();
+      expect(acceptedStat()).toHaveTextContent("0");
     });
 
     it("⭐ band QR (qr_code_conflict) — qatorda xato, qabulga yuborilmaydi", async () => {
-      const user = userEvent.setup();
-      importResult = {
-        created: [{ id: "o-2", external_id: "502", status: "new" }],
-        skipped: [{ external_id: "501", reason: "qr_code_conflict" }],
-      };
-      receiveResult = { received: 1, unmatched: [] };
+      importResult = { created: [], skipped: [{ external_id: "501", reason: "qr_code_conflict" }] };
       renderScan();
       await screen.findByRole("heading", { level: 1, name: "Adosh" });
       scan("ADQ-501");
-      await screen.findByText("Rustam Jo'rayev — ro'yxatga qo'shildi");
-      scan("ADQ-502");
-      await screen.findByText("Dilnoza Karimova — ro'yxatga qo'shildi");
 
-      await user.click(acceptButton());
-      await user.click(
-        within(await screen.findByRole("alertdialog", { name: "2 ta buyurtmani qabul qilasizmi?" })).getByRole(
-          "button",
-          { name: "Qabul qilish" },
-        ),
-      );
-
-      expect(await screen.findByText("1 ta qabul qilindi, 1 tasi o'tmadi")).toBeInTheDocument();
-      expect(postCalls("orders/external/receive-by-scan")[0][1]).toEqual({ tokens: ["ADQ-502"] });
-      expect(within(table()!).getByText("QR boshqa buyurtmaga band — qabul qilinmadi")).toBeInTheDocument();
+      expect(await screen.findByText("0 ta qabul qilindi, 1 tasi o'tmadi")).toBeInTheDocument();
+      expect(postCalls("orders/external/receive-by-scan")).toHaveLength(0);
+      expect(within(listTable()!).getByText("QR boshqa buyurtmaga band — qabul qilinmadi")).toBeInTheDocument();
     });
   });
 

@@ -19,6 +19,20 @@ const openScanner = async (page: Page) => {
   };
 };
 
+/**
+ * Ilova qobig'i (`h-dvh overflow-hidden`) joyida: tanlangan radio fokusga olinganda brauzer uni ko'rsatish uchun
+ * qobiqni surib yubormagan (2026-12-18: «Qaysi ovozda» tanlansa butun ilova ekrandan chiqib, sahifa bo'sh qolardi).
+ */
+const expectShellInPlace = async (page: Page) => {
+  await expect(page.locator('[data-shell-slot="topbar"]')).toBeInViewport();
+  expect(
+    await page.evaluate(() => {
+      const shell = document.querySelector('[data-shell-slot="column"]')?.parentElement;
+      return shell ? { top: shell.scrollTop, left: shell.scrollLeft } : null;
+    }),
+  ).toEqual({ top: 0, left: 0 });
+};
+
 export const runSoftSoundsSaved = async (
   page: Page,
   testInfo: TestInfo,
@@ -43,6 +57,8 @@ export const runSoftSoundsSaved = async (
   await error.getByText("Billur", { exact: true }).click();
   await expect(success.getByRole("radio", { name: "Marimba" })).toBeChecked();
   await expect(error.getByRole("radio", { name: "Billur" })).toBeChecked();
+  await expectShellInPlace(page);
+  await expect(error.getByText("Billur", { exact: true })).toBeInViewport();
   await expect
     .poll(() => (patches.at(-1) as { scanner?: { sounds?: unknown } } | undefined)?.scanner?.sounds)
     .toEqual({ success: "marimba", error: "glass", chosen: true });
@@ -111,6 +127,10 @@ export const runLegacyDefaultAndVoice = async (page: Page) => {
 
   await voices.getByText("Dilzoda", { exact: true }).click();
   await expect(voices.getByRole("radio", { name: /^Dilzoda/ })).toBeChecked();
+  await expectShellInPlace(page);
+  await expect(voices.getByText("Dilzoda", { exact: true })).toBeInViewport();
+  await page.getByRole("button", { name: "Akmal ovozini eshitib ko'rish" }).click();
+  await expectShellInPlace(page);
   await expect
     .poll(() => (patches.at(-1) as { scanner?: { feedback?: { voiceId?: unknown } } } | undefined)?.scanner?.feedback?.voiceId)
     .toBe("dilzoda");

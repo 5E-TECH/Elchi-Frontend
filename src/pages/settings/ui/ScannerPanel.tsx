@@ -268,7 +268,9 @@ const SoundGroup = ({
             <div
               key={sound}
               className={cx(
-                "flex min-h-14 items-center gap-2 rounded-xl border border-border-strong bg-surface py-1.5 pl-3.5 pr-1.5",
+                // `relative` — yashirin (`sr-only`, absolute) radio shu kartaga bog'lanadi. Busiz u ilova ustuniga
+                // nisbatan sahifa tagida turadi va tanlanganda brauzer uni ko'rsataman deb butun ilovani suradi.
+                "relative flex min-h-14 items-center gap-2 rounded-xl border border-border-strong bg-surface py-1.5 pl-3.5 pr-1.5",
                 "transition-[background-color,border-color,box-shadow] duration-150 motion-reduce:transition-none",
                 "has-[:checked]:border-action has-[:checked]:bg-action-soft has-[input:focus-visible]:ring-3 has-[input:focus-visible]:ring-focus",
               )}
@@ -356,7 +358,8 @@ const VoiceSection = ({
               <div
                 key={id}
                 className={cx(
-                  "flex min-h-14 items-center gap-2 rounded-xl border border-border-strong bg-surface py-1.5 pl-3.5 pr-1.5",
+                  // `relative` — yashirin radio shu kartaga bog'lanadi (yuqoridagi ovozlar ro'yxatidagi izohga qarang).
+                  "relative flex min-h-14 items-center gap-2 rounded-xl border border-border-strong bg-surface py-1.5 pl-3.5 pr-1.5",
                   "transition-[background-color,border-color,box-shadow] duration-150 motion-reduce:transition-none",
                   "has-[:checked]:border-action has-[:checked]:bg-action-soft has-[input:focus-visible]:ring-3 has-[input:focus-visible]:ring-focus",
                 )}

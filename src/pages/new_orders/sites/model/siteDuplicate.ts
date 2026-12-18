@@ -6,7 +6,9 @@
  * Ega qarorlari:
  *  - Q1: qabul qilingan buyurtma QR'i — ro'yxatga QO'SHILMAYDI;
  *  - Q2: shu mijoz (telefon) + shu mahsulot — «Ehtimoliy dublikat» ogohlantirishi, operator «Olib tashlash» bilan
- *    chiqaradi (bazada: yangi / qabul qilingan / yo'lda, oxirgi 7 kun; ro'yxatda — shu ochiq ro'yxat);
+ *    chiqaradi (bazada: yangi / qabul qilingan / yo'lda, oxirgi 7 kun; ro'yxatda — shu ochiq ro'yxat). Skanerlash =
+ *    qabul (2026-12-18, `siteAccept.ts`) bo'lgach bunday qator o'zi qabulga KETMAYDI — operator «Olib tashlash» yoki
+ *    «Baribir qabul qilish» ni tanlaydi;
  *  - Q3: bekor qilingan / qaytgan buyurtma QR'i — ogohlantiriladi va qatorga QO'SHILMAYDI. Bu qat'iy qoida (ega,
  *    2026-12-17): «har bir buyurtma boshdan oxirigacha yo olib berilishi yoki marketga qaytarilishi kerak» — eski QR
  *    arxivlanmaydi, shu QR bilan yangi buyurtma ochilmaydi.

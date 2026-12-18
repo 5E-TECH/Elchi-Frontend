@@ -159,6 +159,12 @@ export type SiteOrderPreview = {
   pendingOrder?: string;
   /** Ehtimoliy dublikat: shu mijozning shu mahsulotli boshqa buyurtmasi («EL-…» yoki ro'yxatdagi qator). */
   possibleDuplicate?: string;
+  /** Operator ehtimoliy dublikatni «Baribir qabul qilish» bilan tasdiqladi (`siteAccept.ts`). */
+  confirmed?: boolean;
+  /** Skanerlash = qabul (`siteAccept.ts`): `sending` — serverga ketdi, `accepted` — qabul qilindi (ro'yxatda qoladi). */
+  stage?: "sending" | "accepted";
+  /** Qabulda server «avval qabul qilingan» dedi (boshqa xodim yoki oldingi urinish) — bu skan qabul qilmadi. */
+  alreadyReceived?: boolean;
 };
 
 /** Mahsulotlar: massiv — elementlari, matn — undan ajratilgan qatorlar (`readItemsText`), boshqasi — bo'sh. */
