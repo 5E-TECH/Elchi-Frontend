@@ -39,7 +39,7 @@ test("⭐ ro'yxat: market jadvali, market/kuryer/viloyat filtrlari yo'q, so'rovd
   const panel = page.getByRole("group", { name: "Qo'shimcha filtrlar" });
   await expect(panel.getByRole("combobox")).toHaveCount(2);
   await expect(panel.getByRole("combobox", { name: "Yetkazish turi" })).toBeVisible();
-  await expect(panel.getByRole("combobox", { name: "Holat" })).toBeVisible();
+  await expect(panel.getByRole("combobox", { name: "Holat", exact: true })).toBeVisible();
   await expectNoHorizontalOverflow(page);
 
   await page.getByRole("link", { name: "№10239" }).click();
