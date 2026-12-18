@@ -1223,6 +1223,10 @@ describe("Bekor qilinganlar — market roli", () => {
     expect(within(received).getAllByText("QR orqali").length).toBeGreaterThan(0);
     expect(within(received).getByRole("columnheader", { name: "Mahsulotlar" })).toBeInTheDocument();
     expect(within(received).getByText("Qishki shapka").closest("td")).toHaveTextContent("Qishki shapka · 2 ta");
+    // Ega 2026-12-19: «Mijoz» katagida ism ostida telefon (ilgari «Olganlarim» da faqat ism edi).
+    const receivedPhone = within(received).getByText("+998 90 111 22 33");
+    expect(receivedPhone.closest("td")).not.toHaveClass("max-lg:hidden");
+    expect(within(received).getByRole("columnheader", { name: "Mijoz" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Olingan sana oralig'i/ })).toBeInTheDocument();
 
     await user.click(chip(/Olib ketishga tayyor/));
