@@ -305,19 +305,20 @@ const ProductTable = () => {
         className: "w-[160px]",
         cell: priceCell,
       },
+      // «Og'irlik» va «O'lcham» — «Hisob vazni»ning manbai (tahrirlash oynasida ko'rinadi): `xl` (1280 px) dan tor
+      // ekranda yashirin. Ombor e2e 2026-12-18: 1024 px da yon menyu ochiq — jadval 979 px, o'ram 695 px, «Hisob
+      // vazni» va qalam ko'rinmasdi.
       {
         id: "weight",
         header: t("v2.list.columns.weight"),
         align: "end",
-        hideBelow: "lg",
-        className: "whitespace-nowrap",
+        className: "whitespace-nowrap max-xl:hidden",
         cell: (product) => <ProductWeight product={product} />,
       },
       {
         id: "dimensions",
         header: t("v2.list.columns.dimensions"),
-        hideBelow: "lg",
-        className: "whitespace-nowrap",
+        className: "whitespace-nowrap max-xl:hidden",
         cell: (product) => <ProductDimensions product={product} />,
       },
       {
@@ -332,6 +333,8 @@ const ProductTable = () => {
         header: <span className="sr-only">{t("v2.list.columns.actions")}</span>,
         className: "w-[104px]",
         cellClassName: "text-right",
+        // Jadval sig'masa ham (1280 px, yon menyu ochiq — 28 px) qalam va o'chirish aylantirishsiz ko'rinadi.
+        sticky: "end",
         cell: actions,
       });
     }
@@ -563,6 +566,7 @@ const ProductTable = () => {
               onSortChange={handleSortChange}
               renderCard={renderCard}
               busy={isRefetching}
+              density="laptop-tight"
             />
           )}
         </QueryBoundary>

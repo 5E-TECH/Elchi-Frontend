@@ -80,6 +80,12 @@ export type DataTableColumn<T> = {
   className?: string;
   headerClassName?: string;
   cellClassName?: string;
+  /**
+   * `end` — o'ngga yopishgan ustun (amallar): jadval o'ramiga sig'masa ham (1024 px, yon menyu ochiq) ko'rinib turadi,
+   * qolgan ustunlar uning ostidan aylanadi. Fon — karta (`bg-surface`, qator ustida `bg-row-hover`): jadval `Card`
+   * ichida bo'lsin; tanlov / ochiladigan qatorli jadvalda ishlatilmagan.
+   */
+  sticky?: "end";
 };
 
 export type DataTableSelection<T> = {
@@ -151,6 +157,10 @@ const TH = "whitespace-nowrap border-b border-border bg-sunken text-xs font-semi
 const TD = "align-middle text-text";
 /** Katak pastki chizig'i — ochilgan qatorda yo'q (panel bilan bitta blok). */
 const TD_BORDER = "border-b border-border";
+/** `sticky: "end"` — sarlavha fonini `TH` beradi (`bg-sunken`); katak foni karta va qator holati bilan bir xil. */
+const STICKY_END_TH = "sticky right-0 z-[1]";
+const STICKY_END_TD =
+  "sticky right-0 z-[1] bg-surface group-hover/row:bg-row-hover transition-[background-color] duration-150 motion-reduce:transition-none";
 
 const TH_SIZE: Record<DataTableDensity, string> = {
   default: "h-10 px-4",
@@ -448,6 +458,7 @@ const DataTableView = <T,>({
                     TH_SIZE[density],
                     column.align === "end" ? "text-right" : "text-left",
                     column.hideBelow === "lg" && "max-lg:hidden",
+                    column.sticky === "end" && STICKY_END_TH,
                     column.className,
                     column.headerClassName,
                   )}
@@ -487,7 +498,7 @@ const DataTableView = <T,>({
                   data-selected={selection && selectable(row) && selection.isSelected(row) ? "" : undefined}
                   data-expanded={expanded ? "" : undefined}
                   className={cx(
-                    "transition-[background-color] duration-150 motion-reduce:transition-none",
+                    "group/row transition-[background-color] duration-150 motion-reduce:transition-none",
                     rowState(row, index),
                   )}
                   onClick={onRowClick ? handleRowClick(row, index) : undefined}
@@ -507,6 +518,7 @@ const DataTableView = <T,>({
                         TD_SIZE[density],
                         column.align === "end" && "whitespace-nowrap text-right",
                         column.hideBelow === "lg" && "max-lg:hidden",
+                        column.sticky === "end" && STICKY_END_TD,
                         column.className,
                         column.cellClassName,
                       )}
