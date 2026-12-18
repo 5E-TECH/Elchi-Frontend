@@ -8,7 +8,9 @@ import { cx } from "../../../shared/lib/cx";
 import { formatPhone } from "../../../shared/lib/formatPhone";
 import { Spinner } from "../../../shared/ui/primitives";
 import type { HeaderSearchState, SearchOption } from "../model/useHeaderSearch";
-import { splitByQuery, type SearchEntry } from "../model/searchEntry";
+import { type SearchEntry } from "../model/searchEntry";
+import MatchHighlight from "../../../shared/ui/MatchHighlight";
+import { digitsContain } from "../../../shared/lib/searchMatch";
 import { getInitials } from "../model/userIdentity";
 import { AVATAR, KBD, MENU_LABEL, MENU_SEP, RAISED, SKELETON, STAT_ICON } from "./styles";
 
@@ -32,19 +34,11 @@ type SearchResultsProps = {
   className?: string;
 };
 
-const Highlight = ({ text, query }: { text: string; query: string }) => (
-  <>
-    {splitByQuery(text, query).map((part, index) =>
-      part.match ? (
-        <strong key={index} className="font-bold text-text">
-          {part.text}
-        </strong>
-      ) : (
-        <span key={index}>{part.text}</span>
-      ),
-    )}
-  </>
-);
+/**
+ * Mos qism belgilanadi (ega 2026-12-19): ism qismi, telefonning mos raqamlari (formatdan qat'i nazar — «71104»
+ * «+998 90 777 11 04» ichida), «EL-100653» dagi raqam.
+ */
+const Highlight = ({ text, query }: { text: string; query: string }) => <MatchHighlight text={text} query={query} />;
 
 const EntryContent = ({ entry, query, screen }: { entry: SearchEntry; query: string; screen: boolean }) => {
   const { t } = useTranslation("ui");
@@ -54,6 +48,38 @@ const EntryContent = ({ entry, query, screen }: { entry: SearchEntry; query: str
 
   let leading: ReactNode;
   let subtitle: string | null = entry.subtitle;
+  let subtitleNode: ReactNode = null;
+  /**
+   * Telefon qidiruvga mos kelgan buyurtma: raqam alohida qatorda, BIRINCHI turadi — tor ro'yxatda (390 px, status
+   * belgisi yonida) «ism · raqam» qatori qirqilib, aynan mos raqam ko'rinmay qolardi. Qo'shimcha raqam bo'lsa —
+   * yorlig'i raqamdan keyin (qirqilsa yorliq qirqiladi, raqam emas).
+   */
+  let phoneLine: ReactNode = null;
+  if (entry.kind === "orders" && (entry.customerName || entry.phone)) {
+    const phoneMatched = Boolean(entry.phone && digitsContain(entry.phone, query));
+    if (phoneMatched) {
+      phoneLine = (
+        <span data-testid={entry.phoneIsExtra ? "search-extra-phone" : "search-phone"}>
+          <Highlight text={entry.phone ?? ""} query={query} />
+          {entry.phoneIsExtra ? <span className="text-text-subtle"> · {t("header.search.extraNumber")}</span> : null}
+        </span>
+      );
+      subtitleNode = entry.customerName ? <Highlight text={entry.customerName} query={query} /> : null;
+    } else {
+      // Ism · telefon (ism yoki buyurtma raqami bo'yicha topilgan).
+      subtitleNode = (
+        <>
+          {entry.customerName ? <Highlight text={entry.customerName} query={query} /> : null}
+          {entry.customerName && entry.phone ? " · " : null}
+          {entry.phone ? (
+            <span className="whitespace-nowrap">
+              <Highlight text={entry.phone} query={query} />
+            </span>
+          ) : null}
+        </>
+      );
+    }
+  }
   if (entry.kind === "users") {
     leading = (
       <span aria-hidden="true" className={cx(AVATAR, screen ? "size-9 text-[13px]" : "size-8 text-xs")}>
@@ -79,9 +105,12 @@ const EntryContent = ({ entry, query, screen }: { entry: SearchEntry; query: str
         <span className="truncate text-sm font-medium text-text">
           <Highlight text={title} query={query} />
         </span>
-        {subtitle ? (
+        {phoneLine ? (
+          <span className={cx("truncate text-text-muted", screen ? "text-[13px]" : "text-xs")}>{phoneLine}</span>
+        ) : null}
+        {subtitleNode || (!phoneLine && subtitle) ? (
           <span className={cx("truncate text-text-muted", screen ? "text-[13px]" : "text-xs")}>
-            <Highlight text={subtitle} query={query} />
+            {subtitleNode ?? <Highlight text={subtitle ?? ""} query={query} />}
           </span>
         ) : null}
       </span>

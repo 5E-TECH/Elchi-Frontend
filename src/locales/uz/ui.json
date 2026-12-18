@@ -53,7 +53,8 @@
       "hintSelect": "tanlash",
       "hintOpen": "ochish",
       "hintClose": "yopish",
-      "orderTitle": "Buyurtma №{{id}}"
+      "orderTitle": "Buyurtma №{{id}}",
+      "extraNumber": "Qo'shimcha raqam"
     },
     "notifications": {
       "title": "Bildirishnomalar",

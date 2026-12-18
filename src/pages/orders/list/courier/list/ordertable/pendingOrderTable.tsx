@@ -12,6 +12,8 @@ type Props = {
   /** Jadval/ro'yxat nomi (karta nomi: «Kutilayotgan buyurtmalar»). */
   label: string;
   busy?: boolean;
+  /** Qidiruv matni — mos qism belgilanadi (2026-12-19). */
+  searchQuery?: string;
   onRowClick?: (order: Order) => void;
   onDeliver?: (order: Order) => void;
   onCancel?: (order: Order) => void;
@@ -22,6 +24,7 @@ const PendingOrdersTable = ({
   orders,
   label,
   busy,
+  searchQuery,
   onRowClick,
   onDeliver,
   onCancel,
@@ -31,6 +34,7 @@ const PendingOrdersTable = ({
     orders={orders}
     label={label}
     busy={busy}
+    searchQuery={searchQuery}
     onRowClick={onRowClick}
     onDeliver={onDeliver}
     onCancel={onCancel}

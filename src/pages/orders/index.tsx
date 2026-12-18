@@ -13,7 +13,7 @@ import {
   resolveOrderActionResponse,
 } from "../../entities/orders/extraCostApproval";
 import type { OrderListItem, OrderListParams } from "../../entities/order/types/order";
-import { orderIdFromSearch } from "../../entities/order/model/orderNumber";
+import { exactOrderIdFromSearch } from "../../entities/order/model/orderNumber";
 import { canViewCourierHold, parseCourierHoldFilter } from "../../entities/orders/courierHold";
 import { parseCashHandoverFilter } from "../../entities/orders/handover";
 import OrderFilters from "./list/OrderFilters";
@@ -498,8 +498,9 @@ const Orders = () => {
    * hech narsa qo'shilmaydi.
    */
   // rwAy8Qyk: «EL-100081» (ro'yxatdagi raqam) ham — ichki id'ga aylantiriladi (ro'yxatga esa «EL-N» o'zi ketadi).
+  // Ega 2026-12-19: «EL-» siz «100081» ham ko'rinadigan raqam (id 81), ichki id 100081 emas.
   const exactSearch = urlSearch.trim();
-  const exactOrderId = orderIdFromSearch(exactSearch) ?? (/^\d{1,12}$/.test(exactSearch) ? exactSearch : "");
+  const exactOrderId = exactOrderIdFromSearch(exactSearch) ?? "";
   const exactOrderQuery = useQuery({
     queryKey: ["orders", "exact-number", exactOrderId],
     queryFn: () =>
@@ -1513,6 +1514,7 @@ const Orders = () => {
           data={tableItems}
           label={listLabel}
           pinnedOrderId={pinnedOrderId || undefined}
+          searchQuery={urlSearch}
           isError={isOrdersError}
           error={ordersError}
           onRetry={handleRetryOrders}

@@ -6,6 +6,7 @@ import { Link } from "react-router-dom";
 import {
   formatOrderRef,
   orderNumberOf,
+  orderSearchPhone,
   OrderStatusBadge,
   ReplacementTag,
   ReturnRequestedTag,
@@ -24,6 +25,8 @@ import { formatDateTimeLocalized, formatTimeLocalized } from "../../../../../../
 import { formatMoneyLocalized } from "../../../../../../shared/lib/formatMoney";
 import { formatPhone, toTelHref } from "../../../../../../shared/lib/formatPhone";
 import { notify } from "../../../../../../shared/lib/notify";
+import { digitsContain } from "../../../../../../shared/lib/searchMatch";
+import MatchHighlight from "../../../../../../shared/ui/MatchHighlight";
 import {
   Badge,
   Button,
@@ -80,6 +83,11 @@ export type CourierOrdersTableProps = {
   selection?: CourierOrdersSelection;
   /** Fonda yangilanmoqda (sahifa, qidiruv) — ro'yxat xiralashadi. */
   busy?: boolean;
+  /**
+   * Ro'yxat qidiruvi matni — raqam, ism va telefonning mos qismi belgilanadi, qo'shimcha raqam bo'yicha topilsa o'sha
+   * raqam ko'rsatiladi (ega 2026-12-19).
+   */
+  searchQuery?: string;
 };
 
 const DEFAULT_SORT: DataTableSort = { key: "createdAt", direction: "desc" };
@@ -144,6 +152,7 @@ const CourierOrdersTable = ({
   canRestore,
   selection,
   busy = false,
+  searchQuery = "",
 }: CourierOrdersTableProps) => {
   const { t, i18n } = useTranslation("orders");
   const language = i18n.language;
@@ -288,7 +297,7 @@ const CourierOrdersTable = ({
           <div className="flex items-center gap-0.5">
             <Link to={`edit/${order.id}`} className="whitespace-nowrap font-semibold text-text">
               {/* rwAy8Qyk: yorliqdagi raqam (`order_number`), zaxira — `№id`. */}
-              {formatOrderRef(order)}
+              <MatchHighlight text={formatOrderRef(order)} query={searchQuery} />
             </Link>
             <IconButton
               size="sm"
@@ -309,21 +318,32 @@ const CourierOrdersTable = ({
       header: t("courierList.colCustomer"),
       cell: (order) => {
         const name = nameOf(order);
-        const phone = order.customer?.phone_number;
+        // Qidiruv qo'shimcha raqamga mos kelsa — o'sha raqam (yorlig'i bilan) va qo'ng'iroq ham shunga (2026-12-19).
+        const matched = orderSearchPhone(order, searchQuery);
+        const phone = matched.phone;
         const href = toTelHref(phone);
+        const phoneText = (
+          <>
+            {matched.extra ? <span className="text-text-subtle">{t("ordersList.searchExtraNumber")}: </span> : null}
+            <MatchHighlight text={formatPhone(phone)} query={searchQuery} />
+          </>
+        );
         return (
           <>
-            <div className="whitespace-nowrap font-semibold text-text">{name}</div>
+            <div className="whitespace-nowrap font-semibold text-text">
+              <MatchHighlight text={name} query={searchQuery} />
+            </div>
             {href ? (
               <a
                 href={href}
                 aria-label={t("courierList.call", { name, phone: formatPhone(phone) })}
+                data-testid={matched.extra ? "order-extra-phone" : undefined}
                 className="whitespace-nowrap text-[13px] text-text-muted hover:text-text"
               >
-                {formatPhone(phone)}
+                {phoneText}
               </a>
             ) : (
-              <div className="whitespace-nowrap text-[13px] text-text-muted">{formatPhone(phone)}</div>
+              <div className="whitespace-nowrap text-[13px] text-text-muted">{phoneText}</div>
             )}
           </>
         );
@@ -399,8 +419,12 @@ const CourierOrdersTable = ({
 
   const renderCard = (order: Order) => {
     const name = nameOf(order);
-    const phone = order.customer?.phone_number;
+    // Qidiruv telefonga mos kelsa — kartada o'sha raqam qatori (aks holda kartada raqam yo'q, nega chiqqani
+    // ko'rinmaydi); qo'shimcha raqam bo'lsa — yorlig'i bilan, qo'ng'iroq ham shunga (2026-12-19).
+    const matched = orderSearchPhone(order, searchQuery);
+    const phone = matched.phone;
     const href = toTelHref(phone);
+    const showMatchedPhone = Boolean(phone && digitsContain(phone, searchQuery));
     const actions = withActions ? cardActions(order) : null;
     const selected = selection ? isSelectableCancelledOrder(order) && isSelected(order) : false;
     return (
@@ -414,11 +438,22 @@ const CourierOrdersTable = ({
           )}
         >
           <span className="flex items-baseline justify-between gap-2 pr-14">
-            <span className="min-w-0 font-semibold">{name}</span>
+            <span className="min-w-0 font-semibold">
+              <MatchHighlight text={name} query={searchQuery} />
+            </span>
             <span className="whitespace-nowrap font-semibold">{money(order)}</span>
           </span>
+          {showMatchedPhone ? (
+            <span
+              className="pr-14 text-[13px] text-text-muted"
+              data-testid={matched.extra ? "order-extra-phone" : undefined}
+            >
+              {matched.extra ? <span className="text-text-subtle">{t("ordersList.searchExtraNumber")}: </span> : null}
+              <MatchHighlight text={formatPhone(phone)} query={searchQuery} />
+            </span>
+          ) : null}
           <span className="pr-14 text-[13px] text-text-muted">
-            {formatOrderRef(order)} · {order.district?.name || "—"} ·{" "}
+            <MatchHighlight text={formatOrderRef(order)} query={searchQuery} /> · {order.district?.name || "—"} ·{" "}
             <span className="whitespace-nowrap">{order.market?.name || "—"}</span>
           </span>
           <span className="mt-0.5 flex flex-wrap items-center gap-1.5">

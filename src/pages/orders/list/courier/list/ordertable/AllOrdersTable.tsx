@@ -8,6 +8,8 @@ type Props = {
   /** Jadval/ro'yxat nomi (karta nomi: «Barcha buyurtmalar»). */
   label: string;
   busy?: boolean;
+  /** Qidiruv matni — mos qism belgilanadi (2026-12-19). */
+  searchQuery?: string;
   onRowClick?: (order: Order) => void;
   onDeliver?: (order: Order) => void;
   onCancel?: (order: Order) => void;
@@ -26,6 +28,7 @@ const AllOrdersTable = ({
   orders,
   label,
   busy,
+  searchQuery,
   onRowClick,
   onDeliver,
   onCancel,
@@ -37,6 +40,7 @@ const AllOrdersTable = ({
     orders={orders}
     label={label}
     busy={busy}
+    searchQuery={searchQuery}
     onRowClick={onRowClick}
     onDeliver={onDeliver}
     onCancel={onCancel}

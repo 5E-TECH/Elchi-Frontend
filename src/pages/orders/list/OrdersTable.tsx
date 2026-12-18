@@ -9,6 +9,7 @@ import {
     FulfillmentSourceTag,
     orderNumberOf,
     OrderReturnPlace,
+    orderSearchPhone,
     OrderStatusBadge,
     ReplacementTag,
     ReturnRequestedTag,
@@ -23,6 +24,7 @@ import { cx } from "../../../shared/lib/cx";
 import { formatDateTimeLocalized } from "../../../shared/lib/formatDateTime";
 import { formatMoneyLocalized } from "../../../shared/lib/formatMoney";
 import { formatPhone } from "../../../shared/lib/formatPhone";
+import MatchHighlight from "../../../shared/ui/MatchHighlight";
 import { notify } from "../../../shared/lib/notify";
 import {
     Badge,
@@ -53,12 +55,15 @@ const FitText = ({
     wide = false,
     tabletOnly = false,
     className,
+    query = "",
 }: {
     text?: string | null;
     wide?: boolean;
     /** Faqat < 1024 da (market jadvalida mijoz ostidagi tuman). */
     tabletOnly?: boolean;
     className?: string;
+    /** Qidiruv matni — mos qism belgilanadi (2026-12-19). */
+    query?: string;
 }) => (
     <div
         className={cx(
@@ -69,10 +74,26 @@ const FitText = ({
         )}
     >
         <span className="truncate" title={text ?? undefined}>
-            {text || "—"}
+            {text ? <MatchHighlight text={text} query={query} /> : "—"}
         </span>
     </div>
 );
+
+/**
+ * Mijoz telefoni qatori (ega 2026-12-19): qidiruv qo'shimcha raqamga mos kelsa — o'sha raqam «Qo'shimcha raqam»
+ * yorlig'i bilan (aks holda foydalanuvchi asosiy raqamni ko'rib, nega shu buyurtma chiqqanini tushunmaydi);
+ * mos raqamlar belgilanadi.
+ */
+const SearchPhone = ({ order, query, extraLabel }: { order: OrderListItem; query: string; extraLabel: string }) => {
+    const matched = orderSearchPhone(order, query);
+    if (!matched.phone) return <>—</>;
+    return (
+        <span data-testid={matched.extra ? "order-extra-phone" : undefined}>
+            {matched.extra ? <span className="text-text-subtle">{extraLabel}: </span> : null}
+            <MatchHighlight text={formatPhone(matched.phone)} query={query} />
+        </span>
+    );
+};
 /**
  * 1024–1439 da katak chekkasi `tight` zichlikdagidek (ichki 8, birinchi/oxirgi 16 px) — 7 ustun shunda sig'adi.
  * Faqat sukut zichlikda (amallar/tanlov ustuni bor jadval allaqachon `tight`).
@@ -129,6 +150,11 @@ interface Props {
     onSortChange?: (config: DataTableSort | null) => void;
     /** Qidiruv to'liq buyurtma raqamiga aynan mos kelgan buyurtma — ro'yxat boshida, «Aniq» belgisi bilan. */
     pinnedOrderId?: string;
+    /**
+     * Ro'yxat qidiruvi matni (`orderSearch`) — raqam, ism va telefonning mos qismi belgilanadi, qo'shimcha raqam
+     * bo'yicha topilsa o'sha raqam ko'rsatiladi (ega 2026-12-19).
+     */
+    searchQuery?: string;
     /** Jadval / kartalar ro'yxati nomi. */
     label?: string;
     /** Bo'sh holatda «Filtrlarni tozalash» (filtr faol bo'lsa). */
@@ -176,6 +202,7 @@ const OrdersTable = ({
     sortConfig,
     onSortChange,
     pinnedOrderId,
+    searchQuery = "",
     label,
     onClearFilters,
     busy = false,
@@ -371,7 +398,7 @@ const OrdersTable = ({
                                 className="whitespace-nowrap font-semibold text-text hover:text-action-fg hover:underline"
                             >
                                 {/* rwAy8Qyk: yorliqdagi raqam (`order_number`, «№EL-100081»), zaxira — `№id`. */}
-                                {formatOrderRef(order)}
+                                <MatchHighlight text={formatOrderRef(order)} query={searchQuery} />
                             </Link>
                             <IconButton
                                 size="sm"
@@ -393,9 +420,9 @@ const OrdersTable = ({
                 className: cellPad,
                 cell: (order) => (
                     <>
-                        <FitText wide text={order.customer?.name} className="font-semibold text-text" />
+                        <FitText wide text={order.customer?.name} query={searchQuery} className="font-semibold text-text" />
                         <div className="whitespace-nowrap text-[13px] text-text-muted">
-                            {formatPhone(order.customer?.phone_number) || "—"}
+                            <SearchPhone order={order} query={searchQuery} extraLabel={t("ordersList.searchExtraNumber")} />
                         </div>
                         {isMarket ? (
                             <FitText tabletOnly text={order.district?.name} className="text-[13px] text-text-muted" />
@@ -506,6 +533,7 @@ const OrdersTable = ({
         isPinned,
         money,
         renderActions,
+        searchQuery,
         showTabletMarket,
         statusBadges,
         t,
@@ -515,10 +543,11 @@ const OrdersTable = ({
         (order: OrderListItem, index: number) => {
             const selectable = hasSelection;
             const meta = isMarket
-                ? [formatOrderRef(order), order.district?.name ?? "—"]
-                : [formatOrderRef(order), order.district?.name ?? "—", order.market?.name ?? "—"];
+                ? [order.district?.name ?? "—"]
+                : [order.district?.name ?? "—", order.market?.name ?? "—"];
             // Telefon raqami ism ostida (jadvaldagi «Mijoz» katagidagidek) — raqamni ko'rish uchun tafsilotga kirish shart emas.
-            const phone = order.customer?.phone_number?.trim() ? formatPhone(order.customer.phone_number) : null;
+            // Qidiruv qo'shimcha raqamga mos kelsa — o'sha raqam (2026-12-19, `SearchPhone`).
+            const phone = orderSearchPhone(order, searchQuery).phone;
             const actions = renderActions(order, "card");
             const showCourierHeldNote =
                 hasActions &&
@@ -537,13 +566,18 @@ const OrdersTable = ({
                         <span className="flex min-w-0 justify-between gap-2">
                             {/* Uzun ism kartani cho'zmaydi — ko'pi bilan 2 qator, to'liq matn `title` da (D-02 telefonda). */}
                             <span className="line-clamp-2 min-w-0 font-semibold wrap-break-word" title={order.customer?.name ?? undefined}>
-                                {order.customer?.name ?? "—"}
+                                {order.customer?.name ? <MatchHighlight text={order.customer.name} query={searchQuery} /> : "—"}
                             </span>
                             <span className="whitespace-nowrap font-semibold">{money(order.total_price)}</span>
                         </span>
-                        {phone ? <span className="whitespace-nowrap text-[13px] text-text-muted">{phone}</span> : null}
+                        {phone ? (
+                            <span className="whitespace-nowrap text-[13px] text-text-muted">
+                                <SearchPhone order={order} query={searchQuery} extraLabel={t("ordersList.searchExtraNumber")} />
+                            </span>
+                        ) : null}
                         <span className="text-[13px] text-text-muted">
-                            {meta.join(" · ")}
+                            <MatchHighlight text={formatOrderRef(order)} query={searchQuery} />
+                            {` · ${meta.join(" · ")}`}
                             {isMarket ? (
                                 <>
                                     {" · "}
@@ -584,6 +618,7 @@ const OrdersTable = ({
             money,
             onSellOrder,
             renderActions,
+            searchQuery,
             statusBadges,
             t,
         ],

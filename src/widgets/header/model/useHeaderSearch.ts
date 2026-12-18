@@ -77,8 +77,12 @@ export const useHeaderSearch = (idPrefix: string, { ordersFromList = false }: He
     const fromIndex = indexItems.map(toSearchEntry);
     if (!ordersFromList) return fromIndex;
     // Servis `exclude_source` ni hali bilmasa ham indeksdagi buyurtma ikkinchi marta (EL-raqamsiz) chiqmasin.
-    return [...orderItems.map(orderToSearchEntry), ...fromIndex.filter((entry) => entry.kind !== "orders")];
-  }, [indexItems, orderItems, ordersFromList]);
+    // Qaysi telefon mos kelgani — natija so'ralgan matn bo'yicha (`debounced`), maydondagi yangi harf bo'yicha emas.
+    return [
+      ...orderItems.map((order) => orderToSearchEntry(order, debounced)),
+      ...fromIndex.filter((entry) => entry.kind !== "orders"),
+    ];
+  }, [debounced, indexItems, orderItems, ordersFromList]);
   const groups: SearchGroup[] = useMemo(() => groupSearchEntries(entries), [entries]);
 
   const trimmed = query.trim();

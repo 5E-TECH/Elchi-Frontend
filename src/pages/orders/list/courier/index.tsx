@@ -1241,6 +1241,7 @@ const CourierOrders = () => {
                   orders={visibleRows(payload)}
                   label={regionLabel}
                   busy={isRefetching}
+                  searchQuery={urlSearch}
                   onRowClick={handleOpenDetail}
                   onDeliver={(order) => setSellOrder(order)}
                   onCancel={(order) => setCancelOrder(order)}
@@ -1252,6 +1253,7 @@ const CourierOrders = () => {
                   orders={visibleRows(payload)}
                   label={regionLabel}
                   busy={isRefetching}
+                  searchQuery={urlSearch}
                   onRowClick={handleOpenDetail}
                   onDeliver={(order) => setSellOrder(order)}
                   onCancel={(order) => setCancelOrder(order)}
@@ -1265,6 +1267,7 @@ const CourierOrders = () => {
                   orders={visibleRows(payload)}
                   label={regionLabel}
                   busy={isRefetching}
+                  searchQuery={urlSearch}
                   onRowClick={handleOpenDetail}
                   selectedIds={selectedIds}
                   onSelectChange={handleSelectChange}
