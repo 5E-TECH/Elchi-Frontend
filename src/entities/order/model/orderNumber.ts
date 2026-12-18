@@ -52,3 +52,24 @@ export const toOrderSearchTerm = (search: string): string => {
   const match = ORDER_NUMBER_SEARCH.exec(search.trim());
   return match && orderIdFromSearch(search) ? `EL-${match[1]}` : search;
 };
+
+/** Ko'rinadigan raqam shakli (6–8 xona, 0 bilan boshlanmaydi) — backend `VISIBLE_ORDER_NUMBER_DIGITS` bilan bir xil. */
+const VISIBLE_ORDER_NUMBER_DIGITS = /^[1-9]\d{5,7}$/u;
+
+/**
+ * «Raqam bo'yicha aniq» qadaladigan buyurtma id'si (ega 2026-12-19: «EL-» yozish shart emas). Foydalanuvchi faqat
+ * ko'rinadigan raqamni ko'radi (yorliq, chek, ro'yxat), shuning uchun «100653» — EL-100653, ya'ni id 653 (ilgari ichki
+ * id 100653 deb olinardi — prod'da u BOSHQA buyurtma, EL-200653). «EL-…» — o'sha raqam; ko'rinadigan raqam shaklida
+ * bo'lmagan sof raqam («653») — ichki id. Aks holda `null`.
+ */
+export const exactOrderIdFromSearch = (search: string): string | null => {
+  const text = search.trim();
+  const fromEl = orderIdFromSearch(text);
+  if (fromEl) return fromEl;
+  if (!/^\d{1,12}$/u.test(text)) return null;
+  if (VISIBLE_ORDER_NUMBER_DIGITS.test(text)) {
+    const id = Number(text) - ORDER_NUMBER_OFFSET;
+    if (id > 0) return String(id);
+  }
+  return text;
+};

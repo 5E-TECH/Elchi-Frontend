@@ -705,13 +705,29 @@ describe("Header global search", () => {
     await user.click(field);
     await user.keyboard("#EL-110241");
 
-    const option = await screen.findByRole("option", { name: /Buyurtma №EL-110241/ });
+    // Raqam endi `<mark>` bilan belgilanadi (2026-12-19); jsdom nom hisoblashda `<mark>` oldiga bo'sh joy qo'yadi.
+    const option = await screen.findByRole("option", { name: /Buyurtma №\s?EL-110241/ });
+    expect(within(option).getByTestId("search-match")).toHaveTextContent("EL-110241");
     expect(option).toHaveTextContent("Dilnoza Karimova · +998 90 111 22 33");
     expect(callsTo("orders").at(-1)).toMatchObject({ search: "EL-110241", page: 1, limit: 10 });
     expect(callsTo("search").at(-1)).toMatchObject({ q: "#EL-110241", exclude_source: "order" });
 
     await user.click(option);
     expect(screen.getByTestId("path")).toHaveTextContent("/orders/edit/10241");
+  });
+
+  it("⭐ ega 2026-12-19: qo'shimcha raqamning bir qismi bilan — natijada o'sha raqam, yorlig'i va belgisi bilan", async () => {
+    const user = userEvent.setup();
+    mocks.orders = [{ ...ORDER_ROWS[0], customer: { ...ORDER_ROWS[0].customer, extra_number: "+998907771104" } }];
+    renderHeader({ role: "manager" });
+    await user.type(screen.getByRole("combobox", { name: "Global qidiruv" }), "71104");
+
+    const [option] = await screen.findAllByRole("option");
+    const extra = within(option).getByTestId("search-extra-phone");
+    expect(extra).toHaveTextContent("+998 90 777 11 04 · Qo'shimcha raqam");
+    expect(within(extra).getByTestId("search-match")).toHaveTextContent("7 11 04");
+    expect(option).not.toHaveTextContent("+998 90 111 22 33");
+    expect(callsTo("orders").at(-1)).toMatchObject({ search: "71104" });
   });
 
   it("menejer / market / operator ham buyurtmani o'z ro'yxatidan qidiradi", async () => {

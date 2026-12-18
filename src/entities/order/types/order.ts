@@ -115,6 +115,8 @@ export interface OrderListItem {
     address: string | null;
     operator: string | null;
     comment: string | null;
+    /** Buyurtmaning qo'shimcha raqami (chekda chiqadi) — qidiruv shu bo'yicha ham topadi (BE 2026-12-19). */
+    extra_number?: string | null;
     post_id: string | null;
     /** Saqlash (custody) zanjiri — ro'yxat javobida to'liq yozuv bilan keladi. */
     courier_id?: string | null;

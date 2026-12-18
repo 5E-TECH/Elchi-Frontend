@@ -1,6 +1,7 @@
 {
   "title": "Buyurtmalar",
   "ordersList": {
+    "searchExtraNumber": "Qo'shimcha raqam",
     "total": "Jami {{total}} ta buyurtma",
     "exportExcel": "Excelga yuklash",
     "exportAllHint": "Filtrga mos barcha sahifalar Excel faylga yuklanadi",

@@ -69,7 +69,15 @@ export { OrderReturnPlace, OrderStatusBadge } from "./ui/OrderStatusBadge";
 export { useCancelReturnPlaceText } from "./ui/useCancelReturnPlaceText";
 export { useCancelHandoverMethodLabel } from "./ui/useCancelHandoverMethodLabel";
 export type { OrderStatusBadgeProps } from "./ui/OrderStatusBadge";
-export { formatOrderRef, orderNumberFromId, orderNumberOf, toOrderSearchTerm } from "./model/orderNumber";
+export {
+  exactOrderIdFromSearch,
+  formatOrderRef,
+  orderNumberFromId,
+  orderNumberOf,
+  toOrderSearchTerm,
+} from "./model/orderNumber";
+export { orderSearchPhone } from "./model/searchPhone";
+export type { OrderSearchPhone, OrderSearchPhoneSource } from "./model/searchPhone";
 // lQjt6sKP: almashtirish — yaratish formasidagi eski (yetkazilgan) buyurtma tanlovi.
 export {
   fetchReplaceableOrders,

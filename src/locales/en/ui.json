@@ -53,7 +53,8 @@
       "hintSelect": "select",
       "hintOpen": "open",
       "hintClose": "close",
-      "orderTitle": "Order №{{id}}"
+      "orderTitle": "Order №{{id}}",
+      "extraNumber": "Extra number"
     },
     "notifications": {
       "title": "Notifications",

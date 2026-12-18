@@ -1,6 +1,7 @@
 {
   "title": "Заказы",
   "ordersList": {
+    "searchExtraNumber": "Доп. номер",
     "total": "Всего {{total}} заказов",
     "exportExcel": "Выгрузить в Excel",
     "exportAllHint": "В файл Excel выгружаются все страницы, подходящие под фильтр",
