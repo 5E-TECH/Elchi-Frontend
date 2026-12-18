@@ -1463,16 +1463,75 @@ export const receiptWatermarkOp = (spec: OrderReceiptSpec): ReceiptWatermarkOp =
   };
 };
 
+/** Almashtirish belgisining eng kichik shrifti — `spec.banner.pt` dan shuncha pastgacha kichrayadi. */
+const REPLACEMENT_MIN_PT_DROP = 1.5;
+const REPLACEMENT_PT_STEP = 0.5;
+
+/**
+ * ALMASHTIRISH BELGISI (ega, 2026-12-18; Rizo cheki kabi): almashtirish buyurtmasida sarlavha chizig'i ostida, R1
+ * boshida qora fonli oq yozuv — «ALMASHTIRISH · eski №EL-… mahsulotini oling». Kuryer chekka bir qarab bu
+ * buyurtma eski buyurtma o'rniga ekanini va eski mahsulotni olishi kerakligini biladi.
+ *
+ * Joy: R1 eni (QR ustuniga tegmaydi), balandligi va radiusi «Davomi» belgisidek (`spec.banner`). A blok (ism, telefon,
+ * manzil) belgi ostidan boshlanadi — `r1.top` belgi va oraliq qadar pastga suriladi; sig'masa odatdagi pog'onalar va
+ * 1/2 + 2/2 davomi ishlaydi (matn kesilmaydi). Belgi har yorliqda (2/2 da ham) chiqadi.
+ * Matn: eng to'liq varianti `spec.banner.pt` → −1,5 pt gacha sig'masa, qisqarog'i (`RECEIPT_TEXT.replacement`).
+ */
+const replacementBanner = (
+  model: ReceiptOrderModel,
+  spec: OrderReceiptSpec,
+  measure: ReceiptMeasure,
+): { ops: ReceiptOp[]; spec: OrderReceiptSpec } | null => {
+  if (!model.replacementOf) return null;
+  const { banner, r1 } = spec;
+  const room = r1.w - 2 * banner.radius;
+  const minPt = banner.pt - REPLACEMENT_MIN_PT_DROP;
+  const variants = RECEIPT_TEXT.replacement.map((make) => make(model.replacementOf));
+  let chosen: { text: string; pt: number; width: number } | null = null;
+  for (const text of variants) {
+    for (let pt = banner.pt; pt >= minPt - EPS && !chosen; pt -= REPLACEMENT_PT_STEP) {
+      const width = measure(text, pt, 700);
+      if (width <= room + EPS) chosen = { text, pt, width };
+    }
+    if (chosen) break;
+  }
+  // Eng qisqasi ham sig'maydi (juda uzun id) — eng kichik shriftda, baribir chiziladi (raqam yo'qolmasin).
+  if (!chosen) {
+    const text = variants[variants.length - 1];
+    chosen = { text, pt: minPt, width: Math.min(room, measure(text, minPt, 700)) };
+  }
+  const y = r1.top;
+  const ops: ReceiptOp[] = [
+    { kind: "rect", x: r1.x, y: round3(y), w: r1.w, h: banner.h, radius: banner.radius },
+    {
+      kind: "text",
+      x: round3(r1.x + (r1.w - chosen.width) / 2),
+      baseline: round3(baselineAtCenter(y + banner.h / 2, chosen.pt)),
+      pt: chosen.pt,
+      weight: 700,
+      text: chosen.text,
+      paper: true,
+    },
+  ];
+  return {
+    ops,
+    spec: { ...spec, r1: { ...r1, top: round3(r1.top + banner.h + banner.gap) } },
+  };
+};
+
 /**
  * Buyurtma → yorliq(lar). Sig'sa — bitta (P0 … P3); P3 da ham sig'masa — 1/2 + 2/2 (+ 3/3 …), ikkalasida bir xil QR.
  */
 export const layoutOrderReceipt = (
   model: ReceiptOrderModel,
   context: ReceiptLayoutContext,
-  spec: OrderReceiptSpec = THERMAL_ORDER_SPEC,
+  baseSpec: OrderReceiptSpec = THERMAL_ORDER_SPEC,
 ): ReceiptLabel[] => {
   const { measure } = context;
   const qr = (context.qr ?? encodeReceiptQr)(model.qrToken);
+  // Almashtirish belgisi R1 boshini egallaydi — qolgan joylash shu torroq R1 bilan (sarlavha, QR, pastki band o'zgarmaydi).
+  const replacement = replacementBanner(model, baseSpec, measure);
+  const spec = replacement?.spec ?? baseSpec;
   const footer = planFooter(model, spec, measure);
   const r2Bottom = footer.r2Bottom;
   // Xira belgi birinchi — qolgan amallar (matn, chiziq, QR) uning ustidan chiziladi; ularning joyi o'zgarmaydi.
@@ -1480,7 +1539,7 @@ export const layoutOrderReceipt = (
   const label = (ops: ReceiptOp[], meta: ReceiptLabelMeta): ReceiptLabel => ({
     width: spec.width,
     height: spec.height,
-    ops: [watermark, ...withReceiptKerning(ops, measure)],
+    ops: [watermark, ...withReceiptKerning([...(replacement?.ops ?? []), ...ops], measure)],
     meta,
   });
   const hasB = model.products.length > 0 || Boolean(model.comment);
