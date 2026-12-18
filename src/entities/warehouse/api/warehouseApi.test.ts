@@ -107,6 +107,11 @@ describe("Markaziy ombor — `kind` / `isHq` (Pa1KaXmj)", () => {
     expect(normalizeWarehouse({ ...HQ_RAW, hq_tier_enabled: true })?.hqTierEnabled).toBe(true);
     expect(normalizeWarehouse({ ...HQ_RAW, hq_tier_enabled: false })?.hqTierEnabled).toBe(false);
     expect(normalizeWarehouse(HQ_RAW)?.hqTierEnabled).toBeNull();
+    // Ro'yxat va market qoldig'i — kalit javobning yuqori darajasida (BE #993).
+    expect(normalizeWarehouseList({ data: [HQ_RAW], hq_tier_enabled: true }).hqTierEnabled).toBe(true);
+    expect(normalizeWarehouseList({ data: [HQ_RAW] }).hqTierEnabled).toBeNull();
+    expect(normalizeMarketStock({ warehouses: [], data: [], hq_tier_enabled: false }).hqTierEnabled).toBe(false);
+    expect(normalizeMarketStock({ warehouses: [], data: [] }).hqTierEnabled).toBeNull();
   });
 
   it("viloyat ombori: `kind: REGIONAL`, `kind` siz yoki noma'lum — REGIONAL, isHq yo'q", () => {

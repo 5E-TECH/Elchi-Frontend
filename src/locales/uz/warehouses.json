@@ -145,6 +145,7 @@
     "how1": "Admin mahsulotni «Mahsulot qo'shish» orqali to'g'ridan qoldiqqa qo'shadi — filial tasdig'i kerak emas.",
     "how2": "Buyurtma tumani shu filialga tegishli va hamma mahsulot omborda yetarli bo'lsa, buyurtma avtomatik shu ombordan ketadi — bosh ofis va pochtasiz, darhol kuryerga.",
     "how2Hq": "Markaziy ombor qoldig'i buyurtmalarga keyingi bosqichda ulanadi — hozircha kirim, inventarizatsiya va qoldiqni ko'rish ishlaydi.",
+    "how2HqOn": "Viloyat omborida mahsulot yetmasa, buyurtma Markaziy ombordan olinadi va bosh ofis orqali jo'natiladi.",
     "how3": "Omborni istalgan vaqtda to'xtatish mumkin: qoldiq saqlanadi, yangi buyurtma tushmaydi. Qayta yoqish ham mumkin.",
     "submit": "Ombor ochish",
     "submitting": "Ochilmoqda…",

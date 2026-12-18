@@ -1694,7 +1694,10 @@ const MailDetailPage = () => {
           text: t(
             isOwnBranchTransferPost
               ? "detailPage.requestReturn.consequenceRequestBranch"
-              : "detailPage.requestReturn.consequenceRequest",
+              : // Ombor e2e G06: HQ kuryeri — buyurtma bosh ofisga qaytadi («omborga» emas; filial kuryeri — avvalgidek).
+                isCourier && userBranchType === "HQ"
+                ? "detailPage.requestReturn.consequenceRequestHq"
+                : "detailPage.requestReturn.consequenceRequest",
           ),
           tone: "info",
           icon: RotateCcw,
@@ -1749,6 +1752,8 @@ const MailDetailPage = () => {
     postId,
     canRequestReturn,
     isOwnBranchTransferPost,
+    isCourier,
+    userBranchType,
     requestOrderReturn,
     receivePost.isPending,
     orders,

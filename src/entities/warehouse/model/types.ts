@@ -141,6 +141,8 @@ export type WarehouseListData = {
   counts: WarehouseCounts;
   /** Ko'rinadigan HAMMA omborlar (filtrsiz). */
   summary: WarehouseListSummary;
+  /** Ombor e2e G bloki: Markaziy ombor kaliti — backend `hq_tier_enabled` (yuqori darajada, BE #993); yo'q — `null`. */
+  hqTierEnabled: boolean | null;
 };
 
 export type ChargeableBasis = "actual" | "volumetric";
@@ -386,6 +388,8 @@ export type MarketStockData = {
   page: number;
   limit: number;
   summary: MarketStockSummary;
+  /** Ombor e2e G bloki: Markaziy ombor kaliti — backend `hq_tier_enabled` (yuqori darajada, BE #993); yo'q — `null`. */
+  hqTierEnabled: boolean | null;
 };
 
 // ── So'rov parametrlari va tanalari (backend DTO — snake_case) ─────────────────────────────

@@ -172,6 +172,8 @@ const ReturnMails = ({ layout = "card" }: ReturnMailsProps) => {
   // Kuryersiz eski qatorlar guruhi kuryer emas — tasdiq oynasidagi «+ N ta buyurtma kuryersiz» bilan bir xil sanaladi.
   const courierGroups = groups.filter((group) => group.kind === "courier" && !isCourierlessGroup(group)).length;
   const branchGroups = groups.filter((group) => group.kind !== "courier").length;
+  // Ombor e2e G06: HQ doirasida (biror so'rov markazga) — «bosh ofisga qaytadi»; filial doirasi — avvalgi matn.
+  const toHq = requests.some((item) => !isBranchDestination(item.action));
   const selectedItems = useMemo(
     () => requests.filter((item) => selectedIds.has(getRequestId(item))),
     [requests, selectedIds],
@@ -240,10 +242,16 @@ const ReturnMails = ({ layout = "card" }: ReturnMailsProps) => {
   };
 
   /** Natija — xabar (maket `superadmin-ops-logistics-approve-result`, ega S5): o'tkazib yuborilgan bo'lsa ogohlantirish. */
-  const notifyResult = (type: ReturnAction, { done, skippedOrderIds }: ReturnActionResult) => {
+  const notifyResult = (
+    type: ReturnAction,
+    { done, skippedOrderIds }: ReturnActionResult,
+    toBranch: boolean,
+  ) => {
+    // Ombor e2e G06: HQ doirasida buyurtma bosh ofisga qaytadi (Markaziy ombor qoldig'i o'zgarmaydi — mahsulot
+    // buyurtma ichida) — «omborga qaytarildi» emas. Filial doirasi — avvalgi matn.
     const outcome =
       type === "approve"
-        ? t("mailsArchive:return.approve.result.returned", { value: count(done) })
+        ? t(`mailsArchive:return.approve.result.${toBranch ? "returned" : "returnedHq"}`, { value: count(done) })
         : t("mailsArchive:return.reject.result.kept");
     if (skippedOrderIds.length === 0) {
       notify.success(t(`mailsArchive:return.${type}.result.successTitle`, { value: count(done) }), {
@@ -318,7 +326,7 @@ const ReturnMails = ({ layout = "card" }: ReturnMailsProps) => {
     });
     if (!confirmed || !outcome.result) return;
     setSelectedIds(new Set());
-    notifyResult(type, outcome.result);
+    notifyResult(type, outcome.result, scopeKey === "branch");
   };
 
   /* ─── Qismlar ───────────────────────────────────────────────────────────── */
@@ -392,7 +400,7 @@ const ReturnMails = ({ layout = "card" }: ReturnMailsProps) => {
           ? t("mailsArchive:return.selected", { count: selectedItems.length, value: count(selectedItems.length) })
           : t("mailsArchive:return.noneSelected")
       }
-      hint={t("mailsArchive:return.selectionHint")}
+      hint={t(toHq ? "mailsArchive:return.selectionHintHq" : "mailsArchive:return.selectionHint")}
       action={
         <>
           <Button

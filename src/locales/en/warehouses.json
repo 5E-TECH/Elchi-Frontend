@@ -145,6 +145,7 @@
     "how1": "An admin adds products directly to stock via «Add products» — no branch approval needed.",
     "how2": "If the order's district belongs to this branch and all products are in stock, the order automatically ships from this warehouse — no HQ or mail, straight to a courier.",
     "how2Hq": "Central warehouse stock will be connected to orders in the next phase — for now, stock-in, inventory and viewing stock work.",
+    "how2HqOn": "If the branch warehouse is short, the order is taken from the central warehouse and shipped via HQ.",
     "how3": "The warehouse can be paused at any time: stock is kept, new orders don't come in. It can be resumed too.",
     "submit": "Open warehouse",
     "submitting": "Opening…",

@@ -296,6 +296,18 @@ describe("Markaziy ombor (Pa1KaXmj; maket yo'q — eng yaqini superadmin-warehou
     expect(await screen.findByText("Tafsilot sahifasi")).toBeInTheDocument();
   });
 
+  it("ombor e2e G bloki: kalit yoqiq (`GET /warehouses` → `hq_tier_enabled: true`) — HQ izohi «keyingi bosqichda» emas", async () => {
+    list = { ...LIST, hq_tier_enabled: true };
+    const { user, dialog } = await openDialog();
+    await user.click(await screen.findByRole("option", { name: "Markaziy ombor · Toshkent HQ" }));
+    expect(
+      within(dialog).getByText(
+        "Viloyat omborida mahsulot yetmasa, buyurtma Markaziy ombordan olinadi va bosh ofis orqali jo'natiladi.",
+      ),
+    ).toBeInTheDocument();
+    expect(within(dialog).queryByText(/keyingi bosqichda ulanadi/)).not.toBeInTheDocument();
+  });
+
   it("viloyat filialiga qaytsa — mas'ul tanlovi va «<filial> ombori» taklifi qaytadi", async () => {
     const { user, dialog } = await openDialog();
     await user.click(await screen.findByRole("option", { name: "Markaziy ombor · Toshkent HQ" }));

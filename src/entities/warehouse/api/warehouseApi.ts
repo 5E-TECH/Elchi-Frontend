@@ -211,7 +211,7 @@ export const normalizeWarehouse = (value: unknown): Warehouse | null => {
     status: toStatus(record.status),
     kind,
     isHq: isHqWarehouse(kind, branchRecord?.type),
-    hqTierEnabled: typeof record.hq_tier_enabled === "boolean" ? record.hq_tier_enabled : null,
+    hqTierEnabled: hqTierFlag(record.hq_tier_enabled),
     branchId,
     branch: branchRecord
       ? {
@@ -255,6 +255,12 @@ export const normalizeWarehouse = (value: unknown): Warehouse | null => {
 };
 
 /** `GET /warehouses` → ro'yxat + holat sonlari + umumiy KPI. */
+/**
+ * Ombor e2e G bloki: backend `hq_tier_enabled` (`WAREHOUSE_HQ_TIER_ENABLED`, BE #993). Faqat aniq boolean;
+ * yo'q (eski backend) — `null`, ya'ni «keyingi bosqichda ulanadi» eslatmalari avvalgidek chiqadi.
+ */
+const hqTierFlag = (value: unknown): boolean | null => (typeof value === "boolean" ? value : null);
+
 export const normalizeWarehouseList = (value: unknown): WarehouseListData => {
   const payload = payloadOf(value) ?? {};
   const items = listOf(payload.data).flatMap((raw) => {
@@ -285,6 +291,7 @@ export const normalizeWarehouseList = (value: unknown): WarehouseListData => {
       lowCount: numberOf(summary.low_count),
       outCount: numberOf(summary.out_count),
     },
+    hqTierEnabled: hqTierFlag(payload.hq_tier_enabled),
   };
 };
 
@@ -573,6 +580,7 @@ export const normalizeMarketStock = (value: unknown): MarketStockData => {
       lowPositions: numberOf(summary.low_positions),
       outPositions: numberOf(summary.out_positions),
     },
+    hqTierEnabled: hqTierFlag(payload.hq_tier_enabled),
   };
 };
 

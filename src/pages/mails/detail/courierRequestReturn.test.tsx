@@ -290,6 +290,19 @@ describe("MailDetailPage — kuryer: «Bu buyurtma kelmagan — qaytarish so'rov
     expect(screen.getByTestId("location")).toHaveTextContent(`/mails/${POST_ID}`);
   });
 
+  it("ombor e2e G06: HQ kuryeri — «… bosh ofisga qaytadi» (Markaziy ombor qoldig'i o'zgarmaydi), «omborga» emas", async () => {
+    const user = userEvent.setup();
+    setup(() => [order("101"), order("102")]);
+    renderPage(stateFor("courier", COURIER_ID, "HQ"));
+
+    await user.click(requestButton("101")!);
+    const dialog = await screen.findByRole("alertdialog", { name: "Buyurtma kelmadimi?" });
+    expect(dialog).toHaveTextContent(
+      "So'rov «Qaytarish» bo'limiga tushadi: tasdiqlansa buyurtma sizdan olinib bosh ofisga qaytadi, rad etilsa yoki hali ko'rilmagan bo'lsa — sizda qoladi va uni sota olasiz",
+    );
+    expect(dialog).not.toHaveTextContent("omborga qaytadi");
+  });
+
   it("bekor qilinsa — so'rov yo'q, qator joyida va tanlanmagan", async () => {
     const user = userEvent.setup();
     setup(() => [order("101"), order("102")]);
