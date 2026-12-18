@@ -75,8 +75,9 @@ export type StockPanelProps = {
  * «QOLDIQ» TABI (maket `superadmin-warehouse-detail` = admin, menejer): qidiruv (nom, ELC-P kodi yoki shtrix kod),
  * «Market:» (`facets.markets`), «Holat:» (Yetarli · Kam qoldi · Tugagan, sonlari `facets.levels`); jadval «Mahsulot ·
  * Kod · Market · Qoldiq · Band · Mavjud ↑ · Chegara · Hisob vazni · Holat» (saralash — server: mavjud o'sishi
- * bo'yicha; planshetda kod, market, band, chegara, hisob vazni yashirin — market · kod nom ostida), telefonda
- * kartalar. Superadmin/admin uchun «Chegara» bosiladi — `ThresholdDialog` (maketda tugma ko'rinmaydi — qo'shimcha).
+ * bo'yicha), telefonda kartalar. 2026-12-18 (noutbuk, yon menyu ochiq — jadval sig'sin, «Amallar» ko'rinsin): < 1536 da
+ * «Kod» va «Hisob vazni», < 1280 da yana «Market» va «Chegara» ustuni yashirin — ular nom ostida (telefon kartasidagidek);
+ * < 1024 da «Band» ham; nom va market o'raladi. Superadmin/admin uchun «Chegara» bosiladi — `ThresholdDialog` (maketda tugma ko'rinmaydi — qo'shimcha).
  * 2026-11-13: superadmin/admin uchun oxirgi ustunda (telefonda — karta ostida) «Ombordan o'chirish» — `RemoveStockDialog`.
  * 2026-12-18 (ega: «Faqat qoldiq qatorida»): o'sha ustunda (telefonda — karta ostida) «Stiker chop etish» — `onPrintLabel`.
  */
@@ -193,50 +194,62 @@ export const StockPanel = ({
     {
       id: "product",
       header: t("detail.stock.columns.product"),
-      cell: (row) => (
-        <span className="flex min-w-0 items-center gap-3">
-          <span aria-hidden="true" className={STAT_ICON}>
-            <Tag size={18} strokeWidth={2} />
-          </span>
-          <span className="flex min-w-0 flex-col gap-0.5">
-            {historyHref ? (
-              <Link
-                to={historyHref(row)}
-                onClick={onHistoryOpen}
-                aria-label={t("detail.stock.historyAria", { name: row.product.name })}
-                title={t("detail.stock.historyAria", { name: row.product.name })}
-                className="whitespace-nowrap font-semibold text-text underline-offset-2 hover:text-action-fg hover:underline"
-              >
-                {row.product.name}
-              </Link>
-            ) : (
-              <span className="whitespace-nowrap font-semibold text-text">{row.product.name}</span>
-            )}
-            <span className="flex items-center gap-1.5 whitespace-nowrap text-[13px] text-text-muted lg:hidden">
-              {row.market.name}
-              {row.product.code.value ? (
-                <>
+      cell: (row) => {
+        const value = weight(row);
+        return (
+          <span className="flex min-w-0 items-center gap-3">
+            <span aria-hidden="true" className={STAT_ICON}>
+              <Tag size={18} strokeWidth={2} />
+            </span>
+            {/* Nom o'raladi (uzun nom jadvalni kengaytirmasin), 9rem (144 px) dan torayib ketmaydi. */}
+            <span className="flex min-w-36 flex-col gap-0.5">
+              {historyHref ? (
+                <Link
+                  to={historyHref(row)}
+                  onClick={onHistoryOpen}
+                  aria-label={t("detail.stock.historyAria", { name: row.product.name })}
+                  title={t("detail.stock.historyAria", { name: row.product.name })}
+                  className="font-semibold text-text wrap-anywhere underline-offset-2 hover:text-action-fg hover:underline"
+                >
+                  {row.product.name}
+                </Link>
+              ) : (
+                <span className="font-semibold text-text wrap-anywhere">{row.product.name}</span>
+              )}
+              {/* < 1536: yashirilgan ustunlar nom ostida (telefon kartasidagidek): < 1280 — market · chegara; kod · hisob vazni. */}
+              <span className="flex flex-col gap-0.5 text-[13px] text-text-muted 2xl:hidden">
+                <span className="flex flex-wrap items-center gap-x-1 xl:hidden">
+                  <span className="wrap-anywhere">{row.market.name ?? "—"}</span>
                   <span aria-hidden="true">·</span>
-                  <span className="font-mono">{row.product.code.value}</span>
-                </>
-              ) : null}
+                  {thresholdCell(row, true)}
+                </span>
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                  <ProductCodeTag code={row.product.code} />
+                  <span className="text-xs">
+                    {value.value
+                      ? t("detail.stock.weightLine", { value: value.basis ? `${value.value} · ${value.basis}` : value.value })
+                      : t("detail.stock.noMeasure")}
+                  </span>
+                </span>
+              </span>
             </span>
           </span>
-        </span>
-      ),
+        );
+      },
     },
     {
       id: "code",
       header: <span title={t("detail.stock.columns.codeTitle")}>{t("detail.stock.columns.code")}</span>,
-      hideBelow: "lg",
+      // < 1536 — nom ostida (noutbukda yon menyu bilan jadval sig'sin, «Amallar» aylantirishsiz ko'rinsin).
+      className: "max-2xl:hidden",
       cell: (row) => <ProductCodeTag code={row.product.code} />,
     },
     {
       id: "market",
       header: t("detail.stock.columns.market"),
-      hideBelow: "lg",
-      className: "whitespace-nowrap",
-      cell: (row) => row.market.name ?? "—",
+      // < 1280 — nom ostida.
+      className: "max-xl:hidden",
+      cell: (row) => <span className="block min-w-28 wrap-anywhere">{row.market.name ?? "—"}</span>,
     },
     {
       id: "onHand",
@@ -267,14 +280,16 @@ export const StockPanel = ({
       id: "threshold",
       header: <span title={t("detail.stock.columns.thresholdTitle")}>{t("detail.stock.columns.threshold")}</span>,
       align: "end",
-      hideBelow: "lg",
+      // < 1280 — nom ostida «chegara N» (superadmin/admin — bosiladi).
+      className: "max-xl:hidden",
       cell: (row) => thresholdCell(row),
     },
     {
       id: "weight",
       header: <span title={t("detail.stock.columns.weightTitle")}>{t("detail.stock.columns.weight")}</span>,
       align: "end",
-      hideBelow: "lg",
+      // < 1536 — nom ostida «Hisob vazni: …».
+      className: "max-2xl:hidden",
       cell: (row) => {
         const value = weight(row);
         if (!value.value) return <span className="whitespace-nowrap text-[13px] text-warning-fg">{t("detail.stock.noMeasure")}</span>;
@@ -529,7 +544,7 @@ export const StockPanel = ({
             cardsLabel={t("detail.stock.tableLabel")}
             renderCard={renderCard}
             busy={isFetching && isPlaceholderData}
-            density="tablet-tight"
+            density="laptop-tight"
             className="border-t border-border"
           />
         )}

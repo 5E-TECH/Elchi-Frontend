@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Route } from "@playwright/test";
+import { expect, test, type Locator, type Page, type Route } from "@playwright/test";
 import { rawProduct, rawWarehouse } from "../../src/test/warehouseFixtures";
 import { setupShellSession } from "./support/shellSession";
 
@@ -6,8 +6,12 @@ import { setupShellSession } from "./support/shellSession";
  * Ombor «Qoldiq» → «Stiker chop etish» (ombor e2e 2026-12-18; ega qarori «Faqat qoldiq qatorida»): ega mahsulot QR
  * stikerini chop etadigan joyni topa olmagan. Filial menejeri (mahsulot kodiga kira oladi — `canCreateProducts`)
  * qatordagi printer tugmasini bosadi → oynada «Soni»ni yozadi (1…500, 500 dan ko'pi qisiladi) va o'lchamni tanlaydi →
- * «Chop etish» — brauzer oynasida shuncha stiker (`@page` — stiker o'lchami). 1024 px da yon menyu ochiq, jadval
- * (uzun nom va market) o'ramdan keng — «Amallar» ustuni o'ngga yopishgan, tugma aylantirishsiz ko'rinadi.
+ * «Chop etish» — brauzer oynasida shuncha stiker (`@page` — stiker o'lchami).
+ *
+ * Noutbuk (koordinator o'lchovi: staging'da admin jadvali 1201 px, 1440 da ham «Holat» va «Amallar» o'ramdan tashqarida):
+ * < 1536 da «Kod» va «Hisob vazni», < 1280 da «Market» va «Chegara» nom ostiga o'tadi, nom va market o'raladi —
+ * 1024/1280/1366/1440 da (yon menyu ochiq ham, yig'ilgan ham) jadval o'ramga sig'adi, printer aylantirishsiz
+ * ko'rinadi, sahifa yonga siljimaydi. «Amallar» ustuni yopishgan (zaxira: o'ta uzun so'zlar).
  */
 const WAREHOUSE = rawWarehouse();
 const row = (id: string, name: string, market: string, extra: Record<string, unknown> = {}) => ({
@@ -26,7 +30,11 @@ const STOCK = {
   warehouse: { id: "3", name: WAREHOUSE.name, status: "ACTIVE" },
   data: [
     row("142", "Simsiz quloqchin", "Baraka Shop"),
-    row("201", "Kir yuvish mashinasi Samsung 7 kg", "Texnomart-Samarqand-Markaziy"),
+    row("201", "Kir yuvish mashinasi Samsung 7 kg", "Texnomart-Samarqand-Markaziy", {
+      code: { value: "8806095501239", kind: "barcode", format: "EAN-13" },
+      chargeable_weight_kg: 38.4,
+      chargeable_basis: "volumetric",
+    }),
     row("305", "Elektr choynak", "Nur Elektronika", { sku_code: null }),
   ],
   total: 3,
@@ -35,11 +43,13 @@ const STOCK = {
   facets: { levels: { all: 3, ok: 3, low: 0, out: 0 }, markets: [{ id: "121", name: "Baraka Shop", positions: 3 }] },
 };
 
-const openStock = async (page: Page, width: number) => {
+type Role = "manager" | "admin";
+
+const openStock = async (page: Page, width: number, role: Role = "manager", menuOpen = true) => {
   await page.setViewportSize({ width, height: 900 });
-  await setupShellSession(page, "manager", "Dilshod Usmonov", {}, {
-    branch_id: "11",
-    branch: { id: "11", name: "Samarqand filiali", type: "REGIONAL" },
+  await setupShellSession(page, role, role === "manager" ? "Dilshod Usmonov" : "Aziza Karimova", {}, {
+    ...(role === "manager" ? { branch_id: "11", branch: { id: "11", name: "Samarqand filiali", type: "REGIONAL" } } : {}),
+    settings: { interface: { sidebarOpen: menuOpen } },
   });
   // Chop etish oynasi (blob manzil) — yozib olinadi, ochilmaydi.
   await page.addInitScript(() => {
@@ -90,28 +100,73 @@ const printedDocument = (page: Page) =>
     };
   });
 
-test.describe("Ombor «Qoldiq» — «Stiker chop etish» (menejer, desktop)", () => {
-  test.describe.configure({ timeout: 90_000 });
-
-  test("1024 px, yon menyu ochiq: printer ko'rinadi → «Soni» 999 → 500, 120 yoziladi, 58×40 → 120 ta stiker", async ({ page }) => {
-    const table = await openStock(page, 1024);
-    await expect(page.getByRole("navigation").first()).toBeVisible();
-    const size = await table.evaluate((element) => ({ table: element.scrollWidth, wrap: (element.parentElement as HTMLElement).clientWidth }));
-    expect(size.table, "bu ma'lumot bilan jadval o'ramdan keng (yopishgan ustun tekshiriladi)").toBeGreaterThan(size.wrap);
-    // Elchi kodi yo'q mahsulotda tugma yo'q.
-    await expect(table.getByRole("button", { name: "«Elektr choynak» stikerini chop etish" })).toHaveCount(0);
-
-    // Sahifa jadvalgacha aylantiriladi (jadval o'rami emas — u chap chetida qoladi).
-    await table.evaluate((element) => element.parentElement?.scrollIntoView({ block: "start" }));
-    const printer = table.getByRole("button", { name: "«Simsiz quloqchin» stikerini chop etish" });
-    await expect(printer).toBeInViewport({ ratio: 1 });
-    expect(await table.evaluate((element) => (element.parentElement as HTMLElement).scrollLeft)).toBe(0);
-    const onTop = await printer.evaluate((element) => {
+/**
+ * Jadval o'ramiga sig'adi, sahifa yonga siljimaydi, tugma(lar) to'liq ko'rinadi va ustida boshqa element yo'q
+ * (sahifa jadvalgacha aylantiriladi — jadval o'rami emas).
+ */
+const expectReachable = async (page: Page, table: Locator, buttons: string[], where: string) => {
+  await table.evaluate((element) => element.parentElement?.scrollIntoView({ block: "start" }));
+  const size = await table.evaluate((element) => ({
+    table: element.scrollWidth,
+    wrap: (element.parentElement as HTMLElement).clientWidth,
+    page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  }));
+  expect(size.table, `${where}: jadval o'ramga sig'adi`).toBeLessThanOrEqual(size.wrap);
+  expect(size.page, `${where}: sahifa yonga siljimaydi`).toBeLessThanOrEqual(0);
+  for (const name of buttons) {
+    const button = table.getByRole("button", { name });
+    await expect(button, `${where}: «${name}»`).toBeInViewport({ ratio: 1 });
+    const onTop = await button.evaluate((element) => {
       const rect = element.getBoundingClientRect();
       const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
       return Boolean(hit && element.contains(hit));
     });
-    expect(onTop).toBe(true);
+    expect(onTop, `${where}: «${name}» ustida boshqa element yo'q`).toBe(true);
+  }
+};
+
+const PRINT = "«Kir yuvish mashinasi Samsung 7 kg» stikerini chop etish";
+const REMOVE = "«Kir yuvish mashinasi Samsung 7 kg» ni ombordan o'chirish";
+
+test.describe("Ombor «Qoldiq» — «Stiker chop etish» (desktop)", () => {
+  test.describe.configure({ timeout: 120_000 });
+
+  for (const role of ["manager", "admin"] as const) {
+    test(`${role}: 1024/1280/1366/1440, yon menyu ochiq va yig'ilgan — jadval sig'adi, «Amallar» aylantirishsiz`, async ({ page }) => {
+      for (const menuOpen of [true, false]) {
+        const table = await openStock(page, 1024, role, menuOpen);
+        await expect(page.getByRole("button", { name: menuOpen ? "Yashirish" : "Menyuni kengaytirish" })).toHaveAttribute("aria-expanded", String(menuOpen));
+        for (const width of [1024, 1280, 1366, 1440]) {
+          await page.setViewportSize({ width, height: 900 });
+          await expectReachable(page, table, role === "admin" ? [PRINT, REMOVE] : [PRINT], `${width} px, menyu ${menuOpen ? "ochiq" : "yig'ilgan"}`);
+        }
+      }
+      // < 1280: «Market» va «Chegara» nom ostida; < 1536: «Kod» va «Hisob vazni» ham (ikki nusxa — biri `display: none`).
+      const stock = page.getByRole("table", { name: "Ombordagi mahsulotlar" });
+      const headers = ["Kod", "Market", "Chegara", "Hisob vazni"];
+      await page.setViewportSize({ width: 1024, height: 900 });
+      for (const header of headers) await expect(stock.getByRole("columnheader", { name: header, exact: true })).toBeHidden();
+      const row = stock.getByRole("row").filter({ hasText: "Kir yuvish mashinasi Samsung 7 kg" });
+      const visibleText = (text: string) => row.getByText(text, { exact: true }).filter({ visible: true });
+      await expect(visibleText("Texnomart-Samarqand-Markaziy")).toBeVisible();
+      await expect(visibleText("Hisob vazni: 38,4 kg · hajm bo'yicha")).toBeVisible();
+      await expect(visibleText("8806095501239")).toBeVisible();
+      if (role === "admin") await expect(row.getByRole("button", { name: /kam qoldiq chegarasini o'zgartirish \(5\)/ })).toBeVisible();
+      else await expect(row.getByText(/chegara 5/).filter({ visible: true })).toBeVisible();
+      await page.setViewportSize({ width: 1536, height: 900 });
+      for (const header of headers) await expect(stock.getByRole("columnheader", { name: header, exact: true })).toBeVisible();
+      await expect(visibleText("Hisob vazni: 38,4 kg · hajm bo'yicha")).toHaveCount(0);
+    });
+  }
+
+  test("1024 px, yon menyu ochiq: «Soni» 999 → 500, 120 yoziladi, 58×40 → 120 ta stiker", async ({ page }) => {
+    const table = await openStock(page, 1024);
+    await expect(page.getByRole("navigation").first()).toBeVisible();
+    // Elchi kodi yo'q mahsulotda tugma yo'q.
+    await expect(table.getByRole("button", { name: "«Elektr choynak» stikerini chop etish" })).toHaveCount(0);
+
+    const printer = table.getByRole("button", { name: "«Simsiz quloqchin» stikerini chop etish" });
+    await expectReachable(page, table, ["«Simsiz quloqchin» stikerini chop etish"], "1024 px");
     await printer.click();
     const dialog = page.getByRole("dialog", { name: "Stiker chop etish" });
     await expect(dialog).toBeVisible();

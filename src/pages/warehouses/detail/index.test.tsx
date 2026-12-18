@@ -220,7 +220,10 @@ describe("Ombor tafsiloti — superadmin, admin", () => {
   it("«Chegara» — oyna, PATCH stock/:productId", async () => {
     const user = userEvent.setup();
     renderAs("superadmin");
-    await user.click(await screen.findByRole("button", { name: /Simsiz quloqchin — kam qoldiq chegarasini o'zgartirish/ }));
+    // Ikki nusxa: nom ostida (< 1280) va «Chegara» ustunida (≥ 1280) — CSS bilan faqat bittasi ko'rinadi.
+    const edits = await screen.findAllByRole("button", { name: /Simsiz quloqchin — kam qoldiq chegarasini o'zgartirish/ });
+    expect(edits).toHaveLength(2);
+    await user.click(edits[0]);
     const dialog = await screen.findByRole("dialog", { name: "Kam qoldiq chegarasi" });
     const input = within(dialog).getByRole("textbox", { name: /Chegara/ });
     await user.clear(input);
@@ -539,6 +542,29 @@ describe("Ombor tafsiloti — «Stiker chop etish» (ega 2026-12-18: «Faqat qol
       "Stiker ELC-P-000142",
     );
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Stiker chop etish" })).not.toBeInTheDocument());
+  });
+
+  it("noutbuk (koordinator 2026-12-18): < 1536 «Kod», «Hisob vazni», < 1280 «Market», «Chegara» nom ostida; «Amallar» yopishgan", async () => {
+    renderAs("superadmin");
+    const table = await screen.findByRole("table", { name: "Ombordagi mahsulotlar" });
+    const header = (name: string) => within(table).getByRole("columnheader", { name });
+    expect(header("Kod")).toHaveClass("max-2xl:hidden");
+    expect(header("Hisob vazni")).toHaveClass("max-2xl:hidden");
+    expect(header("Market")).toHaveClass("max-xl:hidden");
+    expect(header("Chegara")).toHaveClass("max-xl:hidden");
+    expect(header("Band")).toHaveClass("max-lg:hidden");
+    expect(header("Qoldiq")).not.toHaveClass("max-xl:hidden");
+    expect(header("Amallar")).toHaveClass("sticky", "right-0");
+
+    // Nom ostida: < 1280 — «market · chegara» qatori, < 1536 — kod va hisob vazni (2xl da butun blok yashirin).
+    const row = within(table).getByRole("row", { name: /Kir yuvish mashinasi 7 kg/ });
+    const weightLine = within(row).getByText("Hisob vazni: 38,4 kg · hajm bo'yicha");
+    expect(weightLine.closest('[class~="2xl:hidden"]')).not.toBeNull();
+    const thresholdEdit = within(row).getAllByRole("button", { name: /kam qoldiq chegarasini o'zgartirish \(2\)/ })[0];
+    expect(thresholdEdit.closest('[class~="xl:hidden"]')).not.toBeNull();
+    expect(within(thresholdEdit.closest('[class~="xl:hidden"]') as HTMLElement).getByText("Nur Elektronika")).toBeInTheDocument();
+    // Nom o'raladi (jadval kengaymaydi).
+    expect(within(row).getByRole("link", { name: "«Kir yuvish mashinasi 7 kg» tarixi" })).not.toHaveClass("whitespace-nowrap");
   });
 
   it("brauzer oynani to'ssa — xabar, oyna ochiq qoladi; Elchi kodi yo'q qatorda tugma yo'q", async () => {
