@@ -49,6 +49,7 @@ export const SHELL_DESKTOP_QUERY = "(min-width: 1024px)";
  *                   pastga suradi («hech narsani yopmaydi»). Bo'sh bo'lsa balandligi 0. Bannerlar unga portal qiladi
  *                   (`shared/lib/shellBannerSlot.ts`). Maket talabi bilan qo'shilgan slot (4-bosqich G3).
  *   - `<main>`    — YAGONA skroll konteyneri (`useShellScroll`: yo'l o'zgarsa tepaga).
+ *                   `relative` — sahifadagi yashirin (`sr-only`) inputlar shunga bog'lanadi (pastdagi izoh).
  *   - `bottomnav` — faqat telefonda (< 768, `md:hidden`). `BottomNav` `fixed inset-x-0 bottom-0`,
  *                   balandligi 64px + `env(safe-area-inset-bottom)`; ustun pastdan shuncha joy qoldiradi
  *                   (`--shell-bottomnav-h`), kontent pastki menyu ostida qolmaydi.
@@ -105,7 +106,11 @@ const DashboardLayout = () => {
 
         <div ref={setShellBannerSlot} data-shell-slot="banner" className="shrink-0" />
 
-        <main ref={scrollRef} className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain">
+        {/* `relative` — sahifadagi yashirin (`sr-only`, absolute) radio/inputlar shu skroll konteyneriga bog'lanadi.
+            Busiz ular ustunga (`column`) bog'lanib, qobiq (`overflow-hidden`) tagida osilib qoladi; fokus olganda
+            brauzer ularni ko'rsataman deb BUTUN qobiqni suradi — ilova ekrandan chiqib, sahifa bo'sh ko'rinadi
+            (2026-12-18: skaner ovozi, «Foydalanuvchi qo'shish» → «Qo'lda kiritish»). */}
+        <main ref={scrollRef} className="relative flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain">
           <div
             id={MAIN_CONTENT_ID}
             tabIndex={-1}

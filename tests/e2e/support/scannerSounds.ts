@@ -1,6 +1,7 @@
 import { expect, type Page, type TestInfo } from "@playwright/test";
 import { expectNoHorizontalScroll } from "./scannerCamera";
 import { mockSettingsApi, settingsTab } from "./settingsNotifications";
+import { expectShellInPlace } from "./shellInPlace";
 
 /**
  * JX0EBpa7 — Sozlamalar → Skaner: BeePost (sukut, 2026-11-04), eski 6 ta ovoz va 6 ta yumshoq to'plam. Tanlov
@@ -17,20 +18,6 @@ const openScanner = async (page: Page) => {
     success: page.getByRole("radiogroup", { name: "Muvaffaqiyat ovozi" }),
     error: page.getByRole("radiogroup", { name: "Xato ovozi" }),
   };
-};
-
-/**
- * Ilova qobig'i (`h-dvh overflow-hidden`) joyida: tanlangan radio fokusga olinganda brauzer uni ko'rsatish uchun
- * qobiqni surib yubormagan (2026-12-18: «Qaysi ovozda» tanlansa butun ilova ekrandan chiqib, sahifa bo'sh qolardi).
- */
-const expectShellInPlace = async (page: Page) => {
-  await expect(page.locator('[data-shell-slot="topbar"]')).toBeInViewport();
-  expect(
-    await page.evaluate(() => {
-      const shell = document.querySelector('[data-shell-slot="column"]')?.parentElement;
-      return shell ? { top: shell.scrollTop, left: shell.scrollLeft } : null;
-    }),
-  ).toEqual({ top: 0, left: 0 });
 };
 
 export const runSoftSoundsSaved = async (
