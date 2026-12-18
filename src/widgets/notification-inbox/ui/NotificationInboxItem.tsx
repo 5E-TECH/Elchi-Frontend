@@ -117,7 +117,9 @@ const NotificationInboxItem = ({ notification, preview = false }: NotificationIn
         ) : null}
       </span>
       {notification.body ? (
-        <span className="line-clamp-3 text-[13px] text-text-muted">{notification.body}</span>
+        // Server matnidagi qator ko'chishlari (`\n`) saqlanadi — masalan, «Qo'shimcha xarajat yozildi»
+        // (buyurtma · kim, summa · «Sabab: …» · balans) 4 qator; ular bir qatorga qo'shilib ketmasin.
+        <span className="line-clamp-4 whitespace-pre-line text-[13px] text-text-muted">{notification.body}</span>
       ) : null}
       <span className="text-xs text-text-subtle">
         {t(`category.${notification.category}`)} ·{" "}
