@@ -827,6 +827,18 @@ describe("Ombor tafsiloti — Markaziy ombor (Pa1KaXmj; maket yo'q — eng yaqin
     expect(screen.getByRole("button", { name: /Ombor amallari/ })).toBeInTheDocument();
   });
 
+  it("ombor e2e G bloki: kalit yoqiq (`hq_tier_enabled: true`) — «keyingi bosqichda ulanadi» eslatmasi yo'q; `false` — bor", async () => {
+    detail = { ...hqDetail(), hq_tier_enabled: true };
+    const view = renderAs("superadmin");
+    expect(await screen.findByRole("heading", { level: 1, name: "Markaziy ombor" })).toBeInTheDocument();
+    expect(screen.queryByText(/keyingi bosqichda ulanadi/)).not.toBeInTheDocument();
+    view.unmount();
+
+    detail = { ...hqDetail(), hq_tier_enabled: false };
+    renderAs("superadmin");
+    expect(await screen.findByText(/Markaziy ombor qoldig'i buyurtmalarga keyingi bosqichda ulanadi/)).toBeInTheDocument();
+  });
+
   it("registratorda ham belgi va izoh (faqat ko'rish)", async () => {
     detail = hqDetail();
     renderAs("registrator");

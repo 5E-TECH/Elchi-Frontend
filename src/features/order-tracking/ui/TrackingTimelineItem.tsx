@@ -68,7 +68,13 @@ export const TrackingTimelineItem = ({ event, isLast = false, currentUser, conte
   const newKey = normalizeKey(view.newStatus);
   const language = i18n.resolvedLanguage ?? i18n.language;
   // Ega 2026-12-07 (BeePost kabi): jurnaldan — eski → yangi qiymatlar (narx, tuman…) va admin uchun IP/qurilma.
-  const changes = auditChangeViews(event.audit?.changes, { t, language, statusLabel });
+  const changes = auditChangeViews(event.audit?.changes, {
+    t,
+    language,
+    statusLabel,
+    // Ombor e2e G bloki: «Ombor: #1» o'rniga buyurtmadagi ombor nomi.
+    idName: (field, id) => (field === "warehouse_id" ? (context?.warehouseNamesById?.[id] ?? null) : null),
+  });
   const client = auditClientView(event.audit);
   // Ega 2026-12-08: o'zgarishdagi id (market, mijoz, pochta…) bosilsa — pastda karta; bir vaqtda bittasi ochiq.
   const refBaseId = useId();

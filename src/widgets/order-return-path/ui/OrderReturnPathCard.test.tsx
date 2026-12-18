@@ -105,6 +105,76 @@ describe("OrderReturnPathCard", () => {
     );
   });
 
+  it("ombor e2e G bloki: Markaziy ombor buyurtmasi filialda — marketga emas, bosh ofis orqali Markaziy omborga", () => {
+    renderWithProviders(
+      <OrderReturnPathCard
+        path={{
+          stage: "branch",
+          closed: false,
+          market: "TEST Claude F Market K1",
+          hqName: null,
+          currentPlace: "Samarqand filiali",
+          pending: { kind: "handover", place: "Samarqand filiali", days: 1, atBranch: true },
+          steps: [step({ kind: "cancelled", actor: "Jasur Tursunov", role: "courier" })],
+          warehouse: { name: "Markaziy ombor", hq: true },
+        }}
+      />,
+    );
+    const card = screen.getByTestId("order-return-path");
+    expect(card).toHaveTextContent("Kuryerdan omborgacha — oxirgi qadam kutilmoqda");
+    expect(card).not.toHaveTextContent("Kuryerdan marketgacha");
+    const pending = within(card).getByTestId("return-path-pending");
+    expect(pending).toHaveTextContent("Markaziy omborga qaytarish");
+    expect(pending).toHaveTextContent(
+      "Bosh ofisga jo'natilishi kutilmoqda — mahsulot Markaziy omborga qaytadi · Samarqand filiali · 1 kun",
+    );
+    expect(pending).not.toHaveTextContent("Marketga topshirish");
+    expect(pending).not.toHaveTextContent("olib ketishi");
+  });
+
+  it("ombor buyurtmasi: HQ'da — «Markaziy omborga qabul qilinishi»; viloyat ombori — «omborga qaytarilishi»; market ko'rinishida QR yo'q", () => {
+    const { unmount } = renderWithProviders(
+      <OrderReturnPathCard
+        path={{
+          stage: "hq",
+          closed: false,
+          market: "Baraka Shop",
+          hqName: null,
+          currentPlace: "Bosh ofis",
+          pending: { kind: "handover", place: "Bosh ofis", days: null, atBranch: false },
+          steps: [],
+          warehouse: { name: "Markaziy ombor", hq: true },
+        }}
+      />,
+    );
+    expect(screen.getByTestId("return-path-pending")).toHaveTextContent("Markaziy omborga qabul qilinishi kutilmoqda · Bosh ofis");
+    unmount();
+
+    renderWithProviders(
+      <OrderReturnPathCard
+        marketView
+        qrHref="/new-orders/cancelled/m7"
+        path={{
+          stage: "branch",
+          closed: false,
+          market: "Baraka Shop",
+          hqName: null,
+          currentPlace: "Urgut filiali",
+          pending: { kind: "handover", place: "Urgut filiali", days: null, atBranch: true },
+          steps: [],
+          warehouse: { name: "Samarqand filiali ombori", hq: false },
+        }}
+      />,
+    );
+    const card = screen.getByTestId("order-return-path");
+    expect(card).toHaveTextContent("Kuryerdan omborgacha — oxirgi qadam kutilmoqda");
+    expect(card).not.toHaveTextContent("olib ketishingiz mumkin");
+    const pending = within(card).getByTestId("return-path-pending");
+    expect(pending).toHaveTextContent("Omborga qaytarish");
+    expect(pending).toHaveTextContent("Mahsulot omborga qaytarilishi kutilmoqda · Urgut filiali");
+    expect(within(card).queryByRole("link", { name: "QR kodni ochish" })).not.toBeInTheDocument();
+  });
+
   it("market ko'rinishi: «Posilka hozir: …», «Olib ketishingiz kutilmoqda», QR havolasi", () => {
     renderWithProviders(
       <OrderReturnPathCard

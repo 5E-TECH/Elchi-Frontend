@@ -775,7 +775,10 @@
         "customer_id": "Customer",
         "home_branch_id": "Home branch",
         "canceled_post_id": "Cancelled post",
-        "market_handover_branch_id": "Handover branch"
+        "market_handover_branch_id": "Handover branch",
+        "warehouse_id": "Warehouse",
+        "warehouse_kind": "Warehouse type",
+        "fulfillment_source": "Source"
       },
       "sentence": {
         "updated": "{{actor}} edited the order",
@@ -1170,6 +1173,7 @@
     "title": "Return path",
     "subtitleClosed": "Chain closed — the parcel is back with the market",
     "subtitleOpen": "From courier to market — the last step is pending",
+    "subtitleOpenWarehouse": "From courier to warehouse — the last step is pending",
     "subtitleMarketReady": "The parcel is now at: {{place}} — you can pick it up",
     "step": {
       "cancelled": "Cancelled",
@@ -1181,7 +1185,9 @@
     "pending": {
       "send": "Sending by return post",
       "receive": "Receipt",
-      "handover": "Handover to market"
+      "handover": "Handover to market",
+      "warehouse": "Return to warehouse",
+      "warehouseHq": "Return to central warehouse"
     },
     "pendingText": {
       "send": "Waiting for the courier to add it to a return post",
@@ -1189,7 +1195,10 @@
       "receiveUnknown": "Waiting to be received",
       "handover": "Waiting for {{market}} to pick it up",
       "handoverSelf": "Waiting for you to pick it up",
-      "handoverBranch": "Waiting for {{market}} to pick it up or for it to be sent to HQ"
+      "handoverBranch": "Waiting for {{market}} to pick it up or for it to be sent to HQ",
+      "warehouse": "Waiting for the items to go back to the warehouse",
+      "warehouseHqBranch": "Waiting for it to be sent to HQ — the items go back to the central warehouse",
+      "warehouseHq": "Waiting for receipt into the central warehouse"
     },
     "post": "Post №{{id}}",
     "reason": "Reason: {{reason}}",
@@ -1348,6 +1357,7 @@
     "tag": "From warehouse",
     "tagNamed": "From warehouse · {{name}}",
     "tagTitle": "Items are taken from a regional warehouse",
+    "tagTitleHq": "Items are taken from the central warehouse",
     "filter": "Source",
     "filterWarehouse": "From warehouse",
     "filterHq": "Via HQ",

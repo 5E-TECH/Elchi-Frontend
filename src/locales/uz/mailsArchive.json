@@ -6,6 +6,7 @@
     "selected": "{{count}} ta so'rov tanlandi",
     "noneSelected": "Hech biri tanlanmagan",
     "selectionHint": "Tasdiqlangan buyurtmalar kuryerdan olinib omborga qaytadi; rad etilganlari kuryerda «Kutilmoqda» qoladi va kuryer ularni sotishi mumkin (filial o'tkazmasi — filial pochtasida qoladi)",
+    "selectionHintHq": "Tasdiqlangan buyurtmalar kuryerdan olinib bosh ofisga qaytadi; rad etilganlari kuryerda «Kutilmoqda» qoladi va kuryer ularni sotishi mumkin (filial o'tkazmasi — filial pochtasida qoladi)",
     "clearSelection": "Tanlovni bekor qilish",
     "tableLabel": "Qaytarish so'rovlari",
     "selectAll": "Barcha so'rovlarni tanlash",
@@ -37,10 +38,10 @@
     "approve": {
       "title": "Qaytarish so'rovlarini tasdiqlang",
       "description": {
-        "hq": "{{value}} ta buyurtma kuryerlardan olinadi va bosh ofis omboriga qaytariladi. Holati «Qabul qilindi» bo'ladi va qayta jo'natish uchun viloyatning yangi pochtasiga qo'shiladi.",
+        "hq": "{{value}} ta buyurtma kuryerlardan olinadi va bosh ofisga qaytariladi. Holati «Qabul qilindi» bo'ladi va qayta jo'natish uchun viloyatning yangi pochtasiga qo'shiladi.",
         "branch": "{{value}} ta buyurtma kuryerlardan olinadi va filial omboriga qaytariladi. Holati «Kutilmoqda» bo'ladi, kuryer va pochtadan ajratiladi.",
-        "transfer": "{{value}} ta buyurtma filialga kelmagan — bosh ofis omboriga qaytariladi. Holati «Qabul qilindi» bo'ladi va qayta jo'natish uchun viloyatning yangi pochtasiga qo'shiladi.",
-        "mixed": "{{value}} ta buyurtma bosh ofis omboriga qaytariladi: kuryerdagilar ham, filialga kelmaganlari ham «Qabul qilindi» bo'lib, qayta jo'natish uchun viloyatning yangi pochtasiga qo'shiladi."
+        "transfer": "{{value}} ta buyurtma filialga kelmagan — bosh ofisga qaytariladi. Holati «Qabul qilindi» bo'ladi va qayta jo'natish uchun viloyatning yangi pochtasiga qo'shiladi.",
+        "mixed": "{{value}} ta buyurtma bosh ofisga qaytariladi: kuryerdagilar ham, filialga kelmaganlari ham «Qabul qilindi» bo'lib, qayta jo'natish uchun viloyatning yangi pochtasiga qo'shiladi."
       },
       "confirm": "{{value}} tasini tasdiqlash",
       "loading": "Tasdiqlanmoqda…",
@@ -53,6 +54,7 @@
       "result": {
         "successTitle": "{{value}} ta tasdiqlandi",
         "returned": "{{value}} ta buyurtma omborga qaytarildi.",
+        "returnedHq": "{{value}} ta buyurtma bosh ofisga qaytarildi.",
         "partialTitle": "{{done}} ta tasdiqlandi, {{skipped}} tasi o'tkazib yuborildi"
       }
     },

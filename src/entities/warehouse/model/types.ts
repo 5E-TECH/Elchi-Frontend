@@ -91,6 +91,11 @@ export type Warehouse = {
   kind: WarehouseKind;
   /** Markaziy ombor: `kind === "HQ"` yoki filial turi HQ (Pa1KaXmj). */
   isHq: boolean;
+  /**
+   * Ombor e2e G bloki (2026-12-18): Markaziy ombor buyurtmalarga ulanganmi — backend `hq_tier_enabled`
+   * (`WAREHOUSE_HQ_TIER_ENABLED`). Javobda yo'q (eski backend) — `null`.
+   */
+  hqTierEnabled: boolean | null;
   branchId: string;
   branch: WarehouseBranch | null;
   /** Viloyat (logistika hududi). */
@@ -136,6 +141,8 @@ export type WarehouseListData = {
   counts: WarehouseCounts;
   /** Ko'rinadigan HAMMA omborlar (filtrsiz). */
   summary: WarehouseListSummary;
+  /** Ombor e2e G bloki: Markaziy ombor kaliti — backend `hq_tier_enabled` (yuqori darajada, BE #993); yo'q — `null`. */
+  hqTierEnabled: boolean | null;
 };
 
 export type ChargeableBasis = "actual" | "volumetric";
@@ -381,6 +388,8 @@ export type MarketStockData = {
   page: number;
   limit: number;
   summary: MarketStockSummary;
+  /** Ombor e2e G bloki: Markaziy ombor kaliti — backend `hq_tier_enabled` (yuqori darajada, BE #993); yo'q — `null`. */
+  hqTierEnabled: boolean | null;
 };
 
 // ── So'rov parametrlari va tanalari (backend DTO — snake_case) ─────────────────────────────

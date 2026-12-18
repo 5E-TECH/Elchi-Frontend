@@ -129,11 +129,15 @@ export const OrderReturnPathCard = ({
     return label ? label.charAt(0).toLocaleLowerCase(language) + label.slice(1) : reason;
   };
 
+  /** Ombor e2e G bloki: ombor buyurtmasi marketga emas, omborga qaytadi (Markaziy ombor — bosh ofis orqali). */
+  const warehouse = path.warehouse ?? null;
   const subtitle = path.closed
     ? t(path.closedToWarehouse ? "returnPath.subtitleClosedWarehouse" : "returnPath.subtitleClosed")
-    : marketView && path.currentPlace
-      ? t("returnPath.subtitleMarketReady", { place: path.currentPlace })
-      : t("returnPath.subtitleOpen");
+    : warehouse
+      ? t("returnPath.subtitleOpenWarehouse")
+      : marketView && path.currentPlace
+        ? t("returnPath.subtitleMarketReady", { place: path.currentPlace })
+        : t("returnPath.subtitleOpen");
 
   const stepLines = (step: ReturnPathStep): ReactNode => {
     switch (step.kind) {
@@ -209,6 +213,10 @@ export const OrderReturnPathCard = ({
           ? t("returnPath.pendingText.receive", { place: pending.place })
           : t("returnPath.pendingText.receiveUnknown");
       case "handover":
+        if (warehouse) {
+          if (!warehouse.hq) return t("returnPath.pendingText.warehouse");
+          return t(pending.atBranch ? "returnPath.pendingText.warehouseHqBranch" : "returnPath.pendingText.warehouseHq");
+        }
         return marketView
           ? t("returnPath.pendingText.handoverSelf")
           : pending.atBranch
@@ -223,9 +231,16 @@ export const OrderReturnPathCard = ({
     }
   })();
 
+  const pendingLabel = pending
+    ? pending.kind === "handover" && warehouse
+      ? t(warehouse.hq ? "returnPath.pending.warehouseHq" : "returnPath.pending.warehouse")
+      : t(`returnPath.pending.${pending.kind}`)
+    : "";
+
   const showQr =
     marketView &&
     Boolean(qrHref) &&
+    !warehouse &&
     !path.closed &&
     (path.stage === "hq" || path.stage === "branch");
 
@@ -320,15 +335,13 @@ export const OrderReturnPathCard = ({
             >
               <Rail
                 icon={Clock}
-                label={t(`returnPath.pending.${pending.kind}`)}
+                label={pendingLabel}
                 last
                 dashedNext={false}
                 pending
               />
               <div className="flex min-w-0 flex-1 flex-col gap-1.5 pt-[5px]">
-                <p className="m-0 text-sm font-semibold text-text-muted">
-                  {t(`returnPath.pending.${pending.kind}`)}
-                </p>
+                <p className="m-0 text-sm font-semibold text-text-muted">{pendingLabel}</p>
                 <p className="m-0 text-[13px] text-text-muted">
                   {join([
                     pendingText,

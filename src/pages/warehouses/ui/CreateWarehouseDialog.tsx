@@ -123,6 +123,8 @@ export const CreateWarehouseDialog = ({ open, onClose, onCreated }: CreateWareho
   );
   const selectedBranch = branches.find((branch) => String(branch.id) === branchId) ?? null;
   const hqSelected = isHqBranch(selectedBranch);
+  // Ombor e2e G bloki: kalit yoqiq (`GET /warehouses` → `hq_tier_enabled: true`, BE #993) — «keyingi bosqichda» emas.
+  const hqTierOn = existing.data?.hqTierEnabled === true;
   const manager = managerName(selectedBranch);
   // Mas'ul tanlovi — faqat filial MENEJERLARI (backend boshqa xodimni 400 bilan rad etadi); HQ — so'ralmaydi.
   const employees = useBranchEmployees(branchId || undefined, open && Boolean(branchId) && !hqSelected, {
@@ -359,7 +361,7 @@ export const CreateWarehouseDialog = ({ open, onClose, onCreated }: CreateWareho
         <NoteAlert title={t("create.howTitle")} className="col-span-full">
           <ol className="m-0 flex list-decimal flex-col gap-0.5 pl-5">
             <li>{t("create.how1")}</li>
-            <li>{t(hqSelected ? "create.how2Hq" : "create.how2")}</li>
+            <li>{t(hqSelected ? (hqTierOn ? "create.how2HqOn" : "create.how2Hq") : "create.how2")}</li>
             <li>{t("create.how3")}</li>
           </ol>
         </NoteAlert>

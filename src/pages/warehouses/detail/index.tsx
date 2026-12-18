@@ -326,8 +326,12 @@ const WarehouseDetailPage = () => {
         <NoteAlert title={t("registrator.noteTitle")}>{t("registrator.noteText")}</NoteAlert>
       ) : null}
       {!canViewAll ? <NoteAlert title={t("manager.noteTitle")}>{t("manager.noteText")}</NoteAlert> : null}
-      {/* Pa1KaXmj 1-bosqich: Markaziy ombor hali buyurtma manbasi emas — FE-2 (manba 2-bosqichi) da olinadi. */}
-      {canViewAll && warehouse?.isHq ? <NoteAlert>{t("detail.hqNote")}</NoteAlert> : null}
+      {/*
+        Pa1KaXmj 1-bosqich: Markaziy ombor hali buyurtma manbasi emas. Ombor e2e G bloki (2026-12-18): kalit
+        (`WAREHOUSE_HQ_TIER_ENABLED`) yoqiq bo'lsa (`hq_tier_enabled: true`) — buyurtmalar band/chiqim/qaytish qiladi,
+        eslatma chalg'itadi va chiqmaydi. Backend maydonni bermasa (eski) — avvalgidek ko'rinadi.
+      */}
+      {canViewAll && warehouse?.isHq && warehouse.hqTierEnabled !== true ? <NoteAlert>{t("detail.hqNote")}</NoteAlert> : null}
 
       <WarehouseKpis warehouse={warehouse} managerView={!canViewAll} />
 

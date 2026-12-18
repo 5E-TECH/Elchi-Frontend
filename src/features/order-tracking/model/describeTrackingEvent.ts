@@ -42,6 +42,8 @@ export type TrackingContext = {
   marketName?: string | null;
   branchNamesById?: Record<string, string>;
   marketNamesById?: Record<string, string>;
+  /** Ombor e2e G bloki: buyurtma ombori (`warehouse: { id, name }`) — tarixdagi «Ombor: #1» o'rniga nom. */
+  warehouseNamesById?: Record<string, string>;
   /**
    * HQ (bosh ofis) filialining nomi («Toshkent HQ»), agar ma'lum bo'lsa — bekor pochtasini HQ qabul qilgan
    * jumlada joy nomi sifatida (backend metadata'da HQ uchun faqat `received_by_hq: true` beradi).

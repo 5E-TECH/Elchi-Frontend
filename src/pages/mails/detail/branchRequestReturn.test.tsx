@@ -219,7 +219,7 @@ describe("MailDetailPage — filial menejeri: «Bu buyurtma kelmagan — qaytari
     );
     expect(dialog).toHaveTextContent("№101 · Mijoz 101");
     expect(dialog).toHaveTextContent(
-      "So'rovni bosh ofis ko'rib chiqadi — tasdiqlansa buyurtma bosh ofis omboriga qaytadi (filialingiz «Qaytarish» bo'limida ko'rinmaydi)",
+      "So'rovni bosh ofis ko'rib chiqadi — tasdiqlansa buyurtma bosh ofisga qaytadi (filialingiz «Qaytarish» bo'limida ko'rinmaydi)",
     );
     expect(dialog).not.toHaveTextContent("So'rov «Qaytarish» bo'limiga tushadi");
     expect(dialog).toHaveTextContent("Qolgan 1 ta buyurtmani odatdagidek qabul qilasiz");
