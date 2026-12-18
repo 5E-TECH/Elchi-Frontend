@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { BROKEN_EAN, FACTORY_EAN, mockBarcodeCamera, mockWarehouseCameraApi } from "./support/barcodeCamera";
+import { BROKEN_EAN, FACTORY_EAN, mockBarcodeCamera, mockWarehouseCameraApi, showBarcode } from "./support/barcodeCamera";
 import { expectNoHorizontalScroll, FAKE_CAMERA } from "./support/scannerCamera";
 
 /**
@@ -26,11 +26,16 @@ test.describe("Ombor kirimi — kamera, zavod shtrix kodi (EAN-13), 390px", () =
   test.describe.configure({ timeout: 90_000 });
 
   test("kamera EAN-13 ni o'qiydi → lookup → «Quvvatlagich 20 W qo'shildi», kirim ro'yxatida qator", async ({ page }) => {
-    await mockBarcodeCamera(page, FACTORY_EAN);
+    // Kod kadrga maslahat tekshirilgandan keyin chiqadi (poygasiz — `hold`).
+    await mockBarcodeCamera(page, FACTORY_EAN, { hold: true });
     const { leaked, lookups } = await mockWarehouseCameraApi(page);
     await openStockInCamera(page);
 
-    await expect(page.getByText("Zavod shtrix kodi yoki QR stikerni (ELC-P-…) ramka ichiga oling.")).toBeVisible();
+    await expect(page.getByText("Zavod shtrix kodi yoki QR stikerni (ELC-P-…) ramka ichiga oling.")).toBeVisible({
+      timeout: 15_000,
+    });
+    expect(lookups).toEqual([]);
+    await showBarcode(page);
     await expect(page.getByText("Quvvatlagich 20 W qo'shildi").first()).toBeVisible({ timeout: 20_000 });
     expect(lookups[0]).toBe(FACTORY_EAN);
     await expectNoHorizontalScroll(page);

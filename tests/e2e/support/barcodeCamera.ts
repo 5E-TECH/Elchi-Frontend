@@ -15,9 +15,18 @@ export const FACTORY_EAN = "4780123450017";
 /** Nazorat raqami xato (to'g'risi …0017). */
 export const BROKEN_EAN = "4780123450018";
 
-/** Kanvas oqimi: fon, markazda shtrix kod; har 100 ms qayta chiziladi (kadr kelib tursin — `requestVideoFrameCallback`). */
-export const mockBarcodeCamera = (page: Page, digits: string) =>
-  page.addInitScript((modules: string) => {
+/**
+ * Kanvas oqimi: fon, markazda shtrix kod; har 100 ms qayta chiziladi (kadr kelib tursin — `requestVideoFrameCallback`).
+ *
+ * `hold: true` — kadr avval bo'sh (faqat fon), shtrix kod `showBarcode(page)` dan keyin chiziladi. Kamera
+ * maslahati («… ramka ichiga oling») faqat jonli va natijasiz holatda ko'rinadi: kod birinchi kadrdayoq bo'lsa,
+ * u o'qilib kamera yopilguncha bir zumda yo'qoladi va maslahatni tekshirish poygaga aylanadi (CI'da tasodifiy
+ * yiqilish, 2026-12-18). Avval maslahat, keyin kod — deterministik.
+ */
+export const mockBarcodeCamera = (page: Page, digits: string, { hold = false }: { hold?: boolean } = {}) =>
+  page.addInitScript(({ modules, hold }: { modules: string; hold: boolean }) => {
+    const shown = window as typeof window & { __e2eBarcodeShown?: boolean };
+    shown.__e2eBarcodeShown = !hold;
     const devices = navigator.mediaDevices;
     if (!devices?.getUserMedia) return;
     const original = devices.getUserMedia.bind(devices);
@@ -36,8 +45,10 @@ export const mockBarcodeCamera = (page: Page, digits: string) =>
         context.fillStyle = "rgb(236, 236, 236)";
         context.fillRect(0, 0, canvas.width, canvas.height);
         context.fillStyle = "rgb(24, 24, 24)";
-        for (let index = 0; index < modules.length; index += 1) {
-          if (modules[index] === "1") context.fillRect(left + index * moduleWidth, 540, moduleWidth, 200);
+        if (shown.__e2eBarcodeShown) {
+          for (let index = 0; index < modules.length; index += 1) {
+            if (modules[index] === "1") context.fillRect(left + index * moduleWidth, 540, moduleWidth, 200);
+          }
         }
         // Kadr o'zgarib tursin (aks holda kanvas oqimi yangi kadr bermaydi).
         context.fillRect(tick % 2, 0, 1, 1);
@@ -46,7 +57,13 @@ export const mockBarcodeCamera = (page: Page, digits: string) =>
       window.setInterval(draw, 100);
       return canvas.captureStream(15);
     };
-  }, ean13Modules(digits));
+  }, { modules: ean13Modules(digits), hold });
+
+/** `mockBarcodeCamera(…, { hold: true })` — shtrix kodni kadrga chiqaradi (keyingi kadrdan o'qiladi). */
+export const showBarcode = (page: Page) =>
+  page.evaluate(() => {
+    (window as typeof window & { __e2eBarcodeShown?: boolean }).__e2eBarcodeShown = true;
+  });
 
 const appOrigin = () => new URL(test.info().project.use.baseURL ?? "http://127.0.0.1:4173").origin;
 
