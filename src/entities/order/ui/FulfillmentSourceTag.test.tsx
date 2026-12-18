@@ -30,6 +30,17 @@ describe("FulfillmentSourceTag", () => {
     expect(screen.queryByTestId("fulfillment-source-badge")).not.toBeInTheDocument();
   });
 
+  it("ombor e2e G bloki: Markaziy ombor (`kind: HQ`) — «Markaziy ombordan olinadi», «viloyat omboridan» emas", () => {
+    renderWithProviders(
+      <FulfillmentSourceTag
+        order={{ fulfillment_source: "WAREHOUSE", warehouse: { id: 1, name: "Markaziy ombor", branch_id: 9, kind: "HQ" } }}
+      />,
+    );
+    const badge = screen.getByTestId("fulfillment-source-badge");
+    expect(badge).toHaveTextContent("Ombordan · Markaziy ombor");
+    expect(badge).toHaveAttribute("title", "Ombordan · Markaziy ombor. Mahsulot Markaziy ombordan olinadi");
+  });
+
   it("readFulfillmentSource", () => {
     expect(readFulfillmentSource({ fulfillment_source: "WAREHOUSE", warehouse: { id: 3, name: " Urgut " } })).toEqual({
       fromWarehouse: true,

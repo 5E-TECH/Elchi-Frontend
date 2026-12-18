@@ -3,6 +3,7 @@ import {
   isWarehouseReturn,
   normalizeOrderStatus,
   readCancelHandoverInfo,
+  readFulfillmentSource,
   resolveCancelReturnPlace,
   resolveCancelReturnStage,
   type CancelHandoverInfo,
@@ -76,6 +77,11 @@ export interface ReturnPath {
   market: string | null;
   /** Aniqlangan HQ nomi (zaxira tarjima emas) — tarix jumlalari ham shu nomni aytsin. */
   hqName: string | null;
+  /**
+   * Ombor e2e G bloki (2026-12-18): ombor buyurtmasi (`fulfillment_source: WAREHOUSE`) — marketga topshirilmaydi,
+   * omborga qaytadi (`hq` — Markaziy ombor: filialdan bosh ofisga jo'natiladi). Oddiy buyurtmada — `null`.
+   */
+  warehouse?: { name: string | null; hq: boolean } | null;
 }
 
 /** HQ nomi noma'lum va tarjima (`hqFallback`) berilmagan bo'lsa — «HQ». UI har doim tarjimani beradi. */
@@ -334,6 +340,7 @@ export const buildReturnPath = (
   });
 
   const placeNow = resolveCancelReturnPlace(order, stage, { now: options.now });
+  const source = readFulfillmentSource(order);
   const closed = stage === "market";
   const pending: ReturnPathPending | null = (() => {
     switch (stage) {
@@ -375,5 +382,6 @@ export const buildReturnPath = (
     currentPlace: stage === "branch" || stage === "hq" ? (pending?.place ?? null) : null,
     market: marketName,
     hqName: knownHq,
+    warehouse: source.fromWarehouse ? { name: source.warehouseName, hq: source.warehouseKind === "HQ" } : null,
   };
 };

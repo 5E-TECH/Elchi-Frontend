@@ -224,6 +224,7 @@
     "printRow": "Print №{{id}}",
     "printRowLabel": "Print label for №{{id}}",
     "refusedAlertTitle": "Scan the QR codes of the orders returned by the courier.",
+    "refusedAlertTitleBranch": "Scan the QR codes of the orders returned by {{branch}}.",
     "refusedAlertText": "Matching orders are selected in the list automatically, then press «Receive mail».",
     "refusedAlertTextHq": "Matching orders are selected in the list automatically, then press «Receive mail». Orders you don't select stay in this mail.",
     "refusedAlertTextHqReturn": "Matching orders are selected in the list automatically, then press «Receive mail» or «Return to branch». Orders you don't select stay in this mail.",

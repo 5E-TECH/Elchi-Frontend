@@ -211,6 +211,7 @@ export const normalizeWarehouse = (value: unknown): Warehouse | null => {
     status: toStatus(record.status),
     kind,
     isHq: isHqWarehouse(kind, branchRecord?.type),
+    hqTierEnabled: typeof record.hq_tier_enabled === "boolean" ? record.hq_tier_enabled : null,
     branchId,
     branch: branchRecord
       ? {

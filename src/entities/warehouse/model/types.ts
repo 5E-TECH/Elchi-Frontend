@@ -91,6 +91,11 @@ export type Warehouse = {
   kind: WarehouseKind;
   /** Markaziy ombor: `kind === "HQ"` yoki filial turi HQ (Pa1KaXmj). */
   isHq: boolean;
+  /**
+   * Ombor e2e G bloki (2026-12-18): Markaziy ombor buyurtmalarga ulanganmi — backend `hq_tier_enabled`
+   * (`WAREHOUSE_HQ_TIER_ENABLED`). Javobda yo'q (eski backend) — `null`.
+   */
+  hqTierEnabled: boolean | null;
   branchId: string;
   branch: WarehouseBranch | null;
   /** Viloyat (logistika hududi). */

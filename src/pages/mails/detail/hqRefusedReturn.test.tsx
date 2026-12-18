@@ -311,9 +311,18 @@ describe("MailDetailPage — HQ: «Filialga qaytarish»", () => {
     },
   );
 
+  it("ombor e2e G bloki: filial jo'natgan pochta — «Samarqand filiali qaytargan …», «Kuryer qaytargan» emas", () => {
+    setup(["101", "102"]);
+    renderPage("registrator", "HQ");
+    const note = screen.getByRole("note");
+    expect(note).toHaveTextContent("Samarqand filiali qaytargan buyurtmalarning QR kodini skanerlang.");
+    expect(note).not.toHaveTextContent("Kuryer qaytargan");
+  });
+
   it("HQ kuryeri olib kelgan pochta (jo'natuvchi filial — HQ): qaytarish tugmasi yo'q", () => {
     setup(["101"], HQ_COURIER_POST);
     renderPage("registrator", "HQ");
+    expect(screen.getByRole("note")).toHaveTextContent("Kuryer qaytargan buyurtmalarning QR kodini skanerlang.");
 
     expect(
       screen.getByRole("button", { name: "Pochtani qabul qilish — 0 ta" }),

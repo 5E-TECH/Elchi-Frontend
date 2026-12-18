@@ -162,6 +162,37 @@ describe("TrackingTimelineItem — audit (ega 2026-12-07, #7175)", () => {
     expect(changes.querySelector("del")).toBeNull();
   });
 
+  it("⭐ ombor e2e G bloki: «Warehouse: #1», «Warehouse kind: HQ» emas — «Ombor: Markaziy ombor», «Ombor turi: Markaziy ombor»", () => {
+    const changes = [
+      { field: "fulfillment_source", old: null, new: "WAREHOUSE" },
+      { field: "warehouse_id", old: null, new: "1" },
+      { field: "warehouse_kind", old: null, new: "HQ" },
+    ];
+    const created = { action: "created", old_value: null, new_value: { status: "new" }, audit: { changes } };
+    const view = renderWithProviders(
+      <ol>
+        <TrackingTimelineItem
+          event={{ ...base, ...created } as TrackingEvent}
+          isLast
+          context={{ warehouseNamesById: { "1": "Markaziy ombor" } }}
+        />
+      </ol>,
+    );
+    let list = document.querySelector("[data-tracking-audit-changes]") as HTMLElement;
+    expect(list).toHaveTextContent("Manba:Ombordan");
+    expect(list).toHaveTextContent("Ombor:Markaziy ombor");
+    expect(list).toHaveTextContent("Ombor turi:Markaziy ombor");
+    expect(list).not.toHaveTextContent(/Warehouse|#1|HQ/);
+    view.unmount();
+
+    // Ombor nomi noma'lum (kontekstsiz) — yorliq baribir o'zbekcha, qiymat «#1»; viloyat ombori.
+    render({ ...created, audit: { changes: [changes[1], { field: "warehouse_kind", old: null, new: "REGIONAL" }] } });
+    list = document.querySelector("[data-tracking-audit-changes]") as HTMLElement;
+    expect(list).toHaveTextContent("Ombor:#1");
+    expect(list).toHaveTextContent("Ombor turi:Viloyat ombori");
+    expect(list).not.toHaveTextContent("Warehouse");
+  });
+
   it("xodim (client yo'q) — IP/qurilma qatori chiqmaydi; audit yo'q yozuv — avvalgidek", () => {
     render({
       action: "sold",

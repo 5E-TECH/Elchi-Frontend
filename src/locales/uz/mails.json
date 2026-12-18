@@ -224,6 +224,7 @@
     "printRow": "№{{id}} ni chop etish",
     "printRowLabel": "№{{id}} yorlig'ini chop etish",
     "refusedAlertTitle": "Kuryer qaytargan buyurtmalarning QR kodini skanerlang.",
+    "refusedAlertTitleBranch": "{{branch}} qaytargan buyurtmalarning QR kodini skanerlang.",
     "refusedAlertText": "Mos buyurtmalar ro'yxatda avtomatik tanlanadi, so'ng «Pochtani qabul qilish» tugmasini bosing.",
     "refusedAlertTextHq": "Mos buyurtmalar ro'yxatda avtomatik tanlanadi, so'ng «Pochtani qabul qilish» tugmasini bosing. Tanlanmagan buyurtmalar shu pochtada qoladi.",
     "refusedAlertTextHqReturn": "Mos buyurtmalar ro'yxatda avtomatik tanlanadi, so'ng «Pochtani qabul qilish» yoki «Filialga qaytarish» tugmasini bosing. Tanlanmagan buyurtmalar shu pochtada qoladi.",

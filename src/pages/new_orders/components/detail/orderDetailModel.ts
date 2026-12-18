@@ -1,3 +1,4 @@
+import { readFulfillmentSource } from "../../../../entities/order/model/fulfillment";
 import { readOrderReplacement } from "../../../../entities/order/model/orderReplacement";
 import type { OrderRollbackEligibility } from "../../../../entities/order/types/order";
 import { resolveAssetUrl } from "../../../../shared/lib/assetUrl";
@@ -228,6 +229,9 @@ export const buildTrackingContext = (order: OrderDetail | null) => {
     source.market?.id ?? source.market_id,
     source.market?.name ?? source.market?.title ?? source.market_name,
   );
+  const warehouseNamesById: Record<string, string> = {};
+  const fulfillment = readFulfillmentSource(order);
+  add(warehouseNamesById, fulfillment.warehouseId, fulfillment.warehouseName);
 
   return {
     // Jo'natish jumlasidagi filial («… pochtani HQ'dan Urgut filialiga jo'natdi»): aniq manzil filiali bo'lmasa —
@@ -245,6 +249,7 @@ export const buildTrackingContext = (order: OrderDetail | null) => {
     marketName: source.market?.name ?? source.market?.title ?? source.market_name ?? null,
     branchNamesById,
     marketNamesById,
+    warehouseNamesById,
     hqName: readHqName(order),
   };
 };

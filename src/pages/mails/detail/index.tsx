@@ -911,12 +911,14 @@ const MailDetailPage = () => {
    * Faqat filial jo'natgan, hali ochiq (`canceled`) pochtada: jo'natgan filial (`post.branch`) bor va u qabul
    * joyining o'zi (HQ, `post.branch_id`) emas. HQ kuryeri olib kelgan pochtada (jo'natuvchi — HQ) tugma yo'q.
    */
-  const canReturnToSender =
+  /** Ombor e2e G bloki: HQ rad etilgan pochtasini filial jo'natgan (kuryer olib kelgan emas) — yo'riqnoma matni boshqa. */
+  const refusedFromBranch =
     isHqRefusedFlow &&
-    String(refusedPostMeta?.status ?? "").toLowerCase() === "canceled" &&
     Boolean(senderBranchId) &&
     Boolean(senderBranchName) &&
     senderBranchId !== toText(refusedPostMeta?.branch_id);
+  const canReturnToSender =
+    refusedFromBranch && String(refusedPostMeta?.status ?? "").toLowerCase() === "canceled";
   // Pochtadan o'chirish (yokjwjXG): faqat superadmin, faqat jo'natilmagan (NEW) pochta.
   const deleteFromPost = useDeleteOrdersFromPost();
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
@@ -2375,7 +2377,17 @@ const MailDetailPage = () => {
       ) : null}
 
       {canManualSelectRefusedOrder ? (
-        <DetailAlert tone="info" icon={Info} role="note" title={t("detailPage.refusedAlertTitle")} titleBlock>
+        <DetailAlert
+          tone="info"
+          icon={Info}
+          role="note"
+          title={
+            refusedFromBranch
+              ? t("detailPage.refusedAlertTitleBranch", { branch: senderBranchName })
+              : t("detailPage.refusedAlertTitle")
+          }
+          titleBlock
+        >
           {t(refusedAlertTextKey)}
         </DetailAlert>
       ) : null}

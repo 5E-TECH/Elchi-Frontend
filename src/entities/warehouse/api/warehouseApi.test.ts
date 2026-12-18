@@ -103,6 +103,10 @@ describe("Markaziy ombor — `kind` / `isHq` (Pa1KaXmj)", () => {
 
   it("`kind` siz, lekin filial turi HQ — `isHq` (tur `REGIONAL` qoladi)", () => {
     expect(normalizeWarehouse({ ...HQ_RAW, kind: undefined })).toMatchObject({ kind: "REGIONAL", isHq: true });
+    // Ombor e2e G bloki: Markaziy ombor kaliti (`WAREHOUSE_HQ_TIER_ENABLED`) — backend bersa; bermasa `null`.
+    expect(normalizeWarehouse({ ...HQ_RAW, hq_tier_enabled: true })?.hqTierEnabled).toBe(true);
+    expect(normalizeWarehouse({ ...HQ_RAW, hq_tier_enabled: false })?.hqTierEnabled).toBe(false);
+    expect(normalizeWarehouse(HQ_RAW)?.hqTierEnabled).toBeNull();
   });
 
   it("viloyat ombori: `kind: REGIONAL`, `kind` siz yoki noma'lum — REGIONAL, isHq yo'q", () => {

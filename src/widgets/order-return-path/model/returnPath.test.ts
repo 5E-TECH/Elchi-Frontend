@@ -222,6 +222,25 @@ describe("buildReturnPath", () => {
     });
   });
 
+  it("ombor e2e G bloki: ombor buyurtmasida `warehouse` (Markaziy ombor — `hq: true`), oddiy buyurtmada `null`", () => {
+    const base = { id: "648", status: "cancelled", holder_type: "BRANCH", post_id: "216", branch: { name: "Samarqand filiali" } };
+    expect(
+      buildReturnPath([], {
+        ...base,
+        fulfillment_source: "WAREHOUSE",
+        warehouse: { id: "1", name: "Markaziy ombor", branch_id: "9", kind: "HQ" },
+      })!.warehouse,
+    ).toEqual({ name: "Markaziy ombor", hq: true });
+    expect(
+      buildReturnPath([], {
+        ...base,
+        fulfillment_source: "WAREHOUSE",
+        warehouse: { id: "3", name: "Samarqand filiali ombori", branch_id: "11", kind: "REGIONAL" },
+      })!.warehouse,
+    ).toEqual({ name: "Samarqand filiali ombori", hq: false });
+    expect(buildReturnPath([], base)!.warehouse).toBeNull();
+  });
+
   it("bekor bo'lmagan buyurtma — `null`", () => {
     expect(buildReturnPath(BRANCH_TO_HQ, { id: "1", status: "sold" })).toBeNull();
   });
