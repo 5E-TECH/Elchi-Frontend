@@ -1,10 +1,11 @@
 // dizayn-v2: (maket yo'q) superadmin-neworders-incoming-scan
 import { memo, useMemo } from "react";
-import { CircleAlert, Pencil, Trash2 } from "lucide-react";
+import { Check, CircleAlert, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { formatMoneyLocalized, formatNumberLocalized } from "../../../../shared/lib/formatMoney";
 import { formatPhone } from "../../../../shared/lib/formatPhone";
-import { Badge, Button, DataTable, IconButton, type DataTableColumn } from "../../../../shared/ui/primitives";
+import { Badge, Button, DataTable, IconButton, Spinner, type DataTableColumn } from "../../../../shared/ui/primitives";
+import { isEditableState, type SiteRowState } from "../model/siteAccept";
 import { findSiteDistrict, type SiteDistrict } from "../model/siteEdit";
 import type { SiteOrderPreview } from "../model/siteOrder";
 import { siteOrderLabel } from "./siteOrderLabel";
@@ -17,12 +18,16 @@ type Props = {
   onRemove: (row: SiteOrderPreview) => void;
   /** Qatorni tuzatish oynasi (telefon, tuman …). */
   onEdit: (row: SiteOrderPreview) => void;
+  /** Server rad etgan qatorni qayta yuborish. */
+  onRetry: (row: SiteOrderPreview) => void;
+  /** «Ehtimoliy dublikat»ni baribir qabul qilish (Q2). */
+  onConfirm: (row: SiteOrderPreview) => void;
+  /** Qator holati (`siteAccept.ts`): qabul qilingan, ketmoqda, kutmoqda … */
+  stateOf: (row: SiteOrderPreview) => SiteRowState;
   /** Qatorning muammosi matni (server xatosi yoki oldindan tekshiruv); yo'q — `null`. */
   errorOf: (row: SiteOrderPreview) => string | null;
   /** Sayt tuman kodini nomga aylantirish uchun; `null` — ro'yxat kelmagan. */
   districts: readonly SiteDistrict[] | null;
-  /** Qabul ketayotganda — olib tashlash va tuzatish o'chiq. */
-  busy?: boolean;
 };
 
 const RowError = ({ text }: { text: string }) => (
@@ -33,14 +38,15 @@ const RowError = ({ text }: { text: string }) => (
 );
 
 /**
- * SKANERLANGAN BUYURTMALAR — saytdan olingan, hali Elchi'da yaratilmagan buyurtmalar.
+ * SKANERLANGAN BUYURTMALAR — shu sessiyada skanerlangan posilkalar. Skanerlash = qabul (ega 2026-12-18,
+ * `siteAccept.ts`): qator «Qabul qilinmoqda…» → «Qabul qilindi» bo'lib qoladi; o'zi ketmaganida — sababi va bitta
+ * amal («Tuzatish», «Qayta urinish», «Baribir qabul qilish»).
  *
  * Maket yo'q — eng yaqini `superadmin-neworders-incoming-scan` (eski «Skanerlangan buyurtmalar» kartasi olib tashlangan) va
  * jadval ritmi `superadmin-neworders-incoming-scan` dan. Ustunlar BeePost kartasidagi ma'lumot: QR · mijoz (ism,
- * telefon) · manzil · mahsulotlar · summa · «olib tashlash». Qabulda o'tmagan qatorda sababi qizil matn bilan.
- * Telefonda — kartalar.
+ * telefon) · manzil · mahsulotlar · summa · «olib tashlash» (faqat qabulga ketmagan qatorda). Telefonda — kartalar.
  */
-const SiteOrdersTable = ({ rows, onRemove, onEdit, errorOf, districts, busy }: Props) => {
+const SiteOrdersTable = ({ rows, onRemove, onEdit, onRetry, onConfirm, stateOf, errorOf, districts }: Props) => {
   const { t, i18n } = useTranslation("newOrders");
   const language = i18n.resolvedLanguage ?? i18n.language;
 
@@ -60,7 +66,6 @@ const SiteOrdersTable = ({ rows, onRemove, onEdit, errorOf, districts, busy }: P
     <IconButton
       icon={Trash2}
       label={t("sites.remove", { order: siteOrderLabel(row) })}
-      disabled={busy}
       className={className}
       onClick={(event) => {
         event.stopPropagation();
@@ -74,7 +79,6 @@ const SiteOrdersTable = ({ rows, onRemove, onEdit, errorOf, districts, busy }: P
     <IconButton
       icon={Pencil}
       label={t("sites.edit.actionLabel", { order: siteOrderLabel(row) })}
-      disabled={busy}
       className={className}
       onClick={(event) => {
         event.stopPropagation();
@@ -83,7 +87,51 @@ const SiteOrdersTable = ({ rows, onRemove, onEdit, errorOf, districts, busy }: P
     />
   );
 
+  /** Qatordagi kichik tugma (aniq fe'l bilan) — «Tuzatish», «Qayta urinish», «Baribir qabul qilish». */
+  const rowAction = (
+    row: SiteOrderPreview,
+    icon: typeof Pencil,
+    text: string,
+    label: string,
+    onClick: (row: SiteOrderPreview) => void,
+  ) => (
+    <Button
+      variant="secondary"
+      size="sm"
+      leftIcon={icon}
+      className="max-md:min-h-11"
+      aria-label={label}
+      onClick={(event) => {
+        event.stopPropagation();
+        onClick(row);
+      }}
+    >
+      {text}
+    </Button>
+  );
+
   const problem = (row: SiteOrderPreview) => {
+    const state = stateOf(row);
+    if (state === "accepted" || state === "already") {
+      return (
+        <span className="flex flex-wrap items-start gap-1">
+          <Badge tone={state === "accepted" ? "success" : "neutral"} size="sm">
+            {t(state === "accepted" ? "sites.stage.accepted" : "sites.stage.already")}
+          </Badge>
+        </span>
+      );
+    }
+    if (state === "sending") {
+      return (
+        <span className="flex flex-wrap items-start gap-1">
+          <Badge tone="info" size="sm" role="status">
+            <Spinner size="sm" className="mr-1.5" />
+            {t("sites.stage.sending")}
+          </Badge>
+        </span>
+      );
+    }
+    const order = siteOrderLabel(row);
     const error = errorOf(row);
     if (!error) {
       // Dublikat tekshiruvi (2026-12-17): avval yaratilgan — qabul kutilmoqda; shu mijozda shu mahsulot — ehtimoliy dublikat.
@@ -91,6 +139,11 @@ const SiteOrdersTable = ({ rows, onRemove, onEdit, errorOf, districts, busy }: P
         row.possibleDuplicate ? (
           <Badge key="possible" tone="warning" size="sm">
             {t("sites.dup.possibleBadge", { order: row.possibleDuplicate })}
+          </Badge>
+        ) : null,
+        state === "closed" ? (
+          <Badge key="closed" tone="warning" size="sm">
+            {t("sites.stage.closed")}
           </Badge>
         ) : null,
         row.pendingOrder ? (
@@ -104,25 +157,26 @@ const SiteOrdersTable = ({ rows, onRemove, onEdit, errorOf, districts, busy }: P
           </Badge>
         ) : null,
       ].filter(Boolean);
-      return badges.length ? <span className="flex flex-wrap items-start gap-1">{badges}</span> : null;
+      const confirm =
+        state === "possible"
+          ? rowAction(row, Check, t("sites.confirmPossible"), t("sites.confirmPossibleLabel", { order }), onConfirm)
+          : null;
+      if (!badges.length && !confirm) return null;
+      return (
+        <span className="flex flex-col items-start gap-2">
+          {badges.length ? <span className="flex flex-wrap items-start gap-1">{badges}</span> : null}
+          {confirm}
+        </span>
+      );
     }
     return (
       <span className="flex flex-col items-start gap-2">
         <RowError text={error} />
-        <Button
-          variant="secondary"
-          size="sm"
-          leftIcon={Pencil}
-          disabled={busy}
-          className="max-md:min-h-11"
-          aria-label={t("sites.edit.actionLabel", { order: siteOrderLabel(row) })}
-          onClick={(event) => {
-            event.stopPropagation();
-            onEdit(row);
-          }}
-        >
-          {t("sites.edit.action")}
-        </Button>
+        <span className="flex flex-wrap gap-2">
+          {rowAction(row, Pencil, t("sites.edit.action"), t("sites.edit.actionLabel", { order }), onEdit)}
+          {/* Server rad etgan yoki javob bermagan — qayta yuborish (oldindan tekshiruv xatosi faqat tuzatiladi). */}
+          {row.error ? rowAction(row, RotateCcw, t("sites.retry"), t("sites.retryLabel", { order }), onRetry) : null}
+        </span>
       </span>
     );
   };
@@ -209,16 +263,17 @@ const SiteOrdersTable = ({ rows, onRemove, onEdit, errorOf, districts, busy }: P
         header: <span className="sr-only">{t("sites.colActions")}</span>,
         className: "w-24",
         cellClassName: "text-right",
-        cell: (row) => (
-          <span className="flex justify-end gap-1">
-            {errorOf(row) ? null : editButton(row)}
-            {removeButton(row)}
-          </span>
-        ),
+        cell: (row) =>
+          isEditableState(stateOf(row)) ? (
+            <span className="flex justify-end gap-1">
+              {errorOf(row) ? null : editButton(row)}
+              {removeButton(row)}
+            </span>
+          ) : null,
       },
     ],
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- ustunlar til, band holati, tumanlar va xato matniga bog'liq
-    [busy, districts, errorOf, language, t],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- ustunlar til, qator holati, tumanlar va xato matniga bog'liq
+    [districts, errorOf, language, onConfirm, onRetry, stateOf, t],
   );
 
   const renderCard = (row: SiteOrderPreview) => {
@@ -241,10 +296,12 @@ const SiteOrdersTable = ({ rows, onRemove, onEdit, errorOf, districts, busy }: P
           </span>
           {problem(row)}
         </span>
-        <span className="-mr-2 -mt-1 flex shrink-0">
-          {errorOf(row) ? null : editButton(row)}
-          {removeButton(row)}
-        </span>
+        {isEditableState(stateOf(row)) ? (
+          <span className="-mr-2 -mt-1 flex shrink-0">
+            {errorOf(row) ? null : editButton(row)}
+            {removeButton(row)}
+          </span>
+        ) : null}
       </div>
     );
   };
@@ -255,7 +312,7 @@ const SiteOrdersTable = ({ rows, onRemove, onEdit, errorOf, districts, busy }: P
       columns={columns}
       getRowKey={(row) => row.key}
       label={t("sites.listTitle")}
-      rowClassName={(row) => (errorOf(row) ? "bg-danger-soft" : null)}
+      rowClassName={(row) => (errorOf(row) && isEditableState(stateOf(row)) ? "bg-danger-soft" : null)}
       renderCard={renderCard}
     />
   );
