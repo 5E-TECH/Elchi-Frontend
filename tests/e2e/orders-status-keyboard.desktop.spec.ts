@@ -38,11 +38,11 @@ test("⭐ «Holat»: Enter bilan ochiladi, ↓ ↓ + Enter — URL'da status=rec
 
   const toggle = page.getByRole("button", { name: /^Filtrlar( \d+)?$/ });
   if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
-  const select = page.getByRole("combobox", { name: "Holat" });
+  const select = page.getByRole("combobox", { name: "Holat", exact: true });
   await select.focus();
   await select.press("Enter");
 
-  const listbox = page.getByRole("listbox", { name: "Holat" });
+  const listbox = page.getByRole("listbox", { name: "Holat", exact: true });
   await expect(listbox).toBeVisible();
   await expect(select).toHaveAttribute("aria-controls", (await listbox.getAttribute("id")) ?? "");
   const activeLabel = async () => {

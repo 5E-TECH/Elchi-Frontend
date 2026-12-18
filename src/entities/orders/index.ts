@@ -490,6 +490,8 @@ export const useOrders = () => {
       startDate?: string;
       endDate?: string;
       where_deliver?: "center" | "address";
+      /** Ega 2026-12-18 (BE #980): «Pul holati» — kuryerning o'z bo'g'ini. */
+      cash_handover?: "open" | "partial" | "handed";
     },
     refetchInterval?: (data: unknown) => number | false,
     options?: ListRefreshQueryOptions,
