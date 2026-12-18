@@ -16,7 +16,19 @@ beforeAll(() => {
   Element.prototype.scrollIntoView = vi.fn();
 });
 
-const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn(), saveBlob: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  get: vi.fn(),
+  post: vi.fn(),
+  patch: vi.fn(),
+  delete: vi.fn(),
+  saveBlob: vi.fn(),
+  print: vi.fn(),
+}));
+
+vi.mock("../../products/model/productLabelPrint", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../products/model/productLabelPrint")>()),
+  printProductLabels: mocks.print,
+}));
 
 vi.mock("../../../shared/api/api", () => ({
   api: { get: mocks.get, post: mocks.post, patch: mocks.patch, put: vi.fn(), delete: mocks.delete },
@@ -86,6 +98,7 @@ beforeEach(() => {
   mocks.patch.mockReset().mockResolvedValue({ data: { warehouse_id: "3", product_id: "142", low_stock_threshold: 7, effective_threshold: 7 } });
   mocks.delete.mockReset();
   mocks.saveBlob.mockReset();
+  mocks.print.mockReset().mockReturnValue(true);
 });
 
 const renderAs = (role: string, userId = "1", branchType?: string, branchId = "11", route = "/warehouses/3") =>
@@ -207,7 +220,10 @@ describe("Ombor tafsiloti — superadmin, admin", () => {
   it("«Chegara» — oyna, PATCH stock/:productId", async () => {
     const user = userEvent.setup();
     renderAs("superadmin");
-    await user.click(await screen.findByRole("button", { name: /Simsiz quloqchin — kam qoldiq chegarasini o'zgartirish/ }));
+    // Ikki nusxa: nom ostida (< 1280) va «Chegara» ustunida (≥ 1280) — CSS bilan faqat bittasi ko'rinadi.
+    const edits = await screen.findAllByRole("button", { name: /Simsiz quloqchin — kam qoldiq chegarasini o'zgartirish/ });
+    expect(edits).toHaveLength(2);
+    await user.click(edits[0]);
     const dialog = await screen.findByRole("dialog", { name: "Kam qoldiq chegarasi" });
     const input = within(dialog).getByRole("textbox", { name: /Chegara/ });
     await user.clear(input);
@@ -500,6 +516,82 @@ describe("Ombor tafsiloti — filial menejeri (faqat ko'rish)", () => {
     expect(screen.queryByRole("button", { name: /kam qoldiq chegarasini o'zgartirish/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /ombordan o'chirish/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Omborlar/ })).not.toBeInTheDocument();
+  });
+});
+
+describe("Ombor tafsiloti — «Stiker chop etish» (ega 2026-12-18: «Faqat qoldiq qatorida»)", () => {
+  it("menejer: qatordagi printer → oyna (ko'rinish, «Soni» yoziladi, 58×40) → `printProductLabels`, oyna yopiladi", async () => {
+    const user = userEvent.setup();
+    renderAs("manager", "31");
+    const table = await screen.findByRole("table", { name: "Ombordagi mahsulotlar" });
+    await user.click(within(table).getByRole("button", { name: "«Simsiz quloqchin» stikerini chop etish" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Stiker chop etish" });
+    expect(within(dialog).getByText("Simsiz quloqchin · Baraka Shop")).toBeInTheDocument();
+    expect(within(dialog).getByRole("img", { name: /Stiker ko'rinishi: Simsiz quloqchin, ELC-P-000142/ })).toBeInTheDocument();
+    const copies = within(dialog).getByRole("textbox", { name: "Stikerlar soni (1–500)" });
+    await user.clear(copies);
+    await user.type(copies, "25");
+    await user.click(within(dialog).getByRole("radio", { name: "58×40 mm" }));
+    await user.click(within(dialog).getByRole("button", { name: "Chop etish" }));
+
+    expect(mocks.print).toHaveBeenCalledWith(
+      { name: "Simsiz quloqchin", market: "Baraka Shop", code: "ELC-P-000142" },
+      "58x40",
+      25,
+      "Stiker ELC-P-000142",
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Stiker chop etish" })).not.toBeInTheDocument());
+  });
+
+  it("noutbuk (koordinator 2026-12-18): < 1536 «Kod», «Hisob vazni», < 1280 «Market», «Chegara» nom ostida; «Amallar» yopishgan", async () => {
+    renderAs("superadmin");
+    const table = await screen.findByRole("table", { name: "Ombordagi mahsulotlar" });
+    const header = (name: string) => within(table).getByRole("columnheader", { name });
+    expect(header("Kod")).toHaveClass("max-2xl:hidden");
+    expect(header("Hisob vazni")).toHaveClass("max-2xl:hidden");
+    expect(header("Market")).toHaveClass("max-xl:hidden");
+    expect(header("Chegara")).toHaveClass("max-xl:hidden");
+    expect(header("Band")).toHaveClass("max-lg:hidden");
+    expect(header("Qoldiq")).not.toHaveClass("max-xl:hidden");
+    expect(header("Amallar")).toHaveClass("sticky", "right-0");
+
+    // Nom ostida: < 1280 — «market · chegara» qatori, < 1536 — kod va hisob vazni (2xl da butun blok yashirin).
+    const row = within(table).getByRole("row", { name: /Kir yuvish mashinasi 7 kg/ });
+    const weightLine = within(row).getByText("Hisob vazni: 38,4 kg · hajm bo'yicha");
+    expect(weightLine.closest('[class~="2xl:hidden"]')).not.toBeNull();
+    const thresholdEdit = within(row).getAllByRole("button", { name: /kam qoldiq chegarasini o'zgartirish \(2\)/ })[0];
+    expect(thresholdEdit.closest('[class~="xl:hidden"]')).not.toBeNull();
+    expect(within(thresholdEdit.closest('[class~="xl:hidden"]') as HTMLElement).getByText("Nur Elektronika")).toBeInTheDocument();
+    // Nom o'raladi (jadval kengaymaydi).
+    expect(within(row).getByRole("link", { name: "«Kir yuvish mashinasi 7 kg» tarixi" })).not.toHaveClass("whitespace-nowrap");
+  });
+
+  it("brauzer oynani to'ssa — xabar, oyna ochiq qoladi; Elchi kodi yo'q qatorda tugma yo'q", async () => {
+    const withoutSku = {
+      ...STOCK,
+      data: [STOCK.data[0], { ...STOCK.data[1], product: { ...STOCK.data[1].product, sku_code: null } }],
+    };
+    mocks.get.mockImplementation((url: string) => {
+      if (url === "warehouses/3") return Promise.resolve({ data: detail });
+      if (url === "warehouses/3/stock") return Promise.resolve({ data: withoutSku });
+      if (url === "warehouses/3/movements") return Promise.resolve({ data: MOVEMENTS });
+      return Promise.reject(new Error(`kutilmagan: ${url}`));
+    });
+    mocks.print.mockReturnValue(false);
+    const user = userEvent.setup();
+    renderAs("superadmin");
+    const table = await screen.findByRole("table", { name: "Ombordagi mahsulotlar" });
+    expect(within(table).queryByRole("button", { name: "«Kir yuvish mashinasi 7 kg» stikerini chop etish" })).not.toBeInTheDocument();
+    // Superadmin'da printer o'chirish tugmasi yonida.
+    expect(within(table).getByRole("button", { name: "«Kir yuvish mashinasi 7 kg» ni ombordan o'chirish" })).toBeInTheDocument();
+
+    await user.click(within(table).getByRole("button", { name: "«Simsiz quloqchin» stikerini chop etish" }));
+    const dialog = await screen.findByRole("dialog", { name: "Stiker chop etish" });
+    await user.click(within(dialog).getByRole("button", { name: "Chop etish" }));
+    expect(mocks.print).toHaveBeenCalledWith(expect.objectContaining({ code: "ELC-P-000142" }), "40x30", 1, "Stiker ELC-P-000142");
+    expect(await screen.findByText("Chop etish oynasi ochilmadi")).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Stiker chop etish" })).toBeInTheDocument();
   });
 });
 

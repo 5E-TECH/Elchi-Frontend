@@ -105,7 +105,7 @@ test("⭐ «Holat» filtrida ikkala variant bor; ?status=returned_to_market → 
   const toggle = page.getByRole("button", { name: /^Filtrlar( \d+)?$/ });
   if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
   // Tanlangan qiymat chipi (×) maydon o'rtasini egallaydi — ro'yxat klaviatura bilan ochiladi.
-  const select = page.getByRole("combobox", { name: "Holat" });
+  const select = page.getByRole("combobox", { name: "Holat", exact: true });
   await select.focus();
   await select.press("Enter");
   const listbox = page.getByRole("listbox");

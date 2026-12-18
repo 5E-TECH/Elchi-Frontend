@@ -118,7 +118,7 @@ describe("OrderFilters — desktop/planshet (superadmin-orders-list)", () => {
     const toggle = screen.getByRole("button", { name: "Filtrlar 2" });
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     expect(document.getElementById(toggle.getAttribute("aria-controls") ?? "")).toBe(panel().parentElement);
-    expect(fieldLabels()).toEqual(["Market", "Filial", "Viloyat", "Kuryer", "Yetkazish turi", "Manba", "Kuryerda turgan vaqti", "Holat"]);
+    expect(fieldLabels()).toEqual(["Market", "Filial", "Viloyat", "Kuryer", "Yetkazish turi", "Manba", "Kuryerda turgan vaqti", "Pul holati", "Holat"]);
 
     const active = screen.getByRole("group", { name: "Faol filtrlar" });
     expect(within(active).getByText("Filial: Toshkent HQ")).toBeInTheDocument();
@@ -184,6 +184,22 @@ describe("OrderFilters — desktop/planshet (superadmin-orders-list)", () => {
     expect(params.get("endDay")).toBeNull();
     expect(params.get("page")).toBe("3");
     expect(screen.getByRole("searchbox")).toHaveValue("");
+  });
+
+  it("ega 2026-12-18: «Pul holati» — URL'dan chip, olib tashlansa va «Filtrlarni tozalash» da URL'dan ketadi", async () => {
+    const user = userEvent.setup();
+    open("manager", "/orders?cash_handover=open&orderSearch=7");
+
+    expect(screen.getByText("Pul holati: Topshirilmagan")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Pul holati filtrini olib tashlash" }));
+    expect(currentParams().get("cash_handover")).toBeNull();
+
+    await user.click(screen.getByRole("combobox", { name: "Pul holati" }));
+    await user.click(await screen.findByRole("option", { name: "Qisman topshirilgan" }));
+    expect(currentParams().get("cash_handover")).toBe("partial");
+
+    await user.click(screen.getByRole("button", { name: "Filtrlarni tozalash" }));
+    expect(currentParams().get("cash_handover")).toBeNull();
   });
 
   it("changes a panel filter right away and resets the courier when the region changes", async () => {
@@ -342,7 +358,7 @@ describe("OrderFilters — rollar", () => {
     const user = userEvent.setup();
     open("manager", "/orders?orderDistrictId=d1&orderCourierId=c1");
 
-    expect(fieldLabels()).toEqual(["Tuman", "Kuryer", "Yetkazish turi", "Manba", "Kuryerda turgan vaqti", "Holat"]);
+    expect(fieldLabels()).toEqual(["Tuman", "Kuryer", "Yetkazish turi", "Manba", "Kuryerda turgan vaqti", "Pul holati", "Holat"]);
     expect(screen.getByText("Tuman: Urgut tumani")).toBeInTheDocument();
     // Kuryerlar menejer filiali viloyati bo'yicha.
     expect(getCouriersMock).toHaveBeenLastCalledWith(expect.objectContaining({ region_id: "r9" }), true);

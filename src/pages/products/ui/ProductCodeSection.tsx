@@ -1,23 +1,22 @@
 // dizayn-v2: superadmin-products-edit-dialog-barcode, tizim-product-labels
-import { useEffect, useId, useMemo, useState, type KeyboardEvent } from "react";
-import { Camera, Copy, Minus, Plus, Printer, ScanLine } from "lucide-react";
+import { useEffect, useId, useState, type KeyboardEvent } from "react";
+import { Camera, Copy, Printer, ScanLine } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { copyToClipboard } from "../../../shared/lib/clipboard";
 import { notify } from "../../../shared/lib/notify";
 import {
   Button,
   Field,
-  IconButton,
   Portal,
   Pressable,
   TextInput,
   useDismiss,
   usePopover,
 } from "../../../shared/ui/primitives";
-import { qrPath } from "../model/productCode";
-import { printProductLabels, type LabelSize } from "../model/productLabelPrint";
+import { type LabelSize } from "../model/productLabelPrint";
+import { useProductLabelPrint } from "../model/useProductLabelPrint";
+import { LabelCopiesField, LabelPreview } from "./ProductLabelParts";
 
-const MAX_COPIES = 500;
 const MENU_ITEM =
   "flex min-h-9 w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-sm text-text outline-none! " +
   "transition-[background-color] duration-150 motion-reduce:transition-none hover:bg-sunken focus-visible:bg-sunken max-md:min-h-11";
@@ -37,53 +36,6 @@ export type ProductCodeSectionProps = {
    * oyna ochiq turganda markaziy «Skaner» tugmasi bosilmaydi (ilova `inert`).
    */
   onCamera?: () => void;
-};
-
-/** Stiker ko'rinishi 40×30 mm, haqiqiy o'lchamda (1 mm = 5 px; qog'oz har ikki mavzuda oq). */
-const LabelPreview = ({
-  name,
-  market,
-  code,
-}: {
-  name: string;
-  market: string | null;
-  code: string;
-}) => {
-  const { t } = useTranslation("warehouses");
-  const qr = useMemo(() => qrPath(code), [code]);
-  const match = /^(ELC-P-?)(\d+)$/i.exec(code);
-  return (
-    <div
-      role="img"
-      aria-label={t("productCode.previewLabel", { name, code })}
-      className="relative h-[152px] w-[202px] shrink-0 overflow-hidden rounded-lg border border-border-strong bg-on-nav text-nav"
-    >
-      <span className="absolute left-[7.5px] top-[6px] w-[185px] truncate text-[13.2px] font-bold leading-[14.5px]">
-        {name}
-      </span>
-      {qr ? (
-        <svg
-          aria-hidden="true"
-          viewBox={`0 0 ${qr.size} ${qr.size}`}
-          shapeRendering="crispEdges"
-          className="absolute left-[15px] top-[50px] size-[79px] fill-current"
-        >
-          <path d={qr.path} />
-        </svg>
-      ) : null}
-      {market ? (
-        <span className="absolute left-[108.75px] top-[50px] w-[84px] truncate text-[12.35px] font-medium leading-[14px]">
-          {market}
-        </span>
-      ) : null}
-      <span className="absolute left-[108.75px] top-[92.75px] w-[84px] truncate text-[12.35px] font-semibold leading-[14px]">
-        {match ? match[1].toUpperCase() : ""}
-      </span>
-      <span className="absolute left-[108.75px] top-[106.75px] w-[84px] truncate text-[19.4px] font-bold leading-[22px] tracking-[.02em]">
-        {match ? match[2] : code}
-      </span>
-    </div>
-  );
 };
 
 /** «QR stiker chop etish» menyusi: 40×30 mm · 58×40 mm. */
@@ -174,7 +126,7 @@ export const ProductCodeSection = ({
 }: ProductCodeSectionProps) => {
   const { t } = useTranslation("warehouses");
   const [copies, setCopies] = useState(1);
-  const copiesLabelId = useId();
+  const printLabels = useProductLabelPrint();
 
   const copy = async () => {
     if (!skuCode) return;
@@ -185,16 +137,7 @@ export const ProductCodeSection = ({
 
   const print = (size: LabelSize) => {
     if (!skuCode) return;
-    const opened = printProductLabels(
-      { name: productName, market: marketName, code: skuCode },
-      size,
-      copies,
-      t("productCode.printTitle", { code: skuCode }),
-    );
-    if (!opened)
-      notify.error(t("productCode.printBlocked"), {
-        description: t("productCode.printBlockedText"),
-      });
+    printLabels({ name: productName, market: marketName, code: skuCode }, size, copies);
   };
 
   // USB skaner kodni yozib Enter bosadi — u formani (oynani) saqlab yubormasin.
@@ -270,37 +213,7 @@ export const ProductCodeSection = ({
                     {t("productCode.stickerHint")}
                   </span>
                 </div>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                  <span className="text-[13px] text-text-muted" id={copiesLabelId}>
-                    {t("productCode.copies")}
-                  </span>
-                  <div
-                    role="group"
-                    aria-labelledby={copiesLabelId}
-                    className="inline-flex items-center rounded-xl border border-border-strong bg-surface"
-                  >
-                    <IconButton
-                      icon={Minus}
-                      variant="ghost"
-                      label={t("productCode.copiesDecrease")}
-                      disabled={copies <= 1}
-                      onClick={() => setCopies((value) => Math.max(1, value - 1))}
-                    />
-                    <span
-                      className="min-w-9 text-center font-semibold tabular-nums text-text"
-                      aria-live="polite"
-                    >
-                      {copies}
-                    </span>
-                    <IconButton
-                      icon={Plus}
-                      variant="ghost"
-                      label={t("productCode.copiesIncrease")}
-                      disabled={copies >= MAX_COPIES}
-                      onClick={() => setCopies((value) => Math.min(MAX_COPIES, value + 1))}
-                    />
-                  </div>
-                </div>
+                <LabelCopiesField value={copies} onChange={setCopies} />
                 <PrintMenu onPrint={print} />
               </div>
             </div>

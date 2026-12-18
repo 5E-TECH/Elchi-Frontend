@@ -1200,6 +1200,8 @@ const partnersMock = (path) => {
  * `GET orders/extra-cost-approvals` va `GET orders/extra-costs` — sababli so'rovlar (biri tasdiqsiz darhol yozilgan).
  *   npm run app:shot -- "/all-users?role=market" --tag extra-cost
  *   npm run app:shot -- / "/extra-costs?tab=all" --role market --tag extra-cost
+ * `GET notifications/inbox` (+ `/counts`) — market qutisida «Qo'shimcha xarajat yozildi» (4 qatorli matn, `\n`):
+ *   npm run app:shot -- /inbox --role market --tag extra-cost-inbox
  */
 const EXTRA_COST_SHOT = Boolean(tagArg?.startsWith('extra-cost'));
 const EXTRA_COST_MARKETS = [
@@ -1228,8 +1230,33 @@ const EXTRA_COST_REQUESTS = [
     status: 'approved', immediate: true, auto_approve_at: null, decided_at: null, createdAt: ago(300),
   }),
 ];
+const EXTRA_COST_INBOX = [
+  {
+    id: 'n-1', type: 'order.extra_cost_charged', category: 'order', priority: 'high', is_read: false,
+    title: 'Qo\'shimcha xarajat yozildi: buyurtma EL-107005',
+    body: "Buyurtma EL-107005 sotildi.\nKuryer Jasur Tursunov 8 000 so'm qo'shimcha xarajat yozdi.\nSabab: 5-qavatga ko'tarib chiqildi\nXarajat balansingizdan yechildi — marketingiz uchun tasdiq talab qilinmaydi.",
+    link: '/orders/edit/7005', createdAt: ago(5),
+  },
+  {
+    id: 'n-2', type: 'order.extra_cost_requested', category: 'order', priority: 'high', is_read: false,
+    title: 'Qo\'shimcha xarajat tasdig\'i: buyurtma EL-107012',
+    body: "Buyurtma EL-107012 sotildi.\nKuryer Jasur Tursunov 15 000 so'm qo'shimcha xarajat so'radi.\nSabab: Mijoz manzilni o'zgartirdi, ikkinchi marta bordim\nTasdiqlang yoki rad eting — 24 soatda javob bo'lmasa avtomatik tasdiqlanadi.",
+    link: '/extra-costs?tab=pending', createdAt: ago(40),
+  },
+  {
+    id: 'n-3', type: 'order.sold', category: 'order', priority: 'normal', is_read: true,
+    title: 'Buyurtma sotildi', body: 'Buyurtma #EL-107005 sotildi.', link: '/orders/edit/7005', createdAt: ago(6),
+  },
+].map(({ createdAt, ...row }) => ({ ...row, data: null, read_at: null, created_at: createdAt }));
 const extraCostShotMock = (path, query) => {
   if (!EXTRA_COST_SHOT) return null;
+  if (path === 'notifications/inbox/counts') {
+    const zero = { total: 0, unread: 0 };
+    return { statusCode: 200, data: { categories: { order: { total: 3, unread: 2 }, finance: zero, branch: zero, logistics: zero, account: zero, system: zero, marketing: zero }, unread: 2, important_unread: 2 } };
+  }
+  if (path === 'notifications/inbox') {
+    return { statusCode: 200, data: { items: EXTRA_COST_INBOX, unread: 2, meta: { page: 1, limit: 10, total: 3, totalPages: 1 } } };
+  }
   if (path === 'users' && query?.get('role') === 'market') {
     const approval = query.get('extra_cost_approval');
     const items = EXTRA_COST_MARKETS.filter((market) =>

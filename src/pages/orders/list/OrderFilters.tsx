@@ -46,6 +46,7 @@ import { OrderFiltersSheet } from "./OrderFiltersSheet";
 import { useOrderFilterOptions, type FilterOption } from "./useOrderFilterOptions";
 import { isMarketSideRole } from "../../../entities/user/lib/role";
 import { COURIER_HOLD_FILTERS, parseCourierHoldFilter } from "../../../entities/orders/courierHold";
+import { CASH_HANDOVER_FILTERS, parseCashHandoverFilter } from "../../../entities/orders/handover";
 
 /**
  * «Buyurtmalar» ro'yxati filtrlari — dizayn v2 (maketlar `superadmin-orders-list`, `admin-orders-list`,
@@ -171,6 +172,7 @@ const OrderFilters = memo(({ statusTabs = true }: Props) => {
       deliveryType: isDeliveryType(deliveryType) ? deliveryType : "",
       fulfillmentSource: isFulfillmentSource(fulfillmentSource) ? fulfillmentSource : "",
       courierHold: parseCourierHoldFilter(getParam(ORDER_FILTER_KEYS.courierHold)),
+      cashHandover: parseCashHandoverFilter(getParam(ORDER_FILTER_KEYS.cashHandover)),
       statuses: parseStatusValues(urlStatus),
       // Noto'g'ri sana (`?startDay=falonchi`) — filtr yo'q (sahifa API'ga ham yubormaydi, D-08).
       dateFrom: sanitizeDayParam(getParam(ORDER_FILTER_KEYS.dateFrom) ?? getParam(LEGACY_DATE_FROM_KEY)),
@@ -221,7 +223,7 @@ const OrderFilters = memo(({ statusTabs = true }: Props) => {
   };
 
   const updateField = (
-    key: "marketId" | "branchId" | "courierId" | "deliveryType" | "fulfillmentSource" | "courierHold",
+    key: "marketId" | "branchId" | "courierId" | "deliveryType" | "fulfillmentSource" | "courierHold" | "cashHandover",
     value: string,
   ) =>
     write({ [ORDER_FILTER_KEYS[key]]: value }, { [key]: value });
@@ -296,6 +298,7 @@ const OrderFilters = memo(({ statusTabs = true }: Props) => {
       [ORDER_FILTER_KEYS.deliveryType]: "",
       [ORDER_FILTER_KEYS.fulfillmentSource]: "",
       [ORDER_FILTER_KEYS.courierHold]: "",
+      [ORDER_FILTER_KEYS.cashHandover]: "",
       ...(statusFromTab ? {} : { [ORDER_STATUS_URL_KEY]: "" }),
       [LEGACY_ORDER_STATUS_URL_KEY]: "",
       [ORDER_CANCEL_STAGE_URL_KEY]: "",
@@ -319,6 +322,7 @@ const OrderFilters = memo(({ statusTabs = true }: Props) => {
       [ORDER_FILTER_KEYS.deliveryType]: draft.deliveryType,
       [ORDER_FILTER_KEYS.fulfillmentSource]: scope.source ? (draft.fulfillmentSource ?? "") : "",
       [ORDER_FILTER_KEYS.courierHold]: scope.courierHold ? (draft.courierHold ?? "") : "",
+      [ORDER_FILTER_KEYS.cashHandover]: scope.cashHandover ? (draft.cashHandover ?? "") : "",
       [ORDER_STATUS_URL_KEY]: draft.statuses.join(","),
       [LEGACY_ORDER_STATUS_URL_KEY]: "",
       [ORDER_CANCEL_STAGE_URL_KEY]: "",
@@ -332,6 +336,7 @@ const OrderFilters = memo(({ statusTabs = true }: Props) => {
       deliveryType: draft.deliveryType,
       fulfillmentSource: scope.source ? (draft.fulfillmentSource ?? "") : "",
       courierHold: scope.courierHold ? (draft.courierHold ?? "") : "",
+      cashHandover: scope.cashHandover ? (draft.cashHandover ?? "") : "",
       status: draft.statuses,
     };
     if (dateInSheet) {
@@ -372,6 +377,12 @@ const OrderFilters = memo(({ statusTabs = true }: Props) => {
     ...COURIER_HOLD_FILTERS.map((value) => ({ value, label: t(`courierHold.option.${value}`) })),
   ];
   const courierHoldLabel = (value: string) => courierHoldOptions.find((item) => item.value === value)?.label ?? value;
+  // Ega 2026-12-18: «Pul holati» — ro'yxatdagi `handover` belgisi rangi bo'yicha (BE #973).
+  const cashHandoverOptions = [
+    { value: "", label: all },
+    ...CASH_HANDOVER_FILTERS.map((value) => ({ value, label: t(`cashHandover.filterOption.${value}`) })),
+  ];
+  const cashHandoverLabel = (value: string) => cashHandoverOptions.find((item) => item.value === value)?.label ?? value;
 
   // ─── Chiplar (maket tartibi: sana · market · filial · viloyat/tuman · kuryer · yetkazish · holat · qidiruv) ───
   const chip = (label: string, value: string) => t("filters.chip", { ns: "ui", label, value });
@@ -452,6 +463,14 @@ const OrderFilters = memo(({ statusTabs = true }: Props) => {
       label: chip(t("courierHold.filter"), courierHoldLabel(values.courierHold)),
       removeLabel: removeLabel(t("courierHold.filter")),
       onRemove: () => updateField("courierHold", ""),
+    });
+  }
+  if (scope.cashHandover && values.cashHandover) {
+    chips.push({
+      key: "cash-handover",
+      label: chip(t("cashHandover.title"), cashHandoverLabel(values.cashHandover)),
+      removeLabel: removeLabel(t("cashHandover.title")),
+      onRemove: () => updateField("cashHandover", ""),
     });
   }
   if (statusIsFilter) {
@@ -634,6 +653,16 @@ const OrderFilters = memo(({ statusTabs = true }: Props) => {
                   options={courierHoldOptions}
                   value={values.courierHold ?? ""}
                   onChange={(next) => updateField("courierHold", parseCourierHoldFilter(next))}
+                  placeholder={all}
+                />
+              </Field>
+            ) : null}
+            {scope.cashHandover ? (
+              <Field label={t("cashHandover.title")} labelAs="span">
+                <Select
+                  options={cashHandoverOptions}
+                  value={values.cashHandover ?? ""}
+                  onChange={(next) => updateField("cashHandover", parseCashHandoverFilter(next))}
                   placeholder={all}
                 />
               </Field>

@@ -12,7 +12,12 @@ import { EditProductDialog } from "./EditProductDialog";
  * FormData `barcode` (faqat o'zgarsa), Elchi kodi faqat o'qish, 40×30 stiker ko'rinishi va chop etish menyusi.
  */
 
-const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn() }));
+const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), print: vi.fn() }));
+
+vi.mock("../../model/productLabelPrint", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../model/productLabelPrint")>()),
+  printProductLabels: mocks.print,
+}));
 
 vi.mock("../../../../shared/api/api", () => ({
   api: { get: mocks.get, post: mocks.post, patch: mocks.patch, put: vi.fn(), delete: vi.fn() },
@@ -42,6 +47,7 @@ beforeEach(() => {
   });
   mocks.post.mockReset().mockRejectedValue(new Error("quote"));
   mocks.patch.mockReset().mockResolvedValue({ data: { data: KURTKA } });
+  mocks.print.mockReset().mockReturnValue(true);
 });
 
 const renderDialog = (product = KURTKA, onClose = vi.fn()) =>
@@ -62,6 +68,42 @@ describe("EditProductDialog — «Mahsulot kodi» (yXC91RRx)", () => {
     await user.click(screen.getByRole("button", { name: "QR stiker chop etish" }));
     expect(screen.getByRole("menuitem", { name: "Termal 40×30 mm" })).toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "Termal 58×40 mm" })).toBeInTheDocument();
+  });
+
+  it("«Soni» — son yoziladi (ombor e2e 2026-12-18): 100 → 100 nusxa; 500 dan katta — 500; bo'sh — 1; Enter oynani saqlamaydi", async () => {
+    const user = userEvent.setup();
+    renderDialog();
+    const copies = await screen.findByRole("textbox", { name: "Stikerlar soni (1–500)" });
+    expect(copies).toHaveValue("1");
+    expect(screen.getByRole("button", { name: "Stikerlar sonini kamaytirish" })).toBeDisabled();
+
+    await user.clear(copies);
+    await user.type(copies, "100{Enter}");
+    expect(copies).toHaveValue("100");
+    expect(mocks.patch).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "QR stiker chop etish" }));
+    await user.click(screen.getByRole("menuitem", { name: "Termal 40×30 mm" }));
+    expect(mocks.print).toHaveBeenLastCalledWith(
+      { name: "Bolalar kurtkasi, 110 sm", market: "Baraka Shop", code: "ELC-P-000123" },
+      "40x30",
+      100,
+      "Stiker ELC-P-000123",
+    );
+
+    await user.clear(copies);
+    await user.type(copies, "999");
+    expect(copies).toHaveValue("500");
+    expect(screen.getByRole("button", { name: "Stikerlar sonini oshirish" })).toBeDisabled();
+
+    await user.clear(copies);
+    await user.tab();
+    expect(copies).toHaveValue("1");
+    await user.click(screen.getByRole("button", { name: "Stikerlar sonini oshirish" }));
+    await user.click(screen.getByRole("button", { name: "Stikerlar sonini oshirish" }));
+    expect(copies).toHaveValue("3");
+    await user.click(screen.getByRole("button", { name: "QR stiker chop etish" }));
+    await user.click(screen.getByRole("menuitem", { name: "Termal 58×40 mm" }));
+    expect(mocks.print).toHaveBeenLastCalledWith(expect.objectContaining({ code: "ELC-P-000123" }), "58x40", 3, "Stiker ELC-P-000123");
   });
 
   it("shtrix kod kiritilsa — FormData `barcode`; USB skaner Enter'i oynani saqlamaydi", async () => {

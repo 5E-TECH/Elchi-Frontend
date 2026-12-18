@@ -1519,6 +1519,11 @@
       "covered": "Covered by cash handed to HQ earlier",
       "handed": "Handed to HQ",
       "nothing_due": "Nothing to hand over"
+    },
+    "filterOption": {
+      "open": "Not handed over",
+      "partial": "Partly handed over",
+      "handed": "Handed over"
     }
   }
 }

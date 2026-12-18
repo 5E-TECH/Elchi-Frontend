@@ -79,6 +79,8 @@ import {
 } from "../../../../shared/ui/primitives";
 import { useIsPhone } from "../../../../shared/ui/primitives/date/useIsPhone";
 import { isDeliveryType, ORDER_FILTER_KEYS } from "../orderFilterModel";
+import CashHandoverChips from "../CashHandoverChips";
+import { parseCashHandoverFilter } from "../../../../entities/orders/handover";
 import {
   getOrdersRefetchInterval,
   ORDERS_REFRESH_INTERVAL_MS,
@@ -171,6 +173,8 @@ const LEGACY_SEARCH_PARAM = "search";
 const DATE_FROM_PARAM = "startDay";
 const DATE_TO_PARAM = "endDay";
 const DELIVERY_PARAM = ORDER_FILTER_KEYS.deliveryType;
+/** Ega 2026-12-18: «Pul holati» (`?cash_handover=`) — faqat «Barchasi» tabida (sotilganlar shu yerda). */
+const CASH_PARAM = ORDER_FILTER_KEYS.cashHandover;
 /** Qidiruv yozilgach so'rov kechikishi (umumiy ro'yxatdagi `FilterSearch` bilan bir xil). */
 const SEARCH_DEBOUNCE_MS = 600;
 
@@ -364,6 +368,7 @@ const CourierOrders = () => {
   const dateTo = getParam(DATE_TO_PARAM) ?? "";
   const urlDelivery = getParam(DELIVERY_PARAM) ?? "";
   const delivery = isDeliveryType(urlDelivery) ? urlDelivery : "";
+  const cashHandover = parseCashHandoverFilter(getParam(CASH_PARAM));
   const [searchDraft, setSearchDraft] = useState(urlSearch);
   const [syncedSearch, setSyncedSearch] = useState(urlSearch);
   // URL tashqaridan o'zgarsa (filtrlarni tozalash, orqaga) — maydon ham yangilanadi. O'zimiz yozgan
@@ -392,6 +397,11 @@ const CourierOrders = () => {
     setMultipleParams({ [DELIVERY_PARAM]: next ?? "", page: "1" });
   };
 
+  const handleCashHandoverChange = (next: string) => {
+    setMultipleParams({ [CASH_PARAM]: next, page: "1" });
+    setSelectedIds(new Set());
+  };
+
   const clearFilters = () => {
     setSearchDraft("");
     setMultipleParams({
@@ -400,6 +410,7 @@ const CourierOrders = () => {
       [DATE_FROM_PARAM]: "",
       [DATE_TO_PARAM]: "",
       [DELIVERY_PARAM]: "",
+      [CASH_PARAM]: "",
       page: "1",
     });
   };
@@ -424,6 +435,8 @@ const CourierOrders = () => {
   } = useOrders();
 
   const withFilters = activeTab !== "cancelled";
+  // «Pul holati» — faqat «Barchasi» tabida: «Kutilmoqda» da sotilgan buyurtma yo'q, bekorda pul yo'q.
+  const withCashFilter = activeTab === "all";
   // So'rov holati tabdan (URL bir bosqich kechikib yangilanadi — tab almashganda eski tabning qatorlari
   // yangi tabda ko'rinmasin). URL'da tabga mos kelmaydigan holat bo'lsa (`?status=sold` havolasi) — o'sha.
   const urlStatusParam = normalizeCourierStatusParam(getParam("status"));
@@ -440,6 +453,7 @@ const CourierOrders = () => {
     ...(withFilters && dateFrom ? { startDate: dateFrom } : {}),
     ...(withFilters && dateTo ? { endDate: dateTo } : {}),
     ...(withFilters && delivery ? { where_deliver: delivery } : {}),
+    ...(withCashFilter && cashHandover ? { cash_handover: cashHandover } : {}),
   };
 
   // Oyna yoki kamera ochiq — avtomatik yangilanish to'xtaydi (tasdiq pollingi davom etadi).
@@ -955,7 +969,11 @@ const CourierOrders = () => {
 
   // ─── Render ─────────────────────────────────────────────────────────────────
   const regionLabel = t(REGION_LABEL_KEYS[activeTab]);
-  const hasFilters = withFilters && Boolean(urlSearch || dateFrom || dateTo || delivery);
+  const hasFilters =
+    withFilters && Boolean(urlSearch || dateFrom || dateTo || delivery || (withCashFilter && cashHandover));
+  const cashChips = withCashFilter ? (
+    <CashHandoverChips value={cashHandover} onChange={handleCashHandoverChange} className="max-md:-mx-1" />
+  ) : null;
   const sendLabel = t("sendSelectedToPost", { count: selectedSendableCount });
 
   // Sarlavha izohi: tabning birinchi yuklanishida skelet chizig'i (maket `courier-orders-tab-switcher-open`),
@@ -1069,6 +1087,7 @@ const CourierOrders = () => {
           {withFilters ? (
             <>
               {search}
+              {cashChips}
               {/* Telefonda sana va yetkazish maydonlari yo'q, lekin URL'dagi qiymat qo'llanadi (planshet kengligi, havola) —
                   ro'yxat ko'rinmas filtr bilan qisqarmasin (2026-12-08). */}
               {dateFrom || dateTo || delivery ? (
@@ -1123,6 +1142,7 @@ const CourierOrders = () => {
             {tabs}
             {withFilters ? (
               <div className="flex flex-wrap items-center gap-3 px-5 py-4">
+                {cashChips ? <div className="basis-full">{cashChips}</div> : null}
                 {search}
                 <div className="flex min-w-0 max-w-[460px] flex-[1_1_400px] gap-3">
                   <div className="min-w-0 flex-1">

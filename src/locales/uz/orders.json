@@ -1511,6 +1511,11 @@
       "covered": "Bosh ofisga oldindan topshirilgan puldan yopiladi",
       "handed": "Bosh ofisga topshirilgan",
       "nothing_due": "Topshiriladigan pul yo'q"
+    },
+    "filterOption": {
+      "open": "Topshirilmagan",
+      "partial": "Qisman topshirilgan",
+      "handed": "Topshirilgan"
     }
   }
 }

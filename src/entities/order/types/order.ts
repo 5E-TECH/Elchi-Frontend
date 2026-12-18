@@ -10,6 +10,12 @@ export type DeliveryType = "center" | "address";
 
 /** onXzDc5n: `GET /orders?courier_hold=` — kuryerda turgan vaqt oralig'i (backend `COURIER_HOLD_FILTERS`). */
 export type CourierHoldFilter = "any" | "near_48" | "over_48" | "over_72";
+/**
+ * Ega 2026-12-18 (BE #973 / #980): `GET /orders?cash_handover=` va `GET /orders/courier/orders?cash_handover=` —
+ * «Pul holati»: `open` topshirilmagan, `partial` qisman (yoki oldindan topshirilgan puldan yopiladi), `handed`
+ * topshirilgan. Ro'yxatdagi `handover` belgisi rangi bilan aynan.
+ */
+export type CashHandoverFilter = "open" | "partial" | "handed";
 
 /**
  * 6kHnNH9j: buyurtma qayerdan ketadi — `HQ` (odatiy oqim: HQ qabuli, pochta) yoki `WAREHOUSE` (viloyat filiali
@@ -314,6 +320,8 @@ export interface OrderListParams {
      * kuryer qo'lida EMAS (filialga qaytgan, «kelmagan» tasdiqlangan). Buyurtmalar ro'yxati filtrida yo'q.
      */
     courier_hold?: CourierHoldFilter | "none";
+    /** «Pul holati» (BE #973): kuryer — o'z bo'g'ini, menejer / filial / superadmin — eng ilg'or bo'g'in. */
+    cash_handover?: CashHandoverFilter;
 }
 
 export interface ExternalOrderItem {

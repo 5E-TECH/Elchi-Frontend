@@ -732,13 +732,15 @@ describe("ProductTable — market o'z mahsulotlarida sahifa va qidiruv (3qDsJpfW
 });
 
 describe("ProductTable — og'irlik va o'lcham (6FLyjO6j)", () => {
-  it("jadval: «Og'irlik», «O'lcham, sm» (planshetda yashirin), «Hisob vazni» + asos; o'lchovsiz — «Kiritilmagan»", async () => {
+  it("jadval: «Og'irlik», «O'lcham, sm» (1280 px dan tor ekranda yashirin), «Hisob vazni» + asos; o'lchovsiz — «Kiritilmagan»", async () => {
     productRows = [OLMA, NOK, KURTKA];
     renderPage();
     await screen.findByText("Kurtka");
 
-    expect(screen.getByRole("columnheader", { name: "Og'irlik" })).toHaveClass("max-lg:hidden");
-    expect(screen.getByRole("columnheader", { name: "O'lcham, sm" })).toHaveClass("max-lg:hidden");
+    // Ombor e2e 2026-12-18: 1024 px da yon menyu ochiq — jadval sig'masdi (qalam ko'rinmasdi).
+    expect(screen.getByRole("columnheader", { name: "Og'irlik" })).toHaveClass("max-xl:hidden");
+    expect(screen.getByRole("columnheader", { name: "O'lcham, sm" })).toHaveClass("max-xl:hidden");
+    expect(screen.getByRole("columnheader", { name: "Hisob vazni" })).not.toHaveClass("max-xl:hidden");
     expect(screen.getByRole("columnheader", { name: "Hisob vazni" })).not.toHaveClass("max-lg:hidden");
     const [, olma, nok, kurtka] = screen.getAllByRole("row");
     const cells = (row: HTMLElement) => within(row).getAllByRole("cell").map((cell) => cell.textContent);
@@ -747,6 +749,16 @@ describe("ProductTable — og'irlik va o'lcham (6FLyjO6j)", () => {
     expect(cells(kurtka).slice(4, 7)).toEqual(["0,9 kg", "40 × 30 × 15", "0,9 kghajm hisobga olinmaydi"]);
     expect(within(nok).getAllByRole("cell")[6]).toHaveTextContent("Kiritilmagan");
     expect(within(within(nok).getAllByRole("cell")[4]).getByText("Kiritilmagan")).toHaveClass("sr-only");
+  });
+
+  it("«Amallar» ustuni o'ngga yopishgan (jadval sig'masa ham qalam ko'rinadi), kataklar 1280 px dan tor ekranda zich", async () => {
+    productRows = [OLMA];
+    renderPage();
+    const edit = await screen.findByRole("button", { name: "Olma — tahrirlash" });
+    const cell = edit.closest("td");
+    expect(cell).toHaveClass("sticky", "right-0", "bg-surface");
+    expect(cell).toHaveClass("max-xl:px-2");
+    expect(screen.getByRole("columnheader", { name: "Amallar" })).toHaveClass("sticky", "right-0");
   });
 
   it("market (faqat ko'rish) ham o'lchov ustunlarini ko'radi", async () => {
