@@ -240,6 +240,20 @@ describe("DataTable — zichlik", () => {
   });
 });
 
+describe("DataTable — yopishgan ustun (`sticky: \"end\"`)", () => {
+  it("sarlavha va kataklar o'ngga yopishgan, katak foni karta va qator ustidagi rang bilan bir xil", () => {
+    const columns: DataTableColumn<Row>[] = [...COLUMNS, { id: "actions", header: "Amallar", sticky: "end", cell: () => "✎" }];
+    render(<DataTable rows={ROWS} columns={columns} getRowKey={(row) => row.id} />);
+    const header = screen.getByRole("columnheader", { name: "Amallar" });
+    expect(header).toHaveClass("sticky", "right-0", "bg-sunken");
+    const cell = screen.getAllByRole("cell", { name: "✎" })[0];
+    expect(cell).toHaveClass("sticky", "right-0", "bg-surface", "group-hover/row:bg-row-hover");
+    expect(cell.closest("tr")).toHaveClass("group/row");
+    // Oddiy ustun yopishmaydi.
+    expect(screen.getAllByRole("columnheader")[0]).not.toHaveClass("sticky");
+  });
+});
+
 describe("DataTable — tanlov", () => {
   const Harness = ({ initial = [] as string[] }) => {
     const [selected, setSelected] = useState(new Set(initial));
