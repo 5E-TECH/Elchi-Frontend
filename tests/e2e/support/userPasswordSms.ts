@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { expectShellInPlace } from "./shellInPlace";
 import { toast } from "./toast";
 
 /**
@@ -386,6 +387,9 @@ export const runUserPasswordSmsScenarios = (suffix: string, { mobile = false }: 
     const form = page.getByRole("form", { name: /Kuryer/ });
     await expect(form).toBeVisible({ timeout: 90_000 });
     await form.getByText("Qo'lda kiritish", { exact: true }).click();
+    // 2026-12-18: tanlangan yashirin radio qobiqni surib, ilova ekrandan chiqib ketardi (sahifa bo'sh qolardi).
+    await expect(form.getByText("Qo'lda kiritish", { exact: true })).toBeInViewport();
+    await expectShellInPlace(page);
     await form.locator('input[name="fullName"]').fill("Lola Kuryerova");
     await form.locator('input[name="phone"]').fill("901112233");
     // Ega qarori 2026-11-02: parolda katta va kichik harf, raqam (kamida 6 belgi) — faqat takrori mos kelmaydi.
