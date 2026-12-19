@@ -1,6 +1,7 @@
 import type { MailItem } from "../../../entities/mails";
-import { scannerArrivalState, type ScanSource } from "../../../shared/lib/scanner";
+import { scannerArrivalState } from "../../../shared/lib/scanner";
 import { readMailItems } from "../../mails/model/mailsLists";
+import { isReturnedByHq } from "../../mails/model/refusedRows";
 import { extractCancelledMarkets } from "../../new_orders/cancelled/utils";
 
 /**
@@ -34,6 +35,8 @@ export type ScanMailRow = {
   orders: number;
   /** Rad etilgan pochtada — qaytargan kuryer (backend beradi); yangi pochtada odatda yo'q. */
   courierName: string | null;
+  /** Bosh ofis filialga qaytargan bekor pochta — kuryeri yo'q, sahifa «Kuryerga qaytarish» ni taklif qilmaydi. */
+  returnedByHq: boolean;
 };
 
 const toCount = (value: unknown) => {
@@ -47,6 +50,7 @@ const toMailRow = (mail: MailItem): ScanMailRow => ({
   regionName: mail.region?.name?.trim() || null,
   orders: toCount(mail.order_quantity),
   courierName: mail.courier?.name?.trim() || null,
+  returnedByHq: isReturnedByHq(mail, "incoming"),
 });
 
 /** Pochtalar javobi → varaq qatorlari (id'siz yozuv tashlanadi). */
@@ -60,19 +64,30 @@ export const toScanCancelledMarketRows = (payload: unknown) => extractCancelledM
 
 /**
  * `/mails/:id` ga o'tish holati — pochta ro'yxatidagi havola bilan bir xil (`todaysMails` / `refusedMails`:
- * `fromTab`, rad etilganda `type: "refused"`, viloyat nomi va id'si) + «kelganda kamerani och» bayrog'i.
+ * `fromTab`, rad etilganda `type: "refused"`, viloyat nomi va id'si, `returnedByHq`) + «kelganda kamerani och» bayrog'i.
+ *
+ * `viewerBranchId` — filial xodimining filiali (Bosh ofisda bo'sh). Bekor pochtaning qabul joyi boshqa filial bo'lsa, uni
+ * shu filial o'zi jo'natgan: ro'yxatdagi «Bosh ofisga jo'natilgan» kabi `direction: "outgoing"` — faqat ko'rish, skan
+ * maqsadi ham yo'q (kamera ochilmaydi).
  */
 export const mailArrivalState = (
-  mail: Pick<ScanMailRow, "id"> & Partial<Pick<ScanMailRow, "regionId" | "regionName">>,
+  mail: Pick<ScanMailRow, "id"> &
+    Partial<Pick<ScanMailRow, "regionId" | "regionName" | "returnedByHq"> & Pick<ScannedMail, "branchId">>,
   kind: ScanMailKind,
-  pendingScan?: { raw: string; source: ScanSource },
-) => ({
-  fromTab: kind === "refused" ? "refused" : "today",
-  ...(kind === "refused" ? { type: "refused" } : {}),
-  ...(mail.regionId ? { fallbackRegionId: mail.regionId } : {}),
-  ...(mail.regionName ? { fallbackRegionName: mail.regionName } : {}),
-  ...scannerArrivalState({ targetId: mailScanTargetId(mail.id, kind), pendingScan }),
-});
+  viewerBranchId = "",
+) => {
+  const isRefused = kind === "refused";
+  const isOutgoing = isRefused && Boolean(mail.branchId && viewerBranchId) && mail.branchId !== viewerBranchId;
+  return {
+    fromTab: isRefused ? "refused" : "today",
+    ...(isRefused ? { type: "refused" } : {}),
+    ...(mail.regionId ? { fallbackRegionId: mail.regionId } : {}),
+    ...(mail.regionName ? { fallbackRegionName: mail.regionName } : {}),
+    ...(isOutgoing ? { direction: "outgoing" } : {}),
+    ...(isRefused && !isOutgoing && mail.returnedByHq ? { returnedByHq: true } : {}),
+    ...(isOutgoing ? {} : scannerArrivalState({ targetId: mailScanTargetId(mail.id, kind) })),
+  };
+};
 
 /** `/new-orders/cancelled/:marketId` ga o'tish holati (sahifaning o'z holati yo'q — faqat kamera bayrog'i). */
 export const cancelledHandoverArrivalState = (marketId: string) =>
@@ -99,6 +114,13 @@ export type ScannedMail = {
   regionId: string;
   regionName: string | null;
   orders: number;
+  /** Qabul joyi (`branch_id`). */
+  branchId: string;
+  /**
+   * Bosh ofis qaytargan bekor pochta. Skan javobida jo'natuvchi roli yo'q, lekin `courier` bor: jo'natuvchi kuryer bo'lsa
+   * — u, aks holda (filial menejeri jo'natgan) `null`. Maydon umuman kelmasa — taxmin qilinmaydi.
+   */
+  returnedByHq: boolean;
 };
 
 export const readScannedMail = (response: unknown): ScannedMail | null => {
@@ -114,6 +136,8 @@ export const readScannedMail = (response: unknown): ScannedMail | null => {
     regionId: textOf(current.region_id ?? region?.id),
     regionName: textOf(region?.name) || null,
     orders: toCount(current.order_quantity ?? current.orders_count),
+    branchId: textOf(current.branch_id),
+    returnedByHq: Boolean(textOf(current.returned_from_post_id)) && current.courier === null,
   };
 };
 

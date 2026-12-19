@@ -853,6 +853,34 @@ describe("ScanPage — «Pochtani jo'natish», «Rad etilgan pochta», «Marketg
     );
   });
 
+  it("⭐ filial menejeri: Bosh ofis qaytargan pochta — `returnedByHq`; o'z filiali jo'natgani — faqat ko'rish, kamerasiz", async () => {
+    const returned = { status: "canceled", returned_from_post_id: "2400", courier: null };
+    fetchMock.mockResolvedValueOnce(postScan({ id: "2476", branch_id: "b-1", ...returned }));
+    const first = renderScan("manager", { branchType: "REGIONAL", mode: "refusedMail" });
+    hidScan(MAIL_TOKEN);
+    await waitFor(() =>
+      expect(navigateMock).toHaveBeenCalledWith("/mails/2476", {
+        state: {
+          fromTab: "refused",
+          type: "refused",
+          returnedByHq: true,
+          openScanner: { targetId: "mail:2476:refused" },
+        },
+      }),
+    );
+    first.unmount();
+    navigateMock.mockReset();
+
+    fetchMock.mockResolvedValueOnce(postScan({ id: "2490", status: "canceled", branch_id: "hq", courier: null }));
+    renderScan("manager", { branchType: "REGIONAL", mode: "refusedMail" });
+    hidScan("PST-2490-qr");
+    await waitFor(() =>
+      expect(navigateMock).toHaveBeenCalledWith("/mails/2490", {
+        state: { fromTab: "refused", type: "refused", direction: "outgoing" },
+      }),
+    );
+  });
+
   it("«Marketga topshirish» → bekorlari bor marketlar → /new-orders/cancelled/:id, kamera topshirish maqsadida", async () => {
     const user = userEvent.setup();
     cancelledMock.mockResolvedValue({

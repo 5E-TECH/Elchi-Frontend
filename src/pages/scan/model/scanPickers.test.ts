@@ -36,7 +36,43 @@ describe("skan maqsadlari — kelinadigan sahifalar ro'yxatdan o'tkazadigan id'l
       type: "refused",
       openScanner: { targetId: "mail:2476:refused" },
     });
+    // Bosh ofis qaytargani — kuryeri yo'q; faqat bekor pochtada.
+    expect(mailArrivalState({ id: "2476", returnedByHq: true }, "refused")).toMatchObject({ returnedByHq: true });
+    expect(mailArrivalState({ id: "2476", returnedByHq: false }, "refused")).not.toHaveProperty("returnedByHq");
+    expect(mailArrivalState({ id: "2486", returnedByHq: true }, "send")).not.toHaveProperty("returnedByHq");
     expect(cancelledHandoverArrivalState("201")).toEqual({ openScanner: { targetId: "cancelled-handover:201" } });
+  });
+});
+
+describe("skanerlangan bekor pochta kimniki", () => {
+  it("⭐ qabul joyi boshqa filial — o'zi jo'natgan: faqat ko'rish, kamera ochilmaydi", () => {
+    expect(mailArrivalState({ id: "2476", branchId: "1" }, "refused", "15")).toEqual({
+      fromTab: "refused",
+      type: "refused",
+      direction: "outgoing",
+    });
+  });
+
+  it("o'z filiali, Bosh ofis xodimi (filialsiz) yoki qabul joyi noma'lum — odatdagi qabul", () => {
+    const receiving = { fromTab: "refused", type: "refused", openScanner: { targetId: "mail:2476:refused" } };
+    expect(mailArrivalState({ id: "2476", branchId: "15" }, "refused", "15")).toEqual(receiving);
+    expect(mailArrivalState({ id: "2476", branchId: "15" }, "refused", "")).toEqual(receiving);
+    expect(mailArrivalState({ id: "2476", branchId: "" }, "refused", "15")).toEqual(receiving);
+    // Yangi pochta manzili boshqa filial bo'lishi odatiy — jo'natish rejimi o'zgarmaydi.
+    expect(mailArrivalState({ id: "2486", branchId: "1" }, "send", "15")).toEqual({
+      fromTab: "today",
+      openScanner: { targetId: "mail:2486:send" },
+    });
+  });
+
+  it("skan javobi: jo'natuvchi kuryer emas (`courier: null`) va qaytgan — Bosh ofis qaytargan; maydon yo'q — taxmin yo'q", () => {
+    const post = { id: "2476", status: "canceled", branch_id: 15, returned_from_post_id: "2400" };
+    expect(readScannedMail({ data: { ...post, courier: null } })).toMatchObject({ branchId: "15", returnedByHq: true });
+    expect(readScannedMail({ data: { ...post, courier: { id: "5", name: "Ali" } } })).toMatchObject({ returnedByHq: false });
+    expect(readScannedMail({ data: post })).toMatchObject({ returnedByHq: false });
+    expect(readScannedMail({ data: { ...post, returned_from_post_id: null, courier: null } })).toMatchObject({
+      returnedByHq: false,
+    });
   });
 });
 
@@ -50,10 +86,19 @@ describe("varaq qatorlari", () => {
       courier: { name: "Akmal Karimov" },
     };
     expect(toScanMailRows({ data: [mail, { id: "" }] })).toEqual([
-      { id: "2476", regionId: "14", regionName: "Samarqand", orders: 3, courierName: "Akmal Karimov" },
+      { id: "2476", regionId: "14", regionName: "Samarqand", orders: 3, courierName: "Akmal Karimov", returnedByHq: false },
     ]);
+    // «Rad etilgan» ro'yxatidagi qoida: qaytgan va jo'natuvchisi kuryer emas.
+    expect(
+      toScanMailRows({
+        data: [
+          { id: "1", returned_from_post_id: "9", sender: { role: "manager" } },
+          { id: "2", returned_from_post_id: "9", sender: { role: "courier" } },
+        ],
+      }).map((row) => row.returnedByHq),
+    ).toEqual([true, false]);
     expect(toScanMailRows({ data: { data: [{ id: "2490", region_id: "3" }] } })).toEqual([
-      { id: "2490", regionId: "3", regionName: null, orders: 0, courierName: null },
+      { id: "2490", regionId: "3", regionName: null, orders: 0, courierName: null, returnedByHq: false },
     ]);
     expect(toScanMailRows(null)).toEqual([]);
   });
@@ -74,7 +119,15 @@ describe("skanerlangan pochta QR'i", () => {
         statusCode: 200,
         data: { id: "2486", status: "NEW", region_id: "14", order_quantity: 6, qr_code_token: "POST-x" },
       }),
-    ).toEqual({ id: "2486", status: "new", regionId: "14", regionName: null, orders: 6 });
+    ).toEqual({
+      id: "2486",
+      status: "new",
+      regionId: "14",
+      regionName: null,
+      orders: 6,
+      branchId: "",
+      returnedByHq: false,
+    });
     expect(readScannedMail({ statusCode: 200, data: {} })).toBeNull();
     expect(readScannedMail(null)).toBeNull();
   });

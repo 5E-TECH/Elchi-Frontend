@@ -22,8 +22,10 @@ export const getWaitingDays = (createdAt: string, now = Date.now()): number | nu
 export const waitingTone = (days: number): Tone => (days >= 4 ? "danger" : days >= 2 ? "warning" : "neutral");
 
 /** Menga kelgan va jo'natuvchisi kuryer emas, qaytgan — Bosh ofis filialga qaytargan pochta. */
-const isReturnedByHq = (mail: MailItem, audience: RefusedAudience): boolean =>
-  audience !== "courier" && Boolean(mail.returned_from_post_id) && mail.sender?.role !== "courier";
+export const isReturnedByHq = (
+  mail: Pick<MailItem, "returned_from_post_id" | "sender">,
+  audience: RefusedAudience,
+): boolean => audience !== "courier" && Boolean(mail.returned_from_post_id) && mail.sender?.role !== "courier";
 
 /** Qabul qiluvchi olmagan, jo'natuvchiga qaytgan buyurtmalar pochtasi — kimga ko'rinsa, o'shaga mos izoh. */
 const returnedKey = (mail: MailItem, audience: RefusedAudience): string =>
