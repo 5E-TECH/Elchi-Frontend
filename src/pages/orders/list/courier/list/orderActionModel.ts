@@ -76,12 +76,6 @@ export type ActionOrder = {
   external_id?: string | null;
 };
 
-export const MAX_PROOF_SIZE_MB = 10;
-const MAX_PROOF_SIZE_BYTES = MAX_PROOF_SIZE_MB * 1024 * 1024;
-
-/** Dalil fayli hajmi chegarasida-mi (backend 10 MB dan kattasini rad etadi). */
-export const isProofFileTooLarge = (file: File) => file.size > MAX_PROOF_SIZE_BYTES;
-
 /** Faqat raqamlar (pul maydoni qiymati) → son; bo'sh — 0. */
 export const toAmount = (digits: string) => Number(digits) || 0;
 

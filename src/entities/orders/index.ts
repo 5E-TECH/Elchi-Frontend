@@ -260,7 +260,7 @@ export const useOrders = () => {
 
   const uploadProofFile = async (proof: File) => {
     const formData = new FormData();
-    // Telefon surati (3–10 MB) yuklashdan oldin ~300–450 KB ga siqiladi; video va PDF — asl holida.
+    // Telefon surati (30 MB gacha) yuklashdan oldin ~300–450 KB ga siqiladi; video va PDF — asl holida.
     formData.append("file", await compressProofImage(proof));
     formData.append("folder", "proof");
 

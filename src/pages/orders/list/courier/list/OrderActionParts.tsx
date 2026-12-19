@@ -2,11 +2,12 @@
 import { useId, type ReactNode } from "react";
 import { Camera, CircleCheck, Info, User, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { PROOF_MAX_FILE_MB, PROOF_MAX_PHOTO_MB, proofSizeLimitMb } from "../../../../../shared/lib/compressProofImage";
 import { cx } from "../../../../../shared/lib/cx";
 import { formatMoneyLocalized, formatNumberLocalized } from "../../../../../shared/lib/formatMoney";
 import { formatPhone } from "../../../../../shared/lib/formatPhone";
 import { buttonClasses, ButtonIcon, Field, IconButton, useFieldControl } from "../../../../../shared/ui/primitives";
-import { getInitials, MAX_PROOF_SIZE_MB, type ActionOrder, type OrderActionVariant } from "./orderActionModel";
+import { getInitials, type ActionOrder, type OrderActionVariant } from "./orderActionModel";
 
 /**
  * Buyurtma amallari oynalarining umumiy bloklari: mijoz kartasi va dalil (rasm/video) maydoni.
@@ -218,8 +219,8 @@ export const ProofField = ({ variant, file, required, hint, error, onFileChange 
                 </span>
                 <span className="text-xs text-text-muted">
                   {file
-                    ? `${size} · ${t("mediaProofSizeLimit", { size: MAX_PROOF_SIZE_MB })}`
-                    : t("mediaProofHint", { size: MAX_PROOF_SIZE_MB })}
+                    ? `${size} · ${t("mediaProofSizeLimit", { size: proofSizeLimitMb(file) })}`
+                    : t("mediaProofHint", { photo: PROOF_MAX_PHOTO_MB, video: PROOF_MAX_FILE_MB })}
                 </span>
               </span>
               <span aria-hidden="true" className={buttonClasses({ variant: "secondary", size: "sm" })}>

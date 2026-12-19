@@ -32,12 +32,11 @@ import {
   toKnownAmount,
 } from "../../../../../entities/orders/proofRequirement";
 import type { SellOrderPayload } from "../../../../../entities/orders/sellPayment";
+import { isProofFileTooLarge, proofSizeLimitMb } from "../../../../../shared/lib/compressProofImage";
 import { OrderActionErrorAlert } from "../../../../../entities/orders/ui/OrderActionErrorAlert";
 import { ExtraCostUnavailableNote, OrderCustomerSummary, ProofField } from "./OrderActionParts";
 import {
   getDeliveryLabelKey,
-  isProofFileTooLarge,
-  MAX_PROOF_SIZE_MB,
   toAmount,
   type ActionOrder,
   type ActionOrderItem,
@@ -386,7 +385,7 @@ const SellDialog = ({
     }
     if (isProofFileTooLarge(file)) {
       setProof(null);
-      setProofError(t("mediaProofTooLarge", { size: MAX_PROOF_SIZE_MB }));
+      setProofError(t("mediaProofTooLarge", { size: proofSizeLimitMb(file) }));
       return;
     }
     setProof(file);

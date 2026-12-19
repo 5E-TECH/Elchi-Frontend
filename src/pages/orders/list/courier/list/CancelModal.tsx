@@ -15,6 +15,7 @@ import {
 } from "../../../../../entities/orders/ui/ExtraCostApprovalAlerts";
 import { isExtraCostReplayOrder } from "../../../../../entities/orders/extraCostRequest";
 import { isExtraCostReasonMissing } from "../../../../../entities/orders/extraCostReason";
+import { isProofFileTooLarge, proofSizeLimitMb } from "../../../../../shared/lib/compressProofImage";
 import { OrderActionErrorAlert } from "../../../../../entities/orders/ui/OrderActionErrorAlert";
 import {
   isProofRequiredByConditions,
@@ -30,8 +31,6 @@ import {
 import { ExtraCostUnavailableNote, OrderCustomerSummary, ProofField } from "./OrderActionParts";
 import {
   getDeliveryLabelKey,
-  isProofFileTooLarge,
-  MAX_PROOF_SIZE_MB,
   toAmount,
   type ActionOrder,
   type OrderActionVariant,
@@ -173,7 +172,7 @@ const CancelDialog = ({
     }
     if (isProofFileTooLarge(file)) {
       setProof(null);
-      setProofError(t("mediaProofTooLarge", { size: MAX_PROOF_SIZE_MB }));
+      setProofError(t("mediaProofTooLarge", { size: proofSizeLimitMb(file) }));
       return;
     }
     setProof(file);

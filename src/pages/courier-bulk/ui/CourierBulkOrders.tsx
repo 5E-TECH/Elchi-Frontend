@@ -8,6 +8,7 @@ import { formatDateTimeLocalized } from "../../../shared/lib/formatDateTime";
 import { formatMoneyLocalized, formatNumberLocalized } from "../../../shared/lib/formatMoney";
 import { formatPhone } from "../../../shared/lib/formatPhone";
 import { useUrlSearch, useUrlSort, useUrlState } from "../../../shared/lib/urlState";
+import { getProofImageErrorMessage } from "../../../shared/lib/actionError";
 import { getBackendErrorMessage } from "../../scan/lib/scanResource";
 import {
   Badge,
@@ -156,7 +157,12 @@ export const CourierBulkOrders = ({
     ) : null;
     const failed = Object.prototype.hasOwnProperty.call(rowErrors, order.id) ? (
       <span className={cx(NOTE_CLASS, "text-danger-fg")} data-testid="courier-bulk-row-error">
-        {t("list.lastError", { reason: getBackendErrorMessage(rowErrors[order.id]) ?? t("resultReasonUnknown") })}
+        {t("list.lastError", {
+          reason:
+            getBackendErrorMessage(rowErrors[order.id]) ??
+            getProofImageErrorMessage(rowErrors[order.id]) ??
+            t("resultReasonUnknown"),
+        })}
       </span>
     ) : null;
     return hold || failed ? (

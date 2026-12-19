@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { formatMoneyLocalized } from "../../../shared/lib/formatMoney";
 import { Badge, Button, ButtonIcon, Dialog } from "../../../shared/ui/primitives";
 import { ProofField } from "../../orders/list/courier/list/OrderActionParts";
-import { isProofFileTooLarge, MAX_PROOF_SIZE_MB } from "../../orders/list/courier/list/orderActionModel";
+import { isProofFileTooLarge, proofSizeLimitMb } from "../../../shared/lib/compressProofImage";
 import {
   getCourierBulkProofKey,
   hasAllCourierBulkProofs,
@@ -74,7 +74,7 @@ export const CourierBulkProofDialog = ({
     if (file && isProofFileTooLarge(file)) {
       setErrors((previous) => ({
         ...previous,
-        [proofKey]: t("orders:mediaProofTooLarge", { size: MAX_PROOF_SIZE_MB }),
+        [proofKey]: t("orders:mediaProofTooLarge", { size: proofSizeLimitMb(file) }),
       }));
       onProofChange(proofKey, undefined);
       return;
