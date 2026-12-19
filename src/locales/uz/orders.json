@@ -318,9 +318,10 @@
   "sendToPost": {
     "allToHq": "Hammasini Bosh ofisga jo'natish — {{value}} ta",
     "allToBranch": "Hammasini filialga jo'natish — {{value}} ta",
-    "allShort": "Hammasi — {{value}} ta",
+    "allShort": "Hammasi — {{value}}",
+    "allPhone": "Hammasini jo'natish — {{value}} ta",
     "selected": "Tanlanganlarni jo'natish — {{value}} ta",
-    "selectedShort": "Jo'natish — {{value}} ta",
+    "selectedShort": "Jo'natish — {{value}}",
     "allHintHq": "Filialingizda turgan {{value}} ta bekor buyurtma hali jo'natilmagan.",
     "allHintBranch": "Sizda {{value}} ta bekor buyurtma turibdi — hali filialga jo'natilmagan.",
     "barLabel": "Jo'natilmagan bekor buyurtmalar",
@@ -354,6 +355,7 @@
       "textSome": "Qolganlari jo'natildi. Jo'natilmaganlari va sababi:",
       "textNone": "Hech biri jo'natilmadi. Sababi:",
       "list": "Jo'natilmagan buyurtmalar",
+      "more": "va yana {{value}} ta",
       "retry": "Qayta jo'natish — {{value}} ta",
       "close": "Yopish"
     },

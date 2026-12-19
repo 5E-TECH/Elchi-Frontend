@@ -66,18 +66,36 @@ export const SendToPostBar = ({
               </div>
               <div className="flex gap-2">
                 {showAll ? (
-                  <Button variant="secondary" size="lg" compact disabled={pending} onClick={onSendAll} className="flex-1">
+                  <Button
+                    variant="secondary"
+                    size="lg"
+                    compact
+                    disabled={pending}
+                    aria-label={allText}
+                    onClick={onSendAll}
+                    className="flex-1"
+                  >
                     {t("sendToPost.allShort", { value: count(total) })}
                   </Button>
                 ) : null}
-                <Button size="lg" compact leftIcon={Send} loading={pending} onClick={onSendSelected} className="flex-1">
+                {/* Ikki tugma yonma-yon — 360 px da 3 xonali sonlar sig'ishi uchun ikonkasiz. */}
+                <Button
+                  size="lg"
+                  compact
+                  leftIcon={showAll ? undefined : Send}
+                  loading={pending}
+                  aria-label={t("sendToPost.selected", { value: count(selectedCount) })}
+                  onClick={onSendSelected}
+                  className="flex-1"
+                >
                   {t("sendToPost.selectedShort", { value: count(selectedCount) })}
                 </Button>
               </div>
             </>
           ) : (
-            <Button size="lg" fullWidth compact leftIcon={Send} loading={pending} onClick={onSendAll}>
-              {allText}
+            // 360 px da to'liq matn 3 xonali son bilan sig'maydi — qayerga ekani tasdiq oynasida va `aria-label` da.
+            <Button size="lg" fullWidth compact leftIcon={Send} loading={pending} aria-label={allText} onClick={onSendAll}>
+              {t("sendToPost.allPhone", { value: count(total ?? 0) })}
             </Button>
           )}
         </div>

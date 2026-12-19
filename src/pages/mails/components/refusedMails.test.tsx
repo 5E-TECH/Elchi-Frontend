@@ -8,8 +8,8 @@ import { formatDateTimeLocalized } from "../../../shared/lib/formatDateTime";
 const getRefusedMailsMock = vi.fn();
 const getRefusedMailsCourierMock = vi.fn();
 const getOutgoingMock = vi.fn();
-/** Jo'natilmagan bekorlar soni: kuryer — tab sonlari, menejer — filialda turganlari. */
-const unsentMocks = vi.hoisted(() => ({ courier: 0, branch: null as number | null }));
+/** Jo'natilmagan bekorlar: `unsent` — server aynan jo'natadigani (`null` — olib bo'lmadi), `courier` — tab soni. */
+const unsentMocks = vi.hoisted(() => ({ courier: 0, unsent: null as number | null }));
 
 vi.mock("../../../entities/orders", () => ({
   useOrders: () => ({
@@ -19,7 +19,7 @@ vi.mock("../../../entities/orders", () => ({
   }),
 }));
 vi.mock("../../../entities/order/api/unsentCancelledCount", () => ({
-  useUnsentCancelledCount: ({ enabled }: { enabled: boolean }) => (enabled ? unsentMocks.branch : null),
+  useUnsentCancelledCount: ({ enabled }: { enabled: boolean }) => (enabled ? unsentMocks.unsent : undefined),
 }));
 
 vi.mock("../../../entities/mails", () => ({
@@ -119,7 +119,7 @@ const idle = { data: undefined, isLoading: false, isError: false, refetch: vi.fn
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: NOW });
   unsentMocks.courier = 0;
-  unsentMocks.branch = null;
+  unsentMocks.unsent = null;
   getRefusedMailsMock.mockReturnValue(idle);
   getRefusedMailsCourierMock.mockReturnValue(idle);
   getOutgoingMock.mockReturnValue(idle);
@@ -343,6 +343,19 @@ describe("RefusedMails", () => {
     expect(screen.getByRole("link", { name: "Jo'natishga o'tish" })).toHaveAttribute("href", "/orders?status=cancelled");
   });
 
+  it("⭐ eslatma soni — server aynan jo'natadigani: kuryerda ham tab soni emas, hammasi jo'natilgan bo'lsa eslatma yo'q", () => {
+    unsentMocks.courier = 12;
+    unsentMocks.unsent = 9;
+    getRefusedMailsCourierMock.mockReturnValue(loaded([]));
+    const { unmount } = renderRefused("page", "courier");
+    expect(screen.getByText("Sizda 9 ta bekor buyurtma turibdi — hali filialga jo'natilmagan.")).toBeInTheDocument();
+    unmount();
+
+    unsentMocks.unsent = 0;
+    renderRefused("page", "courier");
+    expect(screen.queryByRole("link", { name: "Jo'natishga o'tish" })).toBeNull();
+  });
+
   it("courier phone: date cards named «Rad etilgan pochta №X, …» (maket `courier-mails-refused`)", () => {
     vi.spyOn(window, "matchMedia").mockImplementation(
       (query: string) =>
@@ -380,11 +393,30 @@ describe("RefusedMails — filial menejeri: «Qabul qilish kerak | Bosh ofisga j
     { ...MAILS[1], id: "2485", status: "canceled_received", sender: null, courier: null },
   ];
 
+  it("⭐ telefon: guruh nomi qisqa va soni ko'rinadi, ekran o'quvchiga — to'liq nomi", () => {
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (query: string) =>
+        ({
+          matches: query === "(max-width: 767px)",
+          media: query,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        }) as unknown as MediaQueryList,
+    );
+    getRefusedMailsMock.mockReturnValue(loaded([MAILS[1]]));
+    getOutgoingMock.mockReturnValue(loaded(SENT));
+    renderRefused("card", "manager", managerState("REGIONAL"));
+
+    expect(screen.getByRole("radio", { name: "Qabul qilish kerak · 1" })).toHaveTextContent(/^Kelgan · 1$/);
+    expect(screen.getByRole("radio", { name: "Bosh ofisga jo'natilgan · 1" })).toHaveTextContent(/^Jo'natilgan · 1$/);
+    vi.restoreAllMocks();
+  });
+
   it("ikki guruh ochiqlari soni bilan; jo'natilgani — faqat ko'rish, holati bilan ochiladi", async () => {
     const user = userEvent.setup();
     getRefusedMailsMock.mockReturnValue(loaded([{ ...MAILS[1], returned_from_post_id: "2400" }]));
     getOutgoingMock.mockReturnValue(loaded(SENT));
-    unsentMocks.branch = 27;
+    unsentMocks.unsent = 27;
 
     renderRefused("card", "manager", managerState("REGIONAL"));
 

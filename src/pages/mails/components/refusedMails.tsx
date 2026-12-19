@@ -5,7 +5,8 @@ import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 import { useSearchParams } from "../../../shared/lib/useSearchParams";
 import { canQuickReceiveCancelled } from "../../../app/lib/access";
-import { SegmentedControl, Select, TONE_SOFT, type SelectOption } from "../../../shared/ui/primitives";
+import { SegmentedControl, Select, TONE_SOFT, type SegmentedOption, type SelectOption } from "../../../shared/ui/primitives";
+import { useIsPhone } from "../../../shared/ui/primitives/date/useIsPhone";
 import { cx } from "../../../shared/lib/cx";
 import { formatDateTimeLocalized } from "../../../shared/lib/formatDateTime";
 import { formatMoneyLocalized, formatNumberLocalized } from "../../../shared/lib/formatMoney";
@@ -52,6 +53,7 @@ const RefusedMails = ({ layout }: MailsTabBodyProps) => {
   const incoming = useRefusedMails();
   const { isCourier } = incoming;
   const cardView = useMailsCardView();
+  const isPhone = useIsPhone();
   const canQuick = useSelector(canQuickReceiveCancelled);
   const hasSentView = cardView && !isCourier;
   const outgoing = useOutgoingRefusedMails(hasSentView);
@@ -151,18 +153,27 @@ const RefusedMails = ({ layout }: MailsTabBodyProps) => {
   );
 
   /** «Qabul qilish kerak · 3» — son faqat hali qabul qilinmaganlari. */
-  const groupLabel = (label: string, list: { isLoaded: boolean; openCount: number }) =>
-    list.isLoaded ? `${label} · ${formatNumberLocalized(list.openCount, { language })}` : label;
+  /** Telefonda to'liq nom («Bosh ofisga jo'natilgan · 2») yarim kenglikka sig'maydi — qisqasi, ekran o'quvchiga to'liq. */
+  const groupOption = (
+    value: RefusedView,
+    key: "incoming" | "sent",
+    list: { isLoaded: boolean; openCount: number },
+  ): SegmentedOption<RefusedView> => {
+    const withCount = (label: string) =>
+      list.isLoaded ? `${label} · ${formatNumberLocalized(list.openCount, { language })}` : label;
+    const full = withCount(t(`refused.views.${key}`));
+    return isPhone ? { value, label: withCount(t(`refused.views.${key}Short`)), ariaLabel: full } : { value, label: full };
+  };
 
-  const viewOptions: { value: RefusedView; label: string }[] | null = canQuick
+  const viewOptions: SegmentedOption<RefusedView>[] | null = canQuick
     ? [
         { value: "mails", label: t("refused.views.mails") },
         { value: "quick", label: t("refused.views.quick") },
       ]
     : hasSentView
       ? [
-          { value: "mails", label: groupLabel(t("refused.views.incoming"), incoming) },
-          { value: "sent", label: groupLabel(t("refused.views.sent"), outgoing) },
+          groupOption("mails", "incoming", incoming),
+          groupOption("sent", "sent", outgoing),
         ]
       : null;
 

@@ -554,7 +554,7 @@ const Orders = () => {
   const itemsPerPage = toPositiveNumber(data?.limit ?? rawPagination.limit) ?? limit;
   const total = toPositiveNumber(data?.total ?? rawPagination.total) ?? items.length;
   const canSendCancelledToHq = canUseManagerBulkSend && activeStatusTab === "cancelled";
-  // «Hammasini Bosh ofisga jo'natish — N ta»: filialda turgan jo'natilmaganlar, sahifa filtriga bog'liq emas.
+  // «Hammasini Bosh ofisga jo'natish — N ta»: server aynan jo'natadigani, sahifa filtriga bog'liq emas.
   const unsentInBranchCount = useUnsentCancelledCount({
     enabled: canSendCancelledToHq,
     refetchInterval: refreshPaused ? false : ORDERS_REFRESH_INTERVAL_MS,
@@ -1319,7 +1319,7 @@ const Orders = () => {
   const sendToHqBar = canSendCancelledToHq ? (
     <SendToPostBar
       destination="hq"
-      total={unsentInBranchCount}
+      total={unsentInBranchCount ?? null}
       selectedCount={selectedCount}
       pending={sendToHq.isPending}
       phone={isPhone}

@@ -80,7 +80,9 @@
       "mails": "Mails",
       "quick": "Universal receive",
       "incoming": "To receive",
-      "sent": "Sent to HQ"
+      "incomingShort": "Incoming",
+      "sent": "Sent to HQ",
+      "sentShort": "Sent"
     },
     "status": {
       "branchReceived": "Received by the branch",

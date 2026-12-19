@@ -61,7 +61,6 @@ vi.mock("../../entities/order/api/orderApi", () => ({
   }),
 }));
 
-type SendOptions = { onSuccess?: (result: SendToPostResult) => void; onError?: (error: unknown) => void };
 const sentResult = (target: SendToPostTarget, patch: Partial<SendToPostResult> = {}): SendToPostResult => ({
   postId: "900",
   sentCount: "all" in target ? 45 : target.length,
@@ -70,8 +69,8 @@ const sentResult = (target: SendToPostTarget, patch: Partial<SendToPostResult> =
   failed: [],
   ...patch,
 });
-const sendToPost = vi.fn((target: SendToPostTarget, options?: SendOptions) => options?.onSuccess?.(sentResult(target)));
-/** Filialda turgan jo'natilmaganlar soni (`GET /orders?cancel_stage=branch`); `null` — so'rov yiqilgan. */
+const sendToPost = vi.fn(async (target: SendToPostTarget) => sentResult(target));
+/** Server jo'natadigan bekorlar soni (`GET post/cancel/unsent-count`); `null` — so'rov yiqilgan. */
 let unsentInBranch: number | null = null;
 vi.mock("../../entities/order/api/unsentCancelledCount", () => ({
   useUnsentCancelledCount: ({ enabled }: { enabled: boolean }) => (enabled ? unsentInBranch : null),
@@ -84,7 +83,7 @@ vi.mock("../../entities/orders", () => ({
     PartlySellOrder: idleMutation,
     CancelOrder: idleMutation,
     RollbackOrder: idleMutation,
-    SendToPost: { mutate: sendToPost, isPending: false },
+    SendToPost: { mutateAsync: sendToPost, isPending: false },
   }),
 }));
 
@@ -133,7 +132,7 @@ describe("Orders — bekor qilinganlarni HQ'ga yuborish", () => {
 
     await user.click(within(bar).getByRole("button", { name: /^Tanlanganlarni jo'natish/ }));
 
-    expect(sendToPost).toHaveBeenCalledWith(["10298", "10296"], expect.anything());
+    expect(sendToPost).toHaveBeenCalledWith(["10298", "10296"]);
     expect(await screen.findByText("2 ta buyurtma Bosh ofisga jo'natildi")).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Tanlangan buyurtmalar" })).not.toBeInTheDocument();
   });
@@ -319,7 +318,7 @@ describe("Orders — «Bekor qilingan» tabida skan: sahifadan mustaqil, faqat a
     expect(get).not.toHaveBeenCalled();
 
     await user.click(within(bar).getByRole("button", { name: /^Tanlanganlarni jo'natish/ }));
-    expect(sendToPost).toHaveBeenLastCalledWith(["10400"], expect.anything());
+    expect(sendToPost).toHaveBeenLastCalledWith(["10400"]);
   });
 
   it("o'sha mijozning bekor qilinmagan buyurtmasi — «Bekor qilinmagan», sahifadagi qator tanlanmaydi (#54)", async () => {
@@ -437,7 +436,7 @@ describe("Orders — «Bekor qilingan» tabida skan: sahifadan mustaqil, faqat a
     const bar = screen.getByRole("region", { name: "Tanlangan buyurtmalar" });
     await waitFor(() => expect(within(bar).getByText("1 ta buyurtma tanlandi")).toBeInTheDocument());
     await user.click(within(bar).getByRole("button", { name: /^Tanlanganlarni jo'natish/ }));
-    expect(sendToPost).toHaveBeenLastCalledWith(["10296"], expect.anything());
+    expect(sendToPost).toHaveBeenLastCalledWith(["10296"]);
   });
 });
 
@@ -472,7 +471,7 @@ describe("Orders — «Hammasini Bosh ofisga jo'natish» va jo'natish natijasi",
     expect(sendToPost).not.toHaveBeenCalled();
 
     await user.click(within(dialog).getByRole("button", { name: "Hammasini jo'natish" }));
-    await waitFor(() => expect(sendToPost).toHaveBeenCalledWith({ all: true }, expect.anything()));
+    await waitFor(() => expect(sendToPost).toHaveBeenCalledWith({ all: true }));
     expect(await screen.findByText("45 ta buyurtma Bosh ofisga jo'natildi")).toBeInTheDocument();
     expect(screen.getByText("Pochta №900")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Ochish" })).toBeInTheDocument();
@@ -487,16 +486,14 @@ describe("Orders — «Hammasini Bosh ofisga jo'natish» va jo'natish natijasi",
 
   it("bir qismi ketmadi: raqami va sababi oynada, tanlovda faqat yozilmay qolgani, «Qayta jo'natish» shuni yuboradi", async () => {
     const user = userEvent.setup();
-    sendToPost.mockImplementationOnce((target, options) =>
-      options?.onSuccess?.(
-        sentResult(target, {
-          sentCount: 0,
-          alreadySentCount: 0,
-          postId: "900",
-          failed: [{ orderId: "10296", reason: "update_failed", message: "xom" }],
-          skipped: [{ orderId: "10298", reason: "not_in_branch", message: "xom" }],
-        }),
-      ),
+    sendToPost.mockImplementationOnce(async (target) =>
+      sentResult(target, {
+        sentCount: 0,
+        alreadySentCount: 0,
+        postId: "900",
+        failed: [{ orderId: "10296", reason: "update_failed", message: "xom" }],
+        skipped: [{ orderId: "10298", reason: "not_in_branch", message: "xom" }],
+      }),
     );
     open();
     await user.click(screen.getByRole("checkbox", { name: "Sahifadagi jo'natilmagan buyurtmalarni tanlash" }));
@@ -510,14 +507,12 @@ describe("Orders — «Hammasini Bosh ofisga jo'natish» va jo'natish natijasi",
     expect(dialog).not.toHaveTextContent("xom");
 
     await user.click(within(dialog).getByRole("button", { name: "Qayta jo'natish — 1 ta" }));
-    expect(sendToPost).toHaveBeenLastCalledWith(["10296"], expect.anything());
+    expect(sendToPost).toHaveBeenLastCalledWith(["10296"]);
   });
 
   it("javob kechikdi (504): xato emas — «natija tekshirilmoqda», xom matn yo'q, tanlov turadi", async () => {
     const user = userEvent.setup();
-    sendToPost.mockImplementationOnce((_target, options) =>
-      options?.onError?.(httpError(504, { reason: "upstream_timeout" })),
-    );
+    sendToPost.mockRejectedValueOnce(httpError(504, { reason: "upstream_timeout" }));
     open();
     await user.click(screen.getByRole("checkbox", { name: "№10298 ni tanlash" }));
     await user.click(screen.getByRole("button", { name: "Tanlanganlarni jo'natish — 1 ta" }));
@@ -529,22 +524,18 @@ describe("Orders — «Hammasini Bosh ofisga jo'natish» va jo'natish natijasi",
 
   it("oldingi jo'natish tugamagan (409) — «biroz kuting»; hech biri yaroqsiz (400) — sabablar oynasi", async () => {
     const user = userEvent.setup();
-    sendToPost.mockImplementationOnce((_target, options) =>
-      options?.onError?.(httpError(409, { reason: "canceled_send_busy" })),
-    );
+    sendToPost.mockRejectedValueOnce(httpError(409, { reason: "canceled_send_busy" }));
     open();
     await user.click(screen.getByRole("checkbox", { name: "№10298 ni tanlash" }));
     const send = () => user.click(screen.getByRole("button", { name: "Tanlanganlarni jo'natish — 1 ta" }));
     await send();
     expect(await screen.findByText("Oldingi jo'natish hali tugamadi")).toBeInTheDocument();
 
-    sendToPost.mockImplementationOnce((_target, options) =>
-      options?.onError?.(
-        httpError(400, {
-          reason: "nothing_eligible",
-          details: { skipped: [{ order_id: "10298", reason: "sent_by_other", message: "xom" }] },
-        }),
-      ),
+    sendToPost.mockRejectedValueOnce(
+      httpError(400, {
+        reason: "nothing_eligible",
+        details: { skipped: [{ order_id: "10298", reason: "sent_by_other", message: "xom" }] },
+      }),
     );
     await send();
     const dialog = await screen.findByRole("dialog", { name: "1 ta buyurtma jo'natilmadi" });
@@ -564,7 +555,7 @@ describe("Orders — «Hammasini Bosh ofisga jo'natish» va jo'natish natijasi",
     expect(screen.getByRole("checkbox", { name: "№10290 filialingizda emas, tanlab bo'lmaydi" })).toBeDisabled();
     await user.click(screen.getByRole("checkbox", { name: "Sahifadagi jo'natilmagan buyurtmalarni tanlash" }));
     await user.click(screen.getByRole("button", { name: "Tanlanganlarni jo'natish — 1 ta" }));
-    expect(sendToPost).toHaveBeenLastCalledWith(["10298"], expect.anything());
+    expect(sendToPost).toHaveBeenLastCalledWith(["10298"]);
   });
 
   it("qidiruv natijasi bitta sahifaga sig'sa ham tanlov qisqarmaydi (yashiringan tanlov turadi)", async () => {

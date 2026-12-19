@@ -25,6 +25,7 @@ import {
   type CourierOrdersTab,
   type Order,
 } from "./list/ordertable/courierOrdersModel";
+import { useUnsentCancelledCount } from "../../../../entities/order/api/unsentCancelledCount";
 import { useOrders } from "../../../../entities/orders";
 import { toOrderSearchTerm } from "../../../../entities/order/model/orderNumber";
 import {
@@ -477,6 +478,11 @@ const CourierOrders = () => {
     refetchInterval: refreshPaused ? false : ORDERS_REFRESH_INTERVAL_MS,
     refetchOnWindowFocus: !refreshPaused,
   });
+  const unsentCount = useUnsentCancelledCount({
+    enabled: activeTab === "cancelled",
+    refetchInterval: refreshPaused ? false : ORDERS_REFRESH_INTERVAL_MS,
+    refetchOnWindowFocus: !refreshPaused,
+  });
   const refresh = useOrdersRefresh({ list: ordersQuery, extras: [countsQuery] });
   const { data, isLoading } = ordersQuery;
 
@@ -546,11 +552,16 @@ const CourierOrders = () => {
   const selectedSendableCount =
     selectableOrders.filter((order) => selectedIds.has(order.id)).length + offPageSelectedIds.length;
   /**
-   * «Hammasini filialga jo'natish — N ta»: butun tab ekranda bo'lsa — ko'rinib turgani (hozirgina jo'natilganlarsiz),
-   * aks holda server soni. Aniq son — jo'natish javobida.
+   * «Hammasini filialga jo'natish — N ta» — server aynan jo'natadigani (`useUnsentCancelledCount`); u hali kelmagan —
+   * tugma kutadi. Olib bo'lmasa (eski backend) — tabdan: butun tab ekranda bo'lsa ko'rinib turgani (hozirgina
+   * jo'natilganlarsiz), aks holda tab soni.
    */
-  const unsentTotal =
-    activeTab !== "cancelled" || !shownList ? null : totalItems <= itemsPerPage && currentPage === 1 ? selectableOrders.length : totalItems;
+  const tabUnsentTotal = !shownList
+    ? null
+    : totalItems <= itemsPerPage && currentPage === 1
+      ? selectableOrders.length
+      : totalItems;
+  const unsentTotal = activeTab !== "cancelled" || unsentCount === undefined ? null : (unsentCount ?? tabUnsentTotal);
   /** «N / M ta tanlandi» ning M i: sahifadagi yuboriladiganlar + sahifada yo'q tanlanganlar. */
   const selectableTotal = selectableOrders.length + offPageSelectedIds.length;
 

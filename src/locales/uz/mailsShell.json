@@ -76,7 +76,9 @@
       "mails": "Pochtalar",
       "quick": "Universal qabul",
       "incoming": "Qabul qilish kerak",
-      "sent": "Bosh ofisga jo'natilgan"
+      "incomingShort": "Kelgan",
+      "sent": "Bosh ofisga jo'natilgan",
+      "sentShort": "Jo'natilgan"
     },
     "status": {
       "branchReceived": "Filial qabul qildi",

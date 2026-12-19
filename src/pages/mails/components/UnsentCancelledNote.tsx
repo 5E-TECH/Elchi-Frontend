@@ -16,16 +16,17 @@ import { BRANCH_CANCELLED_ORDERS_PATH, COURIER_CANCELLED_ORDERS_PATH } from "../
 /**
  * «27 TA BEKOR BUYURTMA HALI JO'NATILMAGAN» (ega 2026-12-19). «Rad etilgan» bo'limida faqat jo'natilganlari turadi —
  * jo'natilmagan bekorlar «Buyurtmalar»da qolib, odam ularni yo'qolgan deb o'ylardi. Kuryer — filialga, REGIONAL /
- * HYBRID filial menejeri — Bosh ofisga jo'natadi; boshqa rollarda va hech narsa qolmaganda chizilmaydi.
+ * HYBRID filial menejeri — Bosh ofisga jo'natadi; boshqa rollarda va hech narsa qolmaganda chizilmaydi. Son —
+ * «Hammasini jo'natish» dagining o'zi (`useUnsentCancelledCount`); kuryerda uni olib bo'lmasa — «Bekor qilingan» tabi soni.
  */
 export const UnsentCancelledNote = memo(({ className }: { className?: string }) => {
   const { t, i18n } = useTranslation("mailsShell");
   const isCourier = useSelector((state: RootState) => state.role.role === "courier");
   const isSender = useSelector(canSendCancelledToHq);
+  const unsentCount = useUnsentCancelledCount({ enabled: isCourier || isSender });
   const { useGetCourierOrderCounts } = useOrders();
-  const { data: courierCounts } = useGetCourierOrderCounts({ enabled: isCourier });
-  const branchCount = useUnsentCancelledCount({ enabled: isSender });
-  const count = isCourier ? (courierCounts?.cancelled ?? 0) : (branchCount ?? 0);
+  const { data: courierCounts } = useGetCourierOrderCounts({ enabled: isCourier && unsentCount === null });
+  const count = unsentCount ?? (unsentCount === null ? courierCounts?.cancelled : undefined) ?? 0;
   if (count <= 0) return null;
 
   const value = formatNumberLocalized(count, { language: i18n.resolvedLanguage ?? i18n.language });

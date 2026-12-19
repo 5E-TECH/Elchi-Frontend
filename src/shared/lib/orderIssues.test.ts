@@ -28,5 +28,7 @@ describe("orderIssues — qisman natija (2026-12-19)", () => {
     expect(orderIssueText(t, { orderId: "1", reason: "boshqa", message: null })).toBe("sababi aniqlanmadi");
     const many = Array.from({ length: 7 }, (_, i) => ({ orderId: String(i + 1), reason: "changed", message: null }));
     expect(describeOrderIssues(t, many)).toMatch(/^№1 — .+; №5 — [^;]+; \+2$/);
+    // Server ro'yxatni kesgan — qolgani hammasidan sanaladi; sabab matni boshqa joydan ham bo'ladi.
+    expect(describeOrderIssues(t, many.slice(0, 2), { total: 9, textOf: () => "sabab" })).toBe("№1 — sabab; №2 — sabab; +7");
   });
 });

@@ -319,6 +319,7 @@
     "allToHq": "Send all to HQ — {{value}}",
     "allToBranch": "Send all to the branch — {{value}}",
     "allShort": "All — {{value}}",
+    "allPhone": "Send all — {{value}}",
     "selected": "Send selected — {{value}}",
     "selectedShort": "Send — {{value}}",
     "allHintHq": "Cancelled orders at your branch not sent yet: {{value}}.",
@@ -354,6 +355,7 @@
       "textSome": "The rest were sent. Not sent, and why:",
       "textNone": "None were sent. Reason:",
       "list": "Orders not sent",
+      "more": "and {{value}} more",
       "retry": "Send again — {{value}}",
       "close": "Close"
     },

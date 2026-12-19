@@ -44,11 +44,22 @@ export const orderIssueText = (t: TFunction, issue: OrderIssue): string =>
 /** Xabarda ko'pi bilan shuncha buyurtma sababi bilan sanaladi, qolgani — «+N». */
 const ISSUES_SHOWN = 5;
 
+type DescribeOptions = {
+  /** Sabab matni boshqa joydan (masalan jo'natish sabablari); sukut — {@link orderIssueText}. */
+  textOf?: (issue: OrderIssue) => string;
+  /** Hammasi nechta — `issues` kesilgan bo'lsa (server rad javobida ko'pi bilan 50 ta beradi). */
+  total?: number;
+};
+
 /** «№588 — shu orada o'zgardi; №589 — yozilmay qoldi; +3» (`t` — `common` yuklangan tarjimachi). */
-export const describeOrderIssues = (t: TFunction, issues: readonly OrderIssue[]): string => {
-  const rest = issues.length - ISSUES_SHOWN;
+export const describeOrderIssues = (
+  t: TFunction,
+  issues: readonly OrderIssue[],
+  { textOf = (issue) => orderIssueText(t, issue), total = issues.length }: DescribeOptions = {},
+): string => {
+  const rest = Math.max(total, issues.length) - Math.min(issues.length, ISSUES_SHOWN);
   return [
-    ...issues.slice(0, ISSUES_SHOWN).map((issue) => `№${issue.orderId} — ${orderIssueText(t, issue)}`),
+    ...issues.slice(0, ISSUES_SHOWN).map((issue) => `№${issue.orderId} — ${textOf(issue)}`),
     ...(rest > 0 ? [`+${rest}`] : []),
   ].join("; ");
 };

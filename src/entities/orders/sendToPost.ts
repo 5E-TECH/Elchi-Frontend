@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { readBackendRejection } from "../../shared/lib/backendReason";
 import { readOrderIssues, type OrderIssue } from "../../shared/lib/orderIssues";
 
@@ -9,6 +10,9 @@ import { readOrderIssues, type OrderIssue } from "../../shared/lib/orderIssues";
  * `failed` da qaytadi — qolganlari jo'natilaveradi.
  */
 export type SendToPostTarget = readonly string[] | { all: true };
+
+/** Jo'natish ketyaptimi — sahifa qayta ochilganda ham bilinadi (`useIsMutating`). */
+export const SEND_TO_POST_MUTATION_KEY = ["orders", "send-to-post"] as const;
 
 /** Jo'natilmagan bitta buyurtma: `reason` — mashina kodi (matni — {@link sendIssueReasonKey}), `message` — zaxira matn. */
 export type SendToPostIssue = OrderIssue;
@@ -71,3 +75,9 @@ const ISSUE_REASONS = new Set([
 /** Sabab matni kaliti (`orders` nomlar fazosi); noma'lum kod — `null` (backend matni ko'rsatiladi). */
 export const sendIssueReasonKey = (reason: string | null): string | null =>
   reason && ISSUE_REASONS.has(reason) ? `sendToPost.reasons.${reason}` : null;
+
+/** Bitta buyurtma sababi: tarjima → server matni → «sababi aniqlanmadi» (`t` — `orders` tarjimachisi). */
+export const sendIssueText = (t: TFunction<"orders">, issue: SendToPostIssue): string => {
+  const key = sendIssueReasonKey(issue.reason);
+  return key ? t(key) : (issue.message ?? t("sendToPost.unknownReason"));
+};

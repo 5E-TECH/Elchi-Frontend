@@ -2,12 +2,14 @@
 import { Send, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { orderNumberFromId } from "../../../entities/order/model/orderNumber";
-import { sendIssueReasonKey, type SendToPostIssue } from "../../../entities/orders/sendToPost";
+import { sendIssueText, type SendToPostIssue } from "../../../entities/orders/sendToPost";
 import { formatNumberLocalized } from "../../../shared/lib/formatMoney";
 import { Button, Dialog } from "../../../shared/ui/primitives";
 
 export type SendToPostIssues = {
   issues: SendToPostIssue[];
+  /** Jo'natilmaganlar hammasi nechta — server sabablarni kesgan bo'lsa `issues` dan ko'p (qolgani — «va yana N ta»). */
+  total: number;
   /** Qolgan buyurtmalar jo'natildimi — izoh shundan. */
   someSent: boolean;
   /** Qayta urinsa bo'ladiganlar (`failed`). */
@@ -33,10 +35,8 @@ export const SendToPostIssuesDialog = ({ value, busy, onClose, onRetry }: Props)
   const issues = value?.issues ?? [];
   const retryIds = value?.retryIds ?? [];
   const count = (amount: number) => formatNumberLocalized(amount, { language });
-  const reasonText = (issue: SendToPostIssue) => {
-    const key = sendIssueReasonKey(issue.reason);
-    return key ? t(key) : (issue.message ?? t("sendToPost.unknownReason"));
-  };
+  const total = Math.max(value?.total ?? 0, issues.length);
+  const hiddenCount = total - issues.length;
 
   return (
     <Dialog
@@ -45,7 +45,7 @@ export const SendToPostIssuesDialog = ({ value, busy, onClose, onRetry }: Props)
       busy={busy}
       icon={TriangleAlert}
       iconTone="warning"
-      title={t("sendToPost.issues.title", { value: count(issues.length) })}
+      title={t("sendToPost.issues.title", { value: count(total) })}
       description={t(value?.someSent ? "sendToPost.issues.textSome" : "sendToPost.issues.textNone")}
       initialFocus="panel"
       footer={
@@ -68,9 +68,14 @@ export const SendToPostIssuesDialog = ({ value, busy, onClose, onRetry }: Props)
         {issues.map((issue) => (
           <li key={issue.orderId} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-3.5 py-2.5 text-sm">
             <span className="whitespace-nowrap font-semibold text-text">№{orderNumberFromId(issue.orderId)}</span>
-            <span className="min-w-0 flex-1 text-text-muted">{reasonText(issue)}</span>
+            <span className="min-w-0 flex-1 text-text-muted">{sendIssueText(t, issue)}</span>
           </li>
         ))}
+        {hiddenCount > 0 ? (
+          <li className="px-3.5 py-2.5 text-sm text-text-muted">
+            {t("sendToPost.issues.more", { value: count(hiddenCount) })}
+          </li>
+        ) : null}
       </ul>
     </Dialog>
   );

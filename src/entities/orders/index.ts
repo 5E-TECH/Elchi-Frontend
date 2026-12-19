@@ -12,7 +12,8 @@ import { parseMarketConfirmResults, type MarketConfirmDecision } from "./marketC
 import { settleRollbackKey, takeRollbackKey } from "./rollbackIdempotency";
 import { compressProofImage } from "../../shared/lib/compressProofImage";
 import { refreshAfterAction } from "../../shared/lib/unknownOutcome";
-import { toSendToPostResult, type SendToPostTarget } from "./sendToPost";
+import { subtractUnsentCancelledCount } from "../order/api/unsentCancelledCount";
+import { SEND_TO_POST_MUTATION_KEY, toSendToPostResult, type SendToPostTarget } from "./sendToPost";
 import type { RollbackReasonPayload } from "./rollbackReason";
 import {
   courierActionRequest,
@@ -715,6 +716,7 @@ export const useOrders = () => {
    * «Internet aloqasi yo'q» xabari o'rniga sahifa o'zi «natija tekshirilmoqda» deydi (`useSendToPostFlow`).
    */
   const SendToPost = useMutation({
+    mutationKey: SEND_TO_POST_MUTATION_KEY,
     mutationFn: (target: SendToPostTarget) =>
       api
         .post(API_ENDPOINTS.POSTS.CANCEL, "all" in target ? { all: true } : { order_ids: target }, {
@@ -722,6 +724,7 @@ export const useOrders = () => {
           silentNetworkError: true,
         })
         .then((res) => toSendToPostResult(res.data)),
+    onSuccess: ({ sentCount }) => void subtractUnsentCancelledCount(client, sentCount ?? 0),
     onSettled: (_data, error) =>
       refreshAfterAction(error, () => {
         void client.invalidateQueries({ queryKey: [orders] });
