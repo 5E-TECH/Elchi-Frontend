@@ -72,7 +72,13 @@
   "assign": {
     "successTitle": "Успешно",
     "success": "Курьеру {{courier}} назначено заказов: {{count}}",
-    "errorTitle": "Ошибка"
+    "errorTitle": "Ошибка",
+    "droppedTitle": "Убрано из корзины заказов: {{count}}",
+    "droppedReason": "Нельзя назначить курьеру: {{orders}}.",
+    "droppedRemaining": "Остальные заказы ({{count}}) ещё не назначены — нажмите «Назначить» ещё раз.",
+    "droppedDeleted": "не найден",
+    "droppedOtherBranch": "в другом филиале",
+    "droppedMore": "ещё {{count}}"
   },
   "courierDialog": {
     "title": "Выберите курьера",

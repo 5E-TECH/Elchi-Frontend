@@ -76,7 +76,15 @@
     "successTitle": "Success",
     "success_one": "{{count}} order assigned to {{courier}}",
     "success_other": "{{count}} orders assigned to {{courier}}",
-    "errorTitle": "Error"
+    "errorTitle": "Error",
+    "droppedTitle_one": "{{count}} order removed from the basket",
+    "droppedTitle_other": "{{count}} orders removed from the basket",
+    "droppedReason": "Can't be assigned to a courier: {{orders}}.",
+    "droppedRemaining_one": "The remaining {{count}} order is not assigned yet — press “Assign” again.",
+    "droppedRemaining_other": "The remaining {{count}} orders are not assigned yet — press “Assign” again.",
+    "droppedDeleted": "not found",
+    "droppedOtherBranch": "in another branch",
+    "droppedMore": "{{count}} more"
   },
   "courierDialog": {
     "title": "Select a courier",

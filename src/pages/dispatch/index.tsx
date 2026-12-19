@@ -25,12 +25,14 @@ import { SelectionRegion } from "../../shared/ui/SelectionRegion";
 import { useIsPhone } from "../../shared/ui/primitives/date/useIsPhone";
 import { Badge, Button, Card, EmptyState, PageHeader } from "../../shared/ui/primitives";
 import {
+  describeStaleDispatchOrders,
   extractCouriers,
   getBranchStem,
   getDispatchErrorMessage,
   getDispatchStats,
   getDispatchStatusRejection,
   normalizeDispatchOrder,
+  readStaleDispatchOrders,
   type DispatchCourier,
 } from "./model/dispatchModel";
 import { CourierPickerDialog } from "./ui/CourierPickerDialog";
@@ -38,6 +40,9 @@ import { DispatchAlert } from "./ui/DispatchAlert";
 import { DispatchOrdersTable } from "./ui/DispatchOrdersTable";
 import { DispatchStats } from "./ui/DispatchStats";
 import { FULL_LIST_LIMIT } from "../../shared/config/listLimits";
+
+/** Savatdan chiqarilganlar izohi — raqam va sabablarni o'qishga ulguradigan muddat. */
+const STALE_NOTICE_MS = 10_000;
 
 /** Skan xabari: takror — ogohlantirish, qolganlari — xato (maket «Sahifa holatlari»). */
 type ScanNotice = { tone: "warning" | "danger"; text: string };
@@ -84,6 +89,10 @@ const CARRIER_LINK_ROLES: ReadonlySet<string> = new Set(["superadmin", "admin", 
  * Saqlangan xatti-harakat: takror va noto'g'ri turdagi QR, parallel tekshiruvlar soni va «sekin» izohi (1,2 s),
  * filialda bitta kuryer bo'lsa — oynasiz to'g'ridan-to'g'ri biriktirish, biriktirilganlar ro'yxatdan olinadi
  * (tanlanmaganlari qoladi), so'rov tanasi o'zgarmagan.
+ *
+ * ESKIRGAN SAVAT (2026-12-19): savatda turgan buyurtma shu orada sotilgan / yopilgan bo'lsa, server biriktirishni rad
+ * etadi va yaroqsizlarning hammasini aytadi (`orders_not_assignable`). Ular savatdan o'zi chiqariladi va sababi
+ * ko'rsatiladi; qolganlari savatda va tanlovda qoladi — foydalanuvchi tugmani yana bosadi (o'zi yuborilmaydi).
  *
  * SKAN JIM YO'QOLMAYDI (skan auditi #31, #63): ilgari sahifa darvozasi (150 / 2600 ms) va natijadan keyingi
  * pauzalar (`blockScans` 250 / 600 ms) skanni ovozsiz, xabarsiz tashlardi — xato bergan kodni qayta skanerlash
@@ -343,6 +352,22 @@ const DispatchPage = () => {
       setRejectedScans([]);
       lookupTokensRef.current.clear();
     } catch (error) {
+      const stale = readStaleDispatchOrders(error).filter((order) => assignedOrderIds.has(order.id));
+      if (stale.length > 0) {
+        const remaining = assignedCount - stale.length;
+        removeFromBasket(stale.map((order) => order.id));
+        if (remaining === 0) setIsCourierDialogOpen(false);
+        notify.warning(t("assign.droppedTitle", { count: stale.length }), {
+          description: [
+            t("assign.droppedReason", { orders: describeStaleDispatchOrders(t, stale) }),
+            remaining > 0 ? t("assign.droppedRemaining", { count: remaining }) : "",
+          ]
+            .filter(Boolean)
+            .join(" "),
+          duration: STALE_NOTICE_MS,
+        });
+        return;
+      }
       notify.error(t("assign.errorTitle"), { description: getDispatchErrorMessage(error, t("scanErrors.lookup")) });
     }
   };

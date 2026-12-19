@@ -72,7 +72,13 @@
   "assign": {
     "successTitle": "Muvaffaqiyatli",
     "success": "{{count}} ta buyurtma {{courier}}ga biriktirildi",
-    "errorTitle": "Xatolik"
+    "errorTitle": "Xatolik",
+    "droppedTitle": "{{count}} ta buyurtma savatdan chiqarildi",
+    "droppedReason": "Kuryerga biriktirib bo'lmaydi: {{orders}}.",
+    "droppedRemaining": "Qolgan {{count}} ta buyurtma hali biriktirilmadi — «Biriktirish»ni yana bosing.",
+    "droppedDeleted": "topilmadi",
+    "droppedOtherBranch": "boshqa filialda",
+    "droppedMore": "yana {{count}} ta"
   },
   "courierDialog": {
     "title": "Kuryerni tanlang",

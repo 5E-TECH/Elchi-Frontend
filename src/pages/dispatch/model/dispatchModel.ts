@@ -4,6 +4,7 @@ import {
   getDispatchStatusBlock,
   type DispatchOrder,
 } from "../../../features/dispatch-basket";
+import { readBackendRejection } from "../../../shared/lib/backendReason";
 import { getBackendErrorMessage } from "../../scan/lib/scanResource";
 
 /**
@@ -162,6 +163,39 @@ export const getDispatchErrorMessage = (error: unknown, fallback: string) => {
   }
 
   return getBackendErrorMessage(error) ?? fallback;
+};
+
+/** Endi biriktirib bo'lmaydigan savat buyurtmasi: holati, `deleted` (topilmadi) yoki `other_branch`. */
+export type StaleDispatchOrder = { id: string; status: string };
+
+/**
+ * ESKIRGAN SAVAT: savat qurilmada 12 soat turadi — shu orada buyurtma sotilgan, yopilgan yoki boshqa filialga ketgan
+ * bo'lishi mumkin. Backend ularning hammasini bitta rad javobida aytadi (`orders_not_assignable`, `details.order_ids`
+ * va shu tartibda `details.statuses`) — sahifa ularni savatdan o'zi chiqaradi. Boshqa xato yoki eski backend — `[]`.
+ */
+export const readStaleDispatchOrders = (error: unknown): StaleDispatchOrder[] => {
+  const { reason, details } = readBackendRejection(error);
+  if (reason !== "orders_not_assignable" || !Array.isArray(details.order_ids)) return [];
+  const statuses: unknown[] = Array.isArray(details.statuses) ? details.statuses : [];
+  return details.order_ids.map((id, index) => ({ id: String(id), status: String(statuses[index] ?? "") }));
+};
+
+/** Izohda ko'pi bilan shuncha buyurtma sababi bilan sanaladi, qolgani — «yana N ta». */
+const STALE_ORDERS_SHOWN = 5;
+
+/** «№588 — Sotildi; №589 — Yopilgan; yana 3 ta» (`t` — `dispatch` va `status` yuklangan tarjimachi). */
+export const describeStaleDispatchOrders = (t: TFunction, orders: readonly StaleDispatchOrder[]): string => {
+  const parts = orders.slice(0, STALE_ORDERS_SHOWN).map(({ id, status }) => {
+    const label =
+      status === "deleted"
+        ? t("dispatch:assign.droppedDeleted")
+        : status === "other_branch"
+          ? t("dispatch:assign.droppedOtherBranch")
+          : dispatchStatusLabel(status, (labelKey) => t(labelKey, { ns: "status" }));
+    return label ? `№${id} — ${label}` : `№${id}`;
+  });
+  const rest = orders.length - parts.length;
+  return [...parts, ...(rest > 0 ? [t("dispatch:assign.droppedMore", { count: rest })] : [])].join("; ");
 };
 
 /**
