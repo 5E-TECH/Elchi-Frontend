@@ -1,5 +1,5 @@
 import { QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { lazy, memo, Suspense, type ComponentType, type ReactNode } from "react";
+import { memo, Suspense, type ComponentType, type ReactNode } from "react";
 import { BrowserRouter } from "react-router-dom";
 import { Provider, useSelector } from "react-redux";
 import { I18nextProvider } from "react-i18next";
@@ -26,6 +26,7 @@ import BrowserTranslateOffer from "../../features/browser-translate-offer/ui/Bro
 import { emitQueryError, emitQueryRecovered } from "../../shared/lib/queryErrorEvents";
 import { shouldRetryQuery } from "../../shared/lib/queryRetry";
 import { capInvalidateWait } from "../../shared/lib/invalidateWait";
+import { lazy } from "../../shared/lib/lazy";
 
 /**
  * USB skan natijasi xabari — faqat skan bo'lganda kerak: alohida chunk (ovoz/tebranish moduli bilan), kirish sahifasining

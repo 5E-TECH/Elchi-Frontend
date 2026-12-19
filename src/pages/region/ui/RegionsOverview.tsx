@@ -1,6 +1,6 @@
 // dizayn-v2: superadmin-regions-map, admin-regions-map
 import { Banknote, CircleX, Map as MapIcon, PackageCheck, ShoppingBag } from "lucide-react";
-import { lazy, Suspense, useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { shareOf, splitCompactMoney, useRegionStats } from "../../../entities/region";
 import {
@@ -14,6 +14,8 @@ import { summarizeRegions, toRegionRows, type RegionRow } from "../model/regions
 import { KpiMeter } from "./regionBlocks";
 import RegionsMapCard from "./RegionsMapCard";
 import RegionsSuccessCards from "./RegionsSuccessCards";
+import { lazy } from "../../../shared/lib/lazy";
+import LazyOverlay from "../../../shared/ui/LazyOverlay";
 
 // Viloyat oynasi — faqat bosilganda yuklanadi (umumiy widget, dashboard ham shunday ochadi).
 const RegionDetailDialog = lazy(() => import("../../../widgets/region-detail"));
@@ -216,7 +218,7 @@ const RegionsOverview = ({ dateParams, periodLabel, periodLower }: RegionsOvervi
       )}
 
       {selected ? (
-        <Suspense fallback={null}>
+        <LazyOverlay open={dialogOpen} onFail={() => setDialogOpen(false)}>
           <RegionDetailDialog
             open={dialogOpen}
             onClose={() => setDialogOpen(false)}
@@ -230,7 +232,7 @@ const RegionsOverview = ({ dateParams, periodLabel, periodLower }: RegionsOvervi
               successRate: summary.rate,
             }}
           />
-        </Suspense>
+        </LazyOverlay>
       ) : null}
     </>
   );

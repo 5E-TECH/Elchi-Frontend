@@ -922,6 +922,12 @@
         "descriptionNoStatus": "Please try again in a moment."
       }
     },
+    "chunk": {
+      "title": "This section didn't load",
+      "description": "Your internet is slow or dropped out. Try again in a moment.",
+      "overlayTitle": "The window didn't open",
+      "overlayDescription": "Your internet is slow or dropped out. The page is still here — try again in a moment."
+    },
     "page": {
       "home": "Back to home",
       "back": "Back",
