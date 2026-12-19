@@ -28,6 +28,7 @@ import {
   Skeleton,
   type DataTableColumn,
 } from "../../../shared/ui/primitives";
+import { MessagingTabs } from "../../../widgets/messaging-tabs";
 import { NotificationRowMenu, type NotificationRowMenuItem } from "./NotificationRowMenu";
 
 const PAGE_SIZES = [10, 20, 50] as const;
@@ -128,11 +129,14 @@ const NotificationsSkeleton = memo(() => {
 NotificationsSkeleton.displayName = "NotificationsSkeleton";
 
 /**
- * BILDIRISHNOMALAR — marketlarning Telegram guruhlari (`/notifications`, superadmin va admin — ega NG-S2), dizayn v2.
+ * TELEGRAM GURUHLARI — marketlarning Telegram guruhlari (`/notifications/telegram-groups`, superadmin va admin — ega
+ * NG-S2), dizayn v2. 2026-12-19 (FE-1): avval `/notifications` da «Bildirishnoma sozlamalari» nomi bilan turardi va
+ * qo'ng'iroqchadagi shaxsiy bildirishnomalar bilan adashtirilardi — endi «Xabar yuborish» bo'limining «Telegram
+ * guruhlari» tabi (`MessagingTabs`), tugma «Guruh ulash» (avval «Bildirishnoma qo'shish»).
  * Maketlar: `{superadmin,admin}-notifications-telegram-groups`, `-row-menu`, `-row-menu-inactive`, `-empty`,
  * `-loading`, `-error`, `-create-dialog`, `-deactivate-dialog`, `-activate-dialog`, `-delete-dialog`.
  *
- * Sarlavha + «Bildirishnoma qo'shish»; karta «Ulangan guruhlar» (son) — jadval (Market #id · Telegram guruh ID ·
+ * Sarlavha + «Guruh ulash»; karta «Ulangan guruhlar» (son) — jadval (Market #id · Telegram guruh ID ·
  * Xabar turi · Holat · Sana · kebab 64 px), telefonda kartalar; pastda sahifalash. Planshetda (< 1024) «Xabar turi»
  * va «Sana» ustunlari yashirin: tur — market nomi ostida, sana — guruh ID ostida (maket `.el-show-tablet`).
  * So'rov: `GET /notifications?page&limit`. Ustun saralash strelkalari chizilmaydi — API'da sort yo'q (spec G8).
@@ -149,6 +153,7 @@ NotificationsSkeleton.displayName = "NotificationsSkeleton";
  */
 const NotificationsPage = () => {
   const { t, i18n } = useTranslation("notificationGroups");
+  const { t: tHub } = useTranslation("notifications");
   const language = i18n.resolvedLanguage ?? i18n.language;
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState<number>(10);
@@ -344,14 +349,16 @@ const NotificationsPage = () => {
   return (
     <div className="flex min-w-0 flex-col gap-6 max-md:gap-4">
       <PageHeader
-        title={t("title")}
+        title={tHub("hub.title")}
         description={t("description")}
         actions={
           <Button leftIcon={Plus} aria-haspopup="dialog" onClick={() => setIsCreateOpen(true)}>
             {t("add")}
           </Button>
         }
-      />
+      >
+        <MessagingTabs value="telegram" />
+      </PageHeader>
 
       <Card
         padding="none"

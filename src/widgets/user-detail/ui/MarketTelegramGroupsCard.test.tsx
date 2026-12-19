@@ -131,10 +131,9 @@ describe("MarketTelegramGroupsCard — `staff` (superadmin/admin, `*-users-detai
     // Bot mavjud ulanishni almashtirmaydi — ulangan turda «Ulash» yo'q.
     expect(within(card).queryByRole("button", { name: "Yangi buyurtmalar guruhini ulash" })).not.toBeInTheDocument();
     expect(within(card).getByRole("button", { name: "Bekor qilinganlar guruhini ulash" })).toBeEnabled();
-    expect(within(card).getByRole("link", { name: /Barcha guruhlar «Bildirishnomalar» bo'limida/ })).toHaveAttribute(
-      "href",
-      "/notifications",
-    );
+    expect(
+      within(card).getByRole("link", { name: /Barcha guruhlar «Xabar yuborish → Telegram guruhlari» bo'limida/ }),
+    ).toHaveAttribute("href", "/notifications/telegram-groups");
     expect(mocks.getNotifications).toHaveBeenCalledWith({ market_id: "201", page: 1, limit: 10 });
   });
 
@@ -183,8 +182,8 @@ describe("MarketTelegramGroupsCard — `staff` (superadmin/admin, `*-users-detai
     // BOT-3 #6: bot chiqarilgan — xodim ham kod bilan «Qayta ulash»; qo'lda o'chirilgan — tugma yo'q.
     expect(within(create).getByRole("button", { name: "Yangi buyurtmalar guruhini qayta ulash" })).toBeEnabled();
     expect(within(cancel).queryByRole("button")).not.toBeInTheDocument();
-    // Faollashtirish — «Bildirishnomalar» bo'limida.
-    expect(screen.getByRole("link", { name: /Barcha guruhlar/ })).toHaveAttribute("href", "/notifications");
+    // Faollashtirish — «Xabar yuborish → Telegram guruhlari» bo'limida.
+    expect(screen.getByRole("link", { name: /Barcha guruhlar/ })).toHaveAttribute("href", "/notifications/telegram-groups");
   });
 
   it("holat yuklanmasa — xato holati va «Qayta urinish» (backend matnisiz), PII kaliti ishlayveradi", async () => {

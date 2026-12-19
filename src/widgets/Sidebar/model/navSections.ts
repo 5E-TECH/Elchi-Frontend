@@ -156,9 +156,10 @@ export const getTileAccessibleName = (compact: string, full: string): string | u
  *   - «Almashtirishlar» `/replacement-returns` — ega 2026-11-16 dan yon menyuda yo'q, /orders sarlavhasidagi tugma
  *     orqali ochiladi → «Buyurtmalar» faol.
  * Faqat to'g'ridan-to'g'ri mos band bo'lmasa qo'llanadi.
- * 17HWafL7: `/inbox` (shaxsiy quti) «Bildirishnoma sozlamalari» (`/notifications`, Telegram sozlamasi) ga bog'lanmaydi —
- * ikkisi boshqa-boshqa sahifa; bog'langanda `/inbox` ochilsa yon menyuda «sozlamalar» faol bo'lib, tester «ikki xil
- * Bell to'qnashuvi» deb yozgan. Suriluvchi menyudagi «Shaxsiy → Bildirishnomalar» (`/inbox`) o'zi mos keladi.
+ * 17HWafL7: `/inbox` (shaxsiy bildirishnomalar) «Xabar yuborish» (`/notifications`, 2026-12-19 gacha «Bildirishnoma
+ * sozlamalari») ga bog'lanmaydi — ikkisi boshqa-boshqa bo'lim; suriluvchi menyudagi «Shaxsiy → Bildirishnomalar»
+ * (`/inbox`) o'zi mos keladi. «Xabar yuborish» bandi `/notifications/send|sent|sms|telegram-groups` da prefiks bo'yicha
+ * faol (alias kerak emas).
  */
 const ACTIVE_ALIASES_BY_PATH: Record<string, readonly string[]> = {
   "/ops": ["/finance-operators", "/logistics-ops", "/branch-ops", "/system-ops"],

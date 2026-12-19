@@ -33,7 +33,7 @@ const ROLES = ["superadmin", "admin", "manager", "registrator", "market", "couri
 const BRANCH_TYPES: (BranchType | null)[] = [null, "HQ", "REGIONAL", "HYBRID", "PICKUP"];
 
 describe("getNavSections — maketdagi guruhlar (roles.json)", () => {
-  it("admin: «Tizim» guruhida Bildirishnomalar → Faoliyat jurnali (NG-A, roles.json)", () => {
+  it("admin: «Tizim» guruhida Xabar yuborish → Faoliyat jurnali (NG-A, roles.json)", () => {
     const sections = getNavSections("admin", userOf("admin"));
     expect(sections.find((section) => section.id === "system")?.items.map((item) => item.to)).toEqual([
       "/notifications",
@@ -207,14 +207,23 @@ describe("getActiveNavTo — faol band (maketdagi menuKey)", () => {
     expect(getActiveNavTo(itemsOf("superadmin"), pathname)).toBeNull();
   });
 
-  it("17HWafL7: /inbox «Bildirishnoma sozlamalari» (/notifications) ni faol qilmaydi — hech bir rolda", () => {
+  it("17HWafL7: /inbox «Xabar yuborish» (/notifications) ni faol qilmaydi — hech bir rolda", () => {
     for (const role of ["superadmin", "admin", "manager"]) {
       expect(getActiveNavTo(itemsOf(role), "/inbox"), role).toBeNull();
     }
     expect(getActiveNavTo(itemsOf("admin"), "/logs")).toBeNull();
-    // O'z sahifasida «Bildirishnoma sozlamalari» faol qoladi.
-    expect(getActiveNavTo(itemsOf("superadmin"), "/notifications")).toBe("/notifications");
   });
+
+  // 2026-12-19 (FE-3): yuborish, tarix, SMS va Telegram guruhlarida yon menyuda «Xabar yuborish» faol (avval
+  // `/notifications/send` da «Bildirishnoma sozlamalari» — Telegram guruhlari — faol ko'rinardi).
+  it.each(["/notifications", "/notifications/send", "/notifications/sent", "/notifications/sms", "/notifications/telegram-groups"])(
+    "%s → «Xabar yuborish» (superadmin va admin)",
+    (pathname) => {
+      for (const role of ["superadmin", "admin"]) {
+        expect(getActiveNavTo(itemsOf(role), pathname), role).toBe("/notifications");
+      }
+    },
+  );
 
   it("/replacement-returns → «Buyurtmalar» (ega 2026-11-16: yon menyuda yo'q, /orders tugmasi orqali)", () => {
     for (const role of ["superadmin", "admin", "market"]) {

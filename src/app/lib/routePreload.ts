@@ -23,7 +23,8 @@ const routeImporters: Record<string, RouteImporter> = {
   "/investments": () => import("../../pages/investor/InvestmentsPage"),
   "/profits": () => import("../../pages/investor/ProfitsPage"),
   "/regions": () => import("../../pages/region/index"),
-  "/notifications": () => import("../../pages/notifications"),
+  // «Xabar yuborish» bandi `/notifications/send` ga yo'naltiradi (2026-12-19).
+  "/notifications": () => import("../../pages/notification-send"),
   "/branches": () => import("../../pages/branches"),
   // ─── Qo'shimcha route'lar ────────────────────────────────────────────────
   "/scan": () => import("../../pages/scan"),

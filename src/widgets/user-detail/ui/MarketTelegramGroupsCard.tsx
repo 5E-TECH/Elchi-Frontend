@@ -71,7 +71,7 @@ export type MarketTelegramGroupsCardProps = {
  * Holat (ikkala rejimda; market — maket `market-profile-telegram-status`, TG-C): ulangan — «Ulangan» + «{sana} dan»
  * (sana kelmasa — sanasiz); nofaol — «Nofaol» + sabab izohi (`inactive_reason`, G085w5Qr — NG-C: `/notifications`
  * jadvalidagi bilan bir xil matn va ton, sabab noma'lum — umumiy izoh; maket yo'q — eng yaqini
- * `superadmin-notifications-telegram-groups`; faollashtirish «Bildirishnomalar» bo'limida — xodimga «Barcha guruhlar …»
+ * `superadmin-notifications-telegram-groups`; faollashtirish «Xabar yuborish → Telegram guruhlari» bo'limida — xodimga «Barcha guruhlar …»
  * havolasi; marketga `inactive_at` kelmaydi — sanasiz); ulanmagan — «Ulanmagan» + nima kelmasligi va «Ulash». Bot
  * mavjud ulanishni almashtirmaydi — faol turda «Ulash» yo'q; nofaol turda faqat Telegram sababli bo'lsa (bot
  * chiqarilgan, guruhdan chiqqan, guruh topilmadi, yuborishda rad — BOT-3 #6) «Qayta ulash» (o'sha oyna, shu guruhga
@@ -263,7 +263,7 @@ export const MarketTelegramGroupsCard = memo(({ user, mode }: MarketTelegramGrou
         {showAllGroupsLink ? (
           <div className="border-b border-border px-5 py-3 max-md:px-4">
             <Link
-              to="/notifications"
+              to="/notifications/telegram-groups"
               className="inline-flex min-h-8 items-center gap-1.5 text-sm font-semibold text-action-fg hover:underline max-md:min-h-11"
             >
               {t("tgGroup.allGroups")}

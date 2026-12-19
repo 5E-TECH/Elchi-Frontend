@@ -3,15 +3,15 @@ import { expectNoHorizontalOverflow, openNotificationGroups } from "./support/no
 import { tapTargets, tooSmall } from "./support/tapTargets";
 
 /**
- * NG-B — «Bildirishnoma qo'shish» oynasi telefonda (390, admin): pastki varaqa; havola tayyor — QR qadamlar va
+ * NG-B — «Guruh ulash» oynasi telefonda (390, admin): pastki varaqa; havola tayyor — QR qadamlar va
  * sanoqdan KEYIN, markazda (havola tugmasi asosiy yo'l); nofaol ulanishda «Faollashtirish» ≥ 44 px va tasdiq
  * oynasi; kichik nishon va gorizontal oqib ketish yo'q.
  */
 test.describe.configure({ timeout: 180_000 });
 
 const openCreateDialog = async (page: Page) => {
-  await page.getByRole("button", { name: "Bildirishnoma qo'shish" }).first().click();
-  const dialog = page.getByRole("dialog", { name: "Bildirishnoma qo'shish" });
+  await page.getByRole("button", { name: "Guruh ulash" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Guruh ulash" });
   await expect(dialog).toBeVisible();
   return dialog;
 };

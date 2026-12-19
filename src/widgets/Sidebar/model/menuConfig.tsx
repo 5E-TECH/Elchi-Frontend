@@ -107,6 +107,9 @@ export const SIDEBAR_CONFIG: Record<SidebarUserRole, NavItem[]> = {
     // kiradi; adminda — ruxsat berilgan bo'lsa (ega 2026-11-23).
     { to: "/ai-assistant", icon: Sparkles, label: "aiAssistant" },
     { to: "/regions", icon: MapIcon, label: "regions" },
+    // 2026-12-19 (FE-1/2): «Xabar yuborish» — `/notifications/send` ga yo'naltiradi; tablari «Yangi xabar ·
+    // Yuborilganlar · SMS · Telegram guruhlari» (`widgets/messaging-tabs`). Avval «Bildirishnoma sozlamalari» nomi
+    // bilan faqat Telegram guruhlarini ochardi. Kalit `notifications` maketdagi menyu (`roles.json`) bilan bir xil.
     { to: "/notifications", icon: Send, label: "notifications" },
     { to: "/branches", icon: Building2, label: "branches" },
     { to: "/integrations", icon: Plug, label: "integrations" },
@@ -137,7 +140,8 @@ export const SIDEBAR_CONFIG: Record<SidebarUserRole, NavItem[]> = {
     // Ega 2026-11-02: filial yaratish adminga ham (backend `@Roles(SUPERADMIN, ADMIN)`).
     { to: "/branches", icon: Building2, label: "branches" },
     { to: "/integrations", icon: Plug, label: "integrations" },
-    // NG-A (ega NG-S2): Telegram guruhlari adminga ham — maketdagi menyu (`roles.json`, «Tizim» guruhi).
+    // NG-A (ega NG-S2): Telegram guruhlari adminga ham — maketdagi menyu (`roles.json`, «Tizim» guruhi). 2026-12-19:
+    // band «Xabar yuborish» (yuborish, tarix, SMS va Telegram guruhlari — `widgets/messaging-tabs`).
     { to: "/notifications", icon: Send, label: "notifications" },
     { to: "/activity-logs", icon: ScrollText, label: "activityLogs" },
   ],

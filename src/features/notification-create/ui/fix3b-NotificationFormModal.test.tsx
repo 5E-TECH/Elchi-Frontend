@@ -18,7 +18,7 @@ describe("NotificationFormModal (fix3b CODE-02, 6jXw0DDr)", () => {
     mocks.get.mockResolvedValue({ data: { data: [{ id: "201", name: "Yandex" }] } });
     renderWithProviders(<NotificationFormModal open onClose={vi.fn()} />);
 
-    expect(await screen.findByRole("dialog", { name: "Bildirishnoma qo'shish" })).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "Guruh ulash" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Ulash havolasini olish" })).toBeInTheDocument();
 
     expect(screen.queryByText("Token orqali ulash")).not.toBeInTheDocument();

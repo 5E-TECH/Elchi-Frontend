@@ -132,7 +132,7 @@ const renderPage = (route = "/notifications/sent") =>
       <NotificationSentPage />
       <Location />
     </>,
-    { route },
+    { route, preloadedState: { role: { id: "1", role: "superadmin", region: null, name: "SA" } } as never },
   );
 
 const search = () => new URLSearchParams(screen.getByTestId("location").textContent?.split("?")[1] ?? "");
@@ -140,9 +140,12 @@ const search = () => new URLSearchParams(screen.getByTestId("location").textCont
 describe("NotificationSentPage («Yuborilganlar», NS-2)", () => {
   it("header, list with result notes, no raw backend text", async () => {
     renderPage();
-    expect(screen.getByRole("heading", { level: 1, name: "Yuborilganlar" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Bildirishnomalar" })).toHaveAttribute("href", "/inbox");
-    expect(screen.getByRole("link", { name: "Xabar yuborish" })).toHaveAttribute("href", "/notifications/send");
+    // 2026-12-19 (FE-2/10): sarlavha «Xabar yuborish» + bo'lim tablari («Yuborilganlar» faol); «← Bildirishnomalar» yo'q.
+    expect(screen.getByRole("heading", { level: 1, name: "Xabar yuborish" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Bildirishnomalar" })).not.toBeInTheDocument();
+    const tabs = screen.getByRole("navigation", { name: "Xabar yuborish bo'limlari" });
+    expect(within(tabs).getByRole("link", { name: "Yuborilganlar" })).toHaveAttribute("aria-current", "page");
+    expect(within(tabs).getByRole("link", { name: "Yangi xabar" })).toHaveAttribute("href", "/notifications/send");
 
     const table = await screen.findByRole("table", { name: "Yuborilgan xabarlar" });
     expect(within(table).getAllByRole("row")).toHaveLength(11);

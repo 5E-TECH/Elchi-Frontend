@@ -27,7 +27,8 @@ test.describe("Yuborilganlar — 390px", () => {
       await expect(page.getByRole("combobox", { name: "Natija" })).toHaveCount(0);
       const filtersButton = page.getByRole("button", { name: "Filtrlar" });
       expect((await filtersButton.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-      const send = page.getByRole("link", { name: "Xabar yuborish" });
+      // 2026-12-19: sarlavhadagi «Xabar yuborish» o'rniga bo'lim tablaridagi «Yangi xabar».
+      const send = page.getByRole("navigation", { name: "Xabar yuborish bo'limlari" }).getByRole("link", { name: "Yangi xabar" });
       expect((await send.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       for (const box of await list.getByRole("button").evaluateAll((items) =>
         items.slice(0, 4).map((item) => item.getBoundingClientRect().height),
