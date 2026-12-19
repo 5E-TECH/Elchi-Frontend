@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { parse } from "acorn";
 import html from "../../index.html?raw";
 import viteConfig from "../../vite.config.ts?raw";
@@ -80,6 +80,50 @@ describe("index.html zaxira bloklari", () => {
     expect(at(guard!)).toBeLessThan(at('<script type="module"'));
     // Kuzatuvchi — oxirgi ichki skript: undan keyin ichki skript xatosi «yuklanmadi» deb o'qilmasin.
     expect(scripts.at(-1)).toBe(guard);
+  });
+
+  /** Kuzatuvchini soxta muhitda ishga tushiradi: `cached` — keshdagi, `fresh` — serverdagi javob turi (fayl bo'yicha). */
+  const runGuard = async (cached: string | null, fresh: string, target: object = { tagName: "SCRIPT", type: "module" }) => {
+    const location = { origin: "https://admin.elchipochta.uz", reload: vi.fn() };
+    const asset = { src: `${location.origin}/assets/index-1.js` };
+    const listeners: Record<string, (event: object) => void> = {};
+    const page = {
+      documentElement: { className: "" },
+      getElementById: () => ({}),
+      querySelectorAll: () => [asset, { src: "https://telegram.org/x.js" }],
+    };
+    const reply = (type: string) => new Response("x", { headers: { "content-type": type } });
+    const fetchMock = vi.fn(async (_url: string, init: RequestInit) => {
+      if (init.cache !== "only-if-cached") return reply(fresh);
+      if (cached === null) throw new TypeError("Failed to fetch");
+      return reply(cached);
+    });
+    const fakeWindow = {
+      elchiModernJs: true,
+      fetch: fetchMock,
+      addEventListener: (name: string, listener: (event: object) => void) => (listeners[name] = listener),
+    };
+    new Function("window", "document", "location", "fetch", guard!)(fakeWindow, page, location, fetchMock);
+    listeners.error({ target });
+    listeners.error({ target });
+    await new Promise((done) => setTimeout(done, 0));
+    return { reloads: location.reload.mock.calls.length, requests: fetchMock.mock.calls.map(([, init]) => init.cache), page };
+  };
+
+  it("⭐ fayl o'rniga HTML keshlangan — fayl yangidan olinadi va sahifa BIR marta qayta yuklanadi", async () => {
+    const script = await runGuard("text/html; charset=utf-8", "text/javascript");
+    expect(script).toMatchObject({ reloads: 1, requests: ["only-if-cached", "reload"] });
+    expect(script.page.documentElement.className).toContain("elchi-boot-failed");
+
+    const css = await runGuard("text/html", "text/css", { tagName: "LINK", rel: "stylesheet" });
+    expect(css.reloads).toBe(1);
+    expect(css.page.documentElement.className).not.toContain("elchi-boot-failed");
+  });
+
+  it("fayl serverda hali yo'q, keshdagi fayl sog'lom yoki tarmoq uzilgan — qayta yuklanmaydi, ortiqcha so'rov yo'q", async () => {
+    expect(await runGuard("text/html", "text/html")).toMatchObject({ reloads: 0 });
+    expect(await runGuard("text/javascript", "text/javascript")).toMatchObject({ reloads: 0, requests: ["only-if-cached"] });
+    expect(await runGuard(null, "text/javascript")).toMatchObject({ reloads: 0, requests: ["only-if-cached"] });
   });
 
   it("uslubi v2 qiymatlarida: fon #f4f6fb, matn #101733, navy #1f2853; binafsha yo'q", () => {
