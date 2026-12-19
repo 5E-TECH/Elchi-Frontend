@@ -26,6 +26,7 @@ import {
   TextInput,
   useConfirm,
   type DataTableColumn,
+  type DatePresetKey,
   type SelectOption,
 } from "../../../shared/ui/primitives";
 import { addDays, reportQueryRange, tashkentDay } from "../lib/smsReport";
@@ -35,6 +36,9 @@ const SEARCH_DEBOUNCE_MS = 400;
 /** Backend raqam bo'yicha qidiruvni kamida 4 raqamdan boshlaydi. */
 const SEARCH_MIN_DIGITS = 4;
 const CLASSES: SmsMessageClass[] = ["transactional", "promo", "security"];
+
+/** Davr doim bor (bo'sh oraliq yo'q) — «Barchasi» tez tanlovi bu yerda hech narsa qilmasdi, shuning uchun yo'q. */
+const RANGE_PRESETS: readonly DatePresetKey[] = ["today", "week", "month"];
 
 const defaultRange = () => {
   const to = tashkentDay();
@@ -176,6 +180,7 @@ const SmsUndeliveredTab = () => {
           value={range}
           max={today}
           clearable={false}
+          presets={RANGE_PRESETS}
           onChange={(next) => {
             if (next.from && next.to) {
               setRange({ from: next.from, to: next.to });
