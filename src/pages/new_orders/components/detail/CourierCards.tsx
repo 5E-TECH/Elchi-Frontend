@@ -152,7 +152,8 @@ export const CourierContactCard = ({
           {extraPhones.map((item) => (
             <div key={item.phone} className="text-[13px] text-text-muted" data-testid="courier-contact-extra-phone">
               <span className="text-text-subtle">{t("callMenu.extra", { ns: "ui" })}: </span>
-              {formatPhone(item.phone)}
+              {/* Raqam bo'linmasin (390 da «…777 11 / 04» bo'lib qolardi) — sig'masa yorliqdan keyin yangi qatorga. */}
+              <span className="whitespace-nowrap tabular-nums">{formatPhone(item.phone)}</span>
             </div>
           ))}
         </div>

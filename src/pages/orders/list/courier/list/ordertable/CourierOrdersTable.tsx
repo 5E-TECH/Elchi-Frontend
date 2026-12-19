@@ -453,7 +453,10 @@ const CourierOrdersTable = ({
               data-testid={matched.extra ? "order-extra-phone" : undefined}
             >
               {matched.extra ? <span className="text-text-subtle">{t("ordersList.searchExtraNumber")}: </span> : null}
-              <MatchHighlight text={formatPhone(phone)} query={searchQuery} />
+              {/* Tor ekranda raqam o'rtasidan bo'linmasin — sig'masa yorliqdan keyin yangi qatorga. */}
+              <span className="whitespace-nowrap">
+                <MatchHighlight text={formatPhone(phone)} query={searchQuery} />
+              </span>
             </span>
           ) : null}
           <span className="pr-14 text-[13px] text-text-muted">

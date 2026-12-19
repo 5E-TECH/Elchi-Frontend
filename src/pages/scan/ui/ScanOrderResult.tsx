@@ -326,11 +326,12 @@ const CustomerCard = ({ view }: { view: ScanOrderView }) => {
               .map((item) => (
                 <div
                   key={item.phone}
-                  className="whitespace-nowrap text-[13px] text-text-muted"
+                  className="text-[13px] text-text-muted"
                   data-testid="scan-customer-extra-phone"
                 >
                   <span className="text-text-subtle">{t("callMenu.extra", { ns: "ui" })}: </span>
-                  {formatPhone(item.phone)}
+                  {/* Butun qator `nowrap` 390 da kartadan chiqib ketardi — faqat raqam bo'linmaydi. */}
+                  <span className="whitespace-nowrap tabular-nums">{formatPhone(item.phone)}</span>
                 </div>
               ))}
           </div>

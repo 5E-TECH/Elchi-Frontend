@@ -71,6 +71,10 @@ describe("CourierContactCard — qo'ng'iroq raqamlari", () => {
       />,
     );
     expect(screen.getByTestId("courier-contact-extra-phone")).toHaveTextContent("Qo'shimcha raqam: +998 90 777 11 04");
+    // Tor ekranda raqam o'rtasidan bo'linmasin (staging 390 px: «…777 11 / 04»).
+    expect(within(screen.getByTestId("courier-contact-extra-phone")).getByText("+998 90 777 11 04")).toHaveClass(
+      "whitespace-nowrap",
+    );
     await user.click(screen.getByRole("button", { name: "Dilshod Rahimovga qo'ng'iroq: raqamni tanlang" }));
     const items = within(screen.getByRole("menu")).getAllByRole("menuitem");
     expect(items.map((item) => item.getAttribute("href"))).toEqual(["tel:+998907771103", "tel:+998907771104"]);
