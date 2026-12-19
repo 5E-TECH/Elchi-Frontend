@@ -1387,5 +1387,11 @@
       "post": "Mail receipt — thermal 100×60 mm",
       "a4": "A4 sheet — 12 receipts (office printer)"
     }
+  },
+  "callMenu": {
+    "trigger": "Call {{name}}: choose a number",
+    "title": "Which number to call?",
+    "primary": "Main number",
+    "extra": "Additional number"
   }
 }

@@ -1387,5 +1387,11 @@
       "post": "Pochta cheki — termal 100×60 mm",
       "a4": "A4 varaq — 12 ta chek (ofis printeri)"
     }
+  },
+  "callMenu": {
+    "trigger": "{{name}}ga qo'ng'iroq: raqamni tanlang",
+    "title": "Qaysi raqamga qo'ng'iroq qilasiz?",
+    "primary": "Asosiy raqam",
+    "extra": "Qo'shimcha raqam"
   }
 }

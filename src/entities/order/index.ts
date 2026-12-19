@@ -76,8 +76,15 @@ export {
   orderNumberOf,
   toOrderSearchTerm,
 } from "./model/orderNumber";
-export { orderSearchPhone } from "./model/searchPhone";
-export type { OrderSearchPhone, OrderSearchPhoneSource } from "./model/searchPhone";
+export { customerCallPhones, orderSearchPhone } from "./model/searchPhone";
+export type {
+  CustomerCallPhone,
+  CustomerPhoneSource,
+  OrderSearchPhone,
+  OrderSearchPhoneSource,
+} from "./model/searchPhone";
+export { CallCustomerButton } from "./ui/CallCustomerButton";
+export type { CallCustomerButtonProps } from "./ui/CallCustomerButton";
 // lQjt6sKP: almashtirish — yaratish formasidagi eski (yetkazilgan) buyurtma tanlovi.
 export {
   fetchReplaceableOrders,

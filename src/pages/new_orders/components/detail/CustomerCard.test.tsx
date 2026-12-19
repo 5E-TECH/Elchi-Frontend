@@ -39,3 +39,41 @@ describe("CustomerCard — mijoz telefoni (iOiPoBMG)", () => {
     expect(within(cell).queryByRole("link")).toBeNull();
   });
 });
+
+/** Ega 2026-12-19: «istaganiga tel qiladi, bittasi ko'tarmasa ikkinchisiga» — har raqam alohida bosiladi. */
+describe("CustomerCard — qo'shimcha raqamlar (ega 2026-12-19)", () => {
+  const withOrderExtra = (raw: Record<string, unknown>) =>
+    normalizeOrderDetail({
+      id: "95",
+      status: "waiting",
+      customer: { id: "c1", name: "Aliyev Vali", phone_number: "+998901234567" },
+      ...raw,
+    })!;
+
+  it("buyurtmaning o'z qo'shimcha raqami (chekdagi) ham ko'rinadi va bosiladi", () => {
+    renderWithProviders(<CustomerCard order={withOrderExtra({ extra_number: "+998 33 111 22 33" })} />);
+    expect(within(screen.getByTestId("customer-extra-phone")).getByRole("link")).toHaveAttribute(
+      "href",
+      "tel:+998331112233",
+    );
+  });
+
+  it("buyurtma va mijoz qo'shimcha raqamlari farq qilsa — ikkalasi; asosiy bilan bir xili — takrorlanmaydi", () => {
+    renderWithProviders(
+      <CustomerCard
+        order={withOrderExtra({
+          extra_number: "90 123 45 67",
+          customer: {
+            id: "c1",
+            name: "Aliyev Vali",
+            phone_number: "+998901234567",
+            extra_number: "+998 97 111 22 33",
+          },
+        })}
+      />,
+    );
+    const extras = screen.getAllByTestId("customer-extra-phone");
+    expect(extras).toHaveLength(1);
+    expect(within(extras[0]).getByRole("link")).toHaveAttribute("href", "tel:+998971112233");
+  });
+});

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { orderSearchPhone } from "./searchPhone";
+import { customerCallPhones, orderSearchPhone } from "./searchPhone";
 
 const order = {
   extra_number: "+998 33 111 22 33",
@@ -33,5 +33,38 @@ describe("orderSearchPhone — natijada qaysi telefon ko'rinadi (ega 2026-12-19)
       phone: "+998907771104",
       extra: true,
     });
+  });
+});
+
+describe("customerCallPhones — qo'ng'iroq uchun raqamlar (ega 2026-12-19)", () => {
+  it("tartib: asosiy, buyurtmaning o'z qo'shimchasi (chekdagi), mijoz yozuvidagisi", () => {
+    expect(customerCallPhones(order)).toEqual([
+      { phone: "+998958285220", extra: false },
+      { phone: "+998 33 111 22 33", extra: true },
+      { phone: "+998907771104", extra: true },
+    ]);
+  });
+
+  it("bir xil raqam (yozilishi boshqacha bo'lsa ham) bir marta", () => {
+    expect(
+      customerCallPhones({
+        extra_number: "90 777 11 04",
+        customer: { phone_number: "+998958285220", extra_number: "+998 90 777 11 04" },
+      }),
+    ).toEqual([
+      { phone: "+998958285220", extra: false },
+      { phone: "90 777 11 04", extra: true },
+    ]);
+    expect(customerCallPhones({ customer: { phone_number: "+998958285220", extra_number: "958285220" } })).toEqual([
+      { phone: "+998958285220", extra: false },
+    ]);
+  });
+
+  it("bo'sh / matn bo'lmagan qiymatlar tashlanadi; asosiy yo'q bo'lsa — faqat qo'shimcha", () => {
+    expect(customerCallPhones({ extra_number: null, customer: { phone_number: " ", extra_number: 42 } })).toEqual([]);
+    expect(customerCallPhones({ customer: null })).toEqual([]);
+    expect(customerCallPhones({ customer: { phone_number: "", extra_number: "+998907771104" } })).toEqual([
+      { phone: "+998907771104", extra: true },
+    ]);
   });
 });

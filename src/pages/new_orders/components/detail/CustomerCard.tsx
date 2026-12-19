@@ -1,7 +1,9 @@
 // dizayn-v2: superadmin-orders-detail, admin-orders-detail, manager-orders-detail, registrator-orders-detail, market-orders-detail
+import { Fragment } from "react";
 import { ChevronRight, Lock, Phone } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
+import { customerCallPhones } from "../../../../entities/order";
 import { formatPhone, toTelHref } from "../../../../shared/lib/formatPhone";
 import { Card } from "../../../../shared/ui/primitives";
 import { getInitials } from "../../../orders/list/courier/list/orderActionModel";
@@ -111,7 +113,9 @@ export const CustomerCard = ({
     </div>
   );
 
-  const extraPhone = order.customer.extra_number?.trim() ?? "";
+  // Qo'shimcha raqamlar: buyurtmaning o'zi (chekda shu) va mijoz yozuvidagisi — har biri alohida bosiladigan qator,
+  // asosiy raqam bilan bir xili takrorlanmaydi (ega 2026-12-19: «istaganiga tel qiladi, bittasi ko'tarmasa ikkinchisiga»).
+  const extraPhones = customerCallPhones(order).filter((item) => item.extra);
   // Telefonda qatorlar orasi yo'q: 44px nishonlar ustma-ust tushmasin.
   const phone = (
     <dl className="m-0 grid grid-cols-[120px_1fr] items-center gap-x-4 gap-y-2.5 text-sm max-md:gap-y-0">
@@ -119,14 +123,14 @@ export const CustomerCard = ({
       <dd className="m-0 min-w-0 font-semibold text-text" data-testid="customer-phone">
         <CustomerPhone phone={order.customer.phone_number} name={name} />
       </dd>
-      {extraPhone ? (
-        <>
+      {extraPhones.map((item) => (
+        <Fragment key={item.phone}>
           <dt className="text-text-muted">{t("additionalPhone")}</dt>
           <dd className="m-0 min-w-0 font-semibold text-text" data-testid="customer-extra-phone">
-            <CustomerPhone phone={extraPhone} name={name} />
+            <CustomerPhone phone={item.phone} name={name} />
           </dd>
-        </>
-      ) : null}
+        </Fragment>
+      ))}
     </dl>
   );
 
