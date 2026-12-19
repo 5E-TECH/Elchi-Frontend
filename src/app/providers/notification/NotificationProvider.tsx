@@ -176,7 +176,11 @@ export const NotificationProvider = ({ children }: { children: ReactNode }) => {
             if (!online) {
                 markNetworkDown('offline');
                 offlineToastTimer = setTimeout(() => {
-                    if (!onlineManager.isOnline()) showNetworkToast('offline');
+                    if (onlineManager.isOnline()) return;
+                    // Shu 2 s ichida yo'lda turgan so'rov javobi kelib, uzilish holatini tozalagan bo'lishi mumkin —
+                    // qayta belgilanmasa, aloqa qaytganda «tiklandi» hodisasi kelmaydi va xabar ochiq qolib ketadi.
+                    markNetworkDown('offline');
+                    showNetworkToast('offline');
                 }, OFFLINE_EVENT_GRACE_MS);
                 return;
             }

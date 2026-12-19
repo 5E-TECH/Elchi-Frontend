@@ -5,6 +5,7 @@ import type { ReactElement } from "react";
 import userEvent from "@testing-library/user-event";
 import { I18nextProvider } from "react-i18next";
 import { vi } from "vitest";
+import { emitNetworkRestored } from "../../../auth/networkError";
 import i18n from "../../../i18n";
 import { notify } from "../../../shared/lib/notify";
 import { Toaster } from "../../../shared/ui/primitives";
@@ -365,6 +366,29 @@ describe("NotificationProvider", () => {
       expect(refetch).toHaveBeenCalledWith({ type: "active" });
       // «Tiklandi» — faqat haqiqiy javobdan (captive portal), brauzer `online` dan emas.
       expect(screen.queryByText("Aloqa tiklandi")).not.toBeInTheDocument();
+    });
+
+    it("⭐ uzilgan zahoti oldingi so'rov javobi kelsa ham, aloqa qaytgach xabar yopiladi va «Aloqa tiklandi» chiqadi", () => {
+      vi.useFakeTimers();
+      vi.spyOn(queryClient, "refetchQueries").mockResolvedValue();
+      render(
+        <NotificationProvider>
+          <div />
+        </NotificationProvider>,
+      );
+
+      act(() => onlineManager.setOnline(false));
+      act(() => vi.advanceTimersByTime(OFFLINE_EVENT_GRACE_MS / 2));
+      // Yo'lda turgan so'rov javobi — uzilishdan keyin, xabar hali chiqmasdan.
+      act(() => emitNetworkRestored());
+      act(() => vi.advanceTimersByTime(OFFLINE_EVENT_GRACE_MS));
+      expect(screen.getByText("Internet aloqasi yo'q")).toBeInTheDocument();
+
+      act(() => onlineManager.setOnline(true));
+      act(() => emitNetworkRestored());
+      act(() => vi.advanceTimersByTime(1_000));
+      expect(screen.queryByText("Internet aloqasi yo'q")).not.toBeInTheDocument();
+      expect(screen.getByText("Aloqa tiklandi")).toBeInTheDocument();
     });
 
     it("qisqa `offline`→`online` (Wi-Fi ↔ mobil almashishi) — xabar chiqmaydi", () => {

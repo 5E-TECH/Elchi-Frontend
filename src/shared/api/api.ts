@@ -4,7 +4,7 @@ import { setupAuthInterceptors } from "../../auth/setupInterceptors";
 import { getLoginEpoch } from "../../auth/loginEpoch";
 import { withReadTimeoutRetry } from "./readRetry";
 import { withIdempotentActionRetry } from "./actionRetry";
-import { configureOutageLog, withOutageLog, withOutageTrace } from "./outageLog";
+import { configureOutageLog, watchOfflinePeriods, withOutageLog, withOutageTrace } from "./outageLog";
 import { API_ENDPOINTS } from "./endpoints";
 import tokenStorage from "../../auth/tokenStorage";
 
@@ -78,3 +78,4 @@ configureOutageLog({
   send: (batch) => api.post(API_ENDPOINTS.CLIENT_NETWORK, batch, { silentNetworkError: true }),
   canSend: () => Boolean(tokenStorage.getAccessToken()),
 });
+watchOfflinePeriods();
