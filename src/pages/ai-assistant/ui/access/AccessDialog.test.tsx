@@ -76,7 +76,7 @@ describe("«Kirish huquqi» oynasi", () => {
     const dialog = await findDialog();
     expect(await within(dialog).findByText("Aziz Rahimov")).toBeInTheDocument();
 
-    expect(within(dialog).getByText("Yordamchi barcha moliyani ko'radi")).toBeInTheDocument();
+    expect(within(dialog).getByText("Moliyani ko'radi va botda kassaga yozadi")).toBeInTheDocument();
     expect(within(dialog).getByText("Shodiyor Ergashev")).toBeInTheDocument();
     expect(within(dialog).getByText("Doim kiradi")).toBeInTheDocument();
     expect(within(dialog).getByText("Ruxsat berilgan: 1 / 2")).toBeInTheDocument();
@@ -163,6 +163,55 @@ describe("«Kirish huquqi» oynasi", () => {
       { user_id: "3", enabled: true, daily_limit: null },
       { user_id: "3", enabled: true, daily_limit: null },
     ]);
+  });
+
+  describe("⭐ bitta kalit — sayt va Telegram bot (ega 2026-12-19)", () => {
+    const PARTIAL_SITE = "Hozir faqat saytda ishlaydi. «Saqlash» bosilsa, Telegram botda ham yoqiladi.";
+    const NO_TELEGRAM = "Telegram ulanmagan — botdan foydalanish uchun xodim uni o'z profilidan ulaydi.";
+    const serveAdmins = (aziz: Record<string, unknown>, dilnoza: Record<string, unknown> = {}) =>
+      mocks.get.mockImplementation((url: string) =>
+        Promise.resolve({
+          data: envelope(
+            url === "ai/assistant/access"
+              ? ACCESS
+              : { items: [{ ...ADMINS[0], ...dilnoza }, { ...ADMINS[1], ...aziz }], meta: { page: 1, limit: 100, total: 2 } },
+          ),
+        }),
+      );
+
+    it("oyna ikkala ruxsatni aytadi; ikkalasi ham yoqiq admin — izohsiz", async () => {
+      serveAdmins({ bot_cashier_enabled: true, telegram_linked: true }, { bot_cashier_enabled: false });
+      renderDialog();
+      const dialog = await findDialog();
+      await within(dialog).findByText("Aziz Rahimov");
+      expect(within(dialog).getByText(/saytdagi AI yordamchi va Telegram botdagi kassir yordamchisi/)).toBeInTheDocument();
+      expect(within(dialog).queryByRole("note")).not.toBeInTheDocument();
+    });
+
+    it("faqat saytda yoqiq admin — izoh; boshqa o'zgarishsiz «Saqlash» ikkalasini tenglashtiradi", async () => {
+      const user = userEvent.setup();
+      serveAdmins({ bot_cashier_enabled: false, telegram_linked: true }, { bot_cashier_enabled: false });
+      const { onClose } = renderDialog();
+      const dialog = await findDialog();
+      await within(dialog).findByText("Aziz Rahimov");
+      expect(within(dialog).getByRole("note")).toHaveTextContent(PARTIAL_SITE);
+      expect(accessSwitch("Aziz Rahimov")).toHaveAccessibleDescription(PARTIAL_SITE);
+
+      await user.click(within(dialog).getByRole("button", { name: "Saqlash" }));
+      await waitFor(() => expect(onClose).toHaveBeenCalled());
+      expect(patchBodies()).toEqual([{ user_id: "2", enabled: true, daily_limit: 50 }]);
+    });
+
+    it("Telegram ulanmagan — faqat yoqilganda izoh, kalit ishlayveradi", async () => {
+      const user = userEvent.setup();
+      serveAdmins({ bot_cashier_enabled: true }, { bot_cashier_enabled: false, telegram_linked: false });
+      renderDialog();
+      const dialog = await findDialog();
+      await within(dialog).findByText("Dilnoza Karimova");
+      expect(within(dialog).queryByText(NO_TELEGRAM)).not.toBeInTheDocument();
+      await user.click(accessSwitch("Dilnoza Karimova"));
+      expect(within(dialog).getByRole("note")).toHaveTextContent(NO_TELEGRAM);
+    });
   });
 
   it("yuklab bo'lmasa — xato va «Qayta urinish»", async () => {

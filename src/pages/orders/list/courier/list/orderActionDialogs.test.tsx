@@ -107,7 +107,7 @@ describe("SellModal — menejer varianti (manager-orders-sell-dialog)", () => {
 });
 
 describe("SellModal — kuryer dalil fayli", () => {
-  it("10 MB dan katta fayl rad etiladi va sababi maydon ostida", async () => {
+  it("10 MB dan katta video rad etiladi va sababi maydon ostida", async () => {
     const user = userEvent.setup();
     const { container } = renderWithProviders(
       <SellModal order={order} open onClose={vi.fn()} onSell={vi.fn()} onPartlySell={vi.fn()} />,
@@ -118,7 +118,20 @@ describe("SellModal — kuryer dalil fayli", () => {
     expect(input).toHaveAttribute("aria-invalid", "true");
   });
 
-  it("tanlangan fayl: «2,4 MB · 10 MB gacha» va «Almashtirish»", async () => {
+  it("⭐ 12 MB surat qabul qilinadi (yuborishdan oldin siqiladi), 31 MB — yo'q", async () => {
+    const user = userEvent.setup();
+    const { container } = renderWithProviders(
+      <SellModal order={order} open onClose={vi.fn()} onSell={vi.fn()} onPartlySell={vi.fn()} />,
+    );
+    expect(screen.getByText("Rasm 30 MB, video 10 MB gacha")).toBeInTheDocument();
+    const input = container.ownerDocument.querySelector<HTMLInputElement>('input[type="file"]')!;
+    await user.upload(input, file("IMG_50MP.jpg", 12));
+    expect(screen.getByText("12 MB · 30 MB gacha")).toBeInTheDocument();
+    await user.upload(input, file("IMG_200MP.jpg", 31));
+    expect(screen.getByText("Fayl hajmi 30 MB dan oshmasin")).toBeInTheDocument();
+  });
+
+  it("tanlangan fayl: «2,4 MB · 30 MB gacha» va «Almashtirish»", async () => {
     const user = userEvent.setup();
     const { container } = renderWithProviders(
       <SellModal order={order} open onClose={vi.fn()} onSell={vi.fn()} onPartlySell={vi.fn()} />,
@@ -126,7 +139,7 @@ describe("SellModal — kuryer dalil fayli", () => {
     const input = container.ownerDocument.querySelector<HTMLInputElement>('input[type="file"]')!;
     await user.upload(input, file("IMG_4127.jpg", 2.4));
     expect(screen.getByText("IMG_4127.jpg")).toBeInTheDocument();
-    expect(screen.getByText("2,4 MB · 10 MB gacha")).toBeInTheDocument();
+    expect(screen.getByText("2,4 MB · 30 MB gacha")).toBeInTheDocument();
     expect(screen.getByText("Almashtirish")).toBeInTheDocument();
   });
 

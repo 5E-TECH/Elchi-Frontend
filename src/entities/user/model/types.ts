@@ -69,4 +69,8 @@ export interface IdentityUser {
      * qo'shish» oynasi faqat filialsizlarni ko'rsatadi (boshqa filialdagini backend 409 bilan rad etadi).
      */
     branch_id?: string | number | null;
+    /** Telegram botdagi kassir yordamchisi (`GET /users` qatori; faqat admin/superadmin). Eski backend — maydon yo'q. */
+    bot_cashier_enabled?: boolean;
+    /** Shaxsiy Telegram botga ulanganmi (`GET /users` qatori). */
+    telegram_linked?: boolean;
 }

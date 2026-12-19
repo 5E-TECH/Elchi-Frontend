@@ -6,12 +6,27 @@ import type { AiAccessList, AiAccessUpdate } from "../../../entities/ai-advisor"
  * Qator — bitta admin: kalit (`enabled`) va kunlik limit matni. Bo'sh limit — sukut (`daily_limit: null`). Backend
  * chegarasi: butun son 0..10 000 (`AiAssistantAccessUpdateDto`). Saqlash — faqat o'zgargan qatorlar, har biri alohida
  * `PATCH ai/assistant/access`.
+ *
+ * BITTA KALIT (ega 2026-12-19): `enabled` saytdagi AI yordamchini ham, Telegram botdagi kassir yordamchisini ham
+ * boshqaradi — backend shu `PATCH` da ikkalasini tenglashtiradi. Ilgari ular alohida yoqilgan: faqat bittasi yoqiq
+ * qolgan admin (`partial`) yoqiq ko'rinadi, oynada aytiladi va «Saqlash» ikkalasini tenglashtiradi.
  */
 
 /** Backend `@Max(10000)`. */
 export const AI_ACCESS_LIMIT_MAX = 10_000;
 
-export type AccessAdmin = { id: string; name: string; phone: string };
+export type AccessAdmin = {
+  id: string;
+  name: string;
+  phone: string;
+  /** Telegram botdagi ruxsat (`GET users` → `bot_cashier_enabled`); maydon kelmasa — noma'lum. */
+  bot?: boolean;
+  /** Shaxsiy Telegram botga ulanganmi; maydon kelmasa — noma'lum. */
+  telegramLinked?: boolean;
+};
+
+/** Hozir faqat bittasi yoqiq: `site` — faqat sayt, `bot` — faqat Telegram bot. */
+export type AccessPartial = "site" | "bot" | null;
 
 export type AccessRow = {
   userId: string;
@@ -20,6 +35,9 @@ export type AccessRow = {
   enabled: boolean;
   /** Maydondagi matn: bo'sh — sukut. */
   limit: string;
+  partial: AccessPartial;
+  /** Telegram ulanmagani aniq — botdan foydalana olmaydi. */
+  telegramMissing: boolean;
 };
 
 export type AccessLimitError = "invalid";
@@ -44,12 +62,16 @@ export const buildAccessRows = (admins: AccessAdmin[], list: AiAccessList): Acce
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((admin) => {
       const grant = grants.get(admin.id);
+      const site = grant?.enabled ?? false;
+      const bot = admin.bot ?? site;
       return {
         userId: admin.id,
         name: admin.name,
         phone: admin.phone,
-        enabled: grant?.enabled ?? false,
+        enabled: site || bot,
         limit: limitText(grant?.dailyLimit ?? null),
+        partial: site === bot ? null : site ? "site" : "bot",
+        telegramMissing: admin.telegramLinked === false,
       };
     });
 };
@@ -66,7 +88,8 @@ export const validateAccessRows = (rows: AccessRow[]): Record<string, AccessLimi
 };
 
 /**
- * O'zgargan qatorlar → `PATCH` tanalari. Kalit o'zgarsa yoki yoqilgan qatorda limit o'zgarsa. O'chirilgan qatorda
+ * O'zgargan qatorlar → `PATCH` tanalari. Kalit o'zgarsa, yoqilgan qatorda limit o'zgarsa yoki ikki ruxsat farq qilsa
+ * (`partial` — saqlash ularni tenglashtiradi). O'chirilgan qatorda
  * limit saqlangan qiymatida yuboriladi (yashirin maydondagi tahrir ruxsatni olib qo'yishda yo'qolmaydi va limitni
  * sukutga tushirmaydi).
  */
@@ -84,7 +107,7 @@ export const diffAccessRows = (base: AccessRow[], rows: AccessRow[]): AiAccessUp
     }
     const parsed = parseAccessLimit(row.limit);
     if (!parsed.ok) continue;
-    if (!prev.enabled || parsed.value !== savedLimit) {
+    if (!prev.enabled || prev.partial || parsed.value !== savedLimit) {
       updates.push({ userId: row.userId, enabled: true, dailyLimit: parsed.value });
     }
   }
@@ -94,5 +117,7 @@ export const diffAccessRows = (base: AccessRow[], rows: AccessRow[]): AiAccessUp
 /** Saqlangan qatorni yangi asos qilish (qisman saqlashda keyingi urinish faqat qolganlarini yuboradi). */
 export const applyAccessUpdate = (base: AccessRow[], update: AiAccessUpdate): AccessRow[] =>
   base.map((row) =>
-    row.userId === update.userId ? { ...row, enabled: update.enabled, limit: limitText(update.dailyLimit) } : row,
+    row.userId === update.userId
+      ? { ...row, enabled: update.enabled, limit: limitText(update.dailyLimit), partial: null }
+      : row,
   );

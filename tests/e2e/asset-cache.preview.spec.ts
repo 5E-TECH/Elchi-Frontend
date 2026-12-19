@@ -12,6 +12,9 @@ import { expect, test, type Page } from "@playwright/test";
  * shuning uchun `dist` shu yerdagi kichik serverdan Cloudflare Workers assets kabi beriladi: `dist/_headers` qoidalari
  * tartib bilan, qoida bo'lmasa sukut `public, max-age=0, must-revalidate`, ETag va 304. Avvalgi holat (qoidasiz) bilan
  * solishtiriladi: avval har asset 304 edi (jonli o'lchov: 38 tadan 37 tasi).
+ *
+ * Reliz tarqalayotgan daqiqa (2026-12-19): hali yo'q faylga index.html 200 + immutable keladi va brauzer uni fayl
+ * o'rniga saqlaydi. Ilova fayl paydo bo'lgach o'zi tuzalishi shart (`index.html` → `heal`).
  */
 const DIST = resolve(process.cwd(), "dist");
 const CLOUDFLARE_DEFAULT_CACHE = "public, max-age=0, must-revalidate";
@@ -61,17 +64,20 @@ const headersFor = (rules: Rule[], pathname: string) => {
 
 type Served = { path: string; status: number };
 
-/** `dist` — mavjud fayl yoki SPA (`index.html`); `If-None-Match` mos kelsa — 304. `log` — server bergan javoblar. */
-const serveDist = (rules: Rule[]) =>
+/** `dist` — mavjud fayl yoki SPA (`index.html`); `If-None-Match` mos kelsa — 304. `log` — server bergan javoblar; `gone` — hali yo'q fayllar; `stubborn` —
+ * keshi yangilanmaydigan brauzer: fayl faqat `cache: "reload"` so'roviga (saqlanmasdan) beriladi, sahifaga — doim HTML. */
+const serveDist = (rules: Rule[], gone = new Set<string>(), stubborn = false) =>
   new Promise<{ server: Server; origin: string; log: Served[] }>((done) => {
     const log: Served[] = [];
     const server = createServer((request, response) => {
       const pathname = decodeURIComponent(new URL(request.url ?? "/", "http://127.0.0.1").pathname);
       let file = join(DIST, pathname);
-      if (!file.startsWith(DIST + sep) || !existsSync(file) || statSync(file).isDirectory()) file = join(DIST, "index.html");
+      const refetch = stubborn && request.headers["cache-control"] === "no-cache";
+      if ((gone.has(pathname) && !refetch) || !file.startsWith(DIST + sep) || !existsSync(file) || statSync(file).isDirectory()) file = join(DIST, "index.html");
       const body = readFileSync(file);
       const etag = `"${createHash("sha1").update(body).digest("hex")}"`;
       const headers = { "content-type": TYPES[extname(file)] ?? "application/octet-stream", etag, ...headersFor(rules, pathname) };
+      if (refetch && gone.has(pathname)) Object.assign(headers, { "cache-control": "no-store" });
       const status = request.headers["if-none-match"] === etag ? 304 : 200;
       log.push({ path: pathname, status });
       response.writeHead(status, headers).end(status === 304 ? undefined : body);
@@ -125,6 +131,59 @@ test.describe("Kesh: xeshli assets — 1 yil, immutable (04YKjCOD)", () => {
     } finally {
       withRule.server.close();
       withoutRule.server.close();
+    }
+  });
+});
+
+test.describe("Fayl o'rniga keshlangan HTML — ilova o'zi tuzaladi", () => {
+  const bootFiles = () =>
+    Array.from(readFileSync(join(DIST, "index.html"), "utf8").matchAll(/(?:src|href)="(\/assets\/[^"]+\.(?:js|css))"/g), (m) => m[1]);
+
+  for (const [name, pick] of [
+    ["asosiy JS", (file: string) => /\/index-[^/]+\.js$/.test(file)],
+    ["statik import va CSS", (file: string) => /\/vendor-react-[^/]+\.js$|\.css$/.test(file)],
+  ] as const) {
+    test(`⭐ ${name}: fayl paydo bo'lgach keyingi ochishda ilova ochiladi (kesh tozalanmaydi)`, async ({ browser }) => {
+      const files = bootFiles().filter(pick);
+      expect(files.length).toBeGreaterThan(0);
+      const gone = new Set(files);
+      const site = await serveDist(parseHeaders(), gone);
+      const context = await browser.newContext();
+      try {
+        const page = await context.newPage();
+        await page.goto(`${site.origin}/login`);
+        await expect(page.locator("#boot-fallback")).toBeVisible({ timeout: 10_000 });
+        // Fayl hali yo'q — cheksiz qayta yuklanmaydi.
+        await page.waitForTimeout(1_500);
+        expect(site.log.filter((item) => item.path === "/login")).toHaveLength(1);
+
+        gone.clear();
+        await page.goto(`${site.origin}/login`);
+        await expect(page.getByRole("button", { name: "Kirish" })).toBeVisible({ timeout: 30_000 });
+        await expect(page.locator("#boot-fallback")).toHaveCount(0);
+        const styled = await page.evaluate(() => Array.from(document.styleSheets).some((sheet) => sheet.href?.includes("/assets/")));
+        expect(styled).toBe(true);
+        // Bitta tuzatish yuklanishi: ochish + bir marta qayta yuklash.
+        expect(site.log.filter((item) => item.path === "/login")).toHaveLength(3);
+      } finally {
+        await context.close();
+        site.server.close();
+      }
+    });
+  }
+
+  test("⭐ brauzer keshni yangilamasa — bitta qayta yuklash, halqa yo'q, «Ilovani yuklab bo'lmadi» qoladi", async ({ browser }) => {
+    const site = await serveDist(parseHeaders(), new Set(bootFiles().filter((file) => /\/index-[^/]+\.js$/.test(file))), true);
+    const context = await browser.newContext();
+    try {
+      const page = await context.newPage();
+      await page.goto(`${site.origin}/login`);
+      await page.waitForTimeout(4_000);
+      expect(site.log.filter((item) => item.path === "/login")).toHaveLength(2);
+      await expect(page.locator("#boot-fallback")).toBeVisible();
+    } finally {
+      await context.close();
+      site.server.close();
     }
   });
 });

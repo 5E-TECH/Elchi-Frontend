@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PrepareImageError, type PreparedImage } from "./downscaleImage";
+import { MAX_SOURCE_BYTES, PrepareImageError, type PreparedImage } from "./downscaleImage";
 
 /**
  * Sekin internet rejasi 5-qadam (2026-12-19) — isbot surati yuklashdan oldin siqiladi; siqish hech qachon amalni
@@ -13,10 +13,14 @@ vi.mock("./downscaleImage", async (original) => ({
 
 import {
   compressProofImage,
+  isProofFileTooLarge,
   PROOF_COMPRESS_TIMEOUT_MS,
+  PROOF_HEAVY_COMPRESS_TIMEOUT_MS,
+  PROOF_MAX_PHOTO_MB,
   PROOF_MAX_DIM,
   PROOF_QUALITY_STEPS,
   PROOF_TARGET_BYTES,
+  ProofImageTooHeavyError,
 } from "./compressProofImage";
 
 const MB = 1024 * 1024;
@@ -90,5 +94,42 @@ describe("compressProofImage", () => {
     const pending = compressProofImage(photo);
     await vi.advanceTimersByTimeAsync(PROOF_COMPRESS_TIMEOUT_MS);
     expect(await pending).toBe(photo);
+  });
+
+  it("⭐ 10 MB dan katta surat siqiladi; siqilmasa yuborilmaydi (server asl holda olmaydi) — aniq xato", async () => {
+    const photo = file("IMG_200MP.jpg", "image/jpeg", 24 * MB);
+    prepareImage.mockResolvedValueOnce(prepared(430 * 1024));
+    expect((await compressProofImage(photo)).name).toBe("IMG_1.jpg");
+
+    prepareImage.mockRejectedValueOnce(new PrepareImageError("decode_failed"));
+    await expect(compressProofImage(photo)).rejects.toBeInstanceOf(ProofImageTooHeavyError);
+  });
+
+  it("katta suratga sekin telefonda ko'proq vaqt beriladi, osilib qolsa — baribir tugaydi", async () => {
+    vi.useFakeTimers();
+    prepareImage.mockReturnValueOnce(new Promise(() => undefined));
+    const settled = vi.fn();
+    const pending = compressProofImage(file("IMG.jpg", "image/jpeg", 24 * MB)).catch(settled);
+    await vi.advanceTimersByTimeAsync(PROOF_COMPRESS_TIMEOUT_MS);
+    expect(settled).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(PROOF_HEAVY_COMPRESS_TIMEOUT_MS - PROOF_COMPRESS_TIMEOUT_MS);
+    await pending;
+    expect(settled).toHaveBeenCalledWith(expect.any(ProofImageTooHeavyError));
+  });
+});
+
+describe("hajm chegarasi — surat 30 MB, qolgani 10 MB", () => {
+  it("siqish chegarasi bilan bir xil", () => expect(PROOF_MAX_PHOTO_MB * MB).toBe(MAX_SOURCE_BYTES));
+
+  it.each([
+    ["IMG.jpg", "image/jpeg", 30, false],
+    ["IMG.jpg", "image/jpeg", 30.1, true],
+    ["IMG.heic", "", 20, false],
+    ["video.mp4", "video/mp4", 10, false],
+    ["video.mp4", "video/mp4", 12, true],
+    ["hujjat.pdf", "application/pdf", 12, true],
+    ["rasm.gif", "image/gif", 12, true],
+  ])("%s (%s) %d MB — rad: %s", (name, type, size, tooLarge) => {
+    expect(isProofFileTooLarge(file(name, type, size * MB))).toBe(tooLarge);
   });
 });

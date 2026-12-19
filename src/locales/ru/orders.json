@@ -238,7 +238,7 @@
   "mediaProof": "Фото или видео",
   "mediaProofUpload": "Загрузить фото/видео",
   "mediaProofUploadFull": "Загрузить фото или видео",
-  "mediaProofHint": "Фото или видео до {{size}} МБ",
+  "mediaProofHint": "Фото до {{photo}} МБ, видео до {{video}} МБ",
   "mediaProofRequired": "Загрузите фото или видео",
   "mediaProofTooLarge": "Размер файла должен быть до {{size}} МБ",
   "sellMediaProofRequiredNotice": "Фото или видео обязательно для продажи",

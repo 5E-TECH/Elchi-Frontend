@@ -315,7 +315,7 @@ describe("CourierBulkPage — isbot qadami (j9KFyqlS)", () => {
     expect(screen.queryByRole("dialog", { name: "Isbot yuklang" })).not.toBeInTheDocument();
   });
 
-  it("10 MB dan katta fayl rad etiladi — sababi maydon ostida, «Yakunlash» o'chiqligicha", async () => {
+  it("10 MB dan katta video rad etiladi — sababi maydon ostida, «Yakunlash» o'chiqligicha", async () => {
     serve([order("10", "Ali", ["sell_any"])]);
     const user = userEvent.setup();
     renderWithProviders(<CourierBulkPage />);

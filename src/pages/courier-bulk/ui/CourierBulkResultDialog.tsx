@@ -1,6 +1,7 @@
 // dizayn-v2: (maket yo'q) courier-courier-bulk-confirm-dialog, manager-courier-bulk-main
 import { CircleCheck, CircleX } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { getProofImageErrorMessage } from "../../../shared/lib/actionError";
 import { getBackendErrorMessage } from "../../../shared/lib/backendError";
 import { cx } from "../../../shared/lib/cx";
 import { Badge, Button, ButtonIcon, Dialog, TONE_SOFT } from "../../../shared/ui/primitives";
@@ -83,7 +84,7 @@ export const CourierBulkResultDialog = ({ open, result, onClose, onExited }: Pro
       <ul aria-label={t("resultListLabel")} className="m-0 flex list-none flex-col rounded-xl bg-sunken p-0">
         {failures.map(({ order, action, error }, index) => {
           const name = order.customer?.name?.trim() || `#${order.id}`;
-          const reason = getBackendErrorMessage(error) ?? t("resultReasonUnknown");
+          const reason = getBackendErrorMessage(error) ?? getProofImageErrorMessage(error) ?? t("resultReasonUnknown");
           return (
             <li
               key={String(order.id)}

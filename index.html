@@ -138,7 +138,12 @@
           ikkinchi skript (ES5) `<html>` ga `elchi-legacy` qo'yadi. Tarmoqqa bog'liq emas, birinchi kadrdayoq.
         - «Ilovani yuklab bo'lmadi» — ilova moduli (main.tsx yoki uning statik importi) yuklanmadi
           (tarmoq / HTTP xatosi) yoki ishga tushguncha o'z faylimizda xato: `elchi-boot-failed`; internet qaytsa
-          (`online`) sahifa o'zi qayta yuklanadi.
+          (`online`) sahifa o'zi qayta yuklanadi. Fayl o'rniga KESHLANGAN HTML bo'lsa (reliz tarqalayotgan daqiqada
+          hali yo'q faylga Cloudflare index.html beradi, `_headers` esa `/assets/*` ni 1 yil saqlatadi) oddiy qayta
+          yuklash yordam bermaydi: `heal` keshni tarmoqsiz tekshiradi, HTML topsa faylni yangidan oladi va sahifani
+          qayta yuklaydi. CSS uchun ham (uslubsiz sahifa). Tarmoq xatosida qo'shimcha so'rov ketmaydi. Brauzer keshni
+          yangilamasa ham halqa bo'lmaydi: 60 s ichida bitta qayta yuklash (`elchi:boot-heal-at`); `sessionStorage`
+          ishlamasa — umuman yo'q, blok qoladi.
       main.tsx ishga tushishi bilan ikkala blokni o'chiradi — kuzatuvchi shundan keyin hech narsa qilmaydi (keyingi
       xatolar — ErrorBoundary / chunkError). CSP: ichki skriptlar xeshi build'da hisoblanadi (scripts/csp-headers.mjs);
       `eval` / `new Function` / `onclick=` yo'q. Ikkinchi skript ES5 (vergul bilan tugaydigan argument ham yo'q) —
@@ -149,19 +154,56 @@
     <script>
       (function () {
         var root = document.documentElement;
+        var healing = false;
         if (window.elchiModernJs !== true) {
           root.className += " elchi-legacy";
           return;
+        }
+        function isHtml(response) {
+          return /text\/html/i.test(response.headers.get("content-type") || "");
+        }
+        function healFile(url) {
+          return fetch(url, { cache: "only-if-cached", mode: "same-origin" }).then(function (cached) {
+            if (!isHtml(cached)) return false;
+            return fetch(url, { cache: "reload" }).then(function (fresh) {
+              return !fresh.ok || isHtml(fresh) ? false : fresh.arrayBuffer().then(function () { return true; });
+            });
+          }).then(null, function () { return false; });
+        }
+        function reloadOnce() {
+          var key = "elchi:boot-heal-at";
+          var now = new Date().getTime();
+          try {
+            if (Math.abs(now - Number(sessionStorage.getItem(key) || 0)) < 60000) return;
+            sessionStorage.setItem(key, String(now));
+            if (sessionStorage.getItem(key) !== String(now)) return;
+          } catch (error) {
+            return;
+          }
+          location.reload();
+        }
+        function heal() {
+          if (healing || !window.fetch) return;
+          healing = true;
+          var nodes = document.querySelectorAll('script[type="module"][src], link[rel="modulepreload"], link[rel="stylesheet"]');
+          var checks = [];
+          for (var i = 0; i < nodes.length; i += 1) {
+            var url = nodes[i].src || nodes[i].href;
+            if (url.indexOf(location.origin + "/assets/") === 0) checks.push(healFile(url));
+          }
+          Promise.all(checks).then(function (healed) { if (healed.indexOf(true) !== -1) reloadOnce(); });
         }
         function failed() {
           if (!document.getElementById("boot-fallback") || / elchi-boot-failed/.test(root.className)) return;
           root.className += " elchi-boot-failed";
           window.addEventListener("online", function () { location.reload(); });
+          heal();
         }
         window.addEventListener("error", function (event) {
           var target = event.target;
           var file = String(event.filename || "").split(/[?#]/)[0];
           if (target && target.tagName === "SCRIPT" && target.type === "module") failed();
+          else if (target && target.tagName === "LINK" && target.rel === "stylesheet" && document.getElementById("boot-fallback")) heal();
           else if (file.indexOf(location.origin + "/") === 0 && /\.(m?js|jsx|tsx?)$/.test(file)) failed();
         }, true);
       })();
