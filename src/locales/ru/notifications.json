@@ -48,6 +48,7 @@
   },
   "inboxTitle": "Уведомления",
   "inboxDescription": "Полученные вами уведомления",
+  "inboxSettings": "Настройки",
   "hub": {
     "title": "Рассылка",
     "tabsLabel": "Разделы рассылки",

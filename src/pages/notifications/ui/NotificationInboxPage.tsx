@@ -1,5 +1,5 @@
 // dizayn-v2: common-inbox, superadmin-notifications-inbox, courier-inbox-list, superadmin-notifications-push-explain-dialog, courier-inbox-push-explain-dialog, courier-inbox-pwa-install, courier-inbox-pwa-ios-dialog
-import { Bell, BellOff, BellRing, CheckCheck } from "lucide-react";
+import { Bell, BellOff, BellRing, CheckCheck, Settings } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { useUnreadCount } from "../../../entities/notification-inbox";
@@ -11,7 +11,7 @@ import {
 } from "../../../features/push-notifications";
 import { InstallAppCard } from "../../../features/pwa-install";
 import { notify } from "../../../shared/lib/notify";
-import { Button, Card, PageHeader } from "../../../shared/ui/primitives";
+import { Button, buttonClasses, Card, PageHeader } from "../../../shared/ui/primitives";
 import { NotificationInboxList } from "../../../widgets/notification-inbox";
 
 /** Push holat bloki: bloklangan — ogohlantirish, yoqilgan — karta «O'chirib qo'yish» bilan (spec D4, barcha rollar). */
@@ -127,6 +127,15 @@ const NotificationInboxPage = () => {
             >
               {t("markAllRead")}
             </Button>
+            {/* Qaysi xabar va qaysi yo'l bilan kelishi — Sozlamalar → Bildirishnomalar (tekshiruv FE-5, 2026-12-19). */}
+            <Link
+              to="/settings"
+              state={{ tab: "notifications" }}
+              className={buttonClasses({ variant: "secondary", compact: true })}
+            >
+              <Settings size={16} aria-hidden="true" />
+              {t("inboxSettings")}
+            </Link>
           </>
         }
       />

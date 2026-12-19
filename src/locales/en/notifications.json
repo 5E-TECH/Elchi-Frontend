@@ -48,6 +48,7 @@
   },
   "inboxTitle": "Notifications",
   "inboxDescription": "Notifications you have received",
+  "inboxSettings": "Settings",
   "hub": {
     "title": "Send messages",
     "tabsLabel": "Messaging sections",

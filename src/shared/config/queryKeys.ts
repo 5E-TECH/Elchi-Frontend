@@ -14,24 +14,29 @@ export const queryKeys = {
     // `all` prefiksi ostida — "Barchasini o'qilgan" va har o'qish sanoqlarni ham yangilaydi.
     counts: ["notifications-inbox", "counts"] as const,
   },
+  /** O'z bildirishnoma sozlamalari (`GET /notifications/preferences`). */
+  notificationPreferences: ["notification-preferences"] as const,
   /** Qo'lda yuborilgan xabarlar tarixi (`/notifications/sent`). */
   notificationsSent: {
     all: ["notifications-sent"] as const,
     lists: ["notifications-sent", "list"] as const,
     list: (params: object) => ["notifications-sent", "list", params] as const,
-    detail: (dispatchId: string, params: object) => ["notifications-sent", "detail", dispatchId, params] as const,
+    detail: (dispatchId: string, params: object) =>
+      ["notifications-sent", "detail", dispatchId, params] as const,
   },
   /** Auditoriya va bildirishnoma kampaniyalari (KM-2; `/notifications/send` «Auditoriya» rejimi). */
   notificationCampaigns: {
     audience: (target: string) => ["notification-campaigns", "audience", target] as const,
     sample: (target: string) => ["notification-campaigns", "sample", target] as const,
     segments: ["notification-campaigns", "segments"] as const,
-    schedulePolicy: (params: object) => ["notification-campaigns", "schedule-policy", params] as const,
+    schedulePolicy: (params: object) =>
+      ["notification-campaigns", "schedule-policy", params] as const,
     lists: ["notification-campaigns", "list"] as const,
     list: (params: object) => ["notification-campaigns", "list", params] as const,
     detail: (id: string) => ["notification-campaigns", "detail", id] as const,
     report: (id: string) => ["notification-campaigns", "report", id] as const,
-    undelivered: (id: string, params: object) => ["notification-campaigns", "undelivered", id, params] as const,
+    undelivered: (id: string, params: object) =>
+      ["notification-campaigns", "undelivered", id, params] as const,
   },
   branches: {
     all: ["branches"] as const,
@@ -97,8 +102,7 @@ export const queryKeys = {
     actions: ["activity-logs", "actions"] as const,
     entity: (entityType: string, entityId: string) =>
       ["activity-logs", "entity", entityType, entityId] as const,
-    user: (userId: string, params: object) =>
-      ["activity-logs", "user", userId, params] as const,
+    user: (userId: string, params: object) => ["activity-logs", "user", userId, params] as const,
   },
   /** Yetkazish narxi (DAqXPeSy): uchala tarif bo'yicha taxmin, formula sozlamalari. */
   deliveryPricing: {
@@ -137,7 +141,8 @@ export const queryKeys = {
    */
   batches: {
     all: ["batches"] as const,
-    returns: (branchId: string | null, params: object) => ["batches", "returns", branchId, params] as const,
+    returns: (branchId: string | null, params: object) =>
+      ["batches", "returns", branchId, params] as const,
   },
   /** AI moliyaviy yordamchi (`/ai-assistant`, F7PWp6cK) — o'z holati (limit), suhbatlar ro'yxati va suhbat. */
   aiAssistant: {
@@ -170,9 +175,11 @@ export const queryKeys = {
     byId: (id: string) => ["integration-crm", id] as const,
     pipelines: (id: string) => ["integration-crm", id, "pipelines"] as const,
     fields: (id: string) => ["integration-crm", id, "fields"] as const,
-    districts: (id: string, fieldRef: string) => ["integration-crm", id, "district-suggestions", fieldRef] as const,
+    districts: (id: string, fieldRef: string) =>
+      ["integration-crm", id, "district-suggestions", fieldRef] as const,
     summary: (id: string) => ["integration-crm", id, "summary"] as const,
-    dealEvents: (id: string, params: object) => ["integration-crm", id, "deal-events", params] as const,
+    dealEvents: (id: string, params: object) =>
+      ["integration-crm", id, "deal-events", params] as const,
   },
   /** Joriy foydalanuvchi profili (`GET auth/my-profile`) — yagona kesh: auth bootstrap, `useSettings`, `useGetMyProfile`. */
   myProfile: ["user", "profile"] as const,

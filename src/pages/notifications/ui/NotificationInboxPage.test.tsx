@@ -82,7 +82,7 @@ describe("NotificationInboxPage — sarlavha amallari", () => {
   // shaxsiy — sarlavha hamma rolda «Bildirishnomalar», yuborish va SMS havolalari yo'q (ular yon menyudagi
   // «Xabar yuborish» bo'limida).
   it.each(["superadmin", "admin", "market", "courier", "registrator", "manager"])(
-    "%s: sarlavha «Bildirishnomalar», yuborish va SMS havolalari yo'q",
+    "%s: sarlavha «Bildirishnomalar», yuborish va SMS havolalari yo'q; «Sozlamalar» → shaxsiy sozlamalar",
     (role) => {
       render(role);
       expect(
@@ -91,6 +91,7 @@ describe("NotificationInboxPage — sarlavha amallari", () => {
       expect(screen.queryByRole("link", { name: "Xabar yuborish" })).not.toBeInTheDocument();
       expect(screen.queryByRole("link", { name: "SMS" })).not.toBeInTheDocument();
       expect(screen.queryByRole("link", { name: /\/notifications/ })).not.toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Sozlamalar" })).toHaveAttribute("href", "/settings");
     },
   );
 
