@@ -24,6 +24,8 @@ type CourierPickerDialogProps = {
   branchName: string | null;
   /** Biriktirish so'rovi ketmoqda — oyna yopilmaydi, tugma yuklanishda. */
   pending: boolean;
+  /** Oldingi urinish izohi («N ta buyurtma savatdan chiqarildi …») — qidiruv bilan birga tepada, ro'yxat surilsa ham ko'rinadi. */
+  notice?: { title?: string; text: string } | null;
   onClose: () => void;
   onAssign: (courier: DispatchCourier) => void;
 };
@@ -47,6 +49,7 @@ export const CourierPickerDialog = ({
   count,
   branchName,
   pending,
+  notice,
   onClose,
   onAssign,
 }: CourierPickerDialogProps) => {
@@ -144,7 +147,12 @@ export const CourierPickerDialog = ({
         </>
       }
     >
-      <div className="sticky top-0 z-10 -mx-1 bg-raised px-1 pb-1">
+      <div className="sticky top-0 z-10 -mx-1 flex min-w-0 flex-col gap-2 bg-raised px-1 pb-1">
+        {notice ? (
+          <DispatchAlert tone="warning" role="alert" title={notice.title}>
+            {notice.text}
+          </DispatchAlert>
+        ) : null}
         <TextInput
           mode="search"
           value={query}
