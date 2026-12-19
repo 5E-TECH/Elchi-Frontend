@@ -146,6 +146,56 @@ describe("Inbox filtrlari (n1sNvGLn)", () => {
     await waitFor(() => expect(listCalls().at(-1)).toMatchObject({ page: 1, category: "order" }));
   });
 
+  it("2026-12-19 FE-19: kategoriya tanlansa tab sonlari shu kategoriyaniki", async () => {
+    open("/inbox?category=finance");
+    const tabs = await screen.findByRole("tablist", { name: "O'qilganlik bo'yicha" });
+    await waitFor(() =>
+      expect(within(tabs).getByRole("tab", { name: /Barchasi\s*4/ })).toBeInTheDocument(),
+    );
+    expect(within(tabs).getByRole("tab", { name: /O'qilmagan\s*3/ })).toBeInTheDocument();
+  });
+
+  it("2026-12-19 FE-20: sahifa raqami URL'da — qaytganda o'sha sahifa", async () => {
+    open();
+    await screen.findByText("Xabar 1");
+    fireEvent.click(
+      within(screen.getByRole("navigation", { name: "Sahifalar" })).getByRole("button", {
+        name: "3",
+      }),
+    );
+    await waitFor(() => expect(screen.getByTestId("search").textContent).toContain("page=3"));
+    fireEvent.click(within(categoryGroup()).getByRole("button", { name: /^Buyurtma/ }));
+    await waitFor(() => expect(screen.getByTestId("search").textContent).not.toContain("page="));
+  });
+
+  it("2026-12-19 FE-20: `/inbox?page=4` bilan ochilsa 4-sahifa so'raladi", async () => {
+    open("/inbox?page=4");
+    await waitFor(() => expect(listCalls().at(-1)).toMatchObject({ page: 4 }));
+  });
+
+  it("2026-12-19 FE-9: sahifa diapazondan chiqsa (oxirgi qator o'chdi) — oxirgi mavjud sahifaga", async () => {
+    mocks.get.mockImplementation((url: string, cfg?: { params?: { page?: number } }) => {
+      if (url === "notifications/inbox/counts") return Promise.resolve({ data: countsReply });
+      if (url === "notifications/inbox") {
+        const page = cfg?.params?.page ?? 1;
+        return Promise.resolve({
+          data: {
+            data: {
+              items: page > 2 ? [] : [note(page * 100)],
+              unread: 15,
+              meta: { page, limit: 10, total: 11, totalPages: 2 },
+            },
+          },
+        });
+      }
+      return Promise.resolve({ data: { data: {} } });
+    });
+    open("/inbox?page=3");
+    await screen.findByText("Xabar 200");
+    expect(screen.getByTestId("search").textContent).toContain("page=2");
+    expect(screen.queryByText("Xabar 300")).not.toBeInTheDocument();
+  });
+
   it("«O'qilmagan» tabi `unread=1` va `is_read=false`", async () => {
     open();
     await screen.findByText("Xabar 1");
@@ -257,11 +307,28 @@ describe("Inbox qatori — amallar", () => {
   it("qator bosilsa — o'qilgan deb belgilanadi va havolaga o'tiladi", async () => {
     listItems = [note(7, { link: "/orders/edit/7", title: "Buyurtma 7 sotildi" })];
     open();
-    await userEvent.click(await screen.findByRole("button", { name: /Buyurtma 7 sotildi/ }));
+    // FE-8: qator haqiqiy havola — yangi tabda ochsa bo'ladi.
+    const row = await screen.findByRole("link", { name: /Buyurtma 7 sotildi/ });
+    expect(row).toHaveAttribute("href", "/orders/edit/7");
+    await userEvent.click(row);
     await waitFor(() =>
       expect(mocks.patch).toHaveBeenCalledWith("notifications/inbox/7/read", { read: true }),
     );
     expect(screen.getByTestId("path").textContent).toBe("/orders/edit/7");
+  });
+
+  it("2026-12-19 FE-8: yaroqsiz havola (tashqi yoki nisbiy) — qator havola emas, faqat o'qildi", async () => {
+    listItems = [
+      note(21, { link: "https://evil.example/x", title: "Tashqi havola" }),
+      note(22, { link: "orders/1", title: "Nisbiy havola" }),
+    ];
+    open();
+    await userEvent.click(await screen.findByRole("button", { name: /Tashqi havola/ }));
+    await waitFor(() =>
+      expect(mocks.patch).toHaveBeenCalledWith("notifications/inbox/21/read", { read: true }),
+    );
+    expect(screen.getByTestId("path").textContent).toBe("/inbox");
+    expect(screen.queryByRole("link", { name: /Nisbiy havola/ })).not.toBeInTheDocument();
   });
 
   it("AI maslahatchi ogohlantirishi (`ai.advisor_alert`, BE-5 §9) — «Muhim», server havolasi bilan ogohlantirish oynasi", async () => {
@@ -278,7 +345,7 @@ describe("Inbox qatori — amallar", () => {
       }),
     ];
     open();
-    const row = await screen.findByRole("button", { name: /Jiddiy ogohlantirish · Chekda farq bor/ });
+    const row = await screen.findByRole("link", { name: /Jiddiy ogohlantirish · Chekda farq bor/ });
     expect(within(row).getByText("Muhim")).toBeInTheDocument();
     await userEvent.click(row);
     await waitFor(() => expect(screen.getByTestId("path").textContent).toBe("/ai-assistant"));

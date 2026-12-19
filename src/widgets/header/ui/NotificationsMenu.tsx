@@ -19,6 +19,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { useInboxList, useUnreadCount } from "../../../entities/notification-inbox/api/useInbox";
 import type { InboxNotification, NotificationCategory } from "../../../entities/notification-inbox/model/types";
+import { toInAppLink } from "../../../entities/notification-inbox/lib/inAppLink";
 import { useMarkAllInboxRead, useMarkInboxRead } from "../../../features/notification-inbox/api/useInboxMutations";
 import { cx } from "../../../shared/lib/cx";
 import { formatDateTimeLocalized } from "../../../shared/lib/formatDateTime";
@@ -78,7 +79,7 @@ const NotificationRow = ({
   return (
     <li className="flex border-b border-border last:border-b-0">
       <Link
-        to={notification.link || "/inbox"}
+        to={toInAppLink(notification.link)}
         onClick={() => onOpen(notification)}
         className={cx(
           // Panel `overflow-hidden`: fokus halqasi qator ichida (`!` — global `:focus-visible` qatlamsiz).
