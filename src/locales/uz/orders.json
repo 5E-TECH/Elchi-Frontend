@@ -363,6 +363,8 @@
       "not_with_courier": "Buyurtma sizda emas — boshqa kuryerda yoki filialda",
       "not_in_branch": "Buyurtma filialingizda emas — hali kuryerda yoki boshqa joyda",
       "sent_by_other": "Boshqa xodim allaqachon jo'natgan",
+      "order_in_return_batch": "Marketga qaytarish partiyasida — pochta bilan jo'natib bo'lmaydi",
+      "changed": "Shu orada boshqa xodim o'zgartirdi — ro'yxatni yangilab, qayta tekshiring",
       "update_failed": "Yozilmay qoldi — qayta jo'nating"
     },
     "unknownReason": "Sababi aniqlanmadi"

@@ -507,15 +507,9 @@ const CourierOrders = () => {
   // soni ishlatilmaydi (skelet, maket `courier-orders-tab-switcher-open`).
   //
   // «Bekor qilingan» tabida «Jami» (wtmkmJ8h 65c007) — backend `total` i (`courier_cancelled_tab` filtri), qatorlar
-  // esa `visibleRows` (`isUnsentCancelledOrder`) dan. Ikki joyda farq qiladi — xatti-harakat ataylab o'zgartirilmagan:
-  //  (a) hozirgina pochtaga yuborilganlar (`hiddenSentIds`) qatorlardan darhol yashiriladi, `total`
-  //      esa `SendToPost` dan keyingi qayta so'rov kelguncha eski son — vaqtinchalik;
-  //  (b) DOIMIY: backend (order-service `courier_cancelled_tab`, origin/main order-service.service.ts ~982-984)
-  //      filial/HQ qo'lidagi qisman sotuv bola buyurtmalarini ham sanaydi (`holder_type` BRANCH/HQ,
-  //      `parent_order_id` bor, `canceled_post_id` yo'q) — kuryer qo'lidagi bola buyurtmalarni ham filtrlamaydi;
-  //      frontend esa ularni yashiradi (`courierOrdersModel.ts` `isUnsentCancelledOrder`: BRANCH/HQ → false,
-  //      `parentOrderId` bor → false; `courierOrdersModel.test.ts`). Masalan bitta shunday qator bo'lsa — «Jami 1 ta»
-  //      bo'sh ro'yxat ustida. Qaysi tomon to'g'ri — egasi/backend qarori (ochiq savol); bu kesh xatosi emas.
+  // esa `visibleRows` (`isUnsentCancelledOrder`) dan. Qoida bir xil (2026-12-19: filial / Bosh ofis qo'lidagi qisman sotuv
+  // qoldig'ini backend sanamaydi, kuryer qo'lidagisini frontend yashirmaydi). Farq faqat vaqtinchalik: hozirgina
+  // jo'natilganlar (`hiddenSentIds`) qatorlardan darhol yashiriladi, `total` — keyingi javobgacha eski son.
   // Bo'sh ro'yxat (`total` 0) — «Jami 0 ta buyurtma» (fb6aae, `courierOrdersCounts.test.tsx`).
   const freshTotal = isFresh ? (toPositiveNumber(paginationContainer.total) ?? orders.length) : 0;
   const freshHasRows = orders.length > 0;
@@ -552,8 +546,8 @@ const CourierOrders = () => {
   const selectedSendableCount =
     selectableOrders.filter((order) => selectedIds.has(order.id)).length + offPageSelectedIds.length;
   /**
-   * «Hammasini filialga jo'natish — N ta»: butun tab ekranda bo'lsa — ko'rinib turgani (izoh (b): `total` da
-   * ko'rsatilmaydigan qatorlar ham bor), aks holda server soni. Aniq son — jo'natish javobida.
+   * «Hammasini filialga jo'natish — N ta»: butun tab ekranda bo'lsa — ko'rinib turgani (hozirgina jo'natilganlarsiz),
+   * aks holda server soni. Aniq son — jo'natish javobida.
    */
   const unsentTotal =
     activeTab !== "cancelled" || !shownList ? null : totalItems <= itemsPerPage && currentPage === 1 ? selectableOrders.length : totalItems;

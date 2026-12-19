@@ -182,16 +182,6 @@ export const readStaleDispatchOrders = (error: unknown): StaleDispatchOrder[] =>
   return details.order_ids.map((id, index) => ({ id: String(id), status: String(statuses[index] ?? "") }));
 };
 
-/**
- * Qisman biriktirish (2026-12-19): qolganlari biriktirilgan, shular yozilmay qolgan — `data.failed`. Ular savatda
- * qoladi, qayta bosish xavfsiz (avval biriktirilgani xato emas). Eski backend — `[]`.
- */
-export const readFailedAssignments = (payload: unknown): string[] => {
-  const root = asRecord(payload);
-  const { failed } = asRecord(root.data ?? root);
-  return Array.isArray(failed) ? failed.map((item) => String(asRecord(item).order_id ?? "")).filter(Boolean) : [];
-};
-
 /** Izohda ko'pi bilan shuncha buyurtma sababi bilan sanaladi, qolgani — «yana N ta». */
 const STALE_ORDERS_SHOWN = 5;
 

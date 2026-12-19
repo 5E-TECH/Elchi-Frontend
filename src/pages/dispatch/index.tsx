@@ -21,7 +21,9 @@ import type { RootState } from "../../app/config/store";
 import { canViewUsers } from "../../app/lib/access";
 import { useDispatchCarrierLinks } from "../../entities/integrations/dispatch";
 import { readBranchName } from "../../widgets/header/model/userIdentity";
+import { readBackendRejection } from "../../shared/lib/backendReason";
 import { notify } from "../../shared/lib/notify";
+import { describeOrderIssues, readFailedOrders } from "../../shared/lib/orderIssues";
 import { isOutcomeUnknown } from "../../shared/lib/unknownOutcome";
 import { SelectionRegion } from "../../shared/ui/SelectionRegion";
 import { useIsPhone } from "../../shared/ui/primitives/date/useIsPhone";
@@ -34,7 +36,6 @@ import {
   getDispatchStats,
   getDispatchStatusRejection,
   normalizeDispatchOrder,
-  readFailedAssignments,
   readStaleDispatchOrders,
   type DispatchCourier,
 } from "./model/dispatchModel";
@@ -351,19 +352,14 @@ const DispatchPage = () => {
       });
 
       // Yozilmay qolganlari savatda (va tanlovda) qoladi — qayta bosiladi.
-      const failedIds = readFailedAssignments(response).filter((id) => assignedOrderIds.delete(id));
-      if (failedIds.length > 0) {
-        notify.warning(t("assign.failedTitle", { count: failedIds.length }), {
-          description: [
-            assignedOrderIds.size > 0
-              ? t("assign.success", { count: assignedOrderIds.size, courier: courier.name })
-              : "",
-            t("assign.failedText", { orders: failedIds.map((id) => `№${id}`).join(", ") }),
-          ]
-            .filter(Boolean)
-            .join(". "),
-          duration: 12_000,
-        });
+      const failed = readFailedOrders(response).filter(({ orderId }) => assignedOrderIds.delete(orderId));
+      if (failed.length > 0) {
+        notify.warning(
+          assignedOrderIds.size > 0
+            ? t("assign.partialTitle", { done: assignedOrderIds.size, failed: failed.length })
+            : t("assign.failedTitle", { count: failed.length }),
+          { description: t("assign.failedText", { orders: describeOrderIssues(t, failed) }), duration: 12_000 },
+        );
       } else {
         notify.success(t("assign.successTitle"), {
           description: t("assign.success", { count: assignedCount, courier: courier.name }),
@@ -398,6 +394,11 @@ const DispatchPage = () => {
       // Javob kechikdi: biriktirish serverda tugagan bo'lishi mumkin — savat turadi, qayta bosish xavfsiz.
       if (isOutcomeUnknown(error)) {
         notify.warning(t("assign.lateTitle"), { description: t("assign.lateText"), duration: 12_000 });
+        return;
+      }
+      // Shu kuryerga boshqa xodim ham berayapti — hech narsa yozilmadi, savat turadi.
+      if (readBackendRejection(error).reason === "courier_assign_busy") {
+        notify.info(t("assign.busyTitle"), { description: t("assign.busyText") });
         return;
       }
       notify.error(t("assign.errorTitle"), { description: getDispatchErrorMessage(error, t("scanErrors.lookup")) });

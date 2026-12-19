@@ -52,7 +52,7 @@ describe("rad javobi va sabab matnlari", () => {
   });
 
   it("ma'lum sabablar uch tilda bor, noma'lumi — `null`", () => {
-    const reasons = ["not_found", "not_cancelled", "not_with_courier", "not_in_branch", "sent_by_other", "update_failed"];
+    const reasons = ["not_found", "not_cancelled", "not_with_courier", "not_in_branch", "sent_by_other", "order_in_return_batch", "changed", "update_failed"];
     for (const locale of [uz, ru, en]) {
       expect(Object.keys(locale.sendToPost.reasons).sort()).toEqual([...reasons].sort());
     }

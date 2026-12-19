@@ -87,9 +87,12 @@
     "droppedMore": "{{count}} more",
     "failedTitle_one": "{{count}} order not assigned",
     "failedTitle_other": "{{count}} orders not assigned",
-    "failedText": "Still in the basket: {{orders}} — press “Assign” again",
+    "failedText": "{{orders}}. They are still in the basket — press “Assign” again",
     "lateTitle": "The reply is late — the result is unknown",
-    "lateText": "The assignment may still be running on the server. Wait a little and press again — nothing is assigned twice."
+    "lateText": "The assignment may still be running on the server. Wait a little and press again — nothing is assigned twice.",
+    "partialTitle": "Assigned: {{done}}, not assigned: {{failed}}",
+    "busyTitle": "Another employee is assigning orders to this courier right now",
+    "busyText": "Wait a little and press again — the basket has not changed."
   },
   "courierDialog": {
     "title": "Select a courier",

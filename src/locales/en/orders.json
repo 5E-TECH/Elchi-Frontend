@@ -363,6 +363,8 @@
       "not_with_courier": "The order is not with you — another courier or the branch has it",
       "not_in_branch": "The order is not at your branch — still with a courier or elsewhere",
       "sent_by_other": "Already sent by another employee",
+      "order_in_return_batch": "In a batch being returned to the market — cannot be sent by mail",
+      "changed": "Changed by another employee in the meantime — refresh the list and check",
       "update_failed": "Was not saved — send it again"
     },
     "unknownReason": "Reason unknown"

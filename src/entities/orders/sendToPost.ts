@@ -1,4 +1,5 @@
 import { readBackendRejection } from "../../shared/lib/backendReason";
+import { readOrderIssues, type OrderIssue } from "../../shared/lib/orderIssues";
 
 /**
  * BEKORLARNI JO'NATISH — `POST post/cancel` (kuryer → filial, filial menejeri → Bosh ofis; BE 2026-12-19).
@@ -10,7 +11,7 @@ import { readBackendRejection } from "../../shared/lib/backendReason";
 export type SendToPostTarget = readonly string[] | { all: true };
 
 /** Jo'natilmagan bitta buyurtma: `reason` — mashina kodi (matni — {@link sendIssueReasonKey}), `message` — zaxira matn. */
-export type SendToPostIssue = { orderId: string; reason: string | null; message: string | null };
+export type SendToPostIssue = OrderIssue;
 
 export type SendToPostResult = {
   /** Buyurtmalar tushgan pochta; hech narsa ketmasa — `null`. */
@@ -39,19 +40,6 @@ const toCount = (value: unknown): number | null => {
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
 };
 
-/** `[{ order_id, reason, message }]` — raqamsiz qatorlar tashlab yuboriladi, takrori bitta. */
-export const readSendIssues = (value: unknown): SendToPostIssue[] => {
-  if (!Array.isArray(value)) return [];
-  const issues = new Map<string, SendToPostIssue>();
-  for (const item of value) {
-    const row = asRecord(item);
-    const orderId = toText(row.order_id);
-    if (!orderId || issues.has(orderId)) continue;
-    issues.set(orderId, { orderId, reason: toText(row.reason) || null, message: toText(row.message) || null });
-  }
-  return [...issues.values()];
-};
-
 /** Javob tanasi (`{ statusCode, message, data }`) → {@link SendToPostResult}. */
 export const toSendToPostResult = (payload: unknown): SendToPostResult => {
   const body = asRecord(payload);
@@ -60,14 +48,14 @@ export const toSendToPostResult = (payload: unknown): SendToPostResult => {
     postId: toText(data.post_id) || null,
     sentCount: toCount(data.sent_count),
     alreadySentCount: toCount(data.already_sent_count) ?? 0,
-    skipped: readSendIssues(data.skipped),
-    failed: readSendIssues(data.failed),
+    skipped: readOrderIssues(data.skipped),
+    failed: readOrderIssues(data.failed),
   };
 };
 
 /** Rad javobidagi (400 / 403) sabablar: `data.details.skipped`. */
 export const readSendRejectionIssues = (error: unknown): SendToPostIssue[] =>
-  readSendIssues(readBackendRejection(error).details.skipped);
+  readOrderIssues(readBackendRejection(error).details.skipped);
 
 const ISSUE_REASONS = new Set([
   "not_found",
@@ -75,6 +63,8 @@ const ISSUE_REASONS = new Set([
   "not_with_courier",
   "not_in_branch",
   "sent_by_other",
+  "order_in_return_batch",
+  "changed",
   "update_failed",
 ]);
 

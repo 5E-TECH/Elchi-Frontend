@@ -623,7 +623,7 @@ describe("DispatchPage — skanerlash va biriktirish", () => {
       .mockResolvedValueOnce(orderDetail("588", "Ali Valiyev"));
     mocks.assign
       .mockRejectedValueOnce({ response: { status: 504, data: { message: "upstream" } } })
-      .mockResolvedValueOnce({ data: { assigned_order_ids: ["10285"], failed: [{ order_id: "588", message: "x" }] } });
+      .mockResolvedValueOnce({ data: { assigned_order_ids: ["10285"], failed: [{ order_id: "588", reason: "changed", message: "x" }] } });
     const user = userEvent.setup();
     renderWithProviders(<DispatchPage />, { preloadedState: hqRegistrator });
 
@@ -634,8 +634,8 @@ describe("DispatchPage — skanerlash va biriktirish", () => {
     expect(screen.getByText("№10285")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Kuryerga biriktirish — 2 ta" }));
-    expect(await screen.findByText("1 ta buyurtma biriktirilmadi")).toBeInTheDocument();
-    expect(screen.getByText(/Savatda qoldi: №588/)).toBeInTheDocument();
+    expect(await screen.findByText("1 ta buyurtma biriktirildi, 1 tasi biriktirilmadi")).toBeInTheDocument();
+    expect(screen.getByText(/№588 — shu orada boshqa xodim o'zgartirdi\. Ular savatda qoldi/)).toBeInTheDocument();
     expect(screen.queryByText("№10285")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Kuryerga biriktirish — 1 ta" })).toBeInTheDocument();
   });

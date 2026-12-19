@@ -80,9 +80,12 @@
     "droppedOtherBranch": "boshqa filialda",
     "droppedMore": "yana {{count}} ta",
     "failedTitle": "{{count}} ta buyurtma biriktirilmadi",
-    "failedText": "Savatda qoldi: {{orders}} — «Biriktirish»ni yana bosing",
+    "failedText": "{{orders}}. Ular savatda qoldi — «Biriktirish»ni yana bosing",
     "lateTitle": "Javob kechikdi — natija noma'lum",
-    "lateText": "Biriktirish serverda davom etayotgan bo'lishi mumkin. Biroz kutib, yana bosing — ikki marta biriktirilmaydi."
+    "lateText": "Biriktirish serverda davom etayotgan bo'lishi mumkin. Biroz kutib, yana bosing — ikki marta biriktirilmaydi.",
+    "partialTitle": "{{done}} ta buyurtma biriktirildi, {{failed}} tasi biriktirilmadi",
+    "busyTitle": "Bu kuryerga hozir boshqa xodim ham buyurtma beryapti",
+    "busyText": "Biroz kutib, yana bosing — savat o'zgarmadi."
   },
   "courierDialog": {
     "title": "Kuryerni tanlang",
