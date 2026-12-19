@@ -386,16 +386,20 @@ describe("cards1111 — Kartalar oynasi", () => {
       "1 850 000",
     ]);
     expect(within(ledger).getByRole("button", { name: "Excelga yuklash" })).toBeInTheDocument();
-    // Sukut davr — «Bu oy»: `from_date` doim boriladi (backend davrsiz 2000 dan ortiq yozuvni rad etadi).
+    // Sukut davr — «Bu oy»: `from_date` doim boriladi (backend davrsiz 2000 dan ortiq yozuvni rad etadi). Chegaralar —
+    // ish kuni boshi (sukut 00:00 — Toshkent yarim tuni = 19:00Z) va keyingi ish kuni boshidan 1 ms oldin.
     const ledgerCalls = http.get.mock.calls.filter(([url]) => url === "finance/cashbox/cards/2/ledger");
     expect(ledgerCalls[0][1]).toEqual({
       params: {
-        from_date: expect.stringMatching(/^\d{4}-\d{2}-01T00:00:00\+05:00$/),
-        to_date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T23:59:59\.999\+05:00$/),
+        from_date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T19:00:00\.000Z$/),
+        to_date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T18:59:59\.999Z$/),
         page: 1,
         limit: 20,
       },
     });
+    // Oy boshidan (Toshkent): 1-sana 00:00 +05:00.
+    const fromDate = new Date(ledgerCalls[0][1].params.from_date as string);
+    expect(new Date(fromDate.getTime() + 5 * 3_600_000).getUTCDate()).toBe(1);
   });
 
   it("ledger without a period: the backend «2000 dan ortiq» 400 shows a localized hint, not a retry loop", async () => {

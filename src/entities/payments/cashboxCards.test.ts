@@ -1,4 +1,5 @@
-import { normalizeCashboxCardLedger } from "./cashboxCards";
+import { setBusinessDaySchedule } from "../../shared/lib/businessDay";
+import { cashboxCardLedgerQuery, normalizeCashboxCardLedger } from "./cashboxCards";
 
 /**
  * Karta ko'chirmasi normalizatori (2026-12-19, maket v3): tarix qatorining manba maydonlari, gateway nomlari
@@ -137,5 +138,31 @@ describe("normalizeCashboxCardLedger", () => {
       },
     });
     expect(ledger.items[0]).toMatchObject({ created_by_user: null, source_user: null, source_branch: null });
+  });
+});
+
+describe("cashboxCardLedgerQuery — davr chegaralari ish kuni bo'yicha", () => {
+  afterEach(() => setBusinessDaySchedule([]));
+
+  it("default 00:00: Tashkent midnight to the end of the last day", () => {
+    expect(cashboxCardLedgerQuery({ from: "2026-12-01", to: "2026-12-19" })).toEqual({
+      from_date: "2026-11-30T19:00:00.000Z",
+      to_date: "2026-12-19T18:59:59.999Z",
+    });
+  });
+
+  it("«Kun almashish vaqti» 03:00: from the 03:00 start of the first day to 02:59:59.999 after the last day", () => {
+    setBusinessDaySchedule([{ from: "2026-01-01", time: "03:00" }]);
+    // 1-dekabr 01:30 dagi to'lov 30-noyabr ish kuniga tegishli — dekabr ko'chirmasiga kirmaydi; 20-dekabr 01:00 dagisi
+    // esa 19-dekabr ish kuniga — kiradi (guruh `day_key` bilan bir xil qoida).
+    expect(cashboxCardLedgerQuery({ from: "2026-12-01", to: "2026-12-19" })).toEqual({
+      from_date: "2026-11-30T22:00:00.000Z",
+      to_date: "2026-12-19T21:59:59.999Z",
+    });
+  });
+
+  it("no period / invalid key — no bound", () => {
+    expect(cashboxCardLedgerQuery({ from: "", to: "" })).toEqual({});
+    expect(cashboxCardLedgerQuery({ from: "19.12.2026", to: "x" })).toEqual({});
   });
 });

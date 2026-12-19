@@ -15,7 +15,7 @@ void t18.init({
   resources: { uz: { payments: uz, ui: uzUi } },
   defaultNS: "payments",
   interpolation: { escapeValue: false },
-  initImmediate: false,
+  initAsync: false,
 });
 const t = (key: string, options?: Record<string, unknown>) => t18.t(key, options) as string;
 
@@ -173,6 +173,13 @@ describe("cardLedgerRowView", () => {
       typeLabel: "Naqdga",
     });
     expect(cardLedgerRowView(movement({ kind: "cash_to_card" }), t, viewer).title).toBe("Naqd kassadan");
+    // en: sarlavha va tur bir xil («To cash») — ostida takrorlanmaydi.
+    const en = (key: string) => (key === "cashboxCards.ledger.toCash" || key === "cashboxCards.ledger.kind.card_to_cash" ? "To cash" : key);
+    expect(cardLedgerRowView(movement({ kind: "card_to_cash" }), en, viewer)).toMatchObject({
+      title: "To cash",
+      typeLabel: null,
+      typeLabelShort: null,
+    });
   });
 });
 

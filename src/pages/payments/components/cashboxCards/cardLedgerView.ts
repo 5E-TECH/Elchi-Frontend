@@ -87,7 +87,8 @@ const movementView = (row: CashboxCardLedgerRow, t: Translate, viewer: CardLedge
     typeLabel = t("cashboxCards.ledger.counterpartyUnknown");
   } else if (row.kind === "card_to_cash" || row.kind === "cash_to_card") {
     title = t(row.kind === "card_to_cash" ? "cashboxCards.ledger.toCash" : "cashboxCards.ledger.fromCash");
-    typeLabel = kindLabel;
+    // en: «To cash» / «To cash» — bir xil bo'lsa ostida takrorlanmaydi.
+    typeLabel = title === kindLabel ? null : kindLabel;
   }
   return {
     icon: transfer ? "transfer" : "cash",

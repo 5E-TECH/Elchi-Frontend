@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { API_ENDPOINTS } from "../../shared/api";
 import { api } from "../../shared/api/api";
+import { businessDayStartMs } from "../../shared/lib/businessDay";
 import { downloadXlsx } from "../../shared/lib/exportFile";
 import { refreshCashboxQueries } from "./index";
 import { shiftCheckSettingsKey } from "./shiftAccountCheck";
@@ -281,13 +282,18 @@ export const normalizeCashboxCardLedger = (value: unknown): CashboxCardLedger =>
   };
 };
 
+const nextDayKey = (key: string) =>
+  new Date(Date.parse(`${key}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+
 /**
- * Ko'chirma sanalari: backend `new Date(from_date)` va `created_at <= to_date` — kun Toshkent vaqti bilan to'liq
- * olinadi (`to` kunining oxirigacha).
+ * Ko'chirma sanalari: backend `new Date(from_date)` va `created_at <= to_date`. Chegaralar — ISH KUNI («Kun almashish
+ * vaqti», `businessDay.ts`): `from` kunining boshidan `to` kunining oxirigacha (keyingi ish kuni boshidan 1 ms oldin).
+ * Qatorlar ham ish kuni bo'yicha guruhlanadi (`day_key`) — chegara kunlari jami chala chiqmaydi. Sukut 00:00 da —
+ * Toshkent yarim tuni (avvalgidek).
  */
 export const cashboxCardLedgerQuery = ({ from, to }: Pick<CashboxCardLedgerParams, "from" | "to">) => ({
-  ...(from ? { from_date: `${from}T00:00:00+05:00` } : {}),
-  ...(to ? { to_date: `${to}T23:59:59.999+05:00` } : {}),
+  ...(from && DAY_KEY.test(from) ? { from_date: new Date(businessDayStartMs(from)).toISOString() } : {}),
+  ...(to && DAY_KEY.test(to) ? { to_date: new Date(businessDayStartMs(nextDayKey(to)) - 1).toISOString() } : {}),
 });
 
 // ───────────────────────── so'rovlar ─────────────────────────
