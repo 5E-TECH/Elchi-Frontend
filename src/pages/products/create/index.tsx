@@ -4,13 +4,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Pencil, Store, Tag, Trash2, TriangleAlert } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { PRODUCT_LIST_MAX_LIMIT, useProducts } from "../../../entities/product";
 import { ProductThumb } from "../../../entities/product/ui/ProductThumb";
 import { useMarkets } from "../../../entities/markets";
 import { cx } from "../../../shared/lib/cx";
 import { formatNumberLocalized } from "../../../shared/lib/formatMoney";
 import { isInactiveMarketStatus, unwrapMarketPayload } from "../../../shared/lib/marketStatus";
+import { useGoBack } from "../../../shared/lib/navigationHistory";
 import { notify } from "../../../shared/lib/notify";
 import {
   Badge,
@@ -87,8 +88,6 @@ const priceCell = (product: Product) => <ProductPrice product={product} />;
 const CreateProductPage = () => {
   const { t, i18n } = useTranslation("products");
   const language = i18n.resolvedLanguage ?? i18n.language;
-  const navigate = useNavigate();
-  const location = useLocation();
   const queryClient = useQueryClient();
   const [editTarget, setEditTarget] = useState<Product | null>(null);
   const [picked, pick] = usePickedImage();
@@ -290,11 +289,8 @@ const CreateProductPage = () => {
   );
 
   // ─── Ko'rinish ───────────────────────────────────────────────────────────────
-  const goBack = () => {
-    // Ro'yxatdan kelingan bo'lsa — o'sha filtrlar bilan orqaga; havoladan ochilgan bo'lsa — ro'yxatga.
-    if (location.key !== "default") navigate(-1);
-    else navigate("/products");
-  };
+  // Ro'yxatdan kelingan bo'lsa — o'sha filtrlar bilan orqaga; havoladan ochilgan bo'lsa — ro'yxatga.
+  const goBack = useGoBack("/products");
 
   const marketLabel = marketName ? (
     <span className="inline-flex items-center gap-2">

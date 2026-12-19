@@ -1,5 +1,5 @@
 // dizayn-v2: manager-warehouse-detail
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useId, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { PackageOpen, SearchX, Truck } from "lucide-react";
@@ -8,6 +8,8 @@ import { useOrders } from "../../../../entities/order/api/orderApi";
 import { isCourierHeldOrder } from "../../../../entities/orders/custody";
 import type { OrderListItem, OrderListParams, OrderStatus } from "../../../../entities/order/types/order";
 import { formatPhone } from "../../../../shared/lib/formatPhone";
+import { useUrlSearch, useUrlState } from "../../../../shared/lib/urlState";
+import { usePagination } from "../../../../shared/lib/usePagination";
 import {
   Badge,
   Button,
@@ -28,7 +30,11 @@ import { useWarehouseText } from "../../model/useWarehouseText";
 
 /** Backend `GET /orders` qabul qiladigan sahifa hajmlari (`DEFAULT_ALLOWED_LIMITS`). */
 const PAGE_SIZES = [10, 25, 50] as const;
-const SEARCH_DEBOUNCE_MS = 400;
+/** URL kalitlari — pastdagi «Qoldiq | Tarix» kartasiniki bilan to'qnashmasin (ega 2026-12-19). */
+const OUT_PAGE_PARAMS = { pageParam: "out_page", limitParam: "out_limit" } as const;
+const RESETS_PAGE = [OUT_PAGE_PARAMS.pageParam] as const;
+/** «№53» / «#53» — raqamning o'zi. */
+const normalizeSearch = (value: string) => value.trim().replace(/^[№#]+\s*/u, "");
 
 /**
  * Chiplar (maket). E01 (ombor e2e, 2026-12-16): «Kuryerda» holatdan emas, posilka KIMDA turganidan —
@@ -96,22 +102,19 @@ export const OutgoingOrdersCard = () => {
   const canDispatch = useSelector(canViewDispatchPage);
   const titleId = useId();
   const { useGetOrders } = useOrders();
-  const [chip, setChip] = useState<Chip>("all");
-  const [searchText, setSearchText] = useState("");
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState<number>(PAGE_SIZES[0]);
-  const searchTimer = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(searchTimer.current), []);
-
-  const commitSearch = (value: string) => {
-    window.clearTimeout(searchTimer.current);
-    const next = value.trim().replace(/^[№#]+\s*/u, "");
-    if (next !== search) {
-      setSearch(next);
-      setPage(1);
-    }
-  };
+  const [chip, setChip] = useUrlState<Chip>("out", "all", { allowed: CHIP_ORDER, resets: RESETS_PAGE });
+  const {
+    text: searchText,
+    value: search,
+    setText: setSearchText,
+    commit: commitSearch,
+  } = useUrlSearch({ param: "out_search", resets: RESETS_PAGE, normalize: normalizeSearch });
+  const { page, limit, setPage, setLimit } = usePagination({
+    key: "warehouseOutgoing",
+    defaultLimit: PAGE_SIZES[0],
+    allowedLimits: PAGE_SIZES,
+    ...OUT_PAGE_PARAMS,
+  });
 
   const searchPart = search ? { search } : {};
   const query = useGetOrders({ ...BASE_PARAMS, ...searchPart, ...CHIP_PARAMS[chip], page, limit }, true, undefined, {
@@ -266,10 +269,7 @@ export const OutgoingOrdersCard = () => {
           pageSize={limit}
           total={total}
           onPageChange={setPage}
-          onPageSizeChange={(next) => {
-            setLimit(next);
-            setPage(1);
-          }}
+          onPageSizeChange={setLimit}
           pageSizeOptions={PAGE_SIZES}
           disabled={query.isFetching}
           summary={(range) => t("outgoing.pagination", range)}
@@ -289,11 +289,8 @@ export const OutgoingOrdersCard = () => {
   const chips = CHIP_ORDER.map((value) => ({ value, label: t(`outgoing.chips.${value}`) }));
 
   const clearFilters = () => {
-    window.clearTimeout(searchTimer.current);
-    setSearchText("");
-    setSearch("");
+    commitSearch("");
     setChip("all");
-    setPage(1);
   };
 
   return (
@@ -318,11 +315,7 @@ export const OutgoingOrdersCard = () => {
         <TextInput
           mode="search"
           value={searchText}
-          onValueChange={(value) => {
-            setSearchText(value);
-            window.clearTimeout(searchTimer.current);
-            searchTimer.current = window.setTimeout(() => commitSearch(value), SEARCH_DEBOUNCE_MS);
-          }}
+          onValueChange={setSearchText}
           onClear={() => commitSearch("")}
           onSearch={commitSearch}
           placeholder={t("outgoing.searchPlaceholder")}
@@ -335,10 +328,7 @@ export const OutgoingOrdersCard = () => {
               key={item.value}
               aria-pressed={chip === item.value}
               className={CHIP}
-              onClick={() => {
-                setChip(item.value);
-                setPage(1);
-              }}
+              onClick={() => setChip(item.value)}
             >
               {item.label}
               {counts[item.value] !== null ? (

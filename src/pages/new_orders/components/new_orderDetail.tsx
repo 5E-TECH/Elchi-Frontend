@@ -1,6 +1,6 @@
 // dizayn-v2: superadmin-neworders-market-orders, superadmin-neworders-receive-confirm-dialog, admin-neworders-market-detail, admin-neworders-market-confirm-dialog, manager-new-orders-market-detail, manager-new-orders-receive-confirm-dialog, manager-new-orders-delete-confirm-dialog, registrator-new-orders-market-detail, registrator-new-orders-market-detail-receive-dialog, registrator-new-orders-market-detail-delete-dialog, market-new-orders-list, market-new-orders-delete-dialog
 import { memo, useCallback, useMemo, useRef, useState } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { AlertTriangle, Check, Clock, Info, ScanLine, SearchX } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
@@ -19,7 +19,9 @@ import { readQrScopeText } from "../../../shared/lib/coverageReasons";
 import { formatTimeLocalized } from "../../../shared/lib/formatDateTime";
 import { formatMoneyLocalized, formatNumberLocalized } from "../../../shared/lib/formatMoney";
 import { formatPhone } from "../../../shared/lib/formatPhone";
+import { useGoBack } from "../../../shared/lib/navigationHistory";
 import { notify } from "../../../shared/lib/notify";
+import { useUrlSearch, useUrlSort } from "../../../shared/lib/urlState";
 import { useOrderQrScanner } from "../../../shared/lib/useOrderQrScanner";
 import {
   Badge,
@@ -31,7 +33,6 @@ import {
   Skeleton,
   TextInput,
   type DataTableSelection,
-  type DataTableSort,
 } from "../../../shared/ui/primitives";
 import { useIsPhone } from "../../../shared/ui/primitives/date/useIsPhone";
 import { extractScannerToken, normalizeScannerCandidates } from "../../../shared/lib/scanToken";
@@ -51,6 +52,7 @@ import { MarketOrdersTable } from "./marketOrders/MarketOrdersTable";
 import { SelectionBar } from "./marketOrders/SelectionBar";
 import {
   DEFAULT_MARKET_ORDERS_SORT,
+  MARKET_ORDERS_SORT_KEY,
   findDuplicatePhoneGroups,
   matchesMarketOrderSearch,
   pickUnselectedPreview,
@@ -93,7 +95,7 @@ const NewOrderDetail = () => {
   const { t, i18n } = useTranslation(["newOrders", "orders", "common"]);
   const language = i18n.resolvedLanguage ?? i18n.language;
   const navigate = useNavigate();
-  const location = useLocation();
+  const goBack = useGoBack("/new-orders");
   const { marketId = "" } = useParams();
   const roleState = useSelector((state: RootState) => state.role);
   const currentUser = useSelector((state: RootState) => state.user.user as Record<string, unknown> | null);
@@ -126,8 +128,9 @@ const NewOrderDetail = () => {
   const [deleteTarget, setDeleteTarget] = useState<MarketOrder | null>(null);
   const [isReceiveConfirmOpen, setIsReceiveConfirmOpen] = useState(false);
   const [receivedOrderIds, setReceivedOrderIds] = useState<Set<string>>(new Set());
-  const [search, setSearch] = useState("");
-  const [sort, setSort] = useState<DataTableSort | null>(DEFAULT_MARKET_ORDERS_SORT);
+  // Qidiruv va saralash URL'da: buyurtma ichiga kirib qaytganda saqlanadi.
+  const { text: search, setText: setSearch, commit: commitSearch } = useUrlSearch();
+  const [sort, setSort] = useUrlSort("sort", DEFAULT_MARKET_ORDERS_SORT, [MARKET_ORDERS_SORT_KEY]);
   const pendingScanOrderIdsRef = useRef<Set<string>>(new Set());
   const receivedScanKeysRef = useRef<Set<string>>(new Set());
   /**
@@ -710,8 +713,7 @@ const NewOrderDetail = () => {
           setSelectedIds(new Set());
           if (isAll) {
             // Hammasi qabul qilindi — ro'yxatga qaytish (havoladan ochilgan bo'lsa — «Qabul va yaratish»).
-            if (location.key !== "default") navigate(-1);
-            else navigate("/new-orders");
+            goBack();
           } else {
             void refetch();
           }
@@ -726,10 +728,9 @@ const NewOrderDetail = () => {
       },
     );
   }, [
-    location.key,
+    goBack,
     logReceived,
     markReceived,
-    navigate,
     orders.length,
     receiveMutation,
     refetch,
@@ -782,6 +783,7 @@ const NewOrderDetail = () => {
       mode="search"
       value={search}
       onValueChange={setSearch}
+      onClear={() => commitSearch("")}
       placeholder={isMarketRole ? t("marketOrders.marketSearchPlaceholder") : t("marketOrders.searchPlaceholder")}
       aria-label={t("marketOrders.searchLabel")}
       className="min-w-0 max-w-[480px] flex-[1_1_320px]"
@@ -862,7 +864,7 @@ const NewOrderDetail = () => {
             title={t("marketOrders.noMatchTitle")}
             description={t("marketOrders.noMatchDescription")}
             action={
-              <Button variant="secondary" size="sm" onClick={() => setSearch("")}>
+              <Button variant="secondary" size="sm" onClick={() => commitSearch("")}>
                 {t("marketOrders.clearSearch")}
               </Button>
             }

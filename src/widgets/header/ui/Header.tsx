@@ -7,6 +7,7 @@ import { useNavigate } from "react-router-dom";
 import type { RootState } from "../../../app/config/store";
 import { canSearchOrderList, canViewOrderDetail, canViewOrders, canViewUsers } from "../../../app/lib/access";
 import { getUserRoleLabelKey, roleHasGlobalSearch, roleHasScanner } from "../../../entities/user/lib/role";
+import { MENU_NAVIGATION } from "../../../shared/lib/navigationHistory";
 import { openScanner } from "../../../shared/lib/scanner/scannerHost";
 import { useActiveScanTarget } from "../../../shared/lib/scanner/scanTargets";
 import { preloadScannerCamera } from "../../../shared/ui/camera/loadScannerCamera";
@@ -16,6 +17,7 @@ import { Button, IconButton } from "../../../shared/ui/primitives";
 import { useMobileMenu } from "../../Sidebar/model/shellNav";
 import { createHeaderShortcutState, nextHeaderShortcut } from "../model/headerShortcuts";
 import { useHeaderSearch } from "../model/useHeaderSearch";
+import { useInstalledWindow } from "../model/useInstalledWindow";
 import { DESKTOP_QUERY, matchesMedia, useMediaQuery } from "../model/useMediaQuery";
 import {
   TOPBAR_BRANCH_ROLES,
@@ -25,6 +27,7 @@ import {
   readDisplayName,
 } from "../model/userIdentity";
 import HeaderSearch from "./HeaderSearch";
+import HistoryButtons from "./HistoryButtons";
 import NotificationsMenu from "./NotificationsMenu";
 import SearchScreen from "./SearchScreen";
 import ShortcutsDialog from "./ShortcutsDialog";
@@ -39,6 +42,7 @@ import UserMenu from "./UserMenu";
  *   768–1023: [menyu] ……… [Skanerlash] [qidiruv] [qo'ng'iroqcha] [avatar ▾]
  *   < 768:   [menyu] ……… [qidiruv] [qo'ng'iroqcha] [avatar ▾]   — har biri 44px
  *
+ * O'rnatilgan ilovada (PWA oynasi, ≥ 768) qidiruvdan oldin «Orqaga» · «Oldinga» (`HistoryButtons`).
  * Profil, sozlamalar, tezkor tugmalar, mavzu, til va «Chiqish» — profil menyusida (`UserMenu`).
  * Planshet/telefondagi qidiruv tugmasi maketda yo'q (u yerda qidiruv sahifa tepasida) — sahifalar 4-bosqichda
  * ko'chguncha global qidiruvga yagona yo'l, shuning uchun saqlangan.
@@ -94,6 +98,7 @@ const Header = ({ onMenuClick }: HeaderProps) => {
   });
   const desktopInputRef = useRef<HTMLInputElement>(null);
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
+  const isInstalledWindow = useInstalledWindow();
   const [searchScreenOpen, setSearchScreenOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const shortcutRef = useRef(createHeaderShortcutState());
@@ -158,7 +163,7 @@ const Header = ({ onMenuClick }: HeaderProps) => {
       if (!shortcut) return;
       event.preventDefault();
       if (shortcut === "help") setShortcutsOpen(true);
-      else navigate(shortcut === "orders" ? "/orders" : "/batches");
+      else navigate(shortcut === "orders" ? "/orders" : "/batches", { state: MENU_NAVIGATION });
     };
 
     window.addEventListener("keydown", onKeyDown);
@@ -178,6 +183,9 @@ const Header = ({ onMenuClick }: HeaderProps) => {
         onClick={onMenuClick ?? mobileMenu.open}
         className="lg:hidden"
       />
+
+      {/* O'rnatilgan ilovada brauzerning «orqaga» / «oldinga» tugmalari yo'q — qidiruvsiz rolda (investor) ham. */}
+      {isInstalledWindow ? <HistoryButtons /> : null}
 
       {isDesktop && hasSearch ? (
         <HeaderSearch search={search} listId={`${searchId}-list`} inputRef={desktopInputRef} />

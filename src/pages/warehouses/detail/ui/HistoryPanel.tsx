@@ -27,6 +27,7 @@ import {
   type Tone,
 } from "../../../../shared/ui/primitives";
 import { cx } from "../../../../shared/lib/cx";
+import { usePagination } from "../../../../shared/lib/usePagination";
 import { PANEL_FOOT } from "../../model/classes";
 import { HistorySummary } from "./HistorySummary";
 import { MOVEMENT_ICON, useWarehouseText } from "../../model/useWarehouseText";
@@ -34,6 +35,7 @@ import { useDebouncedValue } from "../model/useDebouncedValue";
 import {
   EMPTY_HISTORY_FILTERS,
   HISTORY_KINDS,
+  HISTORY_PAGE_PARAMS,
   hasHistoryFilters,
   historyRequestParams,
   normalizeOrderQuery,
@@ -86,15 +88,12 @@ const removeReasonOf = (note: string | null | undefined) =>
 export const HistoryPanel = ({ warehouseId, filters, onFiltersChange }: HistoryPanelProps) => {
   const text = useWarehouseText();
   const { t } = text;
-  const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState<number>(PAGE_SIZES[0]);
-  const filtersKey = JSON.stringify(filters);
-  const [pageFor, setPageFor] = useState(filtersKey);
-  if (pageFor !== filtersKey) {
-    // Filtr o'zgardi — birinchi sahifa.
-    setPageFor(filtersKey);
-    setPage(1);
-  }
+  const { page, limit, setPage, setLimit } = usePagination({
+    key: "warehouseHistory",
+    defaultLimit: PAGE_SIZES[0],
+    allowedLimits: PAGE_SIZES,
+    ...HISTORY_PAGE_PARAMS,
+  });
   const query = useWarehouseMovements(warehouseId, historyRequestParams(filters, page, limit));
   const { data, isFetching, isPlaceholderData } = query;
 
@@ -426,10 +425,7 @@ export const HistoryPanel = ({ warehouseId, filters, onFiltersChange }: HistoryP
               pageSize={limit}
               total={total}
               onPageChange={setPage}
-              onPageSizeChange={(next) => {
-                setLimit(next);
-                setPage(1);
-              }}
+              onPageSizeChange={setLimit}
               pageSizeOptions={PAGE_SIZES}
               disabled={isFetching}
               summary={(range) => t("detail.movements.pagination", range)}

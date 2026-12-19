@@ -41,6 +41,7 @@ import { api } from "../../../shared/api/api";
 import { API_ENDPOINTS } from "../../../shared/api";
 import { formatDateTimeLocalized } from "../../../shared/lib/formatDateTime";
 import { formatMoneyLocalized, formatNumberLocalized } from "../../../shared/lib/formatMoney";
+import { useReturnNavigate } from "../../../shared/lib/navigationHistory";
 import { notify } from "../../../shared/lib/notify";
 import { useOrderQrScanner } from "../../../shared/lib/useOrderQrScanner";
 import {
@@ -284,6 +285,7 @@ const MailDetailPage = () => {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
   const navigate = useNavigate();
+  const returnTo = useReturnNavigate();
   const isPhone = useIsPhone();
   const postId = id;
   const { role } = useSelector((state: RootState) => state.role);
@@ -1114,9 +1116,10 @@ const MailDetailPage = () => {
     t,
   ]);
 
+  // Ro'yxatdan kelingan bo'lsa — uning oxirgi holatiga (filtr, sahifa, skroll), aks holda tab manziliga.
   const handleBack = useCallback(() => {
-    navigate(`${getMailTabPath(normalizeMailTab(fromTab))}${fromSearch}`);
-  }, [fromSearch, fromTab, navigate]);
+    returnTo(`${getMailTabPath(normalizeMailTab(fromTab))}${fromSearch}`);
+  }, [fromSearch, fromTab, returnTo]);
 
   const count = useCallback((value: number) => formatNumberLocalized(value, { language }), [language]);
 
@@ -1793,9 +1796,9 @@ const MailDetailPage = () => {
       ).length ?? 0;
 
     if (remainingOrders === 0) {
-      navigate(getMailTabPath("today"));
+      returnTo(getMailTabPath("today"));
     }
-  }, [clearSelection, navigate, refetchRegularDetail, selectedIds]);
+  }, [clearSelection, refetchRegularDetail, returnTo, selectedIds]);
 
   // ─── «Manzilni tanlang» oynasini ochish (jo'natish) ──────────────────────
   // Manzil filiallar (faol REGIONAL/HYBRID, menejeri bilan) bitta so'rovda. Avvalgi GET /branches +
@@ -2070,7 +2073,7 @@ const MailDetailPage = () => {
         }
         if (result.post_deleted) {
           notify.info(t("deleteFromPostEmptied"));
-          navigate(getMailTabPath("today"));
+          returnTo(getMailTabPath("today"));
           return;
         }
         await refetchRegularDetail();
@@ -2078,7 +2081,7 @@ const MailDetailPage = () => {
         setDeleteError(getBackendErrorMessage(error) ?? t("deleteFromPostFailed"));
       }
     },
-    [postId, deleteTargetIds, deleteFromPost, closeDeleteConfirm, clearSelection, t, navigate, refetchRegularDetail],
+    [postId, deleteTargetIds, deleteFromPost, closeDeleteConfirm, clearSelection, t, returnTo, refetchRegularDetail],
   );
 
   // ─── Yuklanish ────────────────────────────────────────────────────────────

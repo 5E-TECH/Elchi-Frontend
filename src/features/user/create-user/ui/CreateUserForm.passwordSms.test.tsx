@@ -176,7 +176,7 @@ describe("CreateUserForm — parol SMS (aidsxJ2H, maket `superadmin-users-create
     expect(screen.getByRole("form", { name: "Admin qo'shish" })).toBeInTheDocument();
   });
 
-  it("«Qo'lda kiritish»: parol maydoni chiqadi, siyosat tekshiriladi; belgi olib tashlansa `must_change_password: false`; avvalgidek `navigate(-1)`", async () => {
+  it("«Qo'lda kiritish»: parol maydoni chiqadi, siyosat tekshiriladi; belgi olib tashlansa `must_change_password: false`; ro'yxatga qaytiladi", async () => {
     const user = userEvent.setup();
     const { container } = renderWithProviders(<CreateUserForm />, { preloadedState: superadminState });
     await user.click(screen.getByRole("radio", { name: /^Market/ }));
@@ -219,7 +219,7 @@ describe("CreateUserForm — parol SMS (aidsxJ2H, maket `superadmin-users-create
       must_change_password: false,
     });
     expect(mocks.createMarket.mock.calls[0][0]).not.toHaveProperty("passwordRepeat");
-    expect(mocks.navigate).toHaveBeenCalledWith(-1);
+    expect(mocks.navigate).toHaveBeenCalledWith("/all-users");
     expect(screen.queryByRole("dialog", { name: "Foydalanuvchi yaratildi" })).not.toBeInTheDocument();
   });
 
@@ -329,7 +329,7 @@ describe("CreateUserForm — parol SMS (aidsxJ2H, maket `superadmin-users-create
     expect(mocks.navigate).toHaveBeenCalledWith("/all-users/78");
   });
 
-  it("HYBRID menejer market yaratsa, «Qo'lda kiritish» — avvalgidek `navigate(-1)`, xabarda «Marketlar» tabi aytiladi", async () => {
+  it("HYBRID menejer market yaratsa, «Qo'lda kiritish» — ro'yxatga qaytiladi, xabarda «Marketlar» tabi aytiladi", async () => {
     const user = userEvent.setup();
     const { container } = renderWithProviders(<CreateUserForm />, { preloadedState: hybridManagerState });
     await user.click(screen.getByRole("radio", { name: /^Market/ }));
@@ -345,7 +345,7 @@ describe("CreateUserForm — parol SMS (aidsxJ2H, maket `superadmin-users-create
     await user.click(screen.getByRole("button", { name: "Saqlash" }));
 
     await waitFor(() => expect(mocks.createMarket).toHaveBeenCalledTimes(1));
-    expect(mocks.navigate).toHaveBeenCalledWith(-1);
+    expect(mocks.navigate).toHaveBeenCalledWith("/all-users");
     expect(await screen.findByText("Market yaratildi. U «Foydalanuvchilar» → «Marketlar» tabida ko'rinadi.")).toBeInTheDocument();
   });
 

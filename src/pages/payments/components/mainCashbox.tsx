@@ -39,6 +39,7 @@ import {
   formatSignedMoneyLocalized,
   resolveMoneyLanguage,
 } from "../../../shared/lib/formatMoney";
+import { useGoBack } from "../../../shared/lib/navigationHistory";
 import { notify } from "../../../shared/lib/notify";
 import { isSettledQuery } from "../../../shared/lib/invalidateWait";
 import { getApiErrorMessage } from "../../../shared/lib/apiError";
@@ -378,6 +379,7 @@ const MainCashbox = () => {
   const language = i18n.resolvedLanguage ?? i18n.language;
   const currency = CURRENCY_LABEL[resolveMoneyLanguage(language)];
   const navigate = useNavigate();
+  const goBack = useGoBack("/payments");
   const balanceTitleId = useId();
   const actionsLockedId = useId();
 
@@ -1716,7 +1718,7 @@ const MainCashbox = () => {
   return (
     <div className="flex flex-col gap-6 max-md:gap-4">
       <PageHeader
-        back={() => navigate(-1)}
+        back={goBack}
         backLabel={t("v2MainCashbox.back")}
         title={t("v2MainCashbox.title")}
         description={headerDescription}

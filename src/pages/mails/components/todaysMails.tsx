@@ -1,5 +1,5 @@
 // dizayn-v2: superadmin-mails-today, admin-mails-today, manager-mails-today, registrator-mails-today, courier-mails-today, courier-mails-tab-switcher-open
-import { memo, useCallback, useMemo, useState } from "react";
+import { memo, useCallback, useMemo } from "react";
 import { Inbox, Map as MapIcon, MapPin } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
@@ -8,6 +8,7 @@ import type { RootState } from "../../../app/config/store";
 import { readBackendRejection } from "../../../shared/lib/backendReason";
 import { formatDateTimeLocalized } from "../../../shared/lib/formatDateTime";
 import { formatNumberLocalized } from "../../../shared/lib/formatMoney";
+import { useUrlState } from "../../../shared/lib/urlState";
 import { Select, type SelectOption } from "../../../shared/ui/primitives";
 import { getPostStatusBadge } from "../detail/lib/postStatus";
 import { getMailTabPath } from "../lib/navigation";
@@ -52,7 +53,7 @@ const TodaysMails = ({ layout }: MailsTabBodyProps) => {
   const branchColumn = useSelector(selectMailsBranchColumn);
   const { isCourier, available, mails, query } = useTodayMails();
   const branchName = useMailBranchName(branchColumn && hasMailBranch(mails));
-  const [regionId, setRegionId] = useState("");
+  const [regionId, setRegionId] = useUrlState("region", "");
 
   const regionOptions = useMemo<SelectOption[]>(
     () => [{ value: "", label: t("filter.all") }, ...buildRegionFilterOptions(mails)],

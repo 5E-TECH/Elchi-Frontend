@@ -50,6 +50,7 @@ import {
   readRollbackEligibility,
   resolveRollbackAvailability,
 } from "../../entities/orders/rollbackEligibility";
+import { useFilterChangeEffect } from "../../shared/lib/urlState";
 import { useQueryParams } from "../../shared/lib/useQueryParams";
 import type { RootState } from "../../app/config/store";
 import { canCreateOrders, canViewCancelReasons, canViewReplacementReturns } from "../../app/lib/access";
@@ -253,7 +254,7 @@ const Orders = () => {
     role === "manager" && Boolean(branchType && MANAGER_BULK_SEND_BRANCH_TYPES.has(branchType));
 
   // `?limit=5000` kabi backend qabul qilmaydigan qiymat e'tiborsiz (D-08) — aks holda 400 va o'tmaydigan xato.
-  const { page, limit, setPage, setLimit, resetPagination } = usePagination({
+  const { page, limit, setPage, setLimit } = usePagination({
     key: "orders",
     defaultLimit: LIMIT,
     allowedLimits: ORDER_LIST_LIMITS,
@@ -273,7 +274,6 @@ const Orders = () => {
     },
     [setLimit],
   );
-  const previousFiltersKeyRef = useRef("");
 
   // URL params
   const urlParams = getAllParams();
@@ -404,36 +404,15 @@ const Orders = () => {
     [filterValues, role],
   );
 
-  // Filter o'zgarganda sahifani 1 ga qaytarish
-  useEffect(() => {
-    if (!previousFiltersKeyRef.current) {
-      previousFiltersKeyRef.current = filtersKey;
-      return;
-    }
-
-    if (previousFiltersKeyRef.current === filtersKey) {
-      return;
-    }
-
-    previousFiltersKeyRef.current = filtersKey;
-    // Sahifa 1 bo'lsa chaqirilmaydi: `setSearchParams` URL o'zgarmasa ham navigatsiya qiladi, butun daraxt ikkinchi
-    // marta chiziladi. Tanlangan «Sahifadagi qatorlar soni» saqlanadi (F4RSPBwx: 100 → 10 ga tushib ortiqcha so'rov ketardi).
-    if (page !== 1) resetPagination(limit);
-  }, [filtersKey, limit, page, resetPagination]);
-
-  // Saralash o'zgarganda sahifani 1 ga qaytarish — aks holda foydalanuvchi
-  // masalan 3-sahifada turib narx bo'yicha saralasa, u yerdagi tasodifiy
-  // tartiblangan qatorlarni ko'rib chalg'iydi.
+  // Filtr yoki saralash o'zgarganda sahifani 1 ga qaytarish — aks holda foydalanuvchi masalan 3-sahifada turib narx
+  // bo'yicha saralasa, u yerdagi tasodifiy tartiblangan qatorlarni ko'rib chalg'iydi. «Orqaga» da ishlamaydi (ega
+  // 2026-12-19): tarixdagi sahifa raqami o'sha filtrga tegishli.
+  // Tanlangan «Sahifadagi qatorlar soni» saqlanadi (F4RSPBwx: 100 → 10 ga tushib ortiqcha so'rov ketardi).
   const sortKey = `${sortConfig?.key ?? ""}:${sortConfig?.direction ?? ""}`;
-  const previousSortKeyRef = useRef(sortKey);
-  useEffect(() => {
-    if (previousSortKeyRef.current === sortKey) {
-      return;
-    }
-
-    previousSortKeyRef.current = sortKey;
-    setPage(1);
-  }, [setPage, sortKey]);
+  useFilterChangeEffect(
+    `${filtersKey}|${sortKey}`,
+    useCallback(() => setPage(1), [setPage]),
+  );
 
   // Saralash va 1-sahifa bitta URL yangilanishida yoziladi — aks holda
   // avval yangi saralash + ESKI sahifa bilan ortiqcha so'rov ketardi.
