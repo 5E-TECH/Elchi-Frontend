@@ -52,6 +52,16 @@ import {
 import { useStatusLabel } from "../statusLabel";
 import { ChartBlock, ColumnGrid, FilterChips, InlineAlert, LegendList, PanelSection, SectionHead, SegBar, SuccessGauge } from "../ui";
 import type { Connection } from "../useConnections";
+import { usePagination } from "../../../shared/lib/usePagination";
+import { useUrlState } from "../../../shared/lib/urlState";
+
+const RESETS_PAGE = ["page"] as const;
+/** «Jurnal» ko'rinishi almashsa, oldingi ko'rinishning filtri va sahifasi tozalanadi. */
+const LOG_VIEW_PARAMS = ["status", "page"] as const;
+const PAYMENT_FILTERS = ["all", "unapplied"] as const;
+const WEBHOOK_FILTERS = ["all", "processed", "rejected", INVALID_SIGNATURE_FILTER] as const;
+const DELIVERY_FILTERS = ["all", "completed", "pending", "awaiting_config", "permanently_failed"] as const;
+const SYNC_FILTERS = ["all", "success", "failed"] as const;
 
 /**
  * HODISALAR — ulanish bo'yicha yetkazish tarixi (maket `*-panel-events`).
@@ -140,7 +150,10 @@ const OutboundViews = ({ connection }: { connection: Connection }) => {
     { value: "outbound" as LogView, label: t("viewSyncHistory"), icon: History },
   ];
 
-  const [view, setView] = useState<LogView>(views[0].value);
+  const [view, setView] = useUrlState<LogView>("view", views[0].value, {
+    allowed: views.map((item) => item.value),
+    resets: LOG_VIEW_PARAMS,
+  });
 
   const switcher = (
     <SegmentedControl options={views} value={view} onValueChange={setView} ariaLabel={t("console.logViewAria")} fullWidth="phone" />
@@ -165,8 +178,8 @@ const BASE_CURRENCY_CODE = CURRENCY_LABEL.en;
 const PaymentLog = ({ connection, switcher }: { connection: Connection; switcher: ReactNode }) => {
   const { t, i18n } = useTranslation("integrations");
   const language = i18n.language;
-  const [unapplied, setUnapplied] = useState<"all" | "unapplied">("all");
-  const [page, setPage] = useState(1);
+  const [unapplied, setUnapplied] = useUrlState<"all" | "unapplied">("status", "all", { allowed: PAYMENT_FILTERS, resets: RESETS_PAGE });
+  const { page, setPage } = usePagination({ key: "integrations", defaultLimit: PAGE_SIZE });
 
   const payments = usePayments({ integrationId: connection.id, unappliedOnly: unapplied === "unapplied", page, limit: PAGE_SIZE }, { silentError: true });
   const rows = payments.data?.items ?? [];
@@ -215,10 +228,7 @@ const PaymentLog = ({ connection, switcher }: { connection: Connection; switcher
         <FilterChips
           ariaLabel={t("console.outcomeFilterAria")}
           value={unapplied}
-          onChange={(v) => {
-            setUnapplied(v);
-            setPage(1);
-          }}
+          onChange={setUnapplied}
           options={[
             { value: "all", label: t("filterAll"), count: unapplied === "all" ? meta?.total : undefined },
             { value: "unapplied", label: t("filterUnapplied"), icon: CircleX },
@@ -268,8 +278,8 @@ const PaymentLog = ({ connection, switcher }: { connection: Connection; switcher
 const IncomingWebhookLog = ({ connection, switcher }: { connection: Connection; switcher: ReactNode }) => {
   const { t, i18n } = useTranslation("integrations");
   const language = i18n.language;
-  const [status, setStatus] = useState("all");
-  const [page, setPage] = useState(1);
+  const [status, setStatus] = useUrlState("status", "all", { allowed: WEBHOOK_FILTERS, resets: RESETS_PAGE });
+  const { page, setPage } = usePagination({ key: "integrations", defaultLimit: PAGE_SIZE });
 
   const logs = useWebhookLogs({ integrationId: connection.id, status, page, limit: PAGE_SIZE }, { silentError: true });
   const rows = logs.data?.items ?? [];
@@ -307,10 +317,7 @@ const IncomingWebhookLog = ({ connection, switcher }: { connection: Connection; 
         <FilterChips
           ariaLabel={t("console.outcomeFilterAria")}
           value={status}
-          onChange={(v) => {
-            setStatus(v);
-            setPage(1);
-          }}
+          onChange={setStatus}
           options={[
             { value: "all", label: t("filterAll"), count: counts?.all ?? (status === "all" ? meta?.total : undefined) },
             { value: "processed", label: t("filterApplied"), count: counts?.processed, icon: CircleCheck },
@@ -384,9 +391,9 @@ const InboundLog = ({ connection, metrics }: { connection: Connection; metrics?:
   const language = i18n.language;
   const num = (value: number) => formatNumberLocalized(value, { language });
   const statusLabel = useStatusLabel();
-  const [partner, setPartner] = useState(connection.id);
-  const [status, setStatus] = useState("all");
-  const [page, setPage] = useState(1);
+  const [partner, setPartner] = useUrlState("partner", connection.id, { resets: RESETS_PAGE });
+  const [status, setStatus] = useUrlState("status", "all", { allowed: DELIVERY_FILTERS, resets: RESETS_PAGE });
+  const { page, setPage } = usePagination({ key: "integrations", defaultLimit: PAGE_SIZE });
   const [openPayload, setOpenPayload] = useState<string | null>(null);
 
   const partners = usePartners({ silentError: true }).data;
@@ -592,11 +599,7 @@ const InboundLog = ({ connection, metrics }: { connection: Connection; metrics?:
           <FilterChips
             ariaLabel={t("console.deliveryFilterAria")}
             value={status}
-            onChange={(v) => {
-              setStatus(v);
-              // Filtr o'zgarganda sahifa boshiga — aks holda 3-sahifada turib filtr almashsa bo'sh ro'yxat ko'rinardi.
-              setPage(1);
-            }}
+            onChange={setStatus}
             options={[
               { value: "all", label: t("filterAll") },
               { value: "completed", label: t(STATUS_TAG.completed.labelKey), icon: CircleCheck },
@@ -610,10 +613,7 @@ const InboundLog = ({ connection, metrics }: { connection: Connection; metrics?:
             <Select
               options={partnerOptions}
               value={partner}
-              onChange={(value) => {
-                setPartner(value ?? connection.id);
-                setPage(1);
-              }}
+              onChange={(value) => setPartner(value ?? connection.id)}
               placeholder={connection.name}
             />
           </Field>
@@ -745,7 +745,7 @@ const OutboundLog = ({ connection, switcher }: { connection: Connection; switche
   const { t, i18n } = useTranslation("integrations");
   const language = i18n.language;
   const num = (value: number) => formatNumberLocalized(value, { language });
-  const [status, setStatus] = useState("all");
+  const [status, setStatus] = useUrlState("status", "all", { allowed: SYNC_FILTERS });
   const history = useSyncHistory({ integrationId: connection.id, status, limit: PAGE_SIZE }, { silentError: true });
 
   const rows = history.data?.items ?? [];

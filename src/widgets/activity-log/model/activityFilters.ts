@@ -25,6 +25,42 @@ export const EMPTY_ACTIVITY_FILTERS: ActivityLogFilterValues = {
   dateTo: "",
 };
 
+/** Filtr → URL kaliti (backend nomlari bilan bir xil). `order_ref` — buyurtma sahifasidan havola (ega 2026-12-07). */
+export const ACTIVITY_FILTER_PARAMS: Record<keyof ActivityLogFilterValues, string> = {
+  search: "search",
+  orderRef: "order_ref",
+  service: "service",
+  action: "action",
+  entityType: "entity_type",
+  userId: "user_id",
+  dateFrom: "from",
+  dateTo: "to",
+};
+const FILTER_KEYS = Object.keys(EMPTY_ACTIVITY_FILTERS) as (keyof ActivityLogFilterValues)[];
+const MAX_TEXT = 100;
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** URL → filtrlar; buzuq sana e'tiborsiz. */
+export const readActivityFilters = (params: URLSearchParams): ActivityLogFilterValues => {
+  const next = { ...EMPTY_ACTIVITY_FILTERS };
+  FILTER_KEYS.forEach((key) => {
+    const raw = (params.get(ACTIVITY_FILTER_PARAMS[key]) ?? "").trim().slice(0, MAX_TEXT);
+    const isDate = key === "dateFrom" || key === "dateTo";
+    if (!isDate || (ISO_DAY.test(raw) && !Number.isNaN(Date.parse(raw)))) next[key] = raw;
+  });
+  return next;
+};
+
+/** O'zgargan filtrlarni URL'ga yozadi (bo'sh qiymat — kalitsiz). */
+export const writeActivityFilters = (params: URLSearchParams, patch: Partial<ActivityLogFilterValues>) => {
+  FILTER_KEYS.forEach((key) => {
+    const value = patch[key];
+    if (value === undefined) return;
+    if (value.trim()) params.set(ACTIVITY_FILTER_PARAMS[key], value.trim());
+    else params.delete(ACTIVITY_FILTER_PARAMS[key]);
+  });
+};
+
 export type SheetValues = Pick<ActivityLogFilterValues, "service" | "action" | "entityType" | "userId">;
 
 export const countSheetFilters = (values: SheetValues) =>

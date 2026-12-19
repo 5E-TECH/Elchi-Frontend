@@ -1,11 +1,12 @@
 // dizayn-v2: market_operator-earnings, market_operator-earnings-no-commission
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { ReceiptText } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useMyOperatorBalance, useMyOperatorPayments, type OperatorPayment } from "../../../entities/operator-payment";
 import { cx } from "../../../shared/lib/cx";
 import { formatDateLocalized } from "../../../shared/lib/formatDateTime";
 import { formatMoneyLocalized, formatNumberLocalized, resolveMoneyLanguage } from "../../../shared/lib/formatMoney";
+import { usePagination } from "../../../shared/lib/usePagination";
 import {
   Badge,
   Card,
@@ -27,7 +28,7 @@ import { MY_PAYMENTS_PAGE_SIZE } from "./EarningsSummary";
 export const MyPaymentsCard = ({ className }: { className?: string }) => {
   const { t, i18n } = useTranslation("myEarnings");
   const language = resolveMoneyLanguage(i18n.resolvedLanguage ?? i18n.language);
-  const [page, setPage] = useState(1);
+  const { page, setPage } = usePagination({ key: "myEarnings", defaultLimit: MY_PAYMENTS_PAGE_SIZE });
   const offset = (page - 1) * MY_PAYMENTS_PAGE_SIZE;
   const payments = useMyOperatorPayments({ limit: MY_PAYMENTS_PAGE_SIZE, offset });
   const balance = useMyOperatorBalance();

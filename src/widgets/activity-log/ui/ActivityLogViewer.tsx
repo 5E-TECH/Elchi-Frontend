@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import { ScrollText } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useSearchParams } from "react-router-dom";
 import {
   ActivityActionBadge,
   useActivityActions,
@@ -10,6 +11,8 @@ import {
   type ActivityLog,
 } from "../../../entities/activity-log";
 import { formatDateTimeLocalized } from "../../../shared/lib/formatDateTime";
+import { useUrlWriter } from "../../../shared/lib/urlState";
+import { usePagination } from "../../../shared/lib/usePagination";
 import {
   Badge,
   Button,
@@ -28,6 +31,8 @@ import {
   buildActivityLogParams,
   EMPTY_ACTIVITY_FILTERS,
   hasActivityFilters,
+  readActivityFilters,
+  writeActivityFilters,
   type ActivityLogFilterValues,
 } from "../model/activityFilters";
 import ActivityLogDetail from "./ActivityLogDetail";
@@ -42,7 +47,7 @@ import ActivityLogFilters from "./ActivityLogFilters";
  *
  * «Amal» — `action_meta` badge'i (y8CxCtcK), «Kim» — ism + rol (topilmasa «#7 (topilmadi)», «Tizim»).
  * Xulq: qidiruv 400 ms kechikish bilan (filtr blokida), filtr o'zgarsa 1-sahifa, `from` — kun boshi, `to` — kun
- * oxiri (ISO), filtrlar URL'da EMAS. Xato sahifada chiziladi — global xabar takrorlanmaydi (`silentError`).
+ * oxiri (ISO), filtrlar va sahifa URL'da. Xato sahifada chiziladi — global xabar takrorlanmaydi (`silentError`).
  */
 
 const PAGE_SIZE = 20;
@@ -54,13 +59,12 @@ const ActivityLogViewer = () => {
   const labels = useActivityLabels();
   const { language } = labels;
 
-  const [page, setPage] = useState(1);
-  // Ega 2026-12-07: buyurtma sahifasidan «Faoliyat jurnalida ko'rish» — `?order_ref=7175` boshlang'ich filtr.
-  const [filters, setFilters] = useState<ActivityLogFilterValues>(() => {
-    const fromUrl =
-      typeof window === "undefined" ? "" : (new URLSearchParams(window.location.search).get("order_ref") ?? "").trim();
-    return fromUrl ? { ...EMPTY_ACTIVITY_FILTERS, orderRef: fromUrl.slice(0, 40) } : EMPTY_ACTIVITY_FILTERS;
-  });
+  const { page, setPage } = usePagination({ key: "activityLogs", defaultLimit: PAGE_SIZE });
+  // Filtrlar URL'da (ega 2026-12-19: ichiga kirib qaytganda yo'qolmasin). Buyurtma sahifasidan «Faoliyat jurnalida
+  // ko'rish» ham shu yo'l bilan keladi — `?order_ref=7175` (ega 2026-12-07).
+  const [searchParams] = useSearchParams();
+  const filters = useMemo(() => readActivityFilters(searchParams), [searchParams]);
+  const writeUrl = useUrlWriter();
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
 
   const params = useMemo(
@@ -82,17 +86,17 @@ const ActivityLogViewer = () => {
 
   // Har filtr o'zgarishi birinchi sahifaga qaytaradi, ochiq qator yopiladi.
   const changeFilters = (patch: Partial<ActivityLogFilterValues>) => {
-    setFilters((current) => ({ ...current, ...patch }));
-    setPage(1);
+    writeUrl((current) => {
+      writeActivityFilters(current, patch);
+      current.delete("page");
+    });
     setExpandedKey(null);
   };
   // Filtr bloki qayta yaratiladi: yozilayotgan qidiruvning kechikkan taymeri (400 ms) tozalashni bekor qilmaydi.
   const [filtersKey, setFiltersKey] = useState(0);
   const clearFilters = () => {
-    setFilters(EMPTY_ACTIVITY_FILTERS);
+    changeFilters(EMPTY_ACTIVITY_FILTERS);
     setFiltersKey((key) => key + 1);
-    setPage(1);
-    setExpandedKey(null);
   };
   const changePage = (next: number) => {
     setPage(next);

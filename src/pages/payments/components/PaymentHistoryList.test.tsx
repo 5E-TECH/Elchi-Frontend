@@ -1,4 +1,5 @@
-import { screen, within } from "@testing-library/react";
+import { useState } from "react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../../test/test-utils";
 import PaymentHistoryList from "./PaymentHistoryList";
@@ -194,5 +195,30 @@ describe("PaymentHistoryList — v2 badge group", () => {
     expect(within(income).getByText("+120 000 so'm")).toHaveClass("text-success-fg");
     // To'lov turi — neytral matn («{yaratgan} · Naqd»).
     expect(within(expense).getByText("Menejer 9 · Naqd")).toHaveClass("text-text-muted");
+  });
+});
+
+describe("sahifa URL'da (`?history_page=`, ega 2026-12-19)", () => {
+  const rows = (count: number) => Array.from({ length: count }, (_, i) => row(`n${i + 1}`));
+
+  it("⭐ orqaga qaytilganda: ma'lumot keyin kelsa ham o'sha sahifa ochiladi", () => {
+    const Loading = () => {
+      const [loaded, setLoaded] = useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setLoaded(true)}>javob keldi</button>
+          <PaymentHistoryList data={loaded ? rows(25) : undefined} isLoading={!loaded} />
+        </>
+      );
+    };
+    renderWithProviders(<Loading />, { route: "/payments/cash-detail/7?history_page=3" });
+    fireEvent.click(screen.getByRole("button", { name: "javob keldi" }));
+    expect(rowButton("Menejer n21")).toBeInTheDocument();
+    expect(screen.queryByText(/^Menejer n1( ·|$)/)).toBeNull();
+  });
+
+  it("ro'yxat qisqargan bo'lsa — mavjud oxirgi sahifa, bo'sh ro'yxat emas", () => {
+    renderWithProviders(<PaymentHistoryList data={rows(12)} />, { route: "/payments/cash-detail/7?history_page=3" });
+    expect(rowButton("Menejer n11")).toBeInTheDocument();
   });
 });

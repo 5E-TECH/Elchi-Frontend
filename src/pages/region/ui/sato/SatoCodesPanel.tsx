@@ -4,6 +4,8 @@ import { CircleCheck, Info, Map as MapIcon, SearchX } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cx } from "../../../../shared/lib/cx";
 import { formatNumberLocalized } from "../../../../shared/lib/formatMoney";
+import { useUrlSearch, useUrlState } from "../../../../shared/lib/urlState";
+import { usePagination } from "../../../../shared/lib/usePagination";
 import {
   Button,
   Card,
@@ -70,6 +72,8 @@ type Props = {
   onChanged?: () => Promise<unknown>;
 };
 
+const RESETS_PAGE = ["page"] as const;
+
 /**
  * «SATO kodlari» kartasi: holat tablari (telefonda `Select`), qidiruv + viloyat filtri, tab izohi, jadval /
  * kartalar, sahifalash (10 ta, klientda). Superadmin — Topildi · Topilmadi · Kodi bor · Takroriy nomlar ·
@@ -92,11 +96,12 @@ export const SatoCodesPanel = ({
   const isPhone = useIsPhone();
   const tabs: readonly SatoTab[] = variant === "superadmin" ? SUPERADMIN_SATO_TABS : ADMIN_SATO_TABS;
 
-  const [tab, setTab] = useState<SatoTab>(tabs[0]);
-  const [search, setSearch] = useState("");
-  const [regionId, setRegionId] = useState<string | null>(null);
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  // Ro'yxat holati URL'da (`tab` — sahifaning o'z tablari, shuning uchun bu yerda `list`).
+  const [tab, setTab] = useUrlState<SatoTab>("list", tabs[0], { allowed: tabs, resets: RESETS_PAGE });
+  const { text: search, setText: setSearch, commit: commitSearch } = useUrlSearch({ resets: RESETS_PAGE });
+  const [regionParam, setRegionParam] = useUrlState("region", "", { resets: RESETS_PAGE });
+  const regionId = regionParam || null;
+  const { page, limit: pageSize, setPage, setLimit: setPageSize } = usePagination({ key: "regions", defaultLimit: 10 });
   const searchRef = useRef<HTMLInputElement>(null);
 
   const editor = useSatoCodeEditor({ onSaved, fallbackFocus: useCallback(() => searchRef.current, []) });
@@ -136,8 +141,8 @@ export const SatoCodesPanel = ({
     [rows, tabs],
   );
 
+  /** Qator tahriri yopiladi; sahifani 1 ga filtrning o'zi qaytaradi (`RESETS_PAGE`). */
   const resetView = () => {
-    setPage(1);
     if (editor.editingId) editor.cancel();
   };
   const selectTab = (value: SatoTab) => {
@@ -146,8 +151,8 @@ export const SatoCodesPanel = ({
     resetView();
   };
   const clearFilters = () => {
-    setSearch("");
-    setRegionId(null);
+    commitSearch("");
+    setRegionParam("");
     resetView();
   };
 
@@ -288,7 +293,7 @@ export const SatoCodesPanel = ({
                 options={regionSelectOptions}
                 value={regionId ?? ""}
                 onChange={(value) => {
-                  setRegionId(value || null);
+                  setRegionParam(value || "");
                   resetView();
                 }}
                 inlineLabel={t("v2.sato.filters.region")}

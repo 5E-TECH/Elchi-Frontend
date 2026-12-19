@@ -129,15 +129,8 @@ const CarrierView = ({ account }: { account: CarrierAccount }) => {
   const tab: CarrierTab = CARRIER_TABS.includes(tabParam as CarrierTab) ? (tabParam as CarrierTab) : "overview";
   const setTab = useCallback(
     (next: CarrierTab) =>
-      setSearchParams(
-        (prev) => {
-          const params = new URLSearchParams(prev);
-          if (next === "overview") params.delete("t");
-          else params.set("t", next);
-          return params;
-        },
-        { replace: true },
-      ),
+      // Filtr va sahifa har tabniki alohida — yangi tab toza ochiladi.
+      setSearchParams(next === "overview" ? {} : { t: next }, { replace: true }),
     [setSearchParams],
   );
 

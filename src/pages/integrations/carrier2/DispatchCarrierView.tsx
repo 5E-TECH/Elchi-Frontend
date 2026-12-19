@@ -87,15 +87,8 @@ export const DispatchCarrierView = ({ connection }: { connection: Connection }) 
   const tab: DispatchTab = rawTab && (DISPATCH_TABS as readonly string[]).includes(rawTab) ? rawTab : "overview";
   const setTab = useCallback(
     (next: string) =>
-      setSearchParams(
-        (prev) => {
-          const params = new URLSearchParams(prev);
-          if (next === "overview") params.delete("t");
-          else params.set("t", next);
-          return params;
-        },
-        { replace: true },
-      ),
+      // Filtr va sahifa har tabniki alohida — yangi tab toza ochiladi.
+      setSearchParams(next === "overview" ? {} : { t: next }, { replace: true }),
     [setSearchParams],
   );
 

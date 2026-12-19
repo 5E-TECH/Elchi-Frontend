@@ -1,5 +1,4 @@
 // dizayn-v2: superadmin-integrations-carrier1-log, admin-integrations-carrier1-log
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollText } from "lucide-react";
 import {
@@ -23,6 +22,10 @@ import {
   type Tone,
 } from "../../../shared/ui/primitives";
 import { Mono } from "../sites/siteUi";
+import { usePagination } from "../../../shared/lib/usePagination";
+import { useUrlState } from "../../../shared/lib/urlState";
+
+const RESETS_PAGE = ["page"] as const;
 
 /**
  * «SO'ROVLAR» TABI (maket `*-carrier1-log`): kompaniya bizga yuborgan har so'rov — vaqt, amal, yo'l, javob kodi va
@@ -30,6 +33,7 @@ import { Mono } from "../sites/siteUi";
  * (`only_errors`) · Natija (`kind=status`); sahifalash — 50 tadan.
  */
 export type RequestsFilter = "all" | "errors" | "status";
+const REQUEST_FILTERS: readonly RequestsFilter[] = ["all", "errors", "status"];
 
 export const REQUESTS_PAGE_SIZE = 50;
 
@@ -47,8 +51,8 @@ export const CarrierRequests = ({ accountId, activity }: { accountId: string; ac
   const { t, i18n } = useTranslation("integrations");
   const language = i18n.language;
   const num = (value: number) => formatNumberLocalized(value, { language });
-  const [filter, setFilter] = useState<RequestsFilter>("all");
-  const [page, setPage] = useState(1);
+  const [filter, setFilter] = useUrlState<RequestsFilter>("filter", "all", { allowed: REQUEST_FILTERS, resets: RESETS_PAGE });
+  const { page, setPage } = usePagination({ key: "integrations", defaultLimit: REQUESTS_PAGE_SIZE });
   const query = useCarrierRequests(accountId, requestsParams(filter, page));
   const errors7d = activity?.total.errors_7d ?? null;
 
@@ -131,10 +135,7 @@ export const CarrierRequests = ({ accountId, activity }: { accountId: string; ac
         <SegmentedControl
           ariaLabel={t("carriers.req.filterAria")}
           value={filter}
-          onValueChange={(next) => {
-            setFilter(next);
-            setPage(1);
-          }}
+          onValueChange={setFilter}
           options={[
             { value: "all", label: t("carriers.req.all") },
             {

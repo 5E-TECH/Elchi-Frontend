@@ -163,15 +163,19 @@ describe("ActivityLogViewer — dizayn v2 (y8CxCtcK, `superadmin-activity-logs-l
   });
 
   it("buyurtma sahifasidan `?order_ref=7175` — boshlang'ich filtr", async () => {
-    window.history.pushState({}, "", "/activity-logs?order_ref=7175");
-    try {
-      mocks.logs.mockReturnValue(listResult([log()]));
-      renderWithProviders(<ActivityLogViewer />);
-      await waitFor(() => expect(lastParams()).toMatchObject({ order_ref: "7175" }));
-      expect(screen.getByRole("searchbox", { name: "Buyurtma ID yoki telefon" })).toHaveValue("7175");
-    } finally {
-      window.history.pushState({}, "", "/");
-    }
+    mocks.logs.mockReturnValue(listResult([log()]));
+    renderWithProviders(<ActivityLogViewer />, { route: "/activity-logs?order_ref=7175" });
+    await waitFor(() => expect(lastParams()).toMatchObject({ order_ref: "7175" }));
+    expect(screen.getByRole("searchbox", { name: "Buyurtma ID yoki telefon" })).toHaveValue("7175");
+  });
+
+  it("⭐ filtrlar va sahifa URL'dan o'qiladi (orqaga qaytganda joyida); buzuq sana so'rovga ketmaydi", async () => {
+    mocks.logs.mockReturnValue(listResult([log()]));
+    renderWithProviders(<ActivityLogViewer />, {
+      route: "/activity-logs?search=ali&service=order&user_id=7&from=2026-99-99&page=3",
+    });
+    await waitFor(() => expect(lastParams()).toMatchObject({ page: 3, search: "ali", service: "order", user_id: "7" }));
+    expect(lastParams()).not.toHaveProperty("from");
   });
 
   it("qatorda qurilma va IP (BeePost kabi): «Windows · Chrome · 188.113.215.57»", () => {

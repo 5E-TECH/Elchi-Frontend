@@ -1,5 +1,5 @@
 // dizayn-v2: superadmin-returns-list, admin-returns-list, manager-returns-list
-import { memo, useCallback, useMemo, useState } from "react";
+import { memo, useCallback, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, ChevronRight, CircleCheck, Inbox, SearchX } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -14,6 +14,7 @@ import { getCurrentBranchId } from "../../shared/lib/currentBranch";
 import type { ISODateRange } from "../../shared/lib/dateRange";
 import { formatDateTimeLocalized } from "../../shared/lib/formatDateTime";
 import { formatMoneyLocalized, formatNumberLocalized } from "../../shared/lib/formatMoney";
+import { useUrlSort } from "../../shared/lib/urlState";
 import { usePagination } from "../../shared/lib/usePagination";
 import {
   Badge,
@@ -47,7 +48,6 @@ import {
   toReturnBatchesResponse,
   writeReturnFilters,
   type ReturnBatch,
-  type ReturnBatchSort,
   type ReturnBatchSortKey,
   type ReturnBatchesResponse,
 } from "./model/returnBatches";
@@ -96,7 +96,7 @@ const ReturnsPage = () => {
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const { page, limit, setPage, setLimit } = usePagination({ key: "returns", defaultLimit: 10 });
-  const [sort, setSort] = useState<ReturnBatchSort | null>(DEFAULT_RETURN_SORT);
+  const [sort, setSort] = useUrlSort("sort", DEFAULT_RETURN_SORT, SORT_KEYS);
   const { status, dateFilter } = useMemo(() => readReturnFilters(searchParams), [searchParams]);
   const activeFilters = (status ? 1 : 0) + (dateFilter ? 1 : 0);
 
@@ -324,10 +324,8 @@ const ReturnsPage = () => {
   );
 
   const handleSortChange = useCallback((next: DataTableSort | null) => {
-    if (!next) return setSort(null);
-    const key = SORT_KEYS.find((value) => value === next.key);
-    setSort(key ? { key, direction: next.direction } : null);
-  }, []);
+    setSort(next && SORT_KEYS.some((key) => key === next.key) ? next : null);
+  }, [setSort]);
 
   const meta = data?.meta;
 
