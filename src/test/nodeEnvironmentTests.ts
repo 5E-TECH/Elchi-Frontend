@@ -277,6 +277,7 @@ export const NODE_ENVIRONMENT_TESTS: string[] = [
   "src/test/selfHostedFont.test.ts",
   "src/test/stagingBuild.test.ts",
   "src/test/timezone.test.ts",
+  "src/test/uzSections.test.ts",
   "src/test/viewportHeightGuard.test.ts",
   "src/widgets/activity-log/model/activityDetail.test.ts",
   "src/widgets/activity-log/model/activityFilters.test.ts",

@@ -45,7 +45,12 @@ describe("index.html zaxira bloklari", () => {
   });
 
   it("taymer yo'q: bloklar sukut yashirin, faqat <html> klassi bilan ko'rinadi", () => {
-    expect(html).not.toMatch(/elchi-legacy-fallback|animation:|@keyframes/);
+    expect(html).not.toMatch(/elchi-legacy-fallback|@keyframes/);
+    // Yagona animatsiya — yuklanish chizig'i (`#app-shell`), blokni kechiktirib chiqaradigan animatsiya emas.
+    expect([...html.matchAll(/animation:\s*([^;]+);/g)].map((match) => match[1])).toEqual([
+      "pageLoaderProgress 1.35s ease-in-out infinite",
+      "none",
+    ]);
     expect(html).toMatch(/#legacy-fallback,\s*#boot-fallback\s*\{\s*display:\s*none;/);
     expect(html).toMatch(/\.elchi-legacy #legacy-fallback,\s*\.elchi-boot-failed #boot-fallback\s*\{\s*display:\s*flex;/);
     expect(`${probe}${guard}`).not.toMatch(/setTimeout|setInterval|requestAnimationFrame/);
@@ -86,7 +91,7 @@ describe("index.html zaxira bloklari", () => {
   });
 });
 
-/** rzzxMItN — `/login` da logotip JS'ni kutmaydi; boshqa yo'llarda shell ko'rinmaydi. */
+/** rzzxMItN — `/login` da logotip JS'ni kutmaydi; boshqa yo'llarda — ilovaning yuklanish ekrani (`#app-shell`). */
 describe("index.html /login birinchi kadri", () => {
   const doc = new DOMParser().parseFromString(html, "text/html");
   const shell = doc.querySelector("#root > #login-shell");
@@ -104,7 +109,16 @@ describe("index.html /login birinchi kadri", () => {
     const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1]);
     const script = scripts.find((text) => text.includes("theme-version")) ?? "";
     expect(script).toContain("/^\\/login\\/?$/i.test(location.pathname)");
-    expect(script).toContain('classList.add("login-first-paint")');
+    expect(script).toContain('? "login-first-paint" : "app-first-paint"');
+  });
+
+  it("boshqa yo'llar — `#app-shell`: #root ichida, matnsiz, yashirin; ko'rinishi faqat klass bilan", () => {
+    const appShell = doc.querySelector("#root > #app-shell");
+    expect(appShell?.getAttribute("aria-hidden")).toBe("true");
+    expect(appShell?.textContent?.trim()).toBe("");
+    expect(appShell?.querySelector("img")?.getAttribute("alt")).toBe("");
+    expect(html).toMatch(/#app-shell\s*\{\s*display:\s*none;/);
+    expect(html).toMatch(/\.app-first-paint #app-shell\s*\{[^}]*display:\s*flex;/);
   });
 
   it("qidiruvdan «/» ga sessiyasiz kelgan — birinchi skript `/login` ga almashtiradi (`<meta charset>` dan oldin, ASCII)", () => {

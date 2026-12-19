@@ -13,7 +13,7 @@ import {
 import tokenStorage from "./tokenStorage";
 
 /**
- * Sessiyani tiklash (sekin internet, 2026-11-07): ilova tarjimalari (uzRest chunk) sekin kelsa ham qayta urinish
+ * Sessiyani tiklash (sekin internet, 2026-11-07): ilova tarjimalari (ru / en chunki) sekin kelsa ham qayta urinish
  * zanjiri uzilmaydi. `initAuth` ning `finally` qismi tarjimalarni kutadi — shu paytda 2 s taymeri otilsa `initAuth()`
  * eski va'dani qaytarardi va ekran abadiy «kutish» da qolardi.
  */

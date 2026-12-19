@@ -4,7 +4,7 @@ import { devices, expect, test, type Route } from "@playwright/test";
  * KIRISH SAHIFASI TEZLIGI (rzzxMItN, 1l2xJiVA) — PROD BUILD, iPhone 12, CPU 4× sekin, tarmoq 1,6 Mbit/s / 150 ms (CDP).
  * Byudjet: LCP < 2500 ms, FCP < 3500 ms, JS < 350 KB (sim orqali o'tgan bayt), CLS < 0,1 (hozir: ≈ 1,0 s / 240 KB / 0;
  * ilgari 3,1 s / 372 KB). LCP — `index.html` dagi birinchi kadr logotipi (`login-first-paint.preview.spec.ts`), forma JS bilan ≈ 2,4 s da keladi.
- *   - `/login` da o'zbekcha tarjimalarning yadrodan tashqari qismi (`uzRest`) yuklanmaydi, antd ham yo'q;
+ *   - `/login` da bo'limlar tarjimasi (`uz-<bo'lim>` chunklari) yuklanmaydi, antd ham yo'q;
  *   - kirish sahifasi moduli chizishdan oldin keladi (`app/lib/loginPage.tsx`) — «Ilova yuklanmoqda» ekrani
  *     (Suspense) chaqnamaydi, birinchi chizishda forma;
  *   - kirish tugmasi bosilgach u so'rov bilan parallel keladi — bosh sahifa matni kalit emas, o'zbekcha.
@@ -99,7 +99,7 @@ test("⭐ /login sekin tarmoqda: LCP < 2,5 s, FCP < 3,5 s, JS < 350 KB, CLS < 0,
   expect(perf.cls).toBeLessThan(CLS_BUDGET);
   expect(perf.loader).toBe(false);
   expect(jsBytes).toBeLessThan(JS_BUDGET_BYTES);
-  expect(loaded.filter((path) => /uzRest-|jspdf|antd/i.test(path))).toEqual([]);
+  expect(loaded.filter((path) => /\/uz-|jspdf|antd/i.test(path))).toEqual([]);
 
   // Tarmoq cheklovi olinadi — kirish oqimi tekshiriladi.
   await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
@@ -111,7 +111,7 @@ test("⭐ /login sekin tarmoqda: LCP < 2,5 s, FCP < 3,5 s, JS < 350 KB, CLS < 0,
 
   const content = page.locator("[data-shell-slot=content]");
   await expect(content.getByRole("heading", { level: 1, name: "Bosh sahifa" })).toBeVisible({ timeout: 60_000 });
-  expect([...scripts.values()].some((path) => /uzRest-/.test(path))).toBe(true);
+  expect([...scripts.values()].some((path) => /\/uz-dashboard-/.test(path))).toBe(true);
   // Yadrodan tashqari nomlar fazosi (`dashboard`, `sidebar`) matni — kalit emas, o'zbekcha.
   await expect(content.getByRole("radio", { name: "Bu hafta" })).toBeVisible();
   await expect(content).toContainText("Bugungi ko'rsatkichlar");
