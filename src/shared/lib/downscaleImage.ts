@@ -102,7 +102,8 @@ const EXTENSION_TYPES: Record<string, string> = {
   heif: "image/heif",
 };
 
-const isAccepted = (file: File) => {
+/** Brauzerda JPEG ga o'giriladigan rasm (HEIC — faqat brauzer ocha olsa). */
+export const isAcceptedImage = (file: File) => {
   const type = file.type || EXTENSION_TYPES[extensionOf(file.name)] || "";
   return (ACCEPTED_INPUT_TYPES as readonly string[]).includes(type);
 };
@@ -211,7 +212,7 @@ export async function prepareImage(
   { maxBytes, maxDim = MAX_IMAGE_DIM, qualities = QUALITY_STEPS, allowOverLimit = false }: PrepareImageOptions = {},
 ): Promise<PreparedImage> {
   if (file.size > MAX_SOURCE_BYTES) throw new PrepareImageError("too_large");
-  if (!isAccepted(file)) throw new PrepareImageError("unsupported");
+  if (!isAcceptedImage(file)) throw new PrepareImageError("unsupported");
   const notDecoded = () => new PrepareImageError(isHeic(file) ? "heic_unsupported" : "decode_failed");
 
   const [firstQuality = JPEG_QUALITY, ...lowerQualities] = qualities;

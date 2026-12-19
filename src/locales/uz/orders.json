@@ -238,7 +238,7 @@
   "mediaProof": "Rasm yoki video",
   "mediaProofUpload": "Rasm/video yuklash",
   "mediaProofUploadFull": "Rasm yoki video yuklash",
-  "mediaProofHint": "{{size}} MB gacha rasm yoki video",
+  "mediaProofHint": "Rasm {{photo}} MB, video {{video}} MB gacha",
   "mediaProofRequired": "Rasm yoki video yuklang",
   "mediaProofTooLarge": "Fayl hajmi {{size}} MB dan oshmasin",
   "sellMediaProofRequiredNotice": "Sotishda rasm yoki video majburiy",

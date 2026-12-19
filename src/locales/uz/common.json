@@ -109,6 +109,7 @@
   "networkError": "Tarmoq xatosi",
   "networkCheckConnection": "Internet aloqangizni tekshiring",
   "actionOutcomeUnknown": "Javob kelmadi — amal bajarilgan bo'lishi mumkin. Qayta yuborsangiz, ikki marta yozilmaydi.",
+  "proofImageTooHeavy": "Rasm juda katta, uni kichraytirib bo'lmadi. Boshqa rasm yuklang yoki kamera sozlamasida rasm o'lchamini kichraytiring.",
   "operationCompleted": "Muvaffaqiyatli bajarildi",
   "serverRequestError": "Serverda xatolik yuz berdi",
   "refresh": "Yangilash",

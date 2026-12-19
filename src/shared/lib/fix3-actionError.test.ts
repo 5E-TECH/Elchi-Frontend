@@ -2,6 +2,7 @@ import { AxiosError, type AxiosResponse } from "axios";
 import { describe, expect, it } from "vitest";
 import i18n from "../../i18n";
 import { getActionErrorMessage } from "./actionError";
+import { ProofImageTooHeavyError } from "./compressProofImage";
 
 const FALLBACK = "Amalni bajarib bo'lmadi";
 
@@ -45,5 +46,9 @@ describe("getActionErrorMessage", () => {
   it("bekor qilingan so'rov va axios bo'lmagan xato — fallback", () => {
     expect(getActionErrorMessage(new AxiosError("canceled", "ERR_CANCELED"), FALLBACK)).toBe(FALLBACK);
     expect(getActionErrorMessage(new Error("Proof file upload did not return a key"), FALLBACK)).toBe(FALLBACK);
+  });
+
+  it("katta surat siqilmadi — nima qilish kerakligi yoziladi", () => {
+    expect(getActionErrorMessage(new ProofImageTooHeavyError(), FALLBACK)).toMatch(/^Rasm juda katta, uni kichraytirib bo'lmadi/);
   });
 });
