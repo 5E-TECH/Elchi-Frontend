@@ -7,10 +7,12 @@ import {
   MAX_AGE_MS,
   MAX_EVENTS,
   MIN_FLUSH_INTERVAL_MS,
+  MIN_OFFLINE_MS,
   OUTAGE_STORAGE_KEY,
   recordChunkOutage,
   resetOutageLogForTests,
   routeTemplate,
+  watchOfflinePeriods,
   withOutageLog,
   withOutageTrace,
   type OutageBatch,
@@ -234,5 +236,73 @@ describe("recordChunkOutage — bo'lim fayli uzilishi", () => {
     expect(events).toEqual([
       expect.objectContaining({ kind: "network", method: "get", route: "assets", result: "failed", attempts: 50, ms: 10_000 }),
     ]);
+  });
+});
+
+describe("watchOfflinePeriods — telefon oflayn bo'lgan davr", () => {
+  let stop = () => undefined as void;
+  const visibility = vi.fn(() => "visible" as DocumentVisibilityState);
+  const go = (type: "offline" | "online") => window.dispatchEvent(new Event(type));
+  const show = (state: DocumentVisibilityState) => {
+    visibility.mockReturnValue(state);
+    document.dispatchEvent(new Event("visibilitychange"));
+  };
+
+  beforeEach(() => {
+    visibility.mockReturnValue("visible");
+    vi.spyOn(document, "visibilityState", "get").mockImplementation(visibility);
+    stop = watchOfflinePeriods();
+  });
+  afterEach(() => stop());
+
+  it("⭐ so'rov yuborilmagan bo'lsa ham bitta yozuv: davomiyligi bilan, aloqa qaytgach ketadi", async () => {
+    go("offline");
+    go("offline");
+    vi.advanceTimersByTime(45_000);
+    expect(stored()).toBeNull();
+    go("online");
+    expect(stored()?.events).toMatchObject([
+      { kind: "offline", method: "get", route: "device", result: "recovered", attempts: 1, ms: 45_000 },
+    ]);
+    await makeClient(["ok"]).get("orders");
+    await vi.advanceTimersByTimeAsync(FLUSH_DELAY_MS);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0][0].events).toMatchObject([{ route: "device", ms: 45_000 }]);
+  });
+
+  it("qisqa almashish (Wi-Fi ↔ mobil) va oflaynsiz `online` — yozilmaydi", () => {
+    go("online");
+    go("offline");
+    vi.advanceTimersByTime(MIN_OFFLINE_MS - 1);
+    go("online");
+    expect(stored()).toBeNull();
+  });
+
+  it("faqat ilova ekranda turgan vaqt: telefon qulflangan soatlar qo'shilmaydi", () => {
+    go("offline");
+    vi.advanceTimersByTime(5_000);
+    show("hidden");
+    vi.advanceTimersByTime(8 * 60 * 60_000);
+    show("visible");
+    vi.advanceTimersByTime(3_000);
+    go("online");
+    expect(stored()?.events).toMatchObject([{ ms: 8_000 }]);
+  });
+
+  it("butunlay yashirin paytdagi uzilish — yozilmaydi", () => {
+    show("hidden");
+    go("offline");
+    vi.advanceTimersByTime(60_000);
+    go("online");
+    expect(stored()).toBeNull();
+  });
+
+  it("ilova oflayn ochilgan bo'lsa — ochilganidan sanaladi; bir sutkadan uzuni cheklanadi", () => {
+    stop();
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    stop = watchOfflinePeriods();
+    vi.advanceTimersByTime(30 * 60 * 60_000);
+    go("online");
+    expect(stored()?.events).toMatchObject([{ ms: 24 * 60 * 60_000 }]);
   });
 });
