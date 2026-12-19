@@ -5,6 +5,7 @@ import { queryKeys } from "../shared/config/queryKeys";
 import { setId, setName, setRegion, setRole, removeRole } from "../shared/model/roleSlice";
 import { BASE_URL } from "../shared/const";
 import { API_ENDPOINTS } from "../shared/api";
+import { withOutageLog, withOutageTrace } from "../shared/api/outageLog";
 import {
   loginSuccess,
   logout as logoutAction,
@@ -90,6 +91,8 @@ export const authClient = axios.create({
     "Content-Type": "application/json",
   },
 });
+// Kirish, profil va token yangilash uzilishlari ham jurnalga tushadi (`shared/api/outageLog.ts`).
+authClient.defaults.adapter = withOutageLog(withOutageTrace(axios.getAdapter(authClient.defaults.adapter)));
 
 // Sekin internet (login sahifasi): `offline` dan keyin ochilgan «Internet aloqasi yo'q» xabari faqat `api` javobidan
 // yopilardi — /login da esa barcha so'rovlar shu klientda, xabar kirishdan keyin ham osilib qolardi va har qanday

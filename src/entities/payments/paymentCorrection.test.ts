@@ -232,6 +232,28 @@ describe("toPaymentCorrectableTransfer", () => {
     ).toBeNull();
   });
 
+  it("2026-12-19: filialdan bosh ofisga — `branch_payment` / `branch`, pul filialga qaytadi, kuryer va market yo'q", () => {
+    expect(
+      toPaymentCorrectableTransfer({
+        kind: "branch_payment",
+        variant: "branch",
+        payment_method: "cash",
+        amount: "15000000.00",
+        receiver: { cashbox_type: "branch", branch_id: "15", name: "Urgut filiali" },
+        courier: null,
+        market: null,
+      }),
+    ).toEqual({
+      kind: "branch_payment",
+      variant: "branch",
+      payment_method: "cash",
+      amount: 15000000,
+      receiver: { cashbox_type: "branch", branch_id: "15", name: "Urgut filiali" },
+      courier: null,
+      market: null,
+    });
+  });
+
   it("yaroqsiz: obyekt emas, noma'lum tur yoki qabul qiluvchi — `null`", () => {
     expect(toPaymentCorrectableTransfer(null)).toBeNull();
     expect(toPaymentCorrectableTransfer("x")).toBeNull();

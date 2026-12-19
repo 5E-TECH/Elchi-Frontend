@@ -116,6 +116,39 @@ test("⭐ 2026-11-26: «Filialdan marketga o'tkazma» — faqat «Qaytarish»; �
   expect(leaked).toEqual([]);
 });
 
+test("⭐ 2026-12-19: «Filialdan bosh ofisga o'tkazma» — «Summani tahrirlash»: «Filial kassasi → Asosiy kassa», tana va kalit", async ({ page }) => {
+  const { leaked } = await setupShellSession(page, "superadmin", "Shodiyor Ergashev", correctionPageData());
+  const { posts } = await mockCorrectionPosts(page);
+  await page.goto("/payments");
+  await openDetail(page, "Filialdan bosh ofisga o'tkazma");
+
+  const detail = page.getByRole("dialog", { name: "Kirim operatsiyasi" });
+  await expect(detail).toContainText(/Qaytarish yoki tahrirlash mumkin: \d\d\.\d\d\.\d{4},\s\d\d:\d\d\sgacha · muddat 30 kun/);
+  await expect(detail.getByRole("button", { name: "Qaytarish" })).toBeVisible();
+  await detail.getByRole("button", { name: "Summani tahrirlash" }).click();
+
+  const form = page.getByRole("dialog", { name: "Summani tahrirlash" });
+  await expect(form).toContainText("Filialdan bosh ofisga o'tkazma · Urgut filiali");
+  await expect(form).toContainText("Filial kassasi");
+  await expect(form).not.toContainText("Kuryer");
+  await form.getByRole("textbox", { name: /^To'g'ri summa/ }).fill("1500000");
+  await expect(form).toContainText("Urgut filiali kassasiga 13 500 000 so'm qaytadi, asosiy kassadan 13 500 000 so'm chiqadi");
+  await form.getByRole("textbox", { name: /^Sabab/ }).fill(REASON);
+  await form.getByRole("button", { name: "Davom etish" }).click();
+
+  const confirm = page.getByRole("alertdialog", { name: "Summani tahrirlashni tasdiqlang" });
+  await expect(confirm).toContainText("Filialning bosh ofisga topshirishi kerak summasi 13 500 000 so'mga ortadi");
+  await confirm.getByRole("button", { name: "Tahrirlash" }).click();
+
+  await expect(page.getByText("Summa tuzatildi", { exact: true })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(posts).toHaveLength(1);
+  expect(posts[0].path).toBe("finance/history/4540/correct-amount");
+  expect(posts[0].body).toMatchObject({ reason: REASON });
+  expect(posts[0].key).toBeTruthy();
+  expect(leaked).toEqual([]);
+});
+
 test("SHIFT_REQUIRED, 504 va javobsiz POST tasdiq oynasida qoladi; qayta bosish — o'sha `Idempotency-Key` va tana, 200 `idempotent`", async ({ page }) => {
   const { leaked } = await setupShellSession(page, "superadmin", "Shodiyor Ergashev", correctionPageData());
   const { posts } = await mockCorrectionPosts(page, [

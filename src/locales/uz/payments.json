@@ -1879,7 +1879,7 @@
     },
     "settings": {
       "title": "To'lovlarni tuzatish muddati",
-      "subtitle": "Shu muddat ichida superadmin kuryerdan olingan pulni yoki marketga to'lovni qaytaradi yoki summasini tahrirlaydi",
+      "subtitle": "Shu muddat ichida superadmin kuryerdan olingan pulni, marketga to'lovni yoki filialdan bosh ofisga o'tkazmani qaytaradi yoki summasini tahrirlaydi",
       "period": "Muddat",
       "days": "{{value}} kun",
       "custom": "Boshqa",
@@ -1888,7 +1888,7 @@
       "customSuffix": "kun",
       "customHint": "1 dan 365 gacha",
       "customError": "1 dan 365 gacha butun son kiriting",
-      "note": "Faqat kuryerdan qabul qilingan pul va marketga berilgan to'lovlar. Sotuv, maosh, qo'lda kirim va chiqim tuzatilmaydi. Muddat qisqartirilsa, darhol barcha to'lovlarga qo'llanadi.",
+      "note": "Faqat kuryerdan qabul qilingan pul, marketga berilgan to'lovlar va filialdan bosh ofisga o'tkazmalar. Sotuv, maosh, qo'lda kirim va chiqim tuzatilmaydi. Muddat qisqartirilsa, darhol barcha to'lovlarga qo'llanadi.",
       "updated": "Oxirgi o'zgarish: {{value}}",
       "neverChanged": "Sukut qiymati — hali hech kim o'zgartirmagan",
       "loadError": "Muddatni yuklab bo'lmadi",
@@ -1922,7 +1922,8 @@
       "hintBoth": "Jurnalga yoziladi; kuryer va market ilovada ko'radi, Telegram xabariga kirmaydi",
       "hintGeneric": "Jurnalga yoziladi, Telegram xabariga kirmaydi",
       "hintMarketBranch": "Jurnalga yoziladi; market va filial menejeri ilovada ko'radi, Telegram xabariga kirmaydi",
-      "hintAll": "Jurnalga yoziladi; kuryer, market va filial menejeri ilovada ko'radi, Telegram xabariga kirmaydi"
+      "hintAll": "Jurnalga yoziladi; kuryer, market va filial menejeri ilovada ko'radi, Telegram xabariga kirmaydi",
+      "hintBranch": "Jurnalga yoziladi; filial menejeri ilovada ko'radi, Telegram xabariga kirmaydi"
     },
     "consequence": {
       "courierBack": "{{courier}} kassasiga {{amount}} qaytadi",
@@ -1935,7 +1936,9 @@
       "notifyGeneric": "To'lov tomonlariga xabar boradi: ilovada, Telegram ulangan bo'lsa unda ham. Sabab faqat ilovada ko'rinadi",
       "branchUnchanged": "{{branch}} kassasi o'zgarmaydi",
       "notifyMarketBranch": "Market egasi va filial menejeriga xabar boradi: ilovada, Telegram ulangan bo'lsa unda ham. Sabab faqat ilovada ko'rinadi",
-      "notifyAll": "Kuryer, market egasi va filial menejeriga xabar boradi: ilovada, Telegram ulangan bo'lsa unda ham. Sabab faqat ilovada ko'rinadi"
+      "notifyAll": "Kuryer, market egasi va filial menejeriga xabar boradi: ilovada, Telegram ulangan bo'lsa unda ham. Sabab faqat ilovada ko'rinadi",
+      "notifyBranch": "Filial menejeriga xabar boradi: ilovada, Telegram ulangan bo'lsa unda ham. Sabab faqat ilovada ko'rinadi",
+      "branchDebtUp": "Filialning bosh ofisga topshirishi kerak summasi {{amount}}ga ortadi"
     },
     "reverse": {
       "title": "To'lovni qaytarish",
@@ -1952,7 +1955,8 @@
         "generic": "Pul teskari yo'nalishda qaytadi. Asl yozuv o'chirilmaydi — teskari yozuv qo'shiladi.",
         "marketBranch": "Pul {{branch}} kassasiga qaytadi, {{market}}ga berilishi kerak summa {{amount}}ga ortadi.",
         "clickToMarketBranch": "{{courier}} kassasiga {{amount}} qaytadi, {{market}}ga berilishi kerak summa ham shuncha ortadi; {{branch}} kassasi o'zgarmaydi.",
-        "branchToMarket": "Pul {{branch}} kassasiga qaytadi va filialning bosh ofisga topshirishi kerak summasi {{amount}}ga ortadi; {{market}}ga berilishi kerak summa ham shuncha ortadi. Asosiy kassa o'zgarmaydi."
+        "branchToMarket": "Pul {{branch}} kassasiga qaytadi va filialning bosh ofisga topshirishi kerak summasi {{amount}}ga ortadi; {{market}}ga berilishi kerak summa ham shuncha ortadi. Asosiy kassa o'zgarmaydi.",
+        "branchToMain": "Pul asosiy kassadan {{branch}} kassasiga qaytadi, filialning bosh ofisga topshirishi kerak summasi {{amount}}ga ortadi. Asl yozuv o'chirilmaydi — teskari yozuv qo'shiladi."
       },
       "consequence": {
         "mainOutCash": "Asosiy kassadan {{amount}} naqd chiqim yoziladi — joriy smenaga",
@@ -1974,7 +1978,8 @@
         "generic": "#{{id}}: {{amount}} teskari yo'nalishda qaytdi.",
         "marketBranch": "{{amount}} {{branch}} kassasiga qaytdi. Market va filial menejeriga xabar yuborildi.",
         "clickToMarketBranch": "{{amount}} {{courier}} kassasiga qaytdi. Kuryer, market va filial menejeriga xabar yuborildi.",
-        "branchToMarket": "{{amount}} {{branch}} kassasiga qaytdi. Market va filial menejeriga xabar yuborildi."
+        "branchToMarket": "{{amount}} {{branch}} kassasiga qaytdi. Market va filial menejeriga xabar yuborildi.",
+        "branchToMain": "{{amount}} {{branch}} kassasiga qaytdi. Filial menejeriga xabar yuborildi."
       }
     },
     "correct": {
@@ -1998,7 +2003,9 @@
         "courierBranchDecrease": "{{courier}} kassasiga {{diff}} qaytadi, {{branch}} kassasidan {{diff}} chiqadi",
         "courierBranchIncrease": "{{courier}} kassasidan yana {{diff}} chiqadi, {{branch}} kassasiga {{diff}} kiradi",
         "clickToMarketDecrease": "{{courier}} kassasiga {{diff}} qaytadi, {{market}}ga berilishi kerak summa {{diff}}ga ortadi; asosiy kassa o'zgarmaydi",
-        "clickToMarketIncrease": "{{courier}} kassasidan yana {{diff}} chiqadi, {{market}}ga berilishi kerak summa {{diff}}ga kamayadi; asosiy kassa o'zgarmaydi"
+        "clickToMarketIncrease": "{{courier}} kassasidan yana {{diff}} chiqadi, {{market}}ga berilishi kerak summa {{diff}}ga kamayadi; asosiy kassa o'zgarmaydi",
+        "branchToMainDecrease": "{{branch}} kassasiga {{diff}} qaytadi, asosiy kassadan {{diff}} chiqadi",
+        "branchToMainIncrease": "{{branch}} kassasidan yana {{diff}} chiqadi, asosiy kassaga {{diff}} kiradi"
       },
       "consequence": {
         "mainBack": "Asosiy kassaga {{diff}} qaytadi — joriy smenaga",
@@ -2012,14 +2019,17 @@
         "branchOut": "{{branch}} kassasidan {{diff}} chiqadi",
         "branchIn": "{{branch}} kassasiga {{diff}} kiradi",
         "notifyCourier": "Kuryerga xabar boradi: ilovada, Telegram ulangan bo'lsa unda ham",
-        "history": "Asl yozuv o'chirilmaydi: teskari yozuv ({{reversal}}) va yangi to'lov ({{replacement}}) qo'shiladi"
+        "history": "Asl yozuv o'chirilmaydi: teskari yozuv ({{reversal}}) va yangi to'lov ({{replacement}}) qo'shiladi",
+        "branchMore": "{{branch}} kassasidan yana {{diff}} chiqadi",
+        "branchDebtDown": "Filialning bosh ofisga topshirishi kerak summasi {{diff}}ga kamayadi"
       },
       "toast": {
         "title": "Summa tuzatildi",
         "courier": "#{{id}}: {{from}} → {{to}}. Kuryerga xabar yuborildi.",
         "market": "#{{id}}: {{from}} → {{to}}. Marketga xabar yuborildi.",
         "clickToMarket": "#{{id}}: {{from}} → {{to}}. Kuryer va marketga xabar yuborildi.",
-        "generic": "#{{id}}: {{from}} → {{to}}."
+        "generic": "#{{id}}: {{from}} → {{to}}.",
+        "branchToMain": "#{{id}}: {{from}} → {{to}}. Filial menejeriga xabar yuborildi."
       }
     },
     "deadline": {
@@ -2086,7 +2096,8 @@
         "unsupported": "Bu turdagi yozuvni qaytarib ham, tahrirlab ham bo'lmaydi.",
         "amountTitle": "Summani tuzatib bo'lmaydi",
         "amountBody": "Kuryer bu summani hozir topshira olmaydi — to'lovni to'liq qaytaring.",
-        "reverseOnly": "Bu to'lovni faqat qaytarish mumkin — summasini tahrirlab bo'lmaydi. Qaytaring va to'g'ri summani qayta kiriting."
+        "reverseOnly": "Bu to'lovni faqat qaytarish mumkin — summasini tahrirlab bo'lmaydi. Qaytaring va to'g'ri summani qayta kiriting.",
+        "branchCashboxDeleted": "Filial kassasi o'chirilgan."
       },
       "legacy": {
         "title": "Eski yozuv",
@@ -2097,7 +2108,8 @@
         "titleGeneric": "Summa chegaradan oshdi",
         "bodyMarket": "Chegara — {{market}}ga berilishi kerak qoldiq va joriy to'lov yig'indisi. «Orqaga»ni bosib summani o'zgartiring.",
         "bodyCourier": "Chegara — {{courier}} kassasidagi qoldiq va joriy to'lov yig'indisi. «Orqaga»ni bosib summani o'zgartiring.",
-        "bodyGeneric": "Chegara — kassalardagi qoldiq va joriy to'lov yig'indisi. «Orqaga»ni bosib summani o'zgartiring."
+        "bodyGeneric": "Chegara — kassalardagi qoldiq va joriy to'lov yig'indisi. «Orqaga»ni bosib summani o'zgartiring.",
+        "bodyBranch": "Chegara — {{branch}} kassasidagi qoldiq va joriy to'lov yig'indisi. «Orqaga»ni bosib summani o'zgartiring."
       },
       "sameAmount": {
         "title": "Yangi summa joriy summa bilan bir xil",

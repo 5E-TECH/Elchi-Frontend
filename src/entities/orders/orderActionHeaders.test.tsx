@@ -18,6 +18,9 @@ import { COURIER_ACTION_TIMEOUT_MS, resetCourierActionKeys } from "./courierActi
 const apiMock = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 
 vi.mock("../../shared/api/api", () => ({ api: apiMock, LONG_REQUEST_TIMEOUT_MS: 120000 }));
+/** Siqish o'zi — `shared/lib/compressProofImage.test.ts` da; bu yerda sukut — fayl o'zgarmaydi. */
+const compressMock = vi.hoisted(() => vi.fn(async (file: File) => file));
+vi.mock("../../shared/lib/compressProofImage", () => ({ compressProofImage: compressMock }));
 
 const createWrapper = (client = new QueryClient({
   defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -75,6 +78,20 @@ describe("useOrders — sotish/bekor qilish sarlavhalari (j9KFyqlS) va kuryer am
       retryIdempotent: true,
       silentNetworkError: true,
     });
+  });
+
+  it("isbot surati yuklashdan oldin siqiladi (5-qadam): serverga siqilgan fayl ketadi", async () => {
+    const { result } = renderHook(() => useOrders(), { wrapper: createWrapper() });
+    const proof = new File(["x"], "IMG_1.HEIC", { type: "image/heic" });
+    const small = new File(["siqilgan"], "IMG_1.jpg", { type: "image/jpeg" });
+    compressMock.mockResolvedValueOnce(small);
+
+    await act(() => result.current.SellOrder.mutateAsync({ orderId: "12", data: { comment: "", extraCost: 0, proof } }));
+
+    expect(compressMock).toHaveBeenCalledWith(proof);
+    const form = apiMock.post.mock.calls[0][1] as FormData;
+    expect(form.get("file")).toBe(small);
+    expect(form.get("folder")).toBe("proof");
   });
 
   it("CancelOrder va PartlySellOrder: kalit, 65 s, jim qayta yuborish belgisi", async () => {

@@ -288,11 +288,10 @@ describe("Market yangi buyurtmalari — kamera maqsadi", () => {
     await waitFor(() =>
       expect(mocks.playScanFeedback).toHaveBeenCalledWith("error", "Boshqa market: Baraka Shop — qabul qilinmadi"),
     );
-    expect(mocks.fetchScanDetail).toHaveBeenCalledWith("bbbbbbbbbbbbbbbbbbbbbbb7", {
-      light: true,
-      orderOnly: true,
-      retryTransient: true,
-    });
+    expect(mocks.fetchScanDetail).toHaveBeenCalledWith(
+      "bbbbbbbbbbbbbbbbbbbbbbb7",
+      expect.objectContaining({ light: true, orderOnly: true, retryTransient: true }),
+    );
     expect(mocks.receiveMutateAsync).not.toHaveBeenCalled();
     expect(statsOf()).toEqual({ received: 0, left: 2, missing: 0 });
     expect(target().list).toEqual([]);
@@ -493,11 +492,10 @@ describe("Market yangi buyurtmalari — kamera maqsadi", () => {
     });
 
     await waitFor(() => expect(statsOf()).toEqual({ received: 1, left: 1, missing: 0 }));
-    expect(mocks.fetchScanDetail).toHaveBeenCalledWith("aaaaaaaaaaaaaaaaaaaaaaa1", {
-      light: true,
-      orderOnly: true,
-      retryTransient: true,
-    });
+    expect(mocks.fetchScanDetail).toHaveBeenCalledWith(
+      "aaaaaaaaaaaaaaaaaaaaaaa1",
+      expect.objectContaining({ light: true, orderOnly: true, retryTransient: true }),
+    );
     expect(mocks.receiveMutateAsync).toHaveBeenCalledTimes(1);
     // Ibora (`voice`) 4-argumentda — shu turdagi hech qanday chaqiruv yo'q.
     expect(mocks.playScanFeedback.mock.calls.filter(([type]) => type === "error")).toEqual([]);

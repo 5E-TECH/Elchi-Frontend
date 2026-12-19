@@ -85,13 +85,13 @@ describe("«To'lovlarni tuzatish muddati» kartasi (T6-FE-3, 2wgTzcG0)", () => {
     for (const name of ["7 kun", "10 kun", "Boshqa"]) {
       expect(within(card).getByRole("radio", { name })).toHaveAttribute("aria-checked", "false");
     }
-    expect(within(card).getByText(/^Shu muddat ichida superadmin kuryerdan olingan pulni/)).toBeInTheDocument();
+    expect(within(card).getByText(/^Shu muddat ichida superadmin kuryerdan olingan pulni, marketga to'lovni yoki filialdan bosh ofisga o'tkazmani/)).toBeInTheDocument();
     expect(
       within(card).getByText(
         "Sukut — 30 kun. Muddat to'lov qilingan paytdan hisoblanadi; tahrirlangan to'lovda — birinchi to'lovdan.",
       ),
     ).toBeInTheDocument();
-    expect(within(card).getByText(/^Faqat kuryerdan qabul qilingan pul va marketga berilgan to'lovlar\./)).toBeInTheDocument();
+    expect(within(card).getByText(/^Faqat kuryerdan qabul qilingan pul, marketga berilgan to'lovlar va filialdan bosh ofisga o'tkazmalar\./)).toBeInTheDocument();
     expect(within(card).getByText("Sukut qiymati — hali hech kim o'zgartirmagan")).toBeInTheDocument();
     expect(within(card).queryByRole("textbox")).not.toBeInTheDocument();
     expect(saveButton()).toBeDisabled();

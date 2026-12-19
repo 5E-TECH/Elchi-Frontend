@@ -4,6 +4,9 @@ import { setupAuthInterceptors } from "../../auth/setupInterceptors";
 import { getLoginEpoch } from "../../auth/loginEpoch";
 import { withReadTimeoutRetry } from "./readRetry";
 import { withIdempotentActionRetry } from "./actionRetry";
+import { configureOutageLog, withOutageLog, withOutageTrace } from "./outageLog";
+import { API_ENDPOINTS } from "./endpoints";
+import tokenStorage from "../../auth/tokenStorage";
 
 /**
  * VAQT CHEGARASI (qJjLP109). Ilgari yo'q edi — server osilib qolsa so'rov
@@ -58,12 +61,20 @@ export const api = axios.create({
 
 // O'qish so'rovlari: 60 s + vaqt tugasa 1 jim qayta urinish (`readRetry.ts`); amallar — 20 s, avvalgidek.
 // `retryIdempotent` amallar (kuryer sotish/bekor/qisman) javobsizlikda o'sha kalit bilan jim qayta yuboriladi.
-api.defaults.adapter = withIdempotentActionRetry(
-  withReadTimeoutRetry(axios.getAdapter(api.defaults.adapter), {
-    defaultTimeout: API_TIMEOUT_MS,
-    getLoginEpoch,
-  }),
-  { getLoginEpoch },
+// Uzilishlar jurnali (`outageLog.ts`) ikki qavat: ichkarida urinishlar sanaladi, tashqarida yakuni yoziladi.
+api.defaults.adapter = withOutageLog(
+  withIdempotentActionRetry(
+    withReadTimeoutRetry(withOutageTrace(axios.getAdapter(api.defaults.adapter)), {
+      defaultTimeout: API_TIMEOUT_MS,
+      getLoginEpoch,
+    }),
+    { getLoginEpoch },
+  ),
 );
 
 setupAuthInterceptors(api);
+
+configureOutageLog({
+  send: (batch) => api.post(API_ENDPOINTS.CLIENT_NETWORK, batch, { silentNetworkError: true }),
+  canSend: () => Boolean(tokenStorage.getAccessToken()),
+});

@@ -70,8 +70,9 @@ import { useOrderQrScanner } from "../../shared/lib/useOrderQrScanner";
 import { fetchScanDetail } from "../scan/lib/scanResource";
 import { playScanFeedback, type ScanVoicePhrase } from "../../shared/lib/scanner/feedback";
 import { readQrScopeText } from "../../shared/lib/coverageReasons";
+import { useScanNotFoundMemory } from "../../shared/lib/scanner/notFoundMemory";
 import { orderByRecent, scanNotify, useRecentScans } from "../../shared/lib/scanner/scanSession";
-import type { ScanTargetListItem } from "../../shared/lib/scanner/scanTargets";
+import type { ScanSource, ScanTargetListItem } from "../../shared/lib/scanner/scanTargets";
 import { extractScannerToken } from "../../shared/lib/scanToken";
 import {
   findExactScannedRow,
@@ -899,6 +900,7 @@ const Orders = () => {
 
   /** Bir kod bo'yicha parallel ikki qidiruv ketmasin (USB skaner bir kodni tez qayta yuborsa). */
   const scanLookupsRef = useRef(new Set<string>());
+  const scanNotFound = useScanNotFoundMemory();
 
   /**
    * Sahifadagi qatorlarda yo'q kod (skan auditi 2026-11-23). Ro'yxat sahifalangan (sukut 10 ta) — ilgari boshqa
@@ -907,7 +909,7 @@ const Orders = () => {
    * o'zi bo'lsa — o'sha qator; aks holda buyurtmaning o'zi tab maqsadiga (jo'natilmagan bekor) va tekshirsa bo'ladigan
    * filtrlarga mos kelsa — tanlanadi (sahifada bo'lmasa ham), mos kelmasa — aniq sabab.
    */
-  const handleMissingScannedCancelledOrder = useCallback(async (rawValue: string) => {
+  const handleMissingScannedCancelledOrder = useCallback(async (rawValue: string, source?: ScanSource) => {
     const code = extractScannerToken(rawValue) ?? rawValue.trim();
     const lookupKey = code.toLowerCase();
     if (!lookupKey || scanLookupsRef.current.has(lookupKey)) return;
@@ -915,7 +917,12 @@ const Orders = () => {
     try {
       // Yengil javob (`?view=light`, bitta o'qish) va qop zaxirasisiz: bu yerga id, token, holat, market / tuman va
       // ko'rinadigan nomlar yetadi; 404 — bitta so'rovda «topilmadi».
-      const detail = await fetchScanDetail(rawValue, { light: true, orderOnly: true });
+      const detail = await fetchScanDetail(rawValue, {
+        light: true,
+        orderOnly: true,
+        notFound: scanNotFound,
+        fresh: source === "manual",
+      });
       const scannedOrder = detail.type === "order" ? unwrapScannedOrder(detail.data) : {};
       const scannedId = scannedOrderId(scannedOrder);
       if (!scannedId) {
@@ -969,6 +976,7 @@ const Orders = () => {
     rejectScannedCode,
     rejectUnknownCode,
     rejectUnsendableScan,
+    scanNotFound,
     selectScannedCancelledOrder,
     selectedCancelledIds,
     t,
@@ -1029,8 +1037,8 @@ const Orders = () => {
     keyboardWhenEmpty: true,
     paused: isLoading || SendToPost.isPending,
     onMatch: (order) => selectScannedCancelledOrder(order),
-    onMissing: (rawValue) => {
-      void handleMissingScannedCancelledOrder(rawValue);
+    onMissing: (rawValue, source) => {
+      void handleMissingScannedCancelledOrder(rawValue, source);
     },
     camera: {
       id: "orders:cancelled-to-hq",

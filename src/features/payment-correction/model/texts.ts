@@ -28,7 +28,8 @@ import { CORRECTION_REASON_LIMITS, correctionAmountDiff, correctionReasonState }
  * `superadmin-payments-history-{reverse,correct-amount}-{dialog,confirm}`, `…-detail-dialog-{correctable,locked}`;
  * ega qarorlari 2026-11-03). Hammasi `payments` nomlar fazosida, `paymentCorrection.*`.
  *
- * Variantlar: to'lov turi (kuryer → MAIN / filial, marketga to'lov, kuryerdan marketga o'tkazma) × amal × yo'nalish
+ * Variantlar: to'lov turi (kuryer → MAIN / filial, marketga to'lov, kuryerdan marketga o'tkazma, filialdan marketga yoki
+ * bosh ofisga o'tkazma) × amal × yo'nalish
  * (summa kamaydi / oshdi) × usul (naqd / o'tkazma). Tomonlar `correctable.transfer` dan; nom kelmasa — umumiy so'z
  * («kuryer», «market», «filial» — o'z tilida), `transfer` umuman bo'lmasa — umumiy jumla (nomsiz, qayerdan → qayerga
  * yo'q). Gap boshidagi umumiy so'z bosh harf bilan.
@@ -74,19 +75,28 @@ const methodBadgeOf = ({ t }: Ctx, shape: CorrectionShape) =>
       ? t("v2Common.paymentMethod.transfer")
       : null;
 
-/** Tur nomi: «Kuryer to'lovi» / «Market to'lovi»; shakl noma'lum — tafsilot oynasidagi sarlavha. */
+/** Tur nomi: «Kuryer to'lovi» / «Market to'lovi» / «Filialdan …»; shakl noma'lum — tafsilot oynasidagi sarlavha. */
 const kindTitleOf = ({ t }: Ctx, shape: CorrectionShape, target: CorrectionTarget) =>
   shape.kind === "market"
     ? t("v2Common.sourceType.marketPayment")
     : shape.kind === "branchToMarket"
       ? t("v2Common.sourceType.branchToMarket")
-      : shape.kind
-        ? t("v2Common.sourceType.courierPayment")
-        : target.title;
+      : shape.kind === "branchToMain"
+        ? t("v2Common.sourceType.branchToMain")
+        : shape.kind
+          ? t("v2Common.sourceType.courierPayment")
+          : target.title;
 
-/** Tavsifdagi kontragent: market to'lovida — market, kuryer to'lovida — kuryer (faqat nom kelgan bo'lsa). */
+/**
+ * Tavsifdagi kontragent: market to'lovida — market, kuryer to'lovida — kuryer, filialdan bosh ofisga — filial (faqat nom
+ * kelgan bo'lsa).
+ */
 const counterpartyOf = (shape: CorrectionShape) =>
-  (shape.kind === "market" || shape.kind === "branchToMarket" ? shape.market?.name : shape.courier?.name) ?? null;
+  (shape.kind === "market" || shape.kind === "branchToMarket"
+    ? shape.market?.name
+    : shape.kind === "branchToMain"
+      ? shape.branch?.name
+      : shape.courier?.name) ?? null;
 
 /** Filial ishtirokidagi to'lov (menejer ham xabar oladi): filial kassasidan / orqali marketga. */
 const viaBranch = (shape: CorrectionShape) =>
@@ -127,6 +137,8 @@ const transferOf = ({ t }: Ctx, shape: CorrectionShape): ConfirmTransfer | undef
       return { from: courier, to: market };
     case "branchToMarket":
       return { from: branch, to: market };
+    case "branchToMain":
+      return { from: branch, to: main };
     default:
       return undefined;
   }
@@ -145,6 +157,8 @@ const reasonHintOf = ({ t }: Ctx, shape: CorrectionShape) => {
       return viaBranch(shape) ? t("paymentCorrection.reason.hintMarketBranch") : t("paymentCorrection.reason.hintMarket");
     case "clickToMarket":
       return viaBranch(shape) ? t("paymentCorrection.reason.hintAll") : t("paymentCorrection.reason.hintBoth");
+    case "branchToMain":
+      return t("paymentCorrection.reason.hintBranch");
     default:
       return t("paymentCorrection.reason.hintGeneric");
   }
@@ -191,6 +205,8 @@ const reverseNoteOf = (ctx: Ctx, shape: CorrectionShape) => {
       );
     case "branchToMarket":
       return capitalize(t("paymentCorrection.reverse.note.branchToMarket", { branch: p.branch, market: p.market, amount }), language);
+    case "branchToMain":
+      return t("paymentCorrection.reverse.note.branchToMain", { branch: p.branch, amount });
     default:
       return t("paymentCorrection.reverse.note.generic");
   }
@@ -261,6 +277,20 @@ const reverseConsequencesOf = (ctx: Ctx, shape: CorrectionShape): CorrectionCons
         { text: t("paymentCorrection.consequence.notifyMarketBranch"), icon: Bell },
         history,
       ];
+    case "branchToMain":
+      return [
+        {
+          text:
+            shape.method === "cash"
+              ? t("paymentCorrection.reverse.consequence.mainOutCash", { amount })
+              : t("paymentCorrection.reverse.consequence.mainOut", { amount }),
+          icon: Wallet,
+        },
+        { text: cap(t("paymentCorrection.reverse.consequence.branchIn", { branch: p.branch, amount })), icon: Building2 },
+        { text: t("paymentCorrection.consequence.branchDebtUp", { amount }), icon: Building2 },
+        { text: t("paymentCorrection.consequence.notifyBranch"), icon: Bell },
+        history,
+      ];
     default:
       return [
         { text: t("paymentCorrection.reverse.consequence.generic"), icon: Wallet },
@@ -288,6 +318,8 @@ const reverseToastOf = (ctx: Ctx, target: CorrectionTarget, shape: CorrectionSha
           : t("paymentCorrection.reverse.toast.clickToMarket", { amount, courier: p.courier });
       case "branchToMarket":
         return t("paymentCorrection.reverse.toast.branchToMarket", { amount, branch: p.branch });
+      case "branchToMain":
+        return t("paymentCorrection.reverse.toast.branchToMain", { amount, branch: p.branch });
       default:
         return t("paymentCorrection.reverse.toast.generic", { id: target.id, amount });
     }
@@ -363,6 +395,12 @@ const correctDiffLineOf = (ctx: Ctx, shape: CorrectionShape, diff: number) => {
           ? t("paymentCorrection.correct.diffLine.clickToMarketIncrease", { diff: d, courier: p.courier, market: p.market })
           : t("paymentCorrection.correct.diffLine.clickToMarketDecrease", { diff: d, courier: p.courier, market: p.market }),
       );
+    case "branchToMain":
+      return cap(
+        up
+          ? t("paymentCorrection.correct.diffLine.branchToMainIncrease", { diff: d, branch: p.branch })
+          : t("paymentCorrection.correct.diffLine.branchToMainDecrease", { diff: d, branch: p.branch }),
+      );
     default:
       return null;
   }
@@ -370,8 +408,8 @@ const correctDiffLineOf = (ctx: Ctx, shape: CorrectionShape, diff: number) => {
 
 /**
  * Tarix qatori (`History`): teskari yozuv va yangi to'lov ishoralari — qabul qiluvchi (MAIN / filial) kassa tomonidan.
- * Marketga to'lovda MAIN chiqim edi: teskari `+X`, yangi `−N`; kuryer to'lovida MAIN / filial kirim edi: teskari `−X`,
- * yangi `+N` (maketdagi market holati; kuryer holatida maket bu qatorni ko'rsatmaydi — ega qarori bilan qoldirilgan).
+ * Marketga to'lovda MAIN chiqim edi: teskari `+X`, yangi `−N`; kuryer to'lovida MAIN / filial, filialdan bosh ofisga
+ * o'tkazmada MAIN kirim edi: teskari `−X`, yangi `+N` (maketdagi market holati; kuryer holatida maket bu qatorni ko'rsatmaydi — ega qarori bilan qoldirilgan).
  */
 const correctHistoryOf = (ctx: Ctx, shape: CorrectionShape, current: number, next: number): CorrectionConsequence => {
   const outgoing = shape.kind === "market";
@@ -383,6 +421,16 @@ const correctHistoryOf = (ctx: Ctx, shape: CorrectionShape, current: number, nex
     icon: History,
   };
 };
+
+/** Tahrirda asosiy kassa qatori (pul qabul qilgan kassa — MAIN): farq kiradi yoki chiqadi (naqdda «naqd»). */
+const mainRowOf = ({ t }: Ctx, shape: CorrectionShape, diff: string, up: boolean): CorrectionConsequence => ({
+  text: up
+    ? t("paymentCorrection.correct.consequence.mainIn", { diff })
+    : shape.method === "cash"
+      ? t("paymentCorrection.correct.consequence.mainOutCash", { diff })
+      : t("paymentCorrection.correct.consequence.mainOut", { diff }),
+  icon: Wallet,
+});
 
 const correctConsequencesOf = (ctx: Ctx, shape: CorrectionShape, current: number, next: number): CorrectionConsequence[] => {
   const { t, language } = ctx;
@@ -418,12 +466,12 @@ const correctConsequencesOf = (ctx: Ctx, shape: CorrectionShape, current: number
           { text: t("paymentCorrection.consequence.notifyCourierBranch"), icon: Bell },
         ];
       }
-      const mainRow = up
-        ? { text: t("paymentCorrection.correct.consequence.mainIn", { diff: d }), icon: Wallet }
-        : shape.method === "cash"
-          ? { text: t("paymentCorrection.correct.consequence.mainOutCash", { diff: d }), icon: Wallet }
-          : { text: t("paymentCorrection.correct.consequence.mainOut", { diff: d }), icon: Wallet };
-      return [courierRow, mainRow, history, { text: t("paymentCorrection.correct.consequence.notifyCourier"), icon: Bell }];
+      return [
+        courierRow,
+        mainRowOf(ctx, shape, d, up),
+        history,
+        { text: t("paymentCorrection.correct.consequence.notifyCourier"), icon: Bell },
+      ];
     }
     case "clickToMarket":
       return [
@@ -436,6 +484,18 @@ const correctConsequencesOf = (ctx: Ctx, shape: CorrectionShape, current: number
         { text: t("paymentCorrection.consequence.mainUnchanged"), icon: Wallet },
         history,
         { text: t("paymentCorrection.consequence.notifyBoth"), icon: Bell },
+      ];
+    case "branchToMain":
+      return [
+        up
+          ? { text: cap(t("paymentCorrection.correct.consequence.branchMore", { diff: d, branch: p.branch })), icon: Building2 }
+          : { text: cap(t("paymentCorrection.reverse.consequence.branchIn", { amount: d, branch: p.branch })), icon: Building2 },
+        mainRowOf(ctx, shape, d, up),
+        up
+          ? { text: t("paymentCorrection.correct.consequence.branchDebtDown", { diff: d }), icon: Building2 }
+          : { text: t("paymentCorrection.consequence.branchDebtUp", { amount: d }), icon: Building2 },
+        history,
+        { text: t("paymentCorrection.consequence.notifyBranch"), icon: Bell },
       ];
     default:
       return [history, { text: t("paymentCorrection.consequence.notifyGeneric"), icon: Bell }];
@@ -453,6 +513,8 @@ const correctToastOf = (ctx: Ctx, target: CorrectionTarget, shape: CorrectionSha
         return t("paymentCorrection.correct.toast.market", values);
       case "clickToMarket":
         return t("paymentCorrection.correct.toast.clickToMarket", values);
+      case "branchToMain":
+        return t("paymentCorrection.correct.toast.branchToMain", values);
       default:
         return t("paymentCorrection.correct.toast.generic", values);
     }
@@ -551,6 +613,8 @@ export const cashboxDeletedText = (t: TFunction, subject: DeletedCashboxSubject)
       return t("paymentCorrection.errors.notCorrectable.courierCashboxDeleted");
     case "market":
       return t("paymentCorrection.errors.notCorrectable.marketCashboxDeleted");
+    case "branch":
+      return t("paymentCorrection.errors.notCorrectable.branchCashboxDeleted");
     case "cashboxOrCard":
       return t("paymentCorrection.errors.notCorrectable.cashboxOrCardDeleted");
     default:

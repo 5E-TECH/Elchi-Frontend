@@ -242,6 +242,7 @@
     "scanReceivedBagPartial": "Мешок {{bag}}: принято {{arrived}}/{{size}} — не хватает {{missing}}",
     "scanAlready": "уже принята",
     "scanNotReceived": "не принята",
+    "scanNotInSystem": "В системе не найдена",
     "scanUnknown": "ответ не пришёл, результат неизвестен. Отсканируйте снова — если уже принята, будет «уже принята»",
     "scanQueued": "Этот код уже отправляется",
     "scanSessionTitle": "Отсканировано здесь",

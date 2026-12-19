@@ -83,6 +83,11 @@ const insufficientBody = (ctx: Ctx, info: CorrectionError, shape: CorrectionShap
     switch (shape.kind) {
       case "market":
         return t("paymentCorrection.errors.insufficient.market");
+      // Filialdan bosh ofisga: `receiver` — filial, lekin pul ASOSIY kassadan (yoki uning kartasidan) qaytadi.
+      case "branchToMain":
+        return cash
+          ? t("paymentCorrection.errors.insufficient.courierMainCash")
+          : t("paymentCorrection.errors.insufficient.courierMainCard");
       case "courier":
       case "clickToMarket":
         if (shape.receiver === "branch") {
@@ -112,6 +117,8 @@ const amountExceedsBody = (ctx: Ctx, shape: CorrectionShape) => {
       return t("paymentCorrection.errors.amountExceeds.bodyMarket", { market: p.market });
     case "courier":
       return t("paymentCorrection.errors.amountExceeds.bodyCourier", { courier: p.courier });
+    case "branchToMain":
+      return t("paymentCorrection.errors.amountExceeds.bodyBranch", { branch: p.branch });
     default:
       return t("paymentCorrection.errors.amountExceeds.bodyGeneric");
   }

@@ -4,6 +4,7 @@ import { Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SCANNER_KEY_GAP_MS } from "../../../shared/lib/useKeyboardScanner";
 import { renderWithProviders } from "../../../test/test-utils";
+import type { ScanNotFoundMemory } from "../../../shared/lib/scanner/notFoundMemory";
 import { markScannerCameraMounted } from "../../../shared/lib/scanner/scannerHost";
 import CancelledMarketDetail from "./detail";
 
@@ -20,7 +21,7 @@ type ScannerOptions = {
   enabled?: boolean;
   paused?: boolean;
   onMatch: (order: { id: string }, raw: string) => void;
-  onMissing: (raw: string) => void;
+  onMissing: (raw: string, source: "keyboard" | "camera" | "manual") => void;
   onPausedScan?: (raw: string, source: string) => void;
   /** Kamera maqsadi (markaziy «Skaner» tugmasi) — `useOrderQrScanner` uni USB bilan bir yo'ldan o'tkazadi. */
   camera?: {
@@ -194,12 +195,12 @@ const pendingRow = (id: string) => {
 const handedTable = () => within(screen.getByTestId("handed-over-card")).getByRole("table", { name: "Topshirilgan buyurtmalar" });
 
 /** Skaner taqlidi: `onMatch` / `onMissing` va topshirish so'rovining (`mutateAsync`) javobi kutiladi. */
-const scan = async (raw: string) => {
+const scan = async (raw: string, source: "keyboard" | "manual" = "keyboard") => {
   await act(async () => {
     const scanner = mocks.scanner.current!;
     const match = scanner.orders.find((item) => item.id === raw || `tok-${item.id}` === raw);
     if (match) scanner.onMatch(match, raw);
-    else scanner.onMissing(raw);
+    else scanner.onMissing(raw, source);
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
 };
@@ -627,8 +628,29 @@ describe("Bekor qilinganlarni topshirish — market QR (biznes qoida)", () => {
     await waitFor(() =>
       expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("duplicate", "Allaqachon topshirilgan №777"),
     );
-    expect(mocks.fetchScanDetail).toHaveBeenCalledWith("tok-777", { light: true, orderOnly: true });
+    expect(mocks.fetchScanDetail).toHaveBeenCalledWith(
+      "tok-777",
+      expect.objectContaining({ light: true, orderOnly: true, fresh: false }),
+    );
     expect(screen.queryByText("QR topilmadi")).not.toBeInTheDocument();
+  });
+
+  it("server 404 bergan kod qayta skanlansa — so'rovsiz darhol «QR topilmadi»; qo'lda kiritilsa baribir so'raladi", async () => {
+    const error = { response: { status: 404 } };
+    mocks.fetchScanDetail.mockImplementation(async (code: string, options: { notFound: ScanNotFoundMemory }) => {
+      options.notFound.remember(code, error);
+      throw error;
+    });
+    renderDetail();
+
+    await scan("tok-780");
+    await scan("tok-780");
+    expect(mocks.fetchScanDetail).toHaveBeenCalledTimes(1);
+    expect(mocks.playScanFeedback.mock.calls.filter(([type]) => type === "missing")).toHaveLength(2);
+
+    await scan("tok-780", "manual");
+    expect(mocks.fetchScanDetail).toHaveBeenCalledTimes(2);
+    expect(mocks.fetchScanDetail).toHaveBeenLastCalledWith("tok-780", expect.objectContaining({ fresh: true }));
   });
 
   it("ro'yxatda yo'q, bekor qilingan, lekin hali shu yerda emas — «hali topshirishga tayyor emas»", async () => {

@@ -123,6 +123,17 @@ export const unwrapSiteOrders = (payload: unknown, mapping: SiteFieldMapping): R
   return Object.keys(payload).length ? [payload] : [];
 };
 
+/**
+ * Sayt ANIQ «bunday buyurtma yo'q» dedi: bo'sh qiymat (`null`, `[]`, `{}`, `{ data: null }`). `success: false` —
+ * sababi noma'lum (masalan ulanish muddati tugagan), bu yerga kirmaydi.
+ */
+export const isEmptySiteAnswer = (payload: unknown): boolean => {
+  if (payload === null || payload === undefined) return true;
+  if (Array.isArray(payload)) return payload.length === 0;
+  if (!isRecord(payload) || payload.success === false) return false;
+  return "data" in payload ? isEmptySiteAnswer(payload.data) : Object.keys(payload).length === 0;
+};
+
 export type SiteOrderItem = { name: string; quantity: number };
 
 /** Ro'yxatdagi qator — saytdan olingan buyurtma (hali Elchi'da yaratilmagan). */

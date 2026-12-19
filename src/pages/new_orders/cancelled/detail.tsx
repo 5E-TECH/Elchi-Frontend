@@ -14,13 +14,14 @@ import {
 } from "./utils";
 import { useOrderQrScanner } from "../../../shared/lib/useOrderQrScanner";
 import { isScannerCameraMounted } from "../../../shared/lib/scanner/scannerHost";
+import { useScanNotFoundMemory } from "../../../shared/lib/scanner/notFoundMemory";
 import { scanNotify } from "../../../shared/lib/scanner/scanSession";
-import type { ScanTargetListItem } from "../../../shared/lib/scanner/scanTargets";
+import type { ScanSource, ScanTargetListItem } from "../../../shared/lib/scanner/scanTargets";
 import { getErrorStatus } from "../../../shared/lib/errorKind";
 import { formatMoneyLocalized, formatNumberLocalized } from "../../../shared/lib/formatMoney";
 import { notify } from "../../../shared/lib/notify";
 import { playScanFeedback } from "../../../shared/lib/scanner/feedback";
-import { fetchScanDetail, getBackendErrorMessage } from "../../scan/lib/scanResource";
+import { fetchScanDetail, getBackendErrorMessage, normalizeScanToken } from "../../scan/lib/scanResource";
 import { extractScannerToken, normalizeScannerCandidates } from "../../../shared/lib/scanToken";
 import type { RootState } from "../../../app/config/store";
 import type { OrderListItem } from "../../../entities/order/types/order";
@@ -623,6 +624,7 @@ const CancelledMarketDetail = () => {
   /** Ro'yxat bir vaqtda bir marta qayta so'raladi (ketma-ket topilmagan skanlar bitta so'rovni kutadi). */
   const missRefetchRef = useRef<Promise<unknown> | null>(null);
   const missLookupKeysRef = useRef(new Set<string>());
+  const scanNotFound = useScanNotFoundMemory();
   const refetchList = query.refetch;
 
   /**
@@ -631,8 +633,9 @@ const CancelledMarketDetail = () => {
    *   1) ro'yxat bir marta yangilanadi va kod qayta moslanadi — topilsa odatdagidek topshiriladi;
    *   2) aks holda server aytadi: allaqachon topshirilgan / boshqa market / hali tayyor emas / bekor emas;
    *   3) 404 — «QR topilmadi»; tarmoq/5xx — «Tekshirib bo'lmadi» (hisobga «yo'q» deb yozilmaydi).
+   * Server hozirgina 404 bergan kod qayta skanlansa — o'sha natija darhol: ro'yxat ham, kod ham qayta so'ralmaydi.
    */
-  const handleMissingOrder = useCallback(async (rawValue?: string) => {
+  const handleMissingOrder = useCallback(async (rawValue?: string, source?: ScanSource) => {
     if (rawValue && extractMarketCancelledQrToken(rawValue)) {
       void verifyHandoverQr(rawValue);
       return;
@@ -645,6 +648,10 @@ const CancelledMarketDetail = () => {
       return;
     }
     if (missLookupKeysRef.current.has(lookupKey)) return;
+    if (source !== "manual" && scanNotFound.recall(normalizeScanToken(code))) {
+      showScanMissing();
+      return;
+    }
     missLookupKeysRef.current.add(lookupKey);
     try {
       missRefetchRef.current ??= Promise.resolve(refetchList?.()).finally(() => {
@@ -663,7 +670,12 @@ const CancelledMarketDetail = () => {
         return;
       }
 
-      const detail = await fetchScanDetail(code, { light: true, orderOnly: true });
+      const detail = await fetchScanDetail(code, {
+        light: true,
+        orderOnly: true,
+        notFound: scanNotFound,
+        fresh: source === "manual",
+      });
       const scanned = detail.type === "order" ? unwrapScannedOrder(detail.data) : null;
       if (!scanned) {
         showScanMissing();
@@ -703,7 +715,7 @@ const CancelledMarketDetail = () => {
     } finally {
       missLookupKeysRef.current.delete(lookupKey);
     }
-  }, [handOver, marketId, refetchList, showScanMissing, t, verifyHandoverQr]);
+  }, [handOver, marketId, refetchList, scanNotFound, showScanMissing, t, verifyHandoverQr]);
 
   // Market QR / kod tekshirilayotganda kelgan skan — jim yo'qolmaydi (skan auditi #42).
   const handlePausedScan = useCallback(() => {
@@ -972,8 +984,8 @@ const CancelledMarketDetail = () => {
     // Ro'yxat bo'sh yoki yuklanayotganda ham USB tinglaydi — kod serverdan tekshiriladi (skan auditi #42).
     keyboardWhenEmpty: true,
     onMatch: handleOrderScan,
-    onMissing: (rawValue: string) => {
-      void handleMissingOrder(rawValue);
+    onMissing: (rawValue, source) => {
+      void handleMissingOrder(rawValue, source);
     },
     camera: waitingForMarketQr
       ? {

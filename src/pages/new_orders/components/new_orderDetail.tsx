@@ -37,8 +37,9 @@ import { useIsPhone } from "../../../shared/ui/primitives/date/useIsPhone";
 import { extractScannerToken, normalizeScannerCandidates } from "../../../shared/lib/scanToken";
 import { getErrorStatus } from "../../../shared/lib/errorKind";
 import { playScanFeedback } from "../../../shared/lib/scanner/feedback";
+import { useScanNotFoundMemory } from "../../../shared/lib/scanner/notFoundMemory";
 import { scanNotify } from "../../../shared/lib/scanner/scanSession";
-import type { ScanTargetListItem } from "../../../shared/lib/scanner/scanTargets";
+import type { ScanSource, ScanTargetListItem } from "../../../shared/lib/scanner/scanTargets";
 import { fetchScanDetail, isTransientScanError } from "../../scan/lib/scanResource";
 import { useHasNewOrdersTabs } from "../model/useNewOrdersTabs";
 import { extractIntakeProgress, intakeProgressForMarket, liveMarketProgress } from "../model/intakeProgress";
@@ -152,6 +153,7 @@ const NewOrderDetail = () => {
   const [pendingLog, setPendingLog] = useState<MarketOrder[]>([]);
   const [missingCodes, setMissingCodes] = useState<string[]>([]);
   const lookupKeysRef = useRef<Set<string>>(new Set());
+  const scanNotFound = useScanNotFoundMemory();
 
   const {
     useGetTodayOrders,
@@ -439,7 +441,7 @@ const NewOrderDetail = () => {
    *   - tekshirib bo'lmadi (tarmoq, 5xx) — xato, hisobga kirmaydi (qayta skanerlash mumkin).
    */
   const handleMissingScannedOrder = useCallback(
-    async (rawValue: string) => {
+    async (rawValue: string, source: ScanSource) => {
       const candidates = normalizeScannerCandidates(rawValue, window.location.origin);
       if (candidates.some((candidate) => receivedScanKeysRef.current.has(candidate))) {
         showAlreadyReceivedFeedback();
@@ -459,7 +461,13 @@ const NewOrderDetail = () => {
 
       try {
         // Yengil javob (id/token/holat/market — shu yerga yetarli) va qop zaxirasisiz: «topilmadi» bitta so'rovda.
-        const detail = await fetchScanDetail(code, { light: true, orderOnly: true, retryTransient: true });
+        const detail = await fetchScanDetail(code, {
+          light: true,
+          orderOnly: true,
+          retryTransient: true,
+          notFound: scanNotFound,
+          fresh: source === "manual",
+        });
         const scanned = detail.type === "order" ? unwrapScannedMarketOrder(detail.data) : null;
         if (!scanned) {
           markMissingCode(rawValue);
@@ -532,6 +540,7 @@ const NewOrderDetail = () => {
       markMissingCode,
       receiveScannedOrder,
       rememberReceivedScan,
+      scanNotFound,
       showAlreadyReceivedFeedback,
       showReceivingFeedback,
       t,
@@ -577,8 +586,8 @@ const NewOrderDetail = () => {
     enabled: canReceive && !receiveClosed,
     keyboardWhenEmpty: true,
     onMatch: receiveScannedOrder,
-    onMissing: (rawValue: string) => {
-      void handleMissingScannedOrder(rawValue);
+    onMissing: (rawValue, source) => {
+      void handleMissingScannedOrder(rawValue, source);
     },
     onPartial: showPartialScanFeedback,
     camera: {
