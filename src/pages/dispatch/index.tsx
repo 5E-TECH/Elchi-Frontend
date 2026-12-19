@@ -90,8 +90,9 @@ const CARRIER_LINK_ROLES: ReadonlySet<string> = new Set(["superadmin", "admin", 
  * pauzalar (`blockScans` 250 / 600 ms) skanni ovozsiz, xabarsiz tashlardi — xato bergan kodni qayta skanerlash
  * ham, xatodan keyin 0,6 s ichidagi BOSHQA posilka ham. Endi sahifa darvozasi yo'q: kamera skanlari kamera
  * sessiyasida allaqachon saralangan, USB esa har skanni Enter bilan o'zi chegaralaydi; takror savat va
- * yo'ldagi tekshiruvlar bo'yicha aniqlanadi va har doim signal bilan bildiriladi. Xato bergan kod hech qayerda
- * eslab qolinmaydi — qayta skan qayta so'raydi. Qidiruv xatosi turi bo'yicha (#55): 5xx / 429 / tarmoq —
+ * yo'ldagi tekshiruvlar bo'yicha aniqlanadi va har doim signal bilan bildiriladi. Xato bergan kodning
+ * qayta skani qayta so'raydi; istisno — server hozirgina 404 bergan kod: bir daqiqa ichida o'sha natija so'rovsiz
+ * (`useScanNotFoundMemory`). Qidiruv xatosi turi bo'yicha (#55): 5xx / 429 / tarmoq —
  * «topilmadi» emas, sababi bilan.
  */
 const DispatchPage = () => {
