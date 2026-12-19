@@ -1,20 +1,38 @@
-// dizayn-v2: (maket yo'q) superadmin-payments-main-cashbox-accounts — eng yaqini «Ko'chirma» tugmasi va «Operatsiyalar tarixi»
-import { useState } from "react";
-import { ArrowDownLeft, ArrowUpRight, Download, FileText } from "lucide-react";
+// dizayn-v2: (maket yo'q) superadmin-payments-main-cashbox-accounts — qatorlar: ega tasdiqlagan «Ko'chirma» maketi v3 (2026-12-19)
+import { useMemo, useState } from "react";
+import {
+  ArrowLeftRight,
+  Banknote,
+  Bike,
+  Building2,
+  Download,
+  FileText,
+  Package,
+  Receipt,
+  RotateCcw,
+  Store,
+  type LucideIcon,
+} from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useSelector } from "react-redux";
+import type { RootState } from "../../../../app/config/store";
 import {
   exportCashboxCardLedger,
   useCashboxCardLedger,
   type CashboxCard,
 } from "../../../../entities/payments/cashboxCards";
+import { useBusinessToday } from "../../../../shared/lib/businessDay";
 import { cx } from "../../../../shared/lib/cx";
 import { getErrorStatus } from "../../../../shared/lib/errorKind";
 import { getExportErrorMessage } from "../../../../shared/lib/exportFile";
-import { formatDateTimeLocalized } from "../../../../shared/lib/formatDateTime";
-import { formatMoneyLocalized, formatSignedMoneyLocalized, resolveMoneyLanguage } from "../../../../shared/lib/formatMoney";
+import { formatTimeLocalized } from "../../../../shared/lib/formatDateTime";
+import {
+  formatNumberLocalized,
+  formatSignedMoneyLocalized,
+  resolveMoneyLanguage,
+} from "../../../../shared/lib/formatMoney";
 import { notify } from "../../../../shared/lib/notify";
 import {
-  Badge,
   Button,
   DateRange,
   Dialog,
@@ -24,21 +42,45 @@ import {
   SkeletonList,
 } from "../../../../shared/ui/primitives";
 import { getPresetRange } from "../../../../shared/ui/primitives/date/calendarMath";
+import {
+  cardLedgerDayLabel,
+  cardLedgerRowView,
+  groupCardLedgerByDay,
+  shortPersonName,
+  type CardLedgerIcon,
+} from "./cardLedgerView";
 
 /**
- * KARTA KO'CHIRMASI (BeePost karta tafsiloti — oyna sifatida; maket yo'q, eng yaqini «Ko'chirma» tugmasi va sahifadagi
- * «Operatsiyalar tarixi» qatorlari). `GET finance/cashbox/cards/:id/ledger`:
+ * KARTA KO'CHIRMASI (BeePost karta tafsiloti — oyna sifatida). `GET finance/cashbox/cards/:id/ledger`:
  *
- *  - Xulosa: davr boshida, kirim, chiqim, davr oxirida, hozirgi qoldiq.
+ *  - Xulosa: davr boshida, kirim, chiqim, davr oxirida (telefonda — faqat kirim va chiqim).
  *  - Davr filtri (`DateRange`, Toshkent kuni to'liq) — sukut «Bu oy»: backend `from_date` siz HAMMA yozuvni o'qiydi va
  *    2000 dan oshsa 400 qaytaradi (Asosiy kartaga kartasiz CLICK to'lovlari tushadi — tez o'sadi). Davrsiz («Barchasi»)
  *    shu 400 kelsa — texnik matn emas, «davrni qisqartiring» izohi (qayta urinish o'sha so'rovni takrorlardi).
- *  - Qatorlar: turi badge — neytral (reestr: «badge neytral, rangni summa oladi»), Kirim · Chiqim · O'tkazma (kirim) ·
- *    O'tkazma (chiqim) · Naqddan · Naqdga; ishorali summa, «Qoldiq: N», izoh, qarshi karta, sana; `Pagination` (20 ta).
+ *  - Qatorlar (maket v3, ega 2026-12-19) — ish kuni bo'yicha guruhlar, sarlavhada kun jami (backend `day_totals` —
+ *    butun davr bo'yicha). Qator: turi belgisi, sarlavha — kimga / nima (market, kuryer, filial, kategoriya, karta),
+ *    ostida «tur · vaqt · kim kiritgan», izoh alohida; chiqim qizil, kirim yashil, ostida «qoldiq N». `Pagination` (20).
  *  - «Excelga yuklash» — `GET …/ledger/export` (davrdagi hamma qator, 2000 tagacha).
  */
 
 const PAGE_SIZE = 20;
+
+/** Qator belgisi — turi bo'yicha (maket v3): ikonka va yumshoq fon tokeni. */
+const ROW_ICON: Record<CardLedgerIcon, { icon: LucideIcon; className: string }> = {
+  market: { icon: Store, className: "bg-info-soft text-info-fg" },
+  courier: { icon: Bike, className: "bg-info-soft text-info-fg" },
+  order: { icon: Package, className: "bg-info-soft text-info-fg" },
+  branch: { icon: Building2, className: "bg-success-soft text-success-fg" },
+  expense: { icon: Receipt, className: "bg-warning-soft text-warning-fg" },
+  reversal: { icon: RotateCcw, className: "bg-danger-soft text-danger-fg" },
+  transfer: { icon: ArrowLeftRight, className: "bg-action-soft text-action-fg" },
+  cash: { icon: Banknote, className: "bg-action-soft text-action-fg" },
+};
+
+const toneOf = (value: number) => (value > 0 ? "text-success-fg" : value < 0 ? "text-danger-fg" : "text-text-muted");
+
+const asList = (value: unknown): string[] =>
+  Array.isArray(value) && value.every((item) => typeof item === "string") ? value : [];
 
 /** Backend 400 «Oraliqda 2000 dan ortiq yozuv»: davr boshlanishi berilmagan so'rovda. */
 const isTooManyRows = (error: unknown, from: string) => !from && getErrorStatus(error) === 400;
@@ -52,15 +94,26 @@ export type CardLedgerDialogProps = {
 };
 
 export const CardLedgerDialog = ({ open, onClose, card, cardNames }: CardLedgerDialogProps) => {
-  const { t, i18n } = useTranslation("payments");
+  const { t, i18n } = useTranslation(["payments", "ui"]);
   const language = resolveMoneyLanguage(i18n.resolvedLanguage ?? i18n.language);
-  const money = (value: number) => formatMoneyLocalized(value, { language });
+  const plain = (value: number) => formatNumberLocalized(Math.round(value), { language });
+  const role = useSelector((state: RootState) => state.role.role);
+  const todayKey = useBusinessToday();
   const [range, setRange] = useState(() => getPresetRange("month"));
   const [page, setPage] = useState(1);
   const [exporting, setExporting] = useState(false);
   const query = useCashboxCardLedger(card.id, { from: range.from, to: range.to, page, limit: PAGE_SIZE }, open);
   const ledger = query.data;
   const filtered = Boolean(range.from || range.to);
+  const days = useMemo(
+    () => (ledger ? groupCardLedgerByDay(ledger.items, ledger.day_totals) : []),
+    [ledger],
+  );
+  const dayLabels = {
+    today: t("ui:date.presets.today"),
+    yesterday: t("ui:date.presets.yesterday"),
+    monthsOf: asList(t("ui:date.monthsOf", { returnObjects: true })),
+  };
 
   const handleExport = async () => {
     if (exporting) return;
@@ -79,13 +132,13 @@ export const CardLedgerDialog = ({ open, onClose, card, cardNames }: CardLedgerD
     }
   };
 
+  // Maket v3: 4 ko'rsatkich; telefonda faqat kirim va chiqim (davr boshi / oxiri `max-md:hidden`).
   const summaryItems = ledger
     ? [
-        { key: "opening", label: t("cashboxCards.ledger.opening"), value: money(ledger.summary.opening_balance) },
-        { key: "in", label: t("cashboxCards.ledger.totalIn"), value: formatSignedMoneyLocalized(ledger.summary.total_in, { language }), className: "text-success-fg" },
-        { key: "out", label: t("cashboxCards.ledger.totalOut"), value: formatSignedMoneyLocalized(-Math.abs(ledger.summary.total_out), { language }), className: "text-danger-fg" },
-        { key: "closing", label: t("cashboxCards.ledger.closing"), value: money(ledger.summary.closing_balance) },
-        { key: "current", label: t("cashboxCards.ledger.current"), value: money(ledger.summary.current_balance) },
+        { key: "opening", label: t("cashboxCards.ledger.opening"), value: plain(ledger.summary.opening_balance), className: "max-md:hidden" },
+        { key: "in", label: t("cashboxCards.ledger.totalIn"), value: formatSignedMoneyLocalized(ledger.summary.total_in, { language, withCurrency: false }), valueClassName: "text-success-fg" },
+        { key: "out", label: t("cashboxCards.ledger.totalOut"), value: formatSignedMoneyLocalized(-Math.abs(ledger.summary.total_out), { language, withCurrency: false }), valueClassName: "text-danger-fg" },
+        { key: "closing", label: t("cashboxCards.ledger.closing"), value: plain(ledger.summary.closing_balance), className: "max-md:hidden" },
       ]
     : [];
 
@@ -118,44 +171,72 @@ export const CardLedgerDialog = ({ open, onClose, card, cardNames }: CardLedgerD
   } else {
     body = (
       <>
-        <ul aria-label={t("cashboxCards.ledger.rows")} className={cx("m-0 flex list-none flex-col p-0", query.isFetching && "opacity-70")}>
-          {ledger.items.map((row) => {
-            const incoming = row.delta >= 0;
-            const Arrow = incoming ? ArrowDownLeft : ArrowUpRight;
-            const counterparty = row.counterparty_card_id
-              ? (cardNames.get(row.counterparty_card_id) ?? t("cashboxCards.ledger.counterpartyUnknown"))
-              : null;
+        <div aria-label={t("cashboxCards.ledger.rows")} role="group" className={cx("flex flex-col", query.isFetching && "opacity-70")}>
+          {days.map((day) => {
+            const label = cardLedgerDayLabel(day.key, todayKey, t, dayLabels);
             return (
-              <li
-                key={row.key}
-                className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 border-t border-border py-3 first:border-t-0"
-              >
-                <div className="flex min-w-0 flex-col gap-1">
-                  <span className="flex flex-wrap items-center gap-2">
-                    <Badge icon={Arrow}>
-                      {t(`cashboxCards.ledger.kind.${row.kind}`)}
-                    </Badge>
-                    <span className="text-xs text-text-muted">{formatDateTimeLocalized(row.created_at, { language })}</span>
+              <section key={day.key || "unknown"} aria-label={label} className="flex flex-col">
+                <div className="flex items-baseline justify-between gap-3 px-0.5 pb-1.5 pt-4 text-xs font-bold uppercase tracking-wide text-text-subtle">
+                  <span>{label}</span>
+                  <span className={cx("whitespace-nowrap font-semibold normal-case tabular-nums max-md:hidden", toneOf(day.net))}>
+                    {formatSignedMoneyLocalized(day.net, { language })}
                   </span>
-                  {row.comment ? <span className="break-words text-sm text-text">{row.comment}</span> : null}
-                  {counterparty ? (
-                    <span className="text-xs text-text-muted">{t("cashboxCards.ledger.counterparty", { name: counterparty })}</span>
-                  ) : null}
                 </div>
-                <div className="flex flex-col items-end gap-1 text-right">
-                  <span className={cx("whitespace-nowrap text-sm font-semibold", incoming ? "text-success-fg" : "text-danger-fg")}>
-                    {formatSignedMoneyLocalized(row.delta, { language })}
-                  </span>
-                  {row.balance_after !== null ? (
-                    <span className="whitespace-nowrap text-xs text-text-muted">
-                      {t("cashboxCards.ledger.balanceAfter", { amount: money(row.balance_after) })}
-                    </span>
-                  ) : null}
-                </div>
-              </li>
+                <ul aria-label={label} className="m-0 flex list-none flex-col p-0">
+                  {day.rows.map((row) => {
+                    const view = cardLedgerRowView(row, t, { role, cashboxType: ledger.cashbox_type, cardNames });
+                    const { icon: Icon, className: iconClassName } = ROW_ICON[view.icon];
+                    const time = formatTimeLocalized(row.created_at, { language });
+                    const meta = [view.typeLabel, time].filter(Boolean).join(" · ");
+                    const metaShort = [view.typeLabelShort, time].filter(Boolean).join(" · ");
+                    return (
+                      <li
+                        key={row.key}
+                        className="grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-x-3 border-t border-border px-2 py-2.5 first:border-t-0 max-md:px-0.5"
+                      >
+                        <span aria-hidden="true" className={cx("grid size-10 place-items-center rounded-xl", iconClassName)}>
+                          <Icon size={20} />
+                        </span>
+                        <div className="flex min-w-0 flex-col gap-0.5">
+                          <span className="truncate text-[15px] font-bold text-text max-md:text-sm">{view.title}</span>
+                          <span className="text-xs text-text-muted md:truncate">
+                            <span className="max-md:hidden">{meta}</span>
+                            <span className="md:hidden">{metaShort}</span>
+                            {view.actor ? (
+                              <>
+                                {" · "}
+                                <span className="font-semibold text-text">
+                                  <span className="max-md:hidden">{view.actor}</span>
+                                  <span className="md:hidden">{shortPersonName(view.actor)}</span>
+                                </span>
+                              </>
+                            ) : null}
+                          </span>
+                          {view.comment ? (
+                            <span className="break-words text-xs italic text-text-subtle">
+                              {t("cashboxCards.ledger.commentQuoted", { text: view.comment })}
+                            </span>
+                          ) : null}
+                        </div>
+                        <div className="flex flex-col items-end gap-0.5 text-right">
+                          <span className={cx("whitespace-nowrap text-[15px] font-bold tabular-nums max-md:text-sm", row.delta >= 0 ? "text-success-fg" : "text-danger-fg")}>
+                            {formatSignedMoneyLocalized(row.delta, { language, withCurrency: false })}
+                          </span>
+                          {row.balance_after !== null ? (
+                            <span className="whitespace-nowrap text-xs tabular-nums text-text-subtle">
+                              <span className="max-md:hidden">{t("cashboxCards.ledger.balanceShort", { amount: plain(row.balance_after) })}</span>
+                              <span className="md:hidden">{plain(row.balance_after)}</span>
+                            </span>
+                          ) : null}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
             );
           })}
-        </ul>
+        </div>
         {ledger.total > PAGE_SIZE ? (
           <Pagination
             page={page}
@@ -203,12 +284,12 @@ export const CardLedgerDialog = ({ open, onClose, card, cardNames }: CardLedgerD
       {summaryItems.length > 0 ? (
         <dl
           aria-label={t("cashboxCards.ledger.summary")}
-          className="m-0 grid grid-cols-5 gap-2 rounded-xl bg-sunken p-3 max-md:grid-cols-2"
+          className="m-0 grid grid-cols-4 gap-px overflow-hidden rounded-[14px] border border-border bg-border max-md:grid-cols-2"
         >
           {summaryItems.map((item) => (
-            <div key={item.key} className="flex min-w-0 flex-col gap-0.5">
-              <dt className="text-xs text-text-muted">{item.label}</dt>
-              <dd className={cx("m-0 break-words text-sm font-semibold", item.className ?? "text-text")}>{item.value}</dd>
+            <div key={item.key} className={cx("flex min-w-0 flex-col gap-0.5 bg-sunken px-3 py-2.5", item.className)}>
+              <dt className="text-xs font-semibold text-text-subtle">{item.label}</dt>
+              <dd className={cx("m-0 whitespace-nowrap text-sm font-bold tabular-nums", item.valueClassName ?? "text-text")}>{item.value}</dd>
             </div>
           ))}
         </dl>
