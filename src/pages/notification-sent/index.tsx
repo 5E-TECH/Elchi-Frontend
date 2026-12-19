@@ -2,12 +2,12 @@
 import { useEffect, useMemo } from "react";
 import { FunnelX, History, ServerCrash, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useSearchParams } from "react-router-dom";
 import {
   SentDetailDialog,
   useSentList,
   type SentListItem,
 } from "../../entities/notification-dispatch";
+import { useSearchParams } from "../../shared/lib/useSearchParams";
 import { formatNumberLocalized } from "../../shared/lib/formatMoney";
 import {
   Badge,

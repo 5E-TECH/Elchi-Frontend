@@ -3,7 +3,7 @@ import { memo, useCallback, useMemo } from "react";
 import { Info, Map as MapIcon, MapPin, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams } from "../../../shared/lib/useSearchParams";
 import { canQuickReceiveCancelled } from "../../../app/lib/access";
 import { SegmentedControl, Select, TONE_SOFT, type SelectOption } from "../../../shared/ui/primitives";
 import { cx } from "../../../shared/lib/cx";

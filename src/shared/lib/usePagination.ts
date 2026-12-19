@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams } from "./useSearchParams";
 import { useUrlWriter } from "./urlState";
 
 /** Qaysi ro'yxatning sahifalashi. Holat faqat URL'da (`?page=&limit=`) — Redux'da sahifalash yo'q (iR4B6hcP). */

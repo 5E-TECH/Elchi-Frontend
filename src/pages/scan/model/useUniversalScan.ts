@@ -9,6 +9,7 @@ import { scanLookupFailureReason, scanLookupFailureVoice } from "../../../shared
 import { useScanNotFoundMemory } from "../../../shared/lib/scanner/notFoundMemory";
 import { extractScannerToken, isForeignScanUrl } from "../../../shared/lib/scanToken";
 import { useScannerGate } from "../../../shared/lib/useScannerGate";
+import { useLivePathname } from "../../../shared/lib/useSearchParams";
 import {
   fetchScanDetail,
   getScanDetailQueryKey,
@@ -68,6 +69,7 @@ export const useUniversalScan = () => {
   const { t, i18n } = useTranslation("scan");
   const language = i18n.resolvedLanguage ?? i18n.language;
   const navigate = useNavigate();
+  const livePathname = useLivePathname();
   const queryClient = useQueryClient();
   const { evaluateScan, releaseScan } = useScannerGate({ cooldownMs: 0, duplicateCooldownMs: 1800 });
   const notFound = useScanNotFoundMemory();
@@ -136,6 +138,7 @@ export const useUniversalScan = () => {
       setOpening({ token, title: null, entry: null });
       /** Bu skan hali joriymi — keyingi kod uni almashtirgan bo'lsa natijasi tashlanadi (#97). */
       const isCurrent = () => openingRef.current === token;
+      const pathAtScan = livePathname();
       /**
        * Ochilmadi: takror himoyasi olinadi — darhol qayta skan qayta so'raydi (#30, #53). Istisno — 404: bir daqiqa
        * ichida o'sha «Topilmadi» serversiz qaytadi (`notFound`), qo'lda yuborilgan kod baribir so'raladi.
@@ -168,6 +171,8 @@ export const useUniversalScan = () => {
         void playScanFeedback("success", t("scanner.found", { title }), source, { voice: false });
         timerRef.current = window.setTimeout(() => {
           timerRef.current = null;
+          // Skandan keyin boshqa bo'lim bosilgan (sekin internetda fayli hali yuklanmoqda) — o'sha o'tish ustun.
+          if (livePathname() !== pathAtScan) return settleFailed();
           navigate(`/scan/${encodeURIComponent(token)}`);
         }, SCAN_OPEN_DELAY_MS);
       } catch (error) {
@@ -199,7 +204,7 @@ export const useUniversalScan = () => {
         void playScanFeedback("error", message, source, { voice: scanLookupFailureVoice(error) });
       }
     },
-    [evaluateScan, language, navigate, notFound, queryClient, releaseScan, t],
+    [evaluateScan, language, livePathname, navigate, notFound, queryClient, releaseScan, t],
   );
 
   return { handleScan, opening, outcome };

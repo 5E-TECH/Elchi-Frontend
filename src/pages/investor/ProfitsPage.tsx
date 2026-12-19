@@ -2,7 +2,7 @@
 import { HandCoins, SearchX } from "lucide-react";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams } from "../../shared/lib/useSearchParams";
 import { investorAccessProblem, useInvestorProfits, type InvestorProfitsPage } from "../../entities/investors";
 import { formatMoneyLocalized } from "../../shared/lib/formatMoney";
 import {

@@ -1,11 +1,11 @@
 import { useCallback, useMemo } from "react";
-import { useSearchParams } from "react-router-dom";
 import {
   HANDOVER_BATCH_DEFAULT_LIMIT,
   HANDOVER_BATCH_PAGE_LIMITS,
   type HandoverBatch,
   type HandoverBatchesParams,
 } from "../../../entities/orders/cancelledHandovers";
+import { useSearchParams } from "../../../shared/lib/useSearchParams";
 import { getThisMonthRange, type ISODateRange } from "../../../shared/lib/dateRange";
 import { useUrlWriter } from "../../../shared/lib/urlState";
 import { usePagination } from "../../../shared/lib/usePagination";

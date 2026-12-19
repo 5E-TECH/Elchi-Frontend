@@ -1,4 +1,4 @@
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams } from './useSearchParams';
 import { useCallback } from 'react';
 import { useUrlWriter } from './urlState';
 
