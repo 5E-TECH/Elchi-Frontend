@@ -573,24 +573,24 @@ const MobileMenu = ({ isOpen, onClose }: MobileMenuProps) => {
   const panelRef = useFocusTrap<HTMLDivElement>(isOpen, { onEscape: onClose });
 
   /**
-   * «Shaxsiy»: shaxsiy bildirishnomalar qutisi (`/inbox`) va sozlamalar. Superadmin va admin menyusida
-   * (NG-A, ega NG-S2) Telegram guruhlari sahifasi (`/notifications`) ham «Bildirishnomalar» — ikkisi adashmasin
-   * deb qutining nomi shu rollarda «Bildirishnomalar qutisi» (sahifa sarlavhasi, maket `common-inbox`).
+   * «Shaxsiy»: shaxsiy bildirishnomalar (`/inbox`) va sozlamalar. Nomi hamma rolda «Bildirishnomalar» — qo'ng'iroqcha
+   * va quti sarlavhasi bilan bir xil (2026-12-19, FE-7). Superadmin va admin menyusidagi `/notifications` endi
+   * «Xabar yuborish» — nom to'qnashuvi yo'q (avval u «Bildirishnoma sozlamalari» edi va quti «Bildirishnomalar
+   * qutisi» deb nomlanardi).
    */
   const personal = useMemo<PersonalEntry[]>(() => {
-    const inboxClashes = items.some((item) => item.to === "/notifications");
     const count = formatNavCount(unreadCount);
     return [
       {
         to: "/inbox",
         icon: Bell,
-        label: inboxClashes ? t("inbox") : t("personalNotifications"),
+        label: t("personalNotifications"),
         count,
         countLabel: count ? t("newCount", { count: unreadCount }) : undefined,
       },
       { to: "/settings", icon: Settings, label: t("settings"), count: null },
     ];
-  }, [items, unreadCount, t]);
+  }, [unreadCount, t]);
 
   const activeTo = useMemo(
     () => getActiveNavTo([...items, ...personal, { to: "/profile" }], pathname),

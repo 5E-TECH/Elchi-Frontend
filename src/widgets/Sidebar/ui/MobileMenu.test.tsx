@@ -470,7 +470,7 @@ describe("MobileMenu — bildirishnomalar", () => {
 
   it("o'qilmagan yo'q — son ham, nuqta ham yo'q", async () => {
     unread.count = 0;
-    // Menejer menyusida `/notifications` yo'q — quti oddiy «Bildirishnomalar» (admin/superadmin — «… qutisi»).
+    // 2026-12-19 (FE-7): quti hamma rolda «Bildirishnomalar».
     renderMenu(<MobileMenu isOpen onClose={vi.fn()} />, "manager");
 
     await waitFor(() =>
@@ -483,7 +483,7 @@ describe("MobileMenu — bildirishnomalar", () => {
 
   it("API'dagi haqiqiy son, o'zgarsa yangilanadi", async () => {
     unread.count = 3;
-    // Menejer menyusida Telegram guruhlari (`/notifications`) yo'q — quti nomi «Bildirishnomalar».
+    // Quti nomi hamma rolda «Bildirishnomalar» (2026-12-19, FE-7).
     const { queryClient } = renderMenu(<MobileMenu isOpen onClose={vi.fn()} />, "manager");
 
     const link = await screen.findByRole("link", { name: "Bildirishnomalar, 3 ta yangi" });
@@ -499,11 +499,11 @@ describe("MobileMenu — bildirishnomalar", () => {
 
   it("katta son «99+»", async () => {
     unread.count = 150;
-    // Admin menyusida Telegram guruhlari ham bor (NG-A) — quti «Bildirishnomalar qutisi».
+    // Admin menyusida ham quti «Bildirishnomalar» — «Xabar yuborish» bilan to'qnashmaydi (2026-12-19, FE-7).
     renderMenu(<MobileMenu isOpen onClose={vi.fn()} />);
 
     expect(
-      await screen.findByRole("link", { name: "Bildirishnomalar qutisi, 150 ta yangi" }),
+      await screen.findByRole("link", { name: "Bildirishnomalar, 150 ta yangi" }),
     ).toHaveTextContent(/99\+$/);
   });
 
@@ -515,14 +515,14 @@ describe("MobileMenu — bildirishnomalar", () => {
     expect(await screen.findByTestId("menu-unread-badge")).toHaveTextContent(/^4$/);
   });
 
-  it("Telegram guruhlari (`/notifications`) superadmin va admin menyusida (NG-A); u yerda quti «Bildirishnomalar qutisi»", () => {
+  it("«Xabar yuborish» (`/notifications`) superadmin va admin menyusida (NG-A, 2026-12-19); quti hamma joyda «Bildirishnomalar»", () => {
     for (const role of ["superadmin", "admin"]) {
       const view = renderMenu(<MobileMenu isOpen onClose={vi.fn()} />, role);
-      expect(within(sectionsNav()).getByRole("link", { name: "Bildirishnoma sozlamalari" })).toHaveAttribute(
+      expect(within(sectionsNav()).getByRole("link", { name: "Xabar yuborish" })).toHaveAttribute(
         "href",
         "/notifications",
       );
-      expect(screen.getByRole("link", { name: "Bildirishnomalar qutisi" })).toHaveAttribute(
+      expect(screen.getByRole("link", { name: "Bildirishnomalar" })).toHaveAttribute(
         "href",
         "/inbox",
       );

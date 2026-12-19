@@ -1,7 +1,7 @@
 import { expect, type Page, type Route } from "@playwright/test";
 
 /**
- * `/notifications` (NG-A) — soxta backend: ADMIN (ega NG-S2), 3 ta Telegram guruhi (biri nofaol), marketlar ro'yxati.
+ * `/notifications/telegram-groups` (NG-A; 2026-12-19 gacha `/notifications`) — soxta backend: ADMIN (ega NG-S2), 3 ta Telegram guruhi (biri nofaol), marketlar ro'yxati.
  * `PATCH /notifications/:id` tanasini yozib oladi va ro'yxatda holatni yangilaydi (`is_active`). Serverga so'rov
  * ketmaydi (jonli kanal WebSocket'i ham yopiladi).
  * NG-B: `POST /telegram/link-code` (bir martalik guruh havolasi, 10 daqiqa) tanalarini ham yozib oladi.
@@ -125,7 +125,7 @@ export const openNotificationGroups = async (
       JSON.stringify({ accessTokenExpiresAt: far, refreshTokenExpiresAt: far, refreshTokenWarnAt: far }),
     );
   });
-  await page.goto("/notifications");
+  await page.goto("/notifications/telegram-groups");
   await expect(page.getByText("Baraka Shop", { exact: true }).first()).toBeVisible({ timeout: 90_000 });
   return mock;
 };

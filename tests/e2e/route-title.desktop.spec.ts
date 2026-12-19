@@ -54,7 +54,7 @@ const V2_PAGES = [
   "/new-orders",
   "/financial-balance",
   "/activity-logs",
-  "/notifications",
+  "/notifications/telegram-groups",
 ];
 
 test("⭐ v2 sahifalarida aynan bitta <h1> (PageHeader) va o'z sarlavhasi", async ({ page }) => {

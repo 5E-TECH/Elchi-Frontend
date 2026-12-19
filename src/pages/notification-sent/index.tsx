@@ -1,8 +1,8 @@
 // dizayn-v2: superadmin-notifications-sent, superadmin-notifications-sent-loading, superadmin-notifications-sent-empty, superadmin-notifications-sent-error, superadmin-notifications-sent-detail-dialog, superadmin-notifications-sent-detail-states, admin-notifications-sent, admin-notifications-sent-loading, admin-notifications-sent-empty, admin-notifications-sent-error, admin-notifications-sent-detail-dialog, admin-notifications-sent-detail-states
 import { useEffect, useMemo } from "react";
-import { FunnelX, History, Send, ServerCrash, X } from "lucide-react";
+import { FunnelX, History, ServerCrash, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import {
   SentDetailDialog,
   useSentList,
@@ -12,8 +12,6 @@ import { formatNumberLocalized } from "../../shared/lib/formatMoney";
 import {
   Badge,
   Button,
-  ButtonIcon,
-  buttonClasses,
   Card,
   EmptyState,
   ErrorState,
@@ -25,13 +23,15 @@ import {
 import { applySentSearch, countSentFilters, parseSentSearch, type SentSearchPatch } from "./model/sentSearch";
 import { SentFilters } from "./ui/SentFilters";
 import { SentTable } from "./ui/SentTable";
+import { MessagingTabs } from "../../widgets/messaging-tabs";
 
 /** Maket «1–10 / 64 ta xabar». */
 export const SENT_PAGE_SIZE = 10;
 
 /**
- * «YUBORILGANLAR» (`/notifications/sent`, superadmin va admin — `canSendNotifications`; menyuda yo'q, kirish —
- * «Xabar yuborish» sarlavhasidagi «Yuborilganlar»). Maketlar `*-notifications-sent`, `-loading`, `-empty`, `-error`,
+ * «YUBORILGANLAR» (`/notifications/sent`, superadmin va admin — `canSendNotifications`). 2026-12-19 (FE-2/10): yon
+ * menyudagi «Xabar yuborish» → `MessagingTabs` «Yuborilganlar» tabi (maketdagi «← Bildirishnomalar» va «Xabar yuborish»
+ * tugmasi o'rniga — «Yangi xabar» tabi shu qatorda). Maketlar `*-notifications-sent`, `-loading`, `-empty`, `-error`,
  * tafsilot — `SentDetailDialog` (`*-sent-detail-dialog`, holatlar `*-sent-detail-states`; xato bilan tugaganida
  * «Qayta yuborish» → `/notifications/send`).
  *
@@ -96,18 +96,9 @@ const NotificationSentPage = () => {
 
   return (
     <div className="flex min-w-0 flex-col gap-6 max-md:gap-4">
-      <PageHeader
-        back="/inbox"
-        backLabel={t("dispatch.backLabel")}
-        title={t("sent.pageTitle")}
-        description={t("sent.pageDescription")}
-        actions={
-          <Link to="/notifications/send" className={buttonClasses({ variant: "primary" })}>
-            <ButtonIcon icon={Send} px={18} />
-            {t("dispatch.openSend")}
-          </Link>
-        }
-      />
+      <PageHeader title={t("hub.title")} description={t("sent.pageDescription")}>
+        <MessagingTabs value="sent" />
+      </PageHeader>
 
       {nothingSent ? null : (
         <SentFilters values={filters} onChange={update} disabled={!ready} knownAuthors={knownAuthors} />

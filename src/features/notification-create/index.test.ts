@@ -4,7 +4,7 @@ import * as notificationCreate from "./index";
 import * as telegramLink from "../telegram-link";
 
 /**
- * TOZ-1: `features/notification-create` faqat «Bildirishnoma qo'shish» oynasini beradi. Havola so'rovi
+ * TOZ-1: `features/notification-create` faqat «Guruh ulash» oynasini beradi. Havola so'rovi
  * (`useRequestGroupLink`), turlari, `GROUP_LINK_POLL_MS`, muddat hisobi (`toLinkWindow`), sanoq va QR — yagona
  * manba `features/telegram-link` (TG-A); bu yerda nusxa yoki qayta eksport qaytmasin.
  */

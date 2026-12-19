@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
 import { setupShellSession } from "./support/shellSession";
 
-/** 17HWafL7 — 390px: `/inbox` sarlavhasi rol bo'yicha, gorizontal skroll yo'q. */
+/** 17HWafL7 — 390px: `/inbox` sarlavhasi hamma rolda «Bildirishnomalar» (2026-12-19, FE-7), gorizontal skroll yo'q. */
 test.describe.configure({ timeout: 120_000 });
 
 for (const { role, title } of [
-  { role: "superadmin", title: "Bildirishnomalar qutisi" },
+  { role: "superadmin", title: "Bildirishnomalar" },
   { role: "courier", title: "Bildirishnomalar" },
 ]) {
   test(`⭐ ${role}: sarlavha «${title}»`, async ({ page }) => {

@@ -1,10 +1,7 @@
 // dizayn-v2: common-inbox, superadmin-notifications-inbox, courier-inbox-list, superadmin-notifications-push-explain-dialog, courier-inbox-push-explain-dialog, courier-inbox-pwa-install, courier-inbox-pwa-ios-dialog
-import { Bell, BellOff, BellRing, CheckCheck, MessageSquareText, Send } from "lucide-react";
+import { Bell, BellOff, BellRing, CheckCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
-import type { RootState } from "../../../app/config/store";
-import { canSendNotifications } from "../../../app/lib/access";
 import { useUnreadCount } from "../../../entities/notification-inbox";
 import { useMarkAllInboxRead } from "../../../features/notification-inbox";
 import {
@@ -14,7 +11,7 @@ import {
 } from "../../../features/push-notifications";
 import { InstallAppCard } from "../../../features/pwa-install";
 import { notify } from "../../../shared/lib/notify";
-import { Button, buttonClasses, Card, PageHeader } from "../../../shared/ui/primitives";
+import { Button, Card, PageHeader } from "../../../shared/ui/primitives";
 import { NotificationInboxList } from "../../../widgets/notification-inbox";
 
 /** Push holat bloki: bloklangan — ogohlantirish, yoqilgan — karta «O'chirib qo'yish» bilan (spec D4, barcha rollar). */
@@ -82,20 +79,19 @@ const PushStateBlock = ({ push }: { push: PushControl }) => {
 
 /**
  * BILDIRISHNOMALAR QUTISI (`/inbox`, barcha rollar) — maketlar `common-inbox`, `superadmin-notifications-inbox`,
- * `courier-inbox-list` va push tushuntirish oynalari. Spec D4: layout bitta, xulq rolga ko'ra —
- * sarlavha superadminda «Bildirishnomalar qutisi» (maket `superadmin-notifications-inbox`: menyudagi «Bildirishnomalar» —
- * Telegram guruhlari), boshqalarda «Bildirishnomalar»; amallar: push so'ralmagan bo'lsa «Bildirishnomalarni yoqish», «Barchasini o'qilgan
- * deb belgilash», yubora oladiganlarga (`canSendNotifications`) «SMS» va «Xabar yuborish» (asosiy).
+ * `courier-inbox-list` va push tushuntirish oynalari. Spec D4: layout bitta. 2026-12-19 (FE-7, ega: «qo'ng'iroqchadan
+ * kirib notification yaratsa bo'ladi, yon panelda boshqacha — mano yo'q»): quti FAQAT shaxsiy — sarlavha hamma rolda
+ * «Bildirishnomalar» (avval superadminda «Bildirishnomalar qutisi»), amallar: push so'ralmagan bo'lsa «Bildirishnomalarni
+ * yoqish» va «Barchasini o'qilgan deb belgilash». Maketdagi «SMS» va «Xabar yuborish» tugmalari olib tashlandi — ular
+ * yon menyudagi «Xabar yuborish» bo'limida (`MessagingTabs`).
  * Push holat bloki (bloklangan / yoqilgan) sarlavha ostida; so'ng «Ilovani o'rnatish» kartasi (KI-2, maketlar
  * `courier-inbox-pwa-install` / `courier-inbox-pwa-ios-dialog`, barcha rollar, doim — yopishsiz, ilova o'rnatilmagan va
  * o'rnatish mumkin bo'lsa); ro'yxat — `NotificationInboxList`.
  *
- * Per-user inbox (o'qilgan/o'qilmagan, o'chirish). Admin `NotificationsPage` (Telegram guruhlari) — boshqa sahifa.
+ * Per-user inbox (o'qilgan/o'qilmagan, o'chirish). Telegram guruhlari (`NotificationsPage`) — boshqa sahifa.
  */
 const NotificationInboxPage = () => {
   const { t } = useTranslation("notifications");
-  const canSend = useSelector(canSendNotifications);
-  const isSuperadmin = useSelector((state: RootState) => state.role.role === "superadmin");
   const push = usePushControl();
   const markAllRead = useMarkAllInboxRead();
   const unread = useUnreadCount().data;
@@ -112,7 +108,7 @@ const NotificationInboxPage = () => {
   return (
     <div className="flex flex-col gap-6 max-md:gap-4">
       <PageHeader
-        title={t(isSuperadmin ? "inboxTitleSuperadmin" : "inboxTitle")}
+        title={t("inboxTitle")}
         description={t("inboxDescription")}
         actions={
           <>
@@ -131,24 +127,6 @@ const NotificationInboxPage = () => {
             >
               {t("markAllRead")}
             </Button>
-            {canSend ? (
-              <Link
-                to="/notifications/sms"
-                className={buttonClasses({ variant: "secondary", compact: true })}
-              >
-                <MessageSquareText size={16} aria-hidden="true" />
-                {t("inbox.sms")}
-              </Link>
-            ) : null}
-            {canSend ? (
-              <Link
-                to="/notifications/send"
-                className={buttonClasses({ variant: "primary", compact: true })}
-              >
-                <Send size={16} aria-hidden="true" />
-                {t("dispatch.openSend")}
-              </Link>
-            ) : null}
           </>
         }
       />

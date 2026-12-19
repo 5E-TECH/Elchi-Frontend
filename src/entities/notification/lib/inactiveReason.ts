@@ -49,7 +49,7 @@ export const inactiveReasonKey = (reason: NotificationInactiveReason | null | un
 /**
  * (BOT-3 #6) Market guruhni bir martalik kod bilan o'zi qayta ulay oladigan sabablar — Telegram tomonida yuz bergan
  * (backend `RECONNECTABLE_INACTIVE_REASONS`): shu guruhga botni qayta qo'shib kod yuborilsa, ulanish qayta yoqiladi.
- * `manual` (admin o'chirgan) va sababsiz (`null`) — faqat admin «Bildirishnomalar» bo'limida faollashtiradi.
+ * `manual` (admin o'chirgan) va sababsiz (`null`) — faqat admin «Xabar yuborish → Telegram guruhlari» bo'limida faollashtiradi.
  */
 export const isReconnectableInactiveReason = (reason: NotificationInactiveReason | null | undefined): boolean =>
   reason === "kicked" || reason === "left" || reason === "blocked_on_send" || reason === "chat_not_found";

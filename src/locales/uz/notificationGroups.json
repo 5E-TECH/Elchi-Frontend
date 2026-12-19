@@ -1,7 +1,6 @@
 {
-  "title": "Bildirishnoma sozlamalari",
   "description": "Marketlarning Telegram guruhlari: yangi va bekor qilingan buyurtmalar haqida xabar shu yerga boradi",
-  "add": "Bildirishnoma qo'shish",
+  "add": "Guruh ulash",
   "list": {
     "title": "Ulangan guruhlar",
     "hint": "Bitta market uchun yangi va bekor qilingan buyurtmalar guruhini alohida ulash mumkin",
@@ -9,7 +8,7 @@
     "cardsLabel": "Telegram guruhlari",
     "loading": "Guruhlar yuklanmoqda",
     "emptyTitle": "Hali guruh ulanmagan",
-    "emptyDescription": "Marketning Telegram guruhini ulash uchun «Bildirishnoma qo'shish» tugmasini bosing.",
+    "emptyDescription": "Marketning Telegram guruhini ulash uchun «Guruh ulash» tugmasini bosing.",
     "loadError": "Guruhlar ro'yxatini olib bo'lmadi",
     "pagination": "{{from}}–{{to}} / {{total}} ta guruh"
   },
@@ -63,7 +62,7 @@
     }
   },
   "create": {
-    "title": "Bildirishnoma qo'shish",
+    "title": "Guruh ulash",
     "introTitle": "Telegram guruhga bildirishnoma ulash",
     "intro": "Marketni va xabar turini tanlang, so'ng bir martalik havolani oching — bot guruhga qo'shiladi va uni o'zi ulaydi.",
     "getLink": "Ulash havolasini olish",

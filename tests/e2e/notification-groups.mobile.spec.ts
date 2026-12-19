@@ -4,7 +4,7 @@ import { toast } from "./support/toast";
 import { tapTargets, tooSmall } from "./support/tapTargets";
 
 /**
- * NG-A — `/notifications` telefonda (390, admin): kartalar, kebab ≥ 44 px, pastki varaqa (sarlavha, «turi · ID»,
+ * NG-A — `/notifications/telegram-groups` telefonda (390, admin): kartalar, kebab ≥ 44 px, pastki varaqa (sarlavha, «turi · ID»,
  * nofaolda holat qatori, bandlar ≥ 52 px), varaqadan tasdiq oynasi va `PATCH {is_active}`; gorizontal oqish yo'q.
  * NG-C (G085w5Qr): kartada va varaqada nofaollik sababi.
  */

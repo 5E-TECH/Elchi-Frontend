@@ -48,7 +48,7 @@ const existsInactiveKey = (row: Pick<Notification, "inactive_reason">) => {
 };
 
 /**
- * «Bildirishnoma qo'shish» — market guruhini bir martalik havola bilan ulash (Trello 6jXw0DDr, 4TfLyTrL).
+ * «Guruh ulash» (2026-12-19 gacha «Bildirishnoma qo'shish») — market guruhini bir martalik havola bilan ulash (Trello 6jXw0DDr, 4TfLyTrL).
  *
  * Oqim: market + xabar turi → «Ulash havolasini olish» (`POST /telegram/link-code`, `purpose: "market_group"`)
  * → QR + «Telegram'da ochish» (`t.me/<bot>?startgroup=<kod>`, 10 daqiqa, bir marta). Foydalanuvchi guruhni

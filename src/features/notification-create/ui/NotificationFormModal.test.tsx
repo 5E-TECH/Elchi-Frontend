@@ -216,7 +216,7 @@ describe("NotificationFormModal — bir martalik guruh havolasi", () => {
 
     // Tasdiq qo'shish oynasi USTIDA — ikkinchisi yopilmaydi.
     let confirmDialog = await screen.findByRole("alertdialog", { name: "Faollashtirishni tasdiqlang" });
-    expect(screen.getByRole("dialog", { name: "Bildirishnoma qo'shish", hidden: true })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Guruh ulash", hidden: true })).toBeInTheDocument();
     expect(within(confirmDialog).getByText("Bot guruhda ekanini tekshiring")).toBeInTheDocument();
 
     await user.click(within(confirmDialog).getByRole("button", { name: "Bekor qilish" }));
@@ -402,7 +402,7 @@ describe("NotificationFormModal — bir martalik guruh havolasi", () => {
       await vi.advanceTimersByTimeAsync(1_500);
     });
 
-    const dialog = screen.getByRole("dialog", { name: "Bildirishnoma qo'shish" });
+    const dialog = screen.getByRole("dialog", { name: "Guruh ulash" });
     expect(within(dialog).getByText("Havola muddati tugadi")).toBeInTheDocument();
     expect(within(dialog).queryByRole("link", { name: "Telegram'da ochish" })).not.toBeInTheDocument();
 

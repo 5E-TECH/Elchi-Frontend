@@ -3,7 +3,8 @@ import { expectNoHorizontalOverflow, openNotificationGroups } from "./support/no
 import { toast } from "./support/toast";
 
 /**
- * NG-A — `/notifications` adminda (ega NG-S2): yon menyuda «Bildirishnomalar» («Tizim» guruhi), qator menyusi
+ * NG-A — `/notifications/telegram-groups` adminda (ega NG-S2; 2026-12-19 gacha `/notifications`): yon menyuda
+ * «Xabar yuborish» («Tizim» guruhi) faol, bo'lim tablarida «Telegram guruhlari», qator menyusi
  * (popover: «Nofaol qilish» / «Faollashtirish», «O'chirish»; «Tahrirlash» yo'q — NG-S4), tasdiq oynalari va
  * `PATCH /notifications/:id` tanasida faqat `{ is_active }`. Planshetda (768) «Xabar turi» ustuni yashirin.
  * NG-C (G085w5Qr): nofaollik sababi — «Holat» ustunida matn va ton, faollashtirish ogohlantirishi sababga qarab.
@@ -11,13 +12,16 @@ import { toast } from "./support/toast";
  */
 test.describe.configure({ timeout: 180_000 });
 
-test("⭐ admin: menyuda «Bildirishnoma sozlamalari», nofaol qilish → PATCH {is_active:false}, holat «Nofaol»", async ({ page }) => {
+test("⭐ admin: menyuda «Xabar yuborish» → «Telegram guruhlari» tabi, nofaol qilish → PATCH {is_active:false}, holat «Nofaol»", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const mock = await openNotificationGroups(page);
 
   const nav = page.getByRole("navigation").filter({ has: page.getByRole("link", { name: "Faoliyat jurnali" }) }).first();
-  const item = nav.getByRole("link", { name: "Bildirishnoma sozlamalari" });
+  const item = nav.getByRole("link", { name: "Xabar yuborish" });
   await expect(item).toHaveAttribute("aria-current", "page");
+  await expect(
+    page.getByRole("navigation", { name: "Xabar yuborish bo'limlari" }).getByRole("link", { name: "Telegram guruhlari" }),
+  ).toHaveAttribute("aria-current", "page");
   // Qo'ng'iroq — faqat shaxsiy bildirishnomalar: menyu bandida boshqa ikonka (17HWafL7).
   await expect(item.locator("svg.lucide-send")).toBeAttached();
   await expect(item.locator("svg.lucide-bell")).toHaveCount(0);

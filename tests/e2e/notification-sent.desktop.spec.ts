@@ -14,11 +14,12 @@ test.describe("Yuborilganlar — 1440px", () => {
       const mock = await mockSentApi(page, { theme });
       await page.goto("/notifications/sent");
 
-      await expect(page.getByRole("heading", { level: 1, name: "Yuborilganlar" })).toBeVisible({ timeout: 60_000 });
-      await expect(page.locator("#main-content").getByRole("link", { name: "Bildirishnomalar" })).toHaveAttribute(
-        "href",
-        "/inbox",
-      );
+      // 2026-12-19 (FE-2/10): sarlavha «Xabar yuborish» + bo'lim tablari («Yuborilganlar» faol), «← Bildirishnomalar» yo'q.
+      await expect(page.getByRole("heading", { level: 1, name: "Xabar yuborish" })).toBeVisible({ timeout: 60_000 });
+      await expect(
+        page.getByRole("navigation", { name: "Xabar yuborish bo'limlari" }).getByRole("link", { name: "Yuborilganlar" }),
+      ).toHaveAttribute("aria-current", "page");
+      await expect(page.locator("#main-content").getByRole("link", { name: "Bildirishnomalar" })).toHaveCount(0);
       const table = page.getByRole("table", { name: "Yuborilgan xabarlar" });
       await expect(table.getByRole("row")).toHaveCount(11);
       await expect(page.getByText("14 ta", { exact: true })).toBeVisible();
@@ -91,10 +92,11 @@ test.describe("Yuborilganlar — 1440px", () => {
     await expect(page).toHaveURL(/\/notifications\/send$/);
     await expect(page.getByRole("heading", { level: 1, name: "Xabar yuborish" })).toBeVisible();
 
-    // Yuborish sahifasi sarlavhasida «Yuborilganlar» — orqaga.
-    await page.getByRole("link", { name: "Yuborilganlar" }).click();
+    // Bo'lim tablarida «Yuborilganlar» — orqaga (2026-12-19: sarlavhadagi tugma o'rniga).
+    const tabs = page.getByRole("navigation", { name: "Xabar yuborish bo'limlari" });
+    await tabs.getByRole("link", { name: "Yuborilganlar" }).click();
     await expect(page).toHaveURL(/\/notifications\/sent$/);
-    await expect(page.getByRole("heading", { level: 1, name: "Yuborilganlar" })).toBeVisible();
+    await expect(tabs.getByRole("link", { name: "Yuborilganlar" })).toHaveAttribute("aria-current", "page");
     expect(mock.leaked).toEqual([]);
   });
 
@@ -139,7 +141,7 @@ test.describe("Yuborilganlar — 1440px", () => {
   test("menejer — /notifications/sent ochilmaydi", async ({ page }) => {
     const mock = await mockSentApi(page, { role: "manager" });
     await page.goto("/notifications/sent");
-    await expect(page.getByRole("heading", { level: 1, name: "Yuborilganlar" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 1, name: "Xabar yuborish" })).toHaveCount(0);
     await page.waitForTimeout(1000);
     expect(mock.listRequests).toHaveLength(0);
   });

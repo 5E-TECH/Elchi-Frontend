@@ -63,7 +63,7 @@ test.describe("Market Telegram guruhi (TG-B) — 1440px", () => {
     expect(state.linkRequests).toHaveLength(2);
   });
 
-  test("⭐ admin: karta, «Ulash» va «Barcha guruhlar «Bildirishnomalar» bo'limida» havolasi; nofaol ulanish — «Nofaol»", async ({
+  test("⭐ admin: karta, «Ulash» va «Barcha guruhlar …» havolasi (→ /notifications/telegram-groups); nofaol ulanish — «Nofaol»", async ({
     page,
   }) => {
     const state = await mockMarketTgGroupApi(page, { role: "admin", rows: [marketGroupRow("create", false)] });
@@ -73,8 +73,8 @@ test.describe("Market Telegram guruhi (TG-B) — 1440px", () => {
     await expect(card.getByText("Nofaol")).toBeVisible({ timeout: 90_000 });
     await expect(card.getByText("Xabarlar bu guruhga yuborilmayapti")).toBeVisible();
     await expect(card.getByRole("button", { name: "Bekor qilinganlar guruhini ulash" })).toBeVisible();
-    await card.getByRole("link", { name: /Barcha guruhlar «Bildirishnomalar» bo'limida/ }).click();
-    await expect(page).toHaveURL(/\/notifications$/);
+    await card.getByRole("link", { name: /Barcha guruhlar «Xabar yuborish → Telegram guruhlari» bo'limida/ }).click();
+    await expect(page).toHaveURL(/\/notifications\/telegram-groups$/);
     expect(state.tokenRequests).toBe(0);
   });
 

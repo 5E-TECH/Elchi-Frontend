@@ -1353,7 +1353,13 @@ const AppRouter = () => {
               ),
             },
             {
+              // 2026-12-19 (FE-1/2): yon menyudagi «Xabar yuborish» → birinchi tab «Yangi xabar». Telegram guruhlari
+              // (avval shu manzilda, «Bildirishnoma sozlamalari») — `/notifications/telegram-groups`.
               path: "notifications",
+              element: <Navigate replace to="/notifications/send" />,
+            },
+            {
+              path: "notifications/telegram-groups",
               element: (
                 <ProtectedRoute canActivate={canViewNotifications}>
                   <NotificationsPage />
