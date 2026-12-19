@@ -1,8 +1,16 @@
+import { useCallback } from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, useLocation, useNavigate, useNavigationType } from "react-router-dom";
-import { usePagination } from "./usePagination";
-import { URL_SEARCH_DELAY_MS, useUrlFlag, useUrlSearch, useUrlSort, useUrlState } from "./urlState";
+import { useLastPageFallback, usePagination } from "./usePagination";
+import {
+  URL_SEARCH_DELAY_MS,
+  useFilterChangeEffect,
+  useUrlFlag,
+  useUrlSearch,
+  useUrlSort,
+  useUrlState,
+} from "./urlState";
 
 /** Ro'yxat holati URL'da (ega 2026-12-19): filtr, qidiruv, saralash, sahifa — «Orqaga» da joyida. */
 const STATUSES = ["active", "paused"] as const;
@@ -126,5 +134,47 @@ describe("useUrlSearch", () => {
     type("ali");
     unmount();
     expect(() => wait()).not.toThrow();
+  });
+});
+
+describe("useFilterChangeEffect", () => {
+  const FilteredList = ({ rows = 100 }: { rows?: number }) => {
+    const [status, setStatus] = useUrlState("status", "");
+    const { page, limit, setPage } = usePagination({ key: "orders", defaultLimit: 10 });
+    const navigate = useNavigate();
+    const location = useLocation();
+    useFilterChangeEffect(status, useCallback(() => setPage(1), [setPage]));
+    const items = Array.from({ length: Math.max(0, Math.min(limit, rows - (page - 1) * limit)) });
+    useLastPageFallback({ data: { items, total: rows }, page, limit, setPage });
+    return (
+      <div>
+        <output data-testid="url">{`${location.pathname}${location.search}`}</output>
+        <button type="button" onClick={() => setStatus("sold")}>sotilgan</button>
+        <button type="button" onClick={() => navigate("/royxat")}>toza ro'yxat</button>
+        <button type="button" onClick={() => navigate(-1)}>orqaga</button>
+      </div>
+    );
+  };
+  const open = (entry: string, rows?: number) =>
+    render(
+      <MemoryRouter initialEntries={[entry]}>
+        <FilteredList rows={rows} />
+      </MemoryRouter>,
+    );
+
+  it("⭐ filtr o'zgarsa 1-sahifa; sahifa ochilganda ham, «Orqaga» da ham URL'dagi sahifa qoladi", () => {
+    open("/royxat?status=new&page=3");
+    expect(url()).toBe("/royxat?status=new&page=3");
+    press("toza ro'yxat");
+    expect(url()).toBe("/royxat");
+    press("orqaga");
+    expect(url()).toBe("/royxat?status=new&page=3");
+    press("sotilgan");
+    expect(url()).toBe("/royxat?status=sold&page=1");
+  });
+
+  it("ro'yxat qisqarib sahifa bo'sh qolsa — oxirgi mavjud sahifa", () => {
+    open("/royxat?page=5", 22);
+    expect(url()).toBe("/royxat?page=3");
   });
 });

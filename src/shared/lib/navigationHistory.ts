@@ -168,7 +168,10 @@ export const useNavigationHistoryTracker = () => {
     }
     const entry: HistoryEntry = { index: state.idx, url: createPath(location) };
     if (isMenuNavigation(location.state)) entry.fromMenu = true;
-    setLog(recordEntry(log, entry, first ? "POP" : action));
+    // F5 yangi sahifa chizilmasdan bosilgan (sekin internetda kodi yuklanayotgan edi): yozuv saqlangan ro'yxatdan
+    // keyin qo'shilgan, lekin yozilishga ulgurmagan — davomi sifatida yoziladi, orqaga yo'l uzilmaydi.
+    const isUnrecorded = first && entry.index > (log.entries.at(-1)?.index ?? entry.index);
+    setLog(recordEntry(log, entry, isUnrecorded ? "PUSH" : first ? "POP" : action));
   }, [action, location]);
 };
 
