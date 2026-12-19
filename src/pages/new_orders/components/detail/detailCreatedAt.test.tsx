@@ -51,3 +51,21 @@ describe("Yaratilgan sana — Toshkent zonasi (UTC qurilmada)", () => {
   });
 
 });
+
+describe("Sarlavha — bekor pochtada qabul qilinmagan (ega 2026-12-20)", () => {
+  const order = normalizeOrderDetail({
+    ...ORDER_54,
+    status: "cancelled",
+    holder_type: "COURIER",
+    cancel_unreceived: { at: "2026-12-20T05:00:00.000Z", post_id: "3989", holder_type: "COURIER", by_hq: true },
+  });
+
+  it.each([
+    ["courier", 1],
+    ["default", 1],
+    ["market", 0],
+  ] as const)("%s — belgi soni %i", (layout, count) => {
+    renderWithProviders(<DetailHeader orderId="54" order={order} layout={layout} onBack={vi.fn()} />);
+    expect(screen.queryAllByTestId("cancel-unreceived")).toHaveLength(count);
+  });
+});
