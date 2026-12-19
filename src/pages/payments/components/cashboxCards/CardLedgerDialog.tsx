@@ -205,7 +205,8 @@ export const CardLedgerDialog = ({ open, onClose, card, cardNames }: CardLedgerD
                             {view.actor ? (
                               <>
                                 {" · "}
-                                <span className="font-semibold text-text">
+                                {/* Telefonda «Super A.» ikki qatorga bo'linmasin (test server, 2026-12-19). */}
+                                <span className="whitespace-nowrap font-semibold text-text">
                                   <span className="max-md:hidden">{view.actor}</span>
                                   <span className="md:hidden">{shortPersonName(view.actor)}</span>
                                 </span>
