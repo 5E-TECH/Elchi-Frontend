@@ -26,7 +26,10 @@ export const CancelUnreceivedTag = memo(({ order }: { order: unknown }) => {
     .join(" · ");
 
   return (
-    <span className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5" data-testid="cancel-unreceived">
+    <span
+      className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5"
+      data-testid="cancel-unreceived"
+    >
       <Badge tone="warning" icon={PackageX}>
         {t("cancelUnreceived.label")}
       </Badge>

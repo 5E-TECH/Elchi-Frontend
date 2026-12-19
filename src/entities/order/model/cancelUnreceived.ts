@@ -15,12 +15,19 @@ export interface CancelUnreceived {
 }
 
 const asRecord = (value: unknown): Record<string, unknown> =>
-  value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+  value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
 
 const text = (value: unknown): string =>
-  typeof value === "string" ? value.trim() : typeof value === "number" && Number.isFinite(value) ? String(value) : "";
+  typeof value === "string"
+    ? value.trim()
+    : typeof value === "number" && Number.isFinite(value)
+      ? String(value)
+      : "";
 
-const key = (value: unknown) => text(value).toLowerCase().replaceAll("_", " ").replace("canceled", "cancelled");
+const key = (value: unknown) =>
+  text(value).toLowerCase().replaceAll("_", " ").replace("canceled", "cancelled");
 
 export const readCancelUnreceived = (rawOrder: unknown): CancelUnreceived | null => {
   const order = asRecord(rawOrder);

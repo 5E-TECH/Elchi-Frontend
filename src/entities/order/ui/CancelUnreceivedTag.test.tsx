@@ -32,8 +32,12 @@ describe("CancelUnreceivedTag", () => {
     renderWithProviders(
       <CancelUnreceivedTag order={order({}, { by_hq: false, by_branch_name: "Navoiy filiali" })} />,
     );
-    expect(screen.getByTestId("cancel-unreceived")).toHaveTextContent("Navoiy filiali · Pochta №2476");
-    expect(readCancelUnreceived(order({ holder_type: "BRANCH" }, { holder_type: "BRANCH" }))).not.toBeNull();
+    expect(screen.getByTestId("cancel-unreceived")).toHaveTextContent(
+      "Navoiy filiali · Pochta №2476",
+    );
+    expect(
+      readCancelUnreceived(order({ holder_type: "BRANCH" }, { holder_type: "BRANCH" })),
+    ).not.toBeNull();
   });
 
   it.each([
@@ -48,6 +52,9 @@ describe("CancelUnreceivedTag", () => {
   });
 
   it("sana buzuq — belgi sanasiz chiqadi", () => {
-    expect(readCancelUnreceived(order({}, { at: "xato" }))).toMatchObject({ at: null, postId: "2476" });
+    expect(readCancelUnreceived(order({}, { at: "xato" }))).toMatchObject({
+      at: null,
+      postId: "2476",
+    });
   });
 });
