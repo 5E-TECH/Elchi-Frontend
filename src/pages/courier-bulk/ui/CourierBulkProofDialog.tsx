@@ -1,23 +1,22 @@
 // dizayn-v2: (maket yo'q) tizim-states-forms, courier-courier-bulk-confirm-dialog
-import { useState } from "react";
 import { Camera, Check, Info } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { formatMoneyLocalized } from "../../../shared/lib/formatMoney";
 import { Badge, Button, ButtonIcon, Dialog } from "../../../shared/ui/primitives";
 import { ProofField } from "../../orders/list/courier/list/OrderActionParts";
-import { isProofFileTooLarge, proofSizeLimitMb } from "../../../shared/lib/compressProofImage";
 import {
   getCourierBulkProofKey,
   hasAllCourierBulkProofs,
   type CourierBulkFinalizeTask,
   type CourierBulkOrder,
+  type CourierBulkProofs,
 } from "../model/courierBulk";
 
 /**
  * «Kunni yakunlash» — ISBOT QADAMI (j9KFyqlS). Market sotish/bekor qilishda rasm yoki video
  * isbot talab qilsa (`market.expense_proof_conditions`), backend isbotsiz amalni 400 bilan rad
  * etadi. Tasdiqdan keyin shu oyna faqat isbot kerak bo'lgan buyurtmalarni sanaydi: har biriga
- * bitta maydon (`ProofField` — `/orders` sotish/bekor qilish oynalaridagi o'sha maydon; telefonda
+ * bitta maydon (5 tagacha fayl, `ProofField` — `/orders` sotish/bekor qilish oynalaridagi o'sha maydon; telefonda
  * bosilsa kamera yoki galereya). Hamma isbot tanlanmaguncha «Yakunlash» o'chiq
  * (`tizim-states-forms` 06 «majburiy bo'lsa, fayl yuklanmaguncha asosiy tugma o'chiq turadi»).
  *
@@ -31,9 +30,8 @@ type Props = {
   tasks: ReadonlyArray<CourierBulkFinalizeTask<CourierBulkOrder>>;
   /** Isbotsiz yakunlanadigan qolgan buyurtmalar soni. */
   plainCount: number;
-  /** Tanlangan isbotlar, kalit — `getCourierBulkProofKey` (buyurtma + amal). */
-  proofs: Readonly<Record<string, File | undefined>>;
-  onProofChange: (proofKey: string, file: File | undefined) => void;
+  proofs: CourierBulkProofs;
+  onProofsChange: (proofKey: string, files: File[]) => void;
   /** So'rovlar ketmoqda — oyna yopilmaydi, «Yakunlash» yuklanish holatida. */
   busy: boolean;
   onClose: () => void;
@@ -52,41 +50,16 @@ export const CourierBulkProofDialog = ({
   tasks,
   plainCount,
   proofs,
-  onProofChange,
+  onProofsChange,
   busy,
   onClose,
   onSubmit,
   onExited,
 }: Props) => {
   const { t, i18n } = useTranslation(["courierBulk", "orders"]);
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  // Har ochilishda eski xato matnlari tozalanadi (tanlangan fayllar esa sahifada saqlanadi).
-  const [wasOpen, setWasOpen] = useState(open);
-  if (open !== wasOpen) {
-    setWasOpen(open);
-    if (open) setErrors({});
-  }
   const total = tasks.length;
-  const done = tasks.filter((task) => proofs[getCourierBulkProofKey(task)] instanceof File).length;
+  const done = tasks.filter((task) => hasAllCourierBulkProofs([task], proofs)).length;
   const ready = total > 0 && hasAllCourierBulkProofs(tasks, proofs);
-
-  const handleFileChange = (proofKey: string, file: File | undefined) => {
-    if (file && isProofFileTooLarge(file)) {
-      setErrors((previous) => ({
-        ...previous,
-        [proofKey]: t("orders:mediaProofTooLarge", { size: proofSizeLimitMb(file) }),
-      }));
-      onProofChange(proofKey, undefined);
-      return;
-    }
-    setErrors((previous) => {
-      if (!(proofKey in previous)) return previous;
-      const next = { ...previous };
-      delete next[proofKey];
-      return next;
-    });
-    onProofChange(proofKey, file);
-  };
 
   return (
     <Dialog
@@ -153,11 +126,11 @@ export const CourierBulkProofDialog = ({
               </div>
               <ProofField
                 variant="courier"
-                file={proofs[proofKey] ?? null}
+                files={proofs[proofKey] ?? []}
+                busy={busy}
                 required
                 hint={t(action === "cancel" ? "proofHintCancel" : "proofHintSell")}
-                error={errors[proofKey]}
-                onFileChange={(file) => handleFileChange(proofKey, file)}
+                onFilesChange={(files) => onProofsChange(proofKey, files)}
               />
             </li>
           );

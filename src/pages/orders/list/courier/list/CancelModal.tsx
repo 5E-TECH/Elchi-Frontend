@@ -15,7 +15,6 @@ import {
 } from "../../../../../entities/orders/ui/ExtraCostApprovalAlerts";
 import { isExtraCostReplayOrder } from "../../../../../entities/orders/extraCostRequest";
 import { isExtraCostReasonMissing } from "../../../../../entities/orders/extraCostReason";
-import { isProofFileTooLarge, proofSizeLimitMb } from "../../../../../shared/lib/compressProofImage";
 import { OrderActionErrorAlert } from "../../../../../entities/orders/ui/OrderActionErrorAlert";
 import {
   isProofRequiredByConditions,
@@ -94,7 +93,7 @@ const CancelDialog = ({
   const [reason, setReason] = useState<CancelReason | "">("");
   const [comment, setComment] = useState("");
   const [extraCost, setExtraCost] = useState("");
-  const [proof, setProof] = useState<File | null>(null);
+  const [proofs, setProofs] = useState<File[]>([]);
   const [proofError, setProofError] = useState("");
   const approvalCloseRef = useApprovalStateFocus(awaitingApproval);
 
@@ -136,7 +135,7 @@ const CancelDialog = ({
       extraCost: 0,
       totalPrice: toKnownAmount(order.total_price),
     });
-  const isProofMissing = cancelRequiresMedia && !proof;
+  const isProofMissing = cancelRequiresMedia && proofs.length === 0;
   // Ega qarori 2026-12-17 («Ko'rinsin va majburiy»): xarajat yozilsa uning sababi «Izoh» da majburiy — market uni
   // ko'radi. «Boshqa» sababi kabi; backend ham 400 qaytaradi.
   const extraCostReasonNeeded = extraCostAmount > 0;
@@ -157,25 +156,16 @@ const CancelDialog = ({
   const handleSubmit = (event?: FormEvent) => {
     event?.preventDefault();
     if (isLoading || !reasonReady || reason === "") return;
-    if (cancelRequiresMedia && !proof) {
+    if (isProofMissing) {
       setProofError(t("mediaProofRequired"));
       return;
     }
-    onCancel(order.id, { reason, comment, extraCost: extraCostAmount, ...(proof ? { proof } : {}) });
+    onCancel(order.id, { reason, comment, extraCost: extraCostAmount, ...(proofs.length > 0 ? { proofs } : {}) });
   };
 
-  const handleProofChange = (file?: File) => {
+  const handleProofsChange = (files: File[]) => {
     setProofError("");
-    if (!file) {
-      setProof(null);
-      return;
-    }
-    if (isProofFileTooLarge(file)) {
-      setProof(null);
-      setProofError(t("mediaProofTooLarge", { size: proofSizeLimitMb(file) }));
-      return;
-    }
-    setProof(file);
+    setProofs(files);
   };
 
   const deliveryKey = getDeliveryLabelKey(order.where_deliver);
@@ -318,11 +308,12 @@ const CancelDialog = ({
 
       <ProofField
         variant={variant}
-        file={proof}
+        files={proofs}
+        busy={isLoading}
         required={cancelRequiresMedia}
         hint={proofHint}
         error={proofError || undefined}
-        onFileChange={handleProofChange}
+        onFilesChange={handleProofsChange}
       />
       {error ? <OrderActionErrorAlert message={error} /> : null}
     </Dialog>

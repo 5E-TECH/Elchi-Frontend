@@ -24,14 +24,56 @@ export const PROOF_COMPRESS_TIMEOUT_MS = 15_000;
 export const PROOF_HEAVY_COMPRESS_TIMEOUT_MS = 45_000;
 
 const MB = 1024 * 1024;
-/** Server chegarasi (gateway `UPLOAD_MAX_FILE_BYTES`) — asl holida ketadigan har qanday fayl uchun. */
+/** Server chegarasi (rasm) — asl holida ketadigan har qanday fayl uchun. */
 export const PROOF_MAX_FILE_MB = 10;
 /** Yuborishdan oldin siqiladigan surat uchun (`downscaleImage.ts` → `MAX_SOURCE_BYTES` bilan bir xil). */
 export const PROOF_MAX_PHOTO_MB = 30;
+/** Video bo'laklab yuklanadi va serverda siqiladi (`entities/orders/proofUpload.ts`). */
+export const PROOF_MAX_VIDEO_MB = 80;
+/** Bitta amalga (ega, 2026-12-20: «BeePost'dagidek»). */
+export const PROOF_MAX_FILES = 5;
+export const PROOF_MAX_TOTAL_MB = 120;
 
-/** Shu fayl uchun hajm chegarasi (MB): surat — 30, video va qolgani — 10. */
-export const proofSizeLimitMb = (file: File) => (isAcceptedImage(file) ? PROOF_MAX_PHOTO_MB : PROOF_MAX_FILE_MB);
+const isVideo = (file: File) => file.type.startsWith("video/");
+
+/** Shu fayl uchun hajm chegarasi (MB): surat — 30, video — 80, qolgani — 10. */
+export const proofSizeLimitMb = (file: File) =>
+  isVideo(file) ? PROOF_MAX_VIDEO_MB : isAcceptedImage(file) ? PROOF_MAX_PHOTO_MB : PROOF_MAX_FILE_MB;
 export const isProofFileTooLarge = (file: File) => file.size > proofSizeLimitMb(file) * MB;
+
+export type ProofPickProblem =
+  | { kind: "fileSize"; limitMb: number }
+  | { kind: "totalSize" }
+  | { kind: "count" };
+
+const isSameFile = (a: File, b: File) =>
+  a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
+
+/**
+ * Tanlangan fayllarni ro'yxatga qo'shadi. Sig'maganlari tashlanadi (qolganlari qo'shiladi) va birinchi sabab qaytadi;
+ * ikkinchi marta tanlangan o'sha fayl jimgina o'tkaziladi.
+ */
+export const addProofFiles = (
+  current: readonly File[],
+  picked: readonly File[],
+): { files: File[]; problem: ProofPickProblem | null } => {
+  const files = [...current];
+  let problem: ProofPickProblem | null = null;
+  for (const file of picked) {
+    if (files.some((item) => isSameFile(item, file))) continue;
+    const total = files.reduce((sum, item) => sum + item.size, file.size);
+    const issue: ProofPickProblem | null = isProofFileTooLarge(file)
+      ? { kind: "fileSize", limitMb: proofSizeLimitMb(file) }
+      : files.length >= PROOF_MAX_FILES
+        ? { kind: "count" }
+        : total > PROOF_MAX_TOTAL_MB * MB
+          ? { kind: "totalSize" }
+          : null;
+    if (issue) problem ??= issue;
+    else files.push(file);
+  }
+  return { files, problem };
+};
 
 /** 10 MB dan katta surat siqilmadi (buzuq, xotira yetmadi, HEIC ochilmadi) — asl holida server ham olmaydi. */
 export class ProofImageTooHeavyError extends Error {

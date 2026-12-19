@@ -54,6 +54,10 @@ export const proofFileName = (key: string): string => {
   return match?.[1] || key;
 };
 
+/** Video siqilmaguncha 80 MB gacha bo'lishi mumkin — sekin liniyada 2 daqiqaga sig'maydi. */
+const VIDEO_TIMEOUT_MS = 10 * 60_000;
+const downloadTimeout = (key: string) => (proofKind(key) === "video" ? VIDEO_TIMEOUT_MS : LONG_REQUEST_TIMEOUT_MS);
+
 /** Imzolangan URL muddati (soniya) — kesh undan oldin eskiradi. */
 const URL_TTL_SECONDS = 3600;
 
@@ -99,7 +103,7 @@ export const fetchProofFileUrl = async (key: string): Promise<string> => {
   try {
     const res = await api.get<Blob>(API_ENDPOINTS.FILES.CONTENT(encodeURIComponent(key)), {
       responseType: "blob",
-      timeout: LONG_REQUEST_TIMEOUT_MS,
+      timeout: downloadTimeout(key),
     });
     return toObjectUrl(key, res.data);
   } catch (error) {
@@ -127,7 +131,7 @@ const kindOfBlob = (blob: Blob, key: string): ProofKind => {
 
 /** Yo'l bo'yicha baytlar → `blob:` URL (har yo'l uchun oxirgisi; eskisi bo'shatiladi). */
 export const fetchProofSource = async (source: ProofSource): Promise<ProofSourceFile> => {
-  const res = await api.get<Blob>(source.url, { responseType: "blob", timeout: LONG_REQUEST_TIMEOUT_MS });
+  const res = await api.get<Blob>(source.url, { responseType: "blob", timeout: downloadTimeout(source.key) });
   return { url: toObjectUrl(`source:${source.url}`, res.data), kind: kindOfBlob(res.data, source.key) };
 };
 

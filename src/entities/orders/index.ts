@@ -10,7 +10,7 @@ import type { RollbackTarget } from "./rollbackTarget";
 import { classifyRollbackError } from "./rollbackError";
 import { parseMarketConfirmResults, type MarketConfirmDecision } from "./marketConfirm";
 import { settleRollbackKey, takeRollbackKey } from "./rollbackIdempotency";
-import { compressProofImage } from "../../shared/lib/compressProofImage";
+import { uploadProofOnce } from "./proofUpload";
 import type { RollbackReasonPayload } from "./rollbackReason";
 import {
   courierActionRequest,
@@ -252,58 +252,19 @@ const refreshOrdersAfterReceive = (client: QueryClient) => {
   );
 };
 
-/** Yuklangan isbot fayllarining kalitlari (fayl obyekti bo'yicha; sahifalar o'rtasida umumiy). */
-const uploadedProofKeys = new WeakMap<File, Promise<string>>();
-
 export const useOrders = () => {
   const client = useQueryClient();
 
-  const uploadProofFile = async (proof: File) => {
-    const formData = new FormData();
-    // Telefon surati (30 MB gacha) yuklashdan oldin ~300–450 KB ga siqiladi; video va PDF — asl holida.
-    formData.append("file", await compressProofImage(proof));
-    formData.append("folder", "proof");
-
-    // Video (10 MB gacha) va siqilgan rasm ham sekin tarmoqda 20 s dan oshishi mumkin.
-    const response = await api.post(API_ENDPOINTS.FILES.UPLOAD, formData, { timeout: LONG_REQUEST_TIMEOUT_MS });
-    const key = response.data?.data?.key ?? response.data?.key;
-
-    if (!key) {
-      throw new Error("Proof file upload did not return a key");
-    }
-
-    return String(key);
-  };
-
-  /**
-   * Bitta fayl — bitta yuklash: amal javobsiz qolib qayta yuborilsa (yoki kuryer qayta bossa) isbot qayta
-   * yuklanmaydi va tana o'zgarmaydi — backend o'sha `Idempotency-Key` bilan saqlangan natijani qaytaradi (boshqa
-   * fayl kaliti bilan tana boshqacha bo'lib 422 bo'lardi). Yuklash yiqilsa — keyingi urinish qaytadan yuklaydi.
-   */
-  const uploadProofOnce = (proof: File): Promise<string> => {
-    const cached = uploadedProofKeys.get(proof);
-    if (cached) return cached;
-    const pending = uploadProofFile(proof);
-    uploadedProofKeys.set(proof, pending);
-    pending.catch(() => {
-      if (uploadedProofKeys.get(proof) === pending) uploadedProofKeys.delete(proof);
-    });
-    return pending;
-  };
-
   const toOrderActionBody = async (data: Record<string, unknown>) => {
-    if (!(data.proof instanceof File)) return data;
+    const { proofs, proofFileKeys, ...rest } = data;
+    if (!Array.isArray(proofs) || proofs.length === 0) {
+      return proofFileKeys === undefined ? rest : { ...rest, proofFileKeys };
+    }
+    const keys = Array.isArray(proofFileKeys) ? proofFileKeys.map(String).filter(Boolean) : [];
+    // Ketma-ket: sekin liniyada parallel yuklashlar bir-birini sekinlashtiradi.
+    for (const proof of proofs as File[]) keys.push(await uploadProofOnce(proof));
 
-    const { proof, proofFileKeys, ...rest } = data;
-    const uploadedKey = await uploadProofOnce(proof);
-    const existingKeys = Array.isArray(proofFileKeys)
-      ? proofFileKeys.map(String).filter(Boolean)
-      : [];
-
-    return {
-      ...rest,
-      proofFileKeys: Array.from(new Set([...existingKeys, uploadedKey])),
-    };
+    return { ...rest, proofFileKeys: Array.from(new Set(keys)) };
   };
 
   /**
@@ -653,7 +614,7 @@ export const useOrders = () => {
         totalPrice: number;
         extraCost: number;
         comment: string;
-        proof?: File;
+        proofs?: File[];
         /** Almashtirish buyurtmasi: «Eski mahsulotni oldim» (lQjt6sKP) — `SellOrderPayload.oldItemCollected` dagidek. */
         oldItemCollected?: boolean;
       };

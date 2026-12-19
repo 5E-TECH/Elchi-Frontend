@@ -61,7 +61,7 @@ describe("useOrders — sotish/bekor qilish sarlavhalari (j9KFyqlS) va kuryer am
     await act(() =>
       result.current.SellOrder.mutateAsync({
         orderId: "10",
-        data: { comment: "izoh", extraCost: 0, proof },
+        data: { comment: "izoh", extraCost: 0, proofs: [proof] },
         headers: BULK_HEADERS,
       }),
     );
@@ -86,7 +86,7 @@ describe("useOrders — sotish/bekor qilish sarlavhalari (j9KFyqlS) va kuryer am
     const small = new File(["siqilgan"], "IMG_1.jpg", { type: "image/jpeg" });
     compressMock.mockResolvedValueOnce(small);
 
-    await act(() => result.current.SellOrder.mutateAsync({ orderId: "12", data: { comment: "", extraCost: 0, proof } }));
+    await act(() => result.current.SellOrder.mutateAsync({ orderId: "12", data: { comment: "", extraCost: 0, proofs: [proof] } }));
 
     expect(compressMock).toHaveBeenCalledWith(proof);
     const form = apiMock.post.mock.calls[0][1] as FormData;
@@ -184,11 +184,11 @@ describe("useOrders — sotish/bekor qilish sarlavhalari (j9KFyqlS) va kuryer am
     apiMock.post.mockRejectedValueOnce(noResponse());
 
     await act(() =>
-      result.current.CancelOrder.mutateAsync({ orderId: "23", data: { comment: "", extraCost: 0, proof } }).catch(
+      result.current.CancelOrder.mutateAsync({ orderId: "23", data: { comment: "", extraCost: 0, proofs: [proof] } }).catch(
         () => undefined,
       ),
     );
-    await act(() => result.current.CancelOrder.mutateAsync({ orderId: "23", data: { comment: "", extraCost: 0, proof } }));
+    await act(() => result.current.CancelOrder.mutateAsync({ orderId: "23", data: { comment: "", extraCost: 0, proofs: [proof] } }));
 
     const urls = apiMock.post.mock.calls.map(([url]) => url);
     expect(urls).toEqual(["files/upload", "orders/cancel/23", "orders/cancel/23"]);

@@ -60,4 +60,54 @@ test.describe("Kuryer bekor qilish oynasi — 390px", () => {
     const fits = await submit.evaluate((el) => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= window.innerWidth);
     expect(fits).toBe(true);
   });
+
+  test("⭐ rasm va katta video: foiz ko'rinadi, to'xtatilsa qayta bosishda to'xtagan joyidan davom etadi", async ({ page }) => {
+    const { uploads, cancels, leaked } = await mockCourierCancelApi(page);
+    uploads.chunkDelayMs = 400;
+    const dialog = await openCancelDialog(page);
+    await chooseCancelReason(page, dialog, "Mijoz rad etdi");
+    await dialog.locator('input[type="file"]').setInputFiles([
+      { name: "eshik.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgo=", "base64") },
+      { name: "topshirish.mp4", mimeType: "video/mp4", buffer: Buffer.alloc(3.5 * 1024 * 1024) },
+    ]);
+    await expect(dialog.getByText("2 / 5")).toBeVisible();
+
+    const submit = dialog.getByRole("button", { name: "Bekor qilish", exact: true });
+    await submit.click();
+    const bar = dialog.getByRole("progressbar", { name: "topshirish.mp4" });
+    await expect.poll(async () => Number(await bar.getAttribute("aria-valuenow"))).toBeGreaterThan(25);
+    await dialog.getByRole("button", { name: "topshirish.mp4 — yuklashni to'xtatish" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "Yuklash to'xtatildi" })).toBeAttached();
+    expect(cancels).toEqual([]);
+
+    const before = uploads.calls.length;
+    const received = uploads.received.size;
+    expect(received).toBeGreaterThan(0);
+    await submit.click();
+    await expect(dialog).toHaveCount(0);
+    const resumed = uploads.calls.slice(before);
+    // Yuborilgan bo'laklar ham, yuklangan rasm ham qayta ketmaydi.
+    expect(resumed[0]).toBe("status");
+    expect(resumed.at(-1)).toBe("complete");
+    expect(resumed.filter((call) => call.startsWith("chunk")).length).toBeLessThanOrEqual(4 - received);
+    expect(cancels.map((call) => call.body.proofFileKeys)).toEqual([["proof/kichik-1.jpg", "proof/katta.mp4"]]);
+    expect(leaked).toEqual([]);
+  });
+
+  test("bir bo'lakda aloqa uzilsa o'zi davom etadi — kuryer qayta bosmaydi", async ({ page }) => {
+    const { uploads, cancels } = await mockCourierCancelApi(page);
+    uploads.dropChunk = 1;
+    const dialog = await openCancelDialog(page);
+    await chooseCancelReason(page, dialog, "Mijoz rad etdi");
+    await dialog.locator('input[type="file"]').setInputFiles({
+      name: "topshirish.mp4", mimeType: "video/mp4", buffer: Buffer.alloc(2.5 * 1024 * 1024),
+    });
+    await dialog.getByRole("button", { name: "Bekor qilish", exact: true }).click();
+    await expect.poll(() => uploads.calls.filter((call) => call === "chunk 1").length).toBeGreaterThan(0);
+    await expect(dialog.getByRole("progressbar")).toBeVisible();
+    uploads.dropChunk = null;
+    await expect(dialog).toHaveCount(0, { timeout: 15_000 });
+    expect(uploads.calls.filter((call) => call === "start")).toHaveLength(1);
+    expect(cancels.map((call) => call.body.proofFileKeys)).toEqual([["proof/katta.mp4"]]);
+  });
 });

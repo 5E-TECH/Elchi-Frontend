@@ -717,11 +717,14 @@ export const splitCourierBulkTasksByProof = <T extends ProofCheckOrder>(
 export const getCourierBulkProofKey = (task: { order: { id: string }; action: CourierBulkFinalizeAction }) =>
   `${task.order.id}:${task.action}`;
 
+/** Tanlangan isbot fayllari, kalit — `getCourierBulkProofKey` (buyurtma + amal). */
+export type CourierBulkProofs = Readonly<Record<string, readonly File[] | undefined>>;
+
 /** Har isbotli buyurtmaga fayl tanlanganmi (yakunlash tugmasi shungacha o'chiq). */
 export const hasAllCourierBulkProofs = (
   proofTasks: ReadonlyArray<{ order: { id: string }; action: CourierBulkFinalizeAction }>,
-  proofs: Readonly<Record<string, File | undefined>>,
-) => proofTasks.every((task) => proofs[getCourierBulkProofKey(task)] instanceof File);
+  proofs: CourierBulkProofs,
+) => proofTasks.every((task) => (proofs[getCourierBulkProofKey(task)]?.length ?? 0) > 0);
 
 export type CourierBulkFailure<T> = CourierBulkFinalizeTask<T> & { error: unknown };
 

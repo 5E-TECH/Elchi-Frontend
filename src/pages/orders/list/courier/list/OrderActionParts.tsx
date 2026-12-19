@@ -1,8 +1,17 @@
 // dizayn-v2: courier-orders-sell-dialog, courier-orders-sell-partial-dialog, courier-orders-sell-extra-cost-dialog, courier-orders-cancel-dialog, courier-orders-action-approval-pending, courier-orders-rollback-confirm, manager-orders-sell-dialog, manager-orders-cancel-dialog, manager-orders-rollback-dialog
-import { useId, type ReactNode } from "react";
-import { Camera, CircleCheck, Info, User, X } from "lucide-react";
+import { useId, useState, type ReactNode } from "react";
+import type { TFunction } from "i18next";
+import { Camera, CircleCheck, Info, Plus, User, Video, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { PROOF_MAX_FILE_MB, PROOF_MAX_PHOTO_MB, proofSizeLimitMb } from "../../../../../shared/lib/compressProofImage";
+import { cancelProofUpload, useProofUploadProgress } from "../../../../../entities/orders/proofUpload";
+import {
+  addProofFiles,
+  PROOF_MAX_FILES,
+  PROOF_MAX_PHOTO_MB,
+  PROOF_MAX_TOTAL_MB,
+  PROOF_MAX_VIDEO_MB,
+  type ProofPickProblem,
+} from "../../../../../shared/lib/compressProofImage";
 import { cx } from "../../../../../shared/lib/cx";
 import { formatMoneyLocalized, formatNumberLocalized } from "../../../../../shared/lib/formatMoney";
 import { formatPhone } from "../../../../../shared/lib/formatPhone";
@@ -12,7 +21,7 @@ import { getInitials, type ActionOrder, type OrderActionVariant } from "./orderA
 /**
  * Buyurtma amallari oynalarining umumiy bloklari: mijoz kartasi va dalil (rasm/video) maydoni.
  * Maketlar: `courier-orders-*-dialog` (avatar, dashed quti) va `manager-orders-*-dialog`
- * (ikonkali blok, tanlangan fayl — chegarali qator + «Faylni olib tashlash»).
+ * (ikonkali blok); tanlangan fayllar ikkalasida ham chegarali qator.
  */
 
 /** `.el-stat-icon` (36, `surface` fon) — menejer oynasidagi mijoz ikonkasi, dalil ikonkasi. */
@@ -125,45 +134,48 @@ export const ExtraCostUnavailableNote = ({ label, children }: { label: string; c
 
 type ProofFieldProps = {
   variant: OrderActionVariant;
-  file: File | null;
+  files: readonly File[];
   required: boolean;
-  /** Tanlanmagan holatdagi izoh (majburiylik sababi) — `Field hint`. */
+  /** Amal ketmoqda: ro'yxat o'zgarmaydi, yuklanayotgan faylni faqat to'xtatish mumkin. */
+  busy?: boolean;
+  /** Izoh (majburiylik sababi) — `Field hint`. */
   hint?: ReactNode;
   error?: ReactNode;
-  onFileChange: (file: File | undefined) => void;
+  onFilesChange: (files: File[]) => void;
 };
 
+const FOCUS_RING = "focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-action";
+
 /**
- * Dalil maydoni — «Rasm yoki video» (`Field`, yorliq `span`: boshqaruv yashirin `input[type=file]`).
- * Bo'sh — punktir quti «Rasm/video yuklash · Tanlash». Tanlangan: kuryer — o'sha qutida yashil
- * belgi + «Almashtirish»; menejer — chegarali qator, «Almashtirish» va «Faylni olib tashlash».
+ * Dalil maydoni — «Rasm yoki video» (`Field`, yorliq `span`: boshqaruv yashirin `input[type=file]`), 5 tagacha fayl.
+ * Bo'sh — punktir quti «Rasm/video yuklash · Tanlash». Tanlangan — fayllar ro'yxati (har birida olib tashlash,
+ * yuborishda yuklanish foizi va to'xtatish) va «Yana qo'shish». Chegaraga sig'magan fayl sababi maydonning o'zida.
  */
-export const ProofField = ({ variant, file, required, hint, error, onFileChange }: ProofFieldProps) => {
-  const { t, i18n } = useTranslation("orders");
+export const ProofField = ({
+  variant,
+  files,
+  required,
+  busy = false,
+  hint,
+  error,
+  onFilesChange,
+}: ProofFieldProps) => {
+  const { t } = useTranslation("orders");
   const inputId = useId();
-  const size = file
-    ? `${formatNumberLocalized(file.size / (1024 * 1024), { language: i18n.language, fractionDigits: 1 })} MB`
-    : null;
+  const [problem, setProblem] = useState<ProofPickProblem | null>(null);
 
-  const input = (labelId: string | undefined, describedBy: string | undefined) => (
-    <input
-      id={inputId}
-      type="file"
-      accept="image/*,video/*"
-      className="sr-only"
-      aria-labelledby={labelId}
-      aria-describedby={describedBy}
-      aria-required={required || undefined}
-      aria-invalid={error ? true : undefined}
-      onChange={(event) => {
-        onFileChange(event.target.files?.[0]);
-        // Bir xil faylni qayta tanlash ham `change` bersin (olib tashlangandan keyin).
-        event.target.value = "";
-      }}
-    />
-  );
+  const addFiles = (picked: File[]) => {
+    const next = addProofFiles(files, picked);
+    setProblem(next.problem);
+    onFilesChange(next.files);
+  };
+  const removeFile = (file: File) => {
+    setProblem(null);
+    onFilesChange(files.filter((item) => item !== file));
+  };
 
-  const managerChosen = variant === "manager" && file;
+  const shownError = problem ? problemText(problem, t) : error;
+  const empty = files.length === 0;
 
   return (
     <Field
@@ -172,66 +184,143 @@ export const ProofField = ({ variant, file, required, hint, error, onFileChange 
       required={required}
       optional={!required}
       hint={hint}
-      error={error}
+      error={shownError}
     >
       <FieldBox>
-        {({ labelId, describedBy }) =>
-          managerChosen ? (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-border-strong bg-input px-3 py-2.5">
+        {({ labelId, describedBy }) => (
+          <div className="flex min-w-0 flex-col gap-2">
+            {empty ? null : (
+              <ul aria-label={t("mediaProofListLabel")} className="m-0 flex list-none flex-col gap-2 p-0">
+                {files.map((file) => (
+                  <ProofFileRow
+                    key={`${file.name}-${file.size}-${file.lastModified}`}
+                    file={file}
+                    busy={busy}
+                    onRemove={() => removeFile(file)}
+                  />
+                ))}
+              </ul>
+            )}
+            {files.length < PROOF_MAX_FILES && !(busy && !empty) ? (
               <label
-                htmlFor={inputId}
-                className="flex min-w-0 flex-[1_1_200px] cursor-pointer items-center gap-3 rounded-lg focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-action"
+                className={cx(
+                  "flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-dashed bg-sunken",
+                  FOCUS_RING,
+                  empty ? "p-3" : "px-3 py-1.5",
+                  shownError ? "border-danger" : "border-border-strong",
+                )}
               >
-                <span aria-hidden="true" className={cx(STAT_ICON, "bg-sunken text-text-muted")}>
-                  <Camera size={18} strokeWidth={2} />
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="truncate text-sm font-semibold text-text">{file.name}</span>
-                  <span className="text-xs text-text-muted">
-                    {size} · {t(file.type.startsWith("video/") ? "mediaProofKindVideo" : "mediaProofKindImage")}
+                {empty ? (
+                  <span aria-hidden="true" className={cx(STAT_ICON, "bg-surface text-text-muted")}>
+                    <ButtonIcon icon={Camera} px={18} />
                   </span>
+                ) : (
+                  <span aria-hidden="true" className="inline-flex w-9 shrink-0 justify-center text-text-muted">
+                    <ButtonIcon icon={Plus} px={18} />
+                  </span>
+                )}
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className={cx("text-sm font-semibold text-text", empty && "truncate")}>
+                    {/* Maketlar: kuryer «Rasm/video yuklash», menejer «Rasm yoki video yuklash». */}
+                    {empty ? t(variant === "manager" ? "mediaProofUploadFull" : "mediaProofUpload") : t("mediaProofAddMore")}
+                  </span>
+                  {empty ? (
+                    <span className="text-xs text-text-muted">
+                      {t("mediaProofHint", {
+                        photo: PROOF_MAX_PHOTO_MB,
+                        video: PROOF_MAX_VIDEO_MB,
+                        files: PROOF_MAX_FILES,
+                      })}
+                    </span>
+                  ) : null}
                 </span>
-                <span aria-hidden="true" className={buttonClasses({ variant: "ghost", size: "sm", className: "ml-auto" })}>
-                  {t("mediaProofReplace")}
-                </span>
-                {input(labelId, describedBy)}
+                {empty ? (
+                  <span aria-hidden="true" className={buttonClasses({ variant: "secondary", size: "sm" })}>
+                    {t("mediaProofChoose")}
+                  </span>
+                ) : (
+                  <span className="shrink-0 text-xs text-text-muted">
+                    {files.length} / {PROOF_MAX_FILES}
+                  </span>
+                )}
+                <input
+                  id={inputId}
+                  type="file"
+                  accept="image/*,video/*"
+                  multiple
+                  disabled={busy}
+                  className="sr-only"
+                  aria-labelledby={labelId}
+                  aria-describedby={describedBy}
+                  aria-required={(required && empty) || undefined}
+                  aria-invalid={shownError ? true : undefined}
+                  onChange={(event) => {
+                    addFiles(Array.from(event.target.files ?? []));
+                    // Bir xil faylni qayta tanlash ham `change` bersin (olib tashlangandan keyin).
+                    event.target.value = "";
+                  }}
+                />
               </label>
-              <IconButton size="sm" icon={X} label={t("mediaProofRemove")} onClick={() => onFileChange(undefined)} />
-            </div>
-          ) : (
-            <label
-              className={cx(
-                "flex cursor-pointer items-center gap-3 rounded-xl border border-dashed bg-sunken p-3",
-                "focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-action",
-                error ? "border-danger" : "border-border-strong",
-              )}
-            >
-              <span
-                aria-hidden="true"
-                className={cx(STAT_ICON, file ? "bg-success-soft text-success-fg" : "bg-surface text-text-muted")}
-              >
-                <ButtonIcon icon={file ? CircleCheck : Camera} px={18} />
-              </span>
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="truncate text-sm font-semibold text-text">
-                  {/* Maketlar: kuryer «Rasm/video yuklash», menejer «Rasm yoki video yuklash». */}
-                  {file ? file.name : t(variant === "manager" ? "mediaProofUploadFull" : "mediaProofUpload")}
-                </span>
-                <span className="text-xs text-text-muted">
-                  {file
-                    ? `${size} · ${t("mediaProofSizeLimit", { size: proofSizeLimitMb(file) })}`
-                    : t("mediaProofHint", { photo: PROOF_MAX_PHOTO_MB, video: PROOF_MAX_FILE_MB })}
-                </span>
-              </span>
-              <span aria-hidden="true" className={buttonClasses({ variant: "secondary", size: "sm" })}>
-                {file ? t("mediaProofReplace") : t("mediaProofChoose")}
-              </span>
-              {input(labelId, describedBy)}
-            </label>
-          )
-        }
+            ) : null}
+          </div>
+        )}
       </FieldBox>
     </Field>
+  );
+};
+
+const problemText = (problem: ProofPickProblem, t: TFunction<"orders">) => {
+  if (problem.kind === "fileSize") return t("mediaProofTooLarge", { size: problem.limitMb });
+  if (problem.kind === "count") return t("mediaProofTooMany", { max: PROOF_MAX_FILES });
+  return t("mediaProofTotalTooLarge", { size: PROOF_MAX_TOTAL_MB });
+};
+
+/** Bitta tanlangan fayl: nom, hajm, tur; yuborishda — foiz, to'xtatish, so'ng «Yuklandi». */
+const ProofFileRow = ({ file, busy, onRemove }: { file: File; busy: boolean; onRemove: () => void }) => {
+  const { t, i18n } = useTranslation("orders");
+  const percent = useProofUploadProgress(file);
+  const uploading = percent !== null && percent < 100;
+  const isVideo = file.type.startsWith("video/");
+  const size = formatNumberLocalized(Math.max(0.1, file.size / (1024 * 1024)), { language: i18n.language, fractionDigits: 1 });
+
+  return (
+    <li className="flex flex-col gap-2 rounded-xl border border-border-strong bg-input px-3 py-2">
+      <div className="flex min-w-0 items-center gap-3">
+        <span
+          aria-hidden="true"
+          className={cx(STAT_ICON, percent === 100 ? "bg-success-soft text-success-fg" : "bg-sunken text-text-muted")}
+        >
+          <ButtonIcon icon={percent === 100 ? CircleCheck : isVideo ? Video : Camera} px={18} />
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="truncate text-sm font-semibold text-text">{file.name}</span>
+          <span className="text-xs text-text-muted">
+            {uploading
+              ? t("mediaProofUploading", { percent })
+              : [`${size} MB`, t(isVideo ? "mediaProofKindVideo" : "mediaProofKindImage"), percent === 100 && t("mediaProofUploaded")]
+                  .filter(Boolean)
+                  .join(" · ")}
+          </span>
+        </span>
+        {uploading ? (
+          <IconButton size="sm" icon={X} label={t("mediaProofStop", { name: file.name })} onClick={() => cancelProofUpload(file)} />
+        ) : (
+          <IconButton size="sm" icon={X} label={t("mediaProofRemove", { name: file.name })} disabled={busy} onClick={onRemove} />
+        )}
+      </div>
+      {uploading ? (
+        <div
+          role="progressbar"
+          aria-label={file.name}
+          aria-valuenow={percent}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          className="h-2 overflow-hidden rounded-full bg-sunken"
+        >
+          <span className="block h-full rounded-full bg-action" style={{ width: `${percent}%` }} />
+        </div>
+      ) : null}
+    </li>
   );
 };
 

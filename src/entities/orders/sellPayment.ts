@@ -10,7 +10,7 @@
 export type SellOrderPayload = {
   comment: string;
   extraCost: number;
-  proof?: File;
+  proofs?: File[];
   /**
    * Almashtirish buyurtmasi (lQjt6sKP): kuryer eski mahsulotni mijozdan olganini tasdiqladi («Eski mahsulotni oldim»).
    * Faqat almashtirish buyurtmasida `true` yuboriladi — oddiy buyurtma tanasi o'zgarmaydi. Nomi aynan `oldItemCollected`

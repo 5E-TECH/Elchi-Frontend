@@ -53,6 +53,17 @@ export const mockCourierCancelApi = async (page: Page, theme: "light" | "dark" =
   const sells: Array<{ id: string; body: Record<string, unknown>; status: number }> = [];
   const partlySells: Array<{ id: string; body: Record<string, unknown>; status: number }> = [];
   const leaked: string[] = [];
+  /** Isbot yuklash: kichik fayl — `files/upload`, katta — `files/uploads` (bo'laklab, javob shartnomadagidek). */
+  const uploads = {
+    /** Kelgan so'rovlar, tartibi bilan: «upload», «start», «chunk 0», «status», «complete». */
+    calls: [] as string[],
+    /** Shu bo'lak so'rovlari javobsiz uziladi. */
+    dropChunk: null as number | null,
+    /** Har bo'lak javobi shuncha kechikadi (ms). */
+    chunkDelayMs: 0,
+    received: new Set<number>(),
+  };
+  const CHUNK = 1024 * 1024;
   await page.context().route("**/*", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -142,6 +153,33 @@ export const mockCourierCancelApi = async (page: Page, theme: "light" | "dark" =
       state.orders = state.orders.filter((item) => item.id !== partly[1]);
       return reply(route, { statusCode: 200, message: "Order partly sold", data: { id: partly[1], status: "sold" } });
     }
+    if (path === "files/upload" && request.method() === "POST") {
+      uploads.calls.push("upload");
+      return reply(route, { statusCode: 201, data: { key: `proof/kichik-${uploads.calls.length}.jpg` } }, 201);
+    }
+    if (path === "files/uploads" && request.method() === "POST") {
+      uploads.calls.push("start");
+      const { size } = request.postDataJSON() as { size: number };
+      const data = { upload_id: "seans", chunk_size: CHUNK, total_chunks: Math.ceil(size / CHUNK) };
+      return reply(route, { statusCode: 201, data }, 201);
+    }
+    const chunk = /^files\/uploads\/seans\/chunks\/(\d+)$/.exec(path);
+    if (chunk) {
+      const index = Number(chunk[1]);
+      uploads.calls.push(`chunk ${index}`);
+      if (uploads.chunkDelayMs) await new Promise((done) => setTimeout(done, uploads.chunkDelayMs));
+      if (uploads.dropChunk === index) return route.abort("internetdisconnected");
+      uploads.received.add(index);
+      return reply(route, { statusCode: 201, data: { index } }, 201);
+    }
+    if (path === "files/uploads/seans") {
+      uploads.calls.push("status");
+      return reply(route, { statusCode: 200, data: { received: [...uploads.received], key: null } });
+    }
+    if (path === "files/uploads/seans/complete") {
+      uploads.calls.push("complete");
+      return reply(route, { statusCode: 201, data: { key: "proof/katta.mp4" } }, 201);
+    }
     if (request.method() !== "GET") {
       leaked.push(`${request.method()} ${path}`);
       return reply(route, { message: "e2e: yozish taqiqlangan" }, 403);
@@ -158,7 +196,7 @@ export const mockCourierCancelApi = async (page: Page, theme: "light" | "dark" =
     window.localStorage.setItem("theme", t);
     window.localStorage.setItem("theme-version", "2");
   }, theme);
-  return { state, cancels, sells, partlySells, leaked };
+  return { state, cancels, sells, partlySells, uploads, leaked };
 };
 
 /**
