@@ -19,6 +19,7 @@ import { API_ENDPOINTS } from "./endpoints";
  *  - foydalanuvchiga hech narsa ko'rinmaydi: yuborish jim (`silentNetworkError`), faqat kirgan foydalanuvchi, javobdan
  *    `FLUSH_DELAY_MS` keyin (endi tiklangan liniyada kuryerning o'z so'rovlari bilan talashmasin);
  *  - server rad etsa (4xx, eski backend 404) — to'plam tashlanadi; javobsiz / 5xx / 429 — navbatga qaytadi;
+ *  - telefon o'zini oflayn deb bilgan davr alohida yoziladi (`watchOfflinePeriods`) — bu paytda so'rov yuborilmaydi;
  *  - ishlab chiqishda (`DEV`) o'chiq.
  */
 export type OutageKind = "offline" | "network" | "timeout";
@@ -47,6 +48,10 @@ export const MAX_EVENTS = 30;
 export const MAX_AGE_MS = 3 * 24 * 60 * 60_000;
 export const FLUSH_DELAY_MS = 10_000;
 export const MIN_FLUSH_INTERVAL_MS = 5 * 60_000;
+/** Bundan qisqa oflayn davr yozilmaydi («Internet aloqasi yo'q» xabari ham shuncha kutadi). */
+export const MIN_OFFLINE_MS = 2_000;
+/** Server `ms` ni bir sutkagacha qabul qiladi (kattarog'i butun to'plamni 400 qiladi). */
+const MAX_OFFLINE_MS = 24 * 60 * 60_000;
 
 const EFFECTIVE_TYPES = ["slow-2g", "2g", "3g", "4g"];
 const METHODS = ["get", "head", "post", "put", "patch", "delete"];
@@ -212,6 +217,52 @@ const enqueue = (facts: OutageFacts) => {
 /** Ilova bo'limining fayli (chunk) yetib kelmadi yoki qayta urinishda keldi — fayl nomi yozilmaydi (`assets`). */
 export const recordChunkOutage = (outage: Pick<StoredOutage, "kind" | "result" | "attempts" | "ms">) => {
   if (isEnabled()) enqueue({ ...outage, method: "get", route: "assets" });
+};
+
+/**
+ * TELEFON OFLAYN BO'LGAN DAVR (`device`). Brauzer oflaynligida React Query yangi o'qish so'rovini yubormaydi
+ * (`networkMode: "online"`) — yiqilgan so'rov yo'q, yuqoridagi yozuvlarga bunday uzilish tushmaydi. Shuning uchun davrning
+ * o'zi yoziladi: `ms` — ilova EKRANDA turgan vaqt (qulflangan telefon tunda soatlab «uzilgan» bo'lib ko'rinmasin).
+ * {@link MIN_OFFLINE_MS} dan qisqasi (Wi-Fi ↔ mobil almashishi) yozilmaydi. Yo'lda yiqilgan so'rov alohida yozuvda ham bo'ladi.
+ */
+export const watchOfflinePeriods = () => {
+  if (typeof window === "undefined") return () => undefined;
+  let offline = false;
+  let seenMs = 0;
+  let visibleSince: number | null = null;
+
+  const pause = () => {
+    if (visibleSince !== null) seenMs += Date.now() - visibleSince;
+    visibleSince = null;
+  };
+  const resume = () => {
+    if (offline && visibleSince === null && document.visibilityState !== "hidden") visibleSince = Date.now();
+  };
+  const onOffline = () => {
+    offline = true;
+    resume();
+  };
+  const onOnline = () => {
+    if (!offline) return;
+    pause();
+    const ms = seenMs;
+    offline = false;
+    seenMs = 0;
+    if (isEnabled() && ms >= MIN_OFFLINE_MS) {
+      enqueue({ kind: "offline", method: "get", route: "device", result: "recovered", attempts: 1, ms: Math.min(ms, MAX_OFFLINE_MS) });
+    }
+  };
+  const onVisibility = () => (document.visibilityState === "hidden" ? pause() : resume());
+
+  if (isBrowserOffline()) onOffline();
+  window.addEventListener("offline", onOffline);
+  window.addEventListener("online", onOnline);
+  document.addEventListener("visibilitychange", onVisibility);
+  return () => {
+    window.removeEventListener("offline", onOffline);
+    window.removeEventListener("online", onOnline);
+    document.removeEventListener("visibilitychange", onVisibility);
+  };
 };
 
 /** ICHKI qavat (eng asl adapter ustida): har haqiqiy urinishni sanaydi va yiqilgan urinish turini eslab qoladi. */
