@@ -17,7 +17,7 @@ import { useMarkets } from "../../entities/markets";
 import { formatDateLocalized, formatDateTimeLocalized } from "../../shared/lib/formatDateTime";
 import { formatMoneyLocalized, formatNumberLocalized } from "../../shared/lib/formatMoney";
 import { formatPhone } from "../../shared/lib/formatPhone";
-import { usePagination } from "../../shared/lib/usePagination";
+import { useLastPageFallback, usePagination } from "../../shared/lib/usePagination";
 import {
   Button,
   Card,
@@ -91,6 +91,8 @@ const ReplacementReturnsPage = () => {
     [canFilterMarket, filters, limit, page],
   );
   const { data, isLoading, isPending, isFetching, isPaused, isError, error, refetch } = useReplacementReturns(params);
+  // Oxirgi sahifadagi yozuv bajarilib qaytilsa — bo'sh sahifa emas, mavjud oxirgi sahifa.
+  useLastPageFallback({ data, page, limit, setPage });
 
   const { useGetMarkets } = useMarkets();
   // To'liq ro'yxat (ilgari `limit: 100`: 101-market filtrda yo'q, qatorda nomi o'rniga zaxira matn edi).
@@ -314,7 +316,7 @@ const ReplacementReturnsPage = () => {
         footer={
           data && data.total > 0 ? (
             <Pagination
-              page={data.page || page}
+              page={page}
               pageSize={data.limit || limit}
               total={data.total}
               onPageChange={setPage}

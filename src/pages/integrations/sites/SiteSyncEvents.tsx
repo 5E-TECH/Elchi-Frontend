@@ -40,7 +40,7 @@ import { NeverSentCard } from "./NeverSentCard";
 import type { SiteSyncTabFilter } from "./siteLinks";
 import { eventOf } from "./siteStatus";
 import { EventBadge, Mono } from "./siteUi";
-import { usePagination } from "../../../shared/lib/usePagination";
+import { useLastPageFallback, usePagination } from "../../../shared/lib/usePagination";
 
 /**
  * SAYT SAHIFASI → «Status yuborish» (maket `*-integrations-site-sync`, Beepost «Sync Monitor» bitta sayt uchun).
@@ -89,6 +89,7 @@ export const SiteSyncEvents = ({ site, filter, onFilter, syncOn, onOpenSettings 
   const retry = useRetrySiteSync();
 
   const data = query.data;
+  useLastPageFallback({ data: data && { items: data.items, total: data.meta.total }, page, limit: PAGE_SIZE, setPage });
   const counts = data?.counts;
   const items = data?.items ?? [];
   const neverSentView = filter === "never_sent";
@@ -329,7 +330,6 @@ export const SiteSyncEvents = ({ site, filter, onFilter, syncOn, onOpenSettings 
               total={data.meta.total}
               onPageChange={changePage}
               summary={(range) => t("sites.syncTab.summary", range)}
-              disabled={query.isFetching}
             />
           ) : undefined
         }

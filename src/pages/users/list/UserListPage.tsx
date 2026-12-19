@@ -11,7 +11,7 @@ import { useUser, type IUserFilter } from "../../../entities/user/api/userApi";
 import { readViewerBranch } from "../../../features/user/lib/viewerBranch";
 import { cx } from "../../../shared/lib/cx";
 import { useUrlSearch, useUrlWriter } from "../../../shared/lib/urlState";
-import { usePagination } from "../../../shared/lib/usePagination";
+import { useLastPageFallback, usePagination } from "../../../shared/lib/usePagination";
 import {
   Button,
   buttonClasses,
@@ -200,6 +200,8 @@ const UserListPage = memo(() => {
   const listData = listQuery.data?.data;
   const meta = listData?.meta;
   const items = listData?.items;
+  // Oxirgi sahifadagi yozuv bajarilib qaytilsa — bo'sh sahifa emas, mavjud oxirgi sahifa.
+  useLastPageFallback({ data: items && meta && { items, total: meta.total }, page, limit, setPage });
 
   // ─── Ko'rinish ─────────────────────────────────────────────────────────────
   // 2CBnPAeg: menejer tablari sonlari — `countsByRole` (filial ko'lamida); «Barchasi» — `totalUsers`. Javobda yo'q

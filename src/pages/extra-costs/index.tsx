@@ -568,7 +568,7 @@ const ExtraCostsPage = () => {
         footer={
           data && data.total > 0 ? (
             <Pagination
-              page={data.page || page}
+              page={page}
               pageSize={data.limit || limit}
               total={data.total}
               onPageChange={changePage}

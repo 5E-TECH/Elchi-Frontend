@@ -243,7 +243,6 @@ export const CardLedgerDialog = ({ open, onClose, card, cardNames }: CardLedgerD
             pageSize={PAGE_SIZE}
             total={ledger.total}
             onPageChange={setPage}
-            disabled={query.isFetching}
             summary={(info) => t("cashboxCards.ledger.pagination", info)}
           />
         ) : null}

@@ -366,11 +366,10 @@ export const CampaignHistoryCard = () => {
           data && data.meta.total > 0 && data.items.length > 0 ? (
             <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2">
               <Pagination
-                page={data.meta.page}
+                page={page}
                 pageSize={data.meta.limit}
                 total={data.meta.total}
                 onPageChange={setPage}
-                disabled={listQuery.isPlaceholderData}
                 summary={(range) => t("campaign.history.summary", { ...range, count: data.meta.total })}
                 className="min-w-0 flex-1"
               />

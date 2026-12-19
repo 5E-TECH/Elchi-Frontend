@@ -9,7 +9,7 @@ import { isCourierHeldOrder } from "../../../../entities/orders/custody";
 import type { OrderListItem, OrderListParams, OrderStatus } from "../../../../entities/order/types/order";
 import { formatPhone } from "../../../../shared/lib/formatPhone";
 import { useUrlSearch, useUrlState } from "../../../../shared/lib/urlState";
-import { usePagination } from "../../../../shared/lib/usePagination";
+import { useLastPageFallback, usePagination } from "../../../../shared/lib/usePagination";
 import {
   Badge,
   Button,
@@ -137,6 +137,7 @@ export const OutgoingOrdersCard = () => {
 
   const rows = useMemo(() => query.data?.data ?? [], [query.data?.data]);
   const total = totalOf(query.data) ?? rows.length;
+  useLastPageFallback({ data: query.data && { items: rows, total }, page, limit, setPage });
   const filtersActive = Boolean(search) || chip !== "all";
 
   const statusBadge = (order: OrderListItem) => {
@@ -271,7 +272,6 @@ export const OutgoingOrdersCard = () => {
           onPageChange={setPage}
           onPageSizeChange={setLimit}
           pageSizeOptions={PAGE_SIZES}
-          disabled={query.isFetching}
           summary={(range) => t("outgoing.pagination", range)}
         />
       ) : (

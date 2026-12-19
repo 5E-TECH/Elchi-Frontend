@@ -210,7 +210,7 @@ const ActivityLogViewer = () => {
       footer={
         total > 0 && items.length > 0 && !logsQuery.isError ? (
           <Pagination
-            page={logsQuery.data?.page ?? page}
+            page={page}
             pageSize={PAGE_SIZE}
             total={total}
             onPageChange={changePage}

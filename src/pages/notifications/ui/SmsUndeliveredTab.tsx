@@ -243,7 +243,7 @@ const SmsUndeliveredTab = () => {
             padding="none"
             footer={
               <Pagination
-                page={data.meta.page}
+                page={page}
                 pageSize={pageSize}
                 total={data.meta.total}
                 onPageChange={setPage}

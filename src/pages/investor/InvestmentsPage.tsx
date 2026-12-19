@@ -158,13 +158,12 @@ const InvestmentsPage = () => {
         footer={
           data && data.meta.total > 0 && data.items.length > 0 && !failed ? (
             <Pagination
-              page={data.meta.page}
+              page={search.page}
               pageSize={data.meta.limit}
               total={data.meta.total}
               pageSizeOptions={INVESTOR_PAGE_SIZES}
               onPageChange={(page) => update({ page })}
               onPageSizeChange={(limit) => update({ limit })}
-              disabled={listQuery.isPlaceholderData}
               summary={(range) => t("investmentsPage.summary", { ...range, count: data.meta.total })}
             />
           ) : undefined

@@ -425,7 +425,7 @@ const RemittancesSection = ({
       {total > 0 ? (
         <div className="border-t border-border px-5 py-3 max-md:px-4">
           <Pagination
-            page={query.data?.pagination.page ?? page}
+            page={page}
             pageSize={query.data?.pagination.limit ?? PAGE_SIZE}
             total={total}
             onPageChange={setPage}

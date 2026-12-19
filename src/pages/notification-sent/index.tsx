@@ -113,12 +113,10 @@ const NotificationSentPage = () => {
         footer={
           data && data.total > 0 && data.items.length > 0 ? (
             <Pagination
-              page={data.page}
+              page={page}
               pageSize={data.limit}
               total={data.total}
               onPageChange={(next) => update({ page: next })}
-              // Faqat sahifa/filtr almashuvi kutilayotganda — «Yuborilmoqda» qatori uchun fon yangilanishida emas.
-              disabled={listQuery.isPlaceholderData}
               summary={(range) => t("sent.summary", { ...range, count: data.total })}
             />
           ) : undefined

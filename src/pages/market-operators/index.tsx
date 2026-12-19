@@ -164,13 +164,12 @@ const OperatorsListView = ({ marketName }: { marketName: string | null }) => {
     data && total > 0 && !noOperators ? (
       total > limit ? (
         <Pagination
-          page={data.page || page}
+          page={page}
           pageSize={data.limit || limit}
           total={total}
           onPageChange={setPage}
           onPageSizeChange={setLimit}
           pageSizeOptions={PAGE_SIZES}
-          disabled={isFetching}
           summary={(range) => t("list.pagination", range)}
         />
       ) : (

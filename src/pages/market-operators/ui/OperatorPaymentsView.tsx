@@ -134,13 +134,12 @@ export const OperatorPaymentsView = memo(({ description }: { description: string
     history.data && total > 0 ? (
       total > limit ? (
         <Pagination
-          page={history.data.page || page}
+          page={page}
           pageSize={history.data.limit || limit}
           total={total}
           onPageChange={setPage}
           onPageSizeChange={setLimit}
           pageSizeOptions={PAGE_SIZES}
-          disabled={history.isFetching}
           summary={(range) => t("payments.history.pagination", range)}
         />
       ) : (

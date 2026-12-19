@@ -14,7 +14,7 @@ import {
 import { cx } from "../../../shared/lib/cx";
 import { formatNumberLocalized } from "../../../shared/lib/formatMoney";
 import { useUrlFlag, useUrlSearch } from "../../../shared/lib/urlState";
-import { usePagination } from "../../../shared/lib/usePagination";
+import { useLastPageFallback, usePagination } from "../../../shared/lib/usePagination";
 import {
   Button,
   Card,
@@ -88,6 +88,7 @@ export const MarketWarehouseStock = ({
 
   const query = useMarketWarehouseStock({ page, limit, ...(search ? { search } : {}), ...(lowOnly ? { low_only: true } : {}) });
   const { data, isFetching, isPlaceholderData } = query;
+  useLastPageFallback({ data, page, limit, setPage });
   const summary = data?.summary;
   // Markaziy ombor — birinchi ustun (Pa1KaXmj).
   const warehouses = useMemo(() => hqFirst(data?.warehouses ?? []), [data?.warehouses]);
@@ -299,13 +300,12 @@ export const MarketWarehouseStock = ({
           data && total > 0 ? (
             total > limit ? (
               <Pagination
-                page={data.page || page}
+                page={page}
                 pageSize={limit}
                 total={total}
                 onPageChange={setPage}
                 onPageSizeChange={setLimit}
                 pageSizeOptions={PAGE_SIZES}
-                disabled={isFetching}
                 summary={(range) => t("market.pagination", range)}
               />
             ) : (

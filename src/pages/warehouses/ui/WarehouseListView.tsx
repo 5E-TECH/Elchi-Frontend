@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { ClipboardList, Package, Plus, SearchX, TriangleAlert, Warehouse as WarehouseIcon } from "lucide-react";
 import { useWarehouseList, type Warehouse, type WarehouseStatus } from "../../../entities/warehouse";
 import { useRegionLookup } from "../../../entities/region/lookup";
-import { usePagination } from "../../../shared/lib/usePagination";
+import { useLastPageFallback, usePagination } from "../../../shared/lib/usePagination";
 import { useUrlSearch, useUrlState } from "../../../shared/lib/urlState";
 import {
   Button,
@@ -75,6 +75,7 @@ export const WarehouseListView = ({ readOnly = false }: WarehouseListViewProps) 
     ...(search ? { search } : {}),
   });
   const { data, isFetching, isPlaceholderData } = query;
+  useLastPageFallback({ data, page, limit, setPage });
   const summary = data?.summary;
   const counts = data?.counts;
   const filtersActive = Boolean(status || regionId || search);
@@ -110,13 +111,12 @@ export const WarehouseListView = ({ readOnly = false }: WarehouseListViewProps) 
     data && total > 0 ? (
       total > limit ? (
         <Pagination
-          page={data.page || page}
+          page={page}
           pageSize={limit}
           total={total}
           onPageChange={setPage}
           onPageSizeChange={setLimit}
           pageSizeOptions={PAGE_SIZES}
-          disabled={isFetching}
           summary={(range) => t("list.pagination", range)}
         />
       ) : (

@@ -171,7 +171,6 @@ export const SiteOrdersCard = ({ siteId }: { siteId: string | number }) => {
             total={total}
             onPageChange={setPage}
             summary={(range) => t("sites.orders.summary", range)}
-            disabled={query.isFetching}
           />
         ) : undefined
       }

@@ -1366,7 +1366,7 @@ const Orders = () => {
         footer={
           showPagination ? (
             <Pagination
-              page={currentPage}
+              page={page}
               pageSize={itemsPerPage}
               total={total}
               onPageChange={handlePageChange}
