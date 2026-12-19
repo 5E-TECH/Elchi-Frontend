@@ -1,9 +1,10 @@
 // dizayn-v2: superadmin-integrations-carriers, superadmin-integrations-carrier-pick, admin-integrations-carriers, admin-integrations-carrier-pick
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useQueries } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { ChevronRight, PackageCheck, Plus, RefreshCw } from "lucide-react";
+import { useSearchParams } from "../../../shared/lib/useSearchParams";
 import { useHqBranch } from "../../../entities/branch";
 import {
   carrierActivityQuery,

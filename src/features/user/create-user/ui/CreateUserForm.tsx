@@ -2,7 +2,7 @@
 import { memo, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { Controller, useForm, useWatch, type Path } from "react-hook-form";
 import { useSelector } from "react-redux";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   Briefcase,
@@ -34,6 +34,7 @@ import type {
   PasswordSms,
   UserRole,
 } from "../../../../entities/user/types/user";
+import { useSearchParams } from "../../../../shared/lib/useSearchParams";
 import { useUser } from "../../../../entities/user/api/userApi";
 import { getUserRoleLabelKey } from "../../../../entities/user/lib/role";
 import { useBranches, type Branch } from "../../../../entities/branch";

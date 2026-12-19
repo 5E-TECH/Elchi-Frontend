@@ -1,9 +1,10 @@
 // dizayn-v2: superadmin-neworders-cancelled-handover, superadmin-neworders-cancelled-handover-done, superadmin-neworders-cancelled-manual-dialog, superadmin-neworders-cancelled-scanner-dialog, superadmin-neworders-cancelled-pin-dialog, admin-neworders-cancelled-detail, admin-neworders-cancelled-manual-dialog, admin-neworders-cancelled-scanner-dialog, registrator-new-orders-cancelled-detail, registrator-new-orders-cancelled-manual-dialog, registrator-new-orders-cancelled-scanner-dialog, market-new-orders-cancelled, market-new-orders-cancelled-qr-dialog, market-new-orders-cancelled-transit, market-new-orders-cancelled-received
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { Trans, useTranslation } from "react-i18next";
 import { CircleCheck, QrCode, RotateCcw, ScanLine } from "lucide-react";
+import { useSearchParams } from "../../../shared/lib/useSearchParams";
 import { useOrders } from "../../../entities/orders";
 import type { AdminHandoverReason, CancelHandoverInfo } from "../../../entities/order";
 import {

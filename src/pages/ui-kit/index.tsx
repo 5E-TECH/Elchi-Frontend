@@ -1,7 +1,7 @@
 // dizayn-v2: (maket yo'q) Main
 import type { ComponentType } from "react";
 import { useTranslation } from "react-i18next";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams } from "../../shared/lib/useSearchParams";
 import { PageHeader } from "../../shared/ui/primitives";
 import { BadgesSection } from "./sections/BadgesSection";
 import { ButtonsSection } from "./sections/ButtonsSection";

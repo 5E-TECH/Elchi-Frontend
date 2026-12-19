@@ -43,6 +43,7 @@ import { formatDateTimeLocalized } from "../../../shared/lib/formatDateTime";
 import { formatMoneyLocalized, formatNumberLocalized } from "../../../shared/lib/formatMoney";
 import { notify } from "../../../shared/lib/notify";
 import { useOrderQrScanner } from "../../../shared/lib/useOrderQrScanner";
+import { useIsLeavingPage } from "../../../shared/lib/useSearchParams";
 import {
   Badge,
   Button,
@@ -787,13 +788,16 @@ const MailDetailPage = () => {
     [duplicateMap, t],
   );
 
+  const isLeavingPage = useIsLeavingPage();
   const writeMailQuery = useCallback(
     (value: string) => {
+      // Boshqa bo'limga o'tilgan, fayli hali yuklanmoqda — kechikkan yozuv o'tishni bekor qilmasin.
+      if (isLeavingPage()) return;
       setWrittenQuery(value);
       const next = value ? `?${new URLSearchParams({ q: value }).toString()}` : "";
       navigate({ pathname: location.pathname, search: next }, { replace: true, state: location.state });
     },
-    [location.pathname, location.state, navigate],
+    [isLeavingPage, location.pathname, location.state, navigate],
   );
   // Kechikkan yozuv ENG SO'NGGI `writeMailQuery` ni chaqiradi (yo'l / `location.state` kutish orasida o'zgarishi mumkin).
   const writeMailQueryRef = useRef(writeMailQuery);

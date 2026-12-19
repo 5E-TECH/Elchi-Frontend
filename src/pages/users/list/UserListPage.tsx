@@ -1,9 +1,10 @@
 // dizayn-v2: superadmin-users-list, admin-users-list, manager-users-list, superadmin-users-list-telegram, admin-users-list-telegram, superadmin-users-list-roles, superadmin-users-list-role-select, superadmin-users-delete-dialog, admin-users-delete-dialog
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { CircleCheck, Plus, Receipt, SearchX, Send, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useSearchParams } from "../../../shared/lib/useSearchParams";
 import type { RootState } from "../../../app/config/store";
 import { useInvestorIdsByUser } from "../../../entities/investors";
 import { useUser, type IUserFilter } from "../../../entities/user/api/userApi";

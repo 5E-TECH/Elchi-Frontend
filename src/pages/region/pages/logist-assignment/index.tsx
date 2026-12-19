@@ -1,9 +1,10 @@
 // dizayn-v2: superadmin-regions-logist-assignment, admin-regions-logist-assignment, superadmin-regions-logist-assignment-confirm-dialog, admin-regions-logist-assignment-confirm-dialog, superadmin-regions-logist-assignment-empty, admin-regions-logist-assignment-empty
 import { memo, useCallback, useEffect, useId, useMemo, useState } from "react";
 import { Check, Info, TriangleAlert, UserPlus, Users } from "lucide-react";
-import { Link, Navigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
+import { useSearchParams } from "../../../../shared/lib/useSearchParams";
 import type { RootState } from "../../../../app/config/store";
 import {
   useBulkAssignRegionLogist,
