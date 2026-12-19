@@ -108,8 +108,8 @@
     "priority": "Muhimlik",
     "link": "Havola (ixtiyoriy)",
     "linkPlaceholder": "/orders",
-    "groupKey": "Guruh kaliti",
-    "groupKeyHint": "Qayta yuborilsa shu kalit bo'yicha dublikat yaratilmaydi, mavjud xabar yangilanadi.",
+    "resendFilled": "Avvalgi xabar to'ldirildi — tekshirib, qayta yuboring.",
+    "resendFilledPickRecipients": "Avvalgi xabar to'ldirildi — qabul qiluvchilarni qayta tanlang va yuboring.",
     "counter": "{{count}} / {{max}}",
     "send": "Yuborish",
     "newMessage": "Yangi xabar",
@@ -134,6 +134,7 @@
       "recipient": "Qabul qiluvchini tanlang",
       "recipients": "Kamida bitta qabul qiluvchini tanlang",
       "title": "Sarlavhani kiriting",
+      "link": "Ilova ichidagi yo'l bo'lsin, masalan /orders (https:// havola ochilmaydi)",
       "groupKey": "Guruh kalitini kiriting",
       "tooLong": "{{max}} belgidan oshmasin"
     },

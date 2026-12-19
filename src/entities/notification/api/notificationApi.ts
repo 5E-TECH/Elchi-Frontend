@@ -93,11 +93,6 @@ export const getNotifications = async (params: NotificationParams): Promise<Pagi
   return normalizeNotificationList(response.data, params);
 };
 
-export const getNotificationById = async (id: string): Promise<Notification> => {
-  const response = await api.get(API_ENDPOINTS.NOTIFICATIONS.BY_ID(id));
-  return normalizeNotification((response.data as { data?: Notification }).data ?? response.data);
-};
-
 const MY_GROUP_TYPES: readonly NotificationGroupType[] = ["create", "cancel"];
 
 /**

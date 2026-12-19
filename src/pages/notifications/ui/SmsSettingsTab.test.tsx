@@ -62,6 +62,30 @@ describe("SmsSettingsTab", () => {
     expect(api.get).not.toHaveBeenCalledWith("notifications/sms/accounts");
   });
 
+  it("2026-12-19 BE-28: OTP va reklama kvotasi alohida ko'rinadi (eski backend'da — yo'q)", async () => {
+    api.get.mockImplementation((url: string) =>
+      Promise.resolve({
+        data: {
+          data: url.endsWith("status")
+            ? { ...STATUS, otp_used_today: 20, otp_daily_cap: 20, promo_used_today: 100, promo_daily_cap: 2500 }
+            : null,
+        },
+      }),
+    );
+    renderWithProviders(<SmsSettingsTab />, asRole("admin"));
+    expect(await screen.findByText("Tasdiq kodlari (OTP)")).toBeInTheDocument();
+    expect(screen.getByText("20 / 20 ta")).toBeInTheDocument();
+    expect(screen.getByText("Reklama")).toBeInTheDocument();
+    expect(screen.getByText("100 / 2 500 ta")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Kunlik chegaraning 100 foizi ishlatilgan" })).toBeInTheDocument();
+  });
+
+  it("2026-12-19 BE-28: maydonlar kelmasa OTP/reklama qatorlari chiqmaydi", async () => {
+    renderWithProviders(<SmsSettingsTab />, asRole("admin"));
+    expect(await screen.findByText("1 284 / 5 000 ta")).toBeInTheDocument();
+    expect(screen.queryByText("Tasdiq kodlari (OTP)")).not.toBeInTheDocument();
+  });
+
   it("consent: grant and revoke send the phone (+998…) and source as before", async () => {
     const user = userEvent.setup();
     renderWithProviders(<SmsSettingsTab />, asRole("admin"));

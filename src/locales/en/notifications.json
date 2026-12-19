@@ -108,8 +108,8 @@
     "priority": "Priority",
     "link": "Link (optional)",
     "linkPlaceholder": "/orders",
-    "groupKey": "Group key",
-    "groupKeyHint": "Re-sending with this key creates no duplicate — the existing message is updated.",
+    "resendFilled": "The previous message is filled in — check it and send again.",
+    "resendFilledPickRecipients": "The previous message is filled in — choose the recipients again and send.",
     "counter": "{{count}} / {{max}}",
     "send": "Send",
     "newMessage": "New message",
@@ -134,6 +134,7 @@
       "recipient": "Choose a recipient",
       "recipients": "Choose at least one recipient",
       "title": "Enter a title",
+      "link": "Use an in-app path such as /orders (https:// links won't open)",
       "groupKey": "Enter a group key",
       "tooLong": "At most {{max}} characters"
     },

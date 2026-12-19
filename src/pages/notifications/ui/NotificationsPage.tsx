@@ -1,6 +1,6 @@
 // dizayn-v2: superadmin-notifications-telegram-groups, superadmin-notifications-row-menu, superadmin-notifications-row-menu-inactive, superadmin-notifications-connected, superadmin-notifications-empty, superadmin-notifications-loading, superadmin-notifications-error, superadmin-notifications-create-dialog, superadmin-notifications-delete-dialog
 import { memo, useCallback, useMemo, useState } from "react";
-import { Bell, BellOff, Plus, Store, Trash2 } from "lucide-react";
+import { Bell, BellOff, ListX, Plus, Store, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
   NotificationGroupTypeBadge,
@@ -25,8 +25,10 @@ import {
   PageHeader,
   Pagination,
   QueryBoundary,
+  Select,
   Skeleton,
   type DataTableColumn,
+  type SelectOption,
 } from "../../../shared/ui/primitives";
 import { MessagingTabs } from "../../../widgets/messaging-tabs";
 import { NotificationRowMenu, type NotificationRowMenuItem } from "./NotificationRowMenu";
@@ -93,7 +95,9 @@ const NotificationsSkeleton = memo(() => {
         id: "actions",
         header: <span className="sr-only">{t("columns.actions")}</span>,
         className: "w-16",
-        cell: () => <Skeleton tone="border" shape="block" width={32} height={32} className="ml-auto" />,
+        cell: () => (
+          <Skeleton tone="border" shape="block" width={32} height={32} className="ml-auto" />
+        ),
       },
     ],
     [t],
@@ -128,6 +132,8 @@ const NotificationsSkeleton = memo(() => {
 });
 NotificationsSkeleton.displayName = "NotificationsSkeleton";
 
+type StatusFilter = "all" | "active" | "inactive";
+
 /**
  * TELEGRAM GURUHLARI — marketlarning Telegram guruhlari (`/notifications/telegram-groups`, superadmin va admin — ega
  * NG-S2), dizayn v2. 2026-12-19 (FE-1): avval `/notifications` da «Bildirishnoma sozlamalari» nomi bilan turardi va
@@ -158,11 +164,24 @@ const NotificationsPage = () => {
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState<number>(10);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  // (2026-12-19 FE-13) Market va holat filtri — API `market_id`, `is_active` ni qo'llaydi. Bot chiqarilgan
+  // (nofaol) guruhlarni topish uchun ro'yxatni varaqlash shart emas.
+  const [marketFilter, setMarketFilter] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const confirmDelete = useDeleteNotificationConfirm();
   const confirmToggle = useToggleNotificationConfirm();
-  const { getName } = useNotificationMarkets();
+  const { getName, options: marketOptions } = useNotificationMarkets(true, { inactiveNames: true });
 
-  const query = useNotifications({ page, limit }, { silentError: true });
+  const filtered = Boolean(marketFilter) || statusFilter !== "all";
+  const query = useNotifications(
+    {
+      page,
+      limit,
+      ...(marketFilter ? { market_id: marketFilter } : {}),
+      ...(statusFilter === "all" ? {} : { is_active: statusFilter === "active" }),
+    },
+    { silentError: true },
+  );
   const { data, isLoading, isError, error, refetch } = query;
   const total = data?.total;
 
@@ -195,7 +214,9 @@ const NotificationsPage = () => {
 
   /** «Nofaol» belgisi — ton sababga qarab (bot guruhga yetolmaydi — `danger`, qo'lda / noma'lum — `neutral`). */
   const statusBadge = useCallback(
-    (row: Notification) => <NotificationStatusBadge active={row.is_active} reason={row.inactive_reason} />,
+    (row: Notification) => (
+      <NotificationStatusBadge active={row.is_active} reason={row.inactive_reason} />
+    ),
     [],
   );
 
@@ -346,6 +367,20 @@ const NotificationsPage = () => {
     setPage(1);
   };
 
+  const statusOptions = useMemo<SelectOption<StatusFilter>[]>(
+    () => [
+      { value: "all", label: t("filters.statusAll") },
+      { value: "active", label: t("filters.statusActive") },
+      { value: "inactive", label: t("filters.statusInactive") },
+    ],
+    [t],
+  );
+  const clearFilters = () => {
+    setMarketFilter(null);
+    setStatusFilter("all");
+    setPage(1);
+  };
+
   return (
     <div className="flex min-w-0 flex-col gap-6 max-md:gap-4">
       <PageHeader
@@ -385,26 +420,65 @@ const NotificationsPage = () => {
           ) : undefined
         }
       >
+        <div className="flex flex-wrap items-center gap-3 border-b border-border px-5 py-3 max-md:px-4">
+          <Select
+            searchable
+            clearable
+            options={marketOptions}
+            value={marketFilter}
+            onChange={(value) => {
+              setMarketFilter(value);
+              setPage(1);
+            }}
+            placeholder={t("filters.marketAll")}
+            aria-label={t("filters.market")}
+            className="w-[260px] max-md:w-full"
+          />
+          <Select<StatusFilter>
+            options={statusOptions}
+            value={statusFilter}
+            onChange={(value) => {
+              setStatusFilter(value ?? "all");
+              setPage(1);
+            }}
+            inlineLabel={t("filters.status")}
+            aria-label={t("filters.status")}
+            className="w-[200px] max-md:w-full"
+          />
+        </div>
         <QueryBoundary
           query={{ data: data?.data, isLoading, isError, error, refetch }}
           loadingLabel={t("list.loading")}
           loading={<NotificationsSkeleton />}
           empty={
-            <EmptyState
-              icon={BellOff}
-              title={t("list.emptyTitle")}
-              description={t("list.emptyDescription")}
-              action={
-                <Button
-                  variant="secondary"
-                  leftIcon={Plus}
-                  aria-haspopup="dialog"
-                  onClick={() => setIsCreateOpen(true)}
-                >
-                  {t("add")}
-                </Button>
-              }
-            />
+            filtered ? (
+              <EmptyState
+                icon={ListX}
+                title={t("filters.emptyTitle")}
+                description={t("filters.emptyDescription")}
+                action={
+                  <Button variant="secondary" leftIcon={ListX} onClick={clearFilters}>
+                    {t("filters.clear")}
+                  </Button>
+                }
+              />
+            ) : (
+              <EmptyState
+                icon={BellOff}
+                title={t("list.emptyTitle")}
+                description={t("list.emptyDescription")}
+                action={
+                  <Button
+                    variant="secondary"
+                    leftIcon={Plus}
+                    aria-haspopup="dialog"
+                    onClick={() => setIsCreateOpen(true)}
+                  >
+                    {t("add")}
+                  </Button>
+                }
+              />
+            )
           }
           error={(queryError, retry) => (
             <ErrorState error={queryError} title={t("list.loadError")} onRetry={retry} />

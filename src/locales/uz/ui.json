@@ -67,7 +67,8 @@
       "close": "Bildirishnomalarni yopish",
       "empty": "Yangi bildirishnoma yo'q",
       "emptyHint": "Yangi xabar kelsa, shu yerda ko'rinadi.",
-      "error": "Bildirishnomalarni yuklab bo'lmadi."
+      "error": "Bildirishnomalarni yuklab bo'lmadi.",
+      "retry": "Qayta urinish"
     },
     "profile": {
       "menu": "Profil menyusi",

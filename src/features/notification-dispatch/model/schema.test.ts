@@ -92,6 +92,23 @@ describe("createDispatchSchema", () => {
     await expect(schema.validate(base({ mode: "list", recipient_ids: [] }))).rejects.toThrow("dispatch.errors.recipients");
   });
 
+  it("2026-12-19 FE-8: «Havola» — faqat ilova ichidagi yo'l", async () => {
+    const schema = createDispatchSchema(t);
+    await expect(schema.validate(base({ mode: "all", link: "/orders/1" }))).resolves.toBeTruthy();
+    await expect(schema.validate(base({ mode: "all", link: "" }))).resolves.toBeTruthy();
+    for (const link of ["https://example.com", "orders/1", "//evil.example"]) {
+      await expect(schema.validate(base({ mode: "all", link }))).rejects.toThrow("dispatch.errors.link");
+    }
+  });
+
+  it("2026-12-19 FE-12: guruh kaliti har forma uchun takrorlanmas (bir soniyada ham)", () => {
+    const now = new Date(2026, 11, 19, 10, 0, 0);
+    const a = schemaModule.createGroupKey(now);
+    const b = schemaModule.createGroupKey(now);
+    expect(a).toMatch(/^xabar-20261219-100000-[a-z0-9-]{8}$/);
+    expect(a).not.toBe(b);
+  });
+
   it("«Auditoriya» needs no group key (the campaign has none)", async () => {
     await expect(schema.validate(base({ mode: "audience", group_key: "" }))).resolves.toBeTruthy();
   });

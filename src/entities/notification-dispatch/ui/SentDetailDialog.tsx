@@ -20,6 +20,7 @@ import {
   Skeleton,
 } from "../../../shared/ui/primitives";
 import { useSentDetail } from "../api/useSentDetail";
+import { RESEND_STATE_KEY, toResendDraft } from "../model/resendDraft";
 import { externalChannels } from "../model/status";
 import type { SentDetail } from "../model/types";
 import { useAudienceText } from "../model/useAudienceText";
@@ -117,7 +118,12 @@ export const SentDetailDialog = ({ dispatchId, onClose, source = "history", rese
       footer = (
         <>
           {closeFooter}
-          <Link to={resendHref} className={buttonClasses({ variant: "primary" })} onClick={onClose}>
+          <Link
+            to={resendHref}
+            state={{ [RESEND_STATE_KEY]: toResendDraft(detail) }}
+            className={buttonClasses({ variant: "primary" })}
+            onClick={onClose}
+          >
             <ButtonIcon icon={Send} px={18} />
             {t("dispatch.detail.resend")}
           </Link>

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "../../../shared/config/queryKeys";
 import { unreadCountPollInterval } from "../../../shared/lib/realtime";
-import { getInbox, getInboxById, getInboxCounts, getInboxUnreadCount } from "./inboxApi";
+import { getInbox, getInboxCounts, getInboxUnreadCount } from "./inboxApi";
 import type { InboxListParams } from "../model/types";
 import { silentErrorMeta, type SilentErrorOption } from "../../../shared/lib/queryErrorEvents";
 
@@ -11,13 +11,6 @@ export const useInboxList = (params: InboxListParams, options?: SilentErrorOptio
     queryFn: () => getInbox(params),
     staleTime: 15_000,
     ...silentErrorMeta(options),
-  });
-
-export const useInboxDetail = (id?: string) =>
-  useQuery({
-    queryKey: id ? queryKeys.notificationsInbox.detail(id) : queryKeys.notificationsInbox.all,
-    queryFn: () => getInboxById(id as string),
-    enabled: Boolean(id),
   });
 
 /** Kategoriya chiplari sanog'i — xato bo'lsa chiplar sanoqsiz qoladi. */

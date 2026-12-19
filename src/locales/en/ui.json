@@ -67,7 +67,8 @@
       "close": "Close notifications",
       "empty": "No new notifications",
       "emptyHint": "New messages will appear here.",
-      "error": "Couldn't load notifications."
+      "error": "Couldn't load notifications.",
+      "retry": "Try again"
     },
     "profile": {
       "menu": "Profile menu",
