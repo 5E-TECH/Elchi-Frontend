@@ -1,3 +1,4 @@
+import { customerCallPhones, type CustomerCallPhone } from "../../../entities/order";
 import { isCourierHeldOrder } from "../../../entities/orders/custody";
 import { getOrderItemName } from "../../../shared/lib/orderItemName";
 import type { OrderDetailAccess } from "../../new_orders/components/detail/orderDetailAccess";
@@ -61,6 +62,8 @@ export interface ScanOrderView {
   customerName: string;
   /** Xom telefon (`formatPhone` / `toTelHref` ko'rsatishda). */
   customerPhone: string;
+  /** Qo'ng'iroq raqamlari — asosiy + qo'shimcha (ikkita bo'lsa tugma tanlash menyusini ochadi, ega 2026-12-19). */
+  customerPhones: CustomerCallPhone[];
   initials: string;
   /** «Tuman, viloyat» — ikkalasi ham bo'lmasa `null`. */
   place: string | null;
@@ -109,6 +112,7 @@ export const buildScanOrderView = (order: OrderDetail): ScanOrderView => {
     paid: order.paid_amount,
     customerName,
     customerPhone: order.customer.phone_number,
+    customerPhones: customerCallPhones(order),
     initials: getInitials(customerName),
     place,
     address: text(order.address),

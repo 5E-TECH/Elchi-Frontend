@@ -1,3 +1,4 @@
+import { parseUzbekPhone } from "../../../shared/lib/formatPhone";
 import { digitsContain, PHONE_MATCH_MIN_DIGITS, searchDigitKeys } from "../../../shared/lib/searchMatch";
 
 /**
@@ -27,4 +28,36 @@ export const orderSearchPhone = (order: OrderSearchPhoneSource, query: string): 
     if (candidate && digitsContain(candidate, query)) return { phone: candidate, extra: true };
   }
   return { phone: primary, extra: false };
+};
+
+/**
+ * QO'NG'IROQ UCHUN RAQAMLAR (ega 2026-12-19: «mijozda 2 ta nomer bo'lsa qaysiga tel qilishni so'rasin — kuryer yoki
+ * menejer istaganiga tel qiladi, bittasi ko'tarmasa ikkinchisiga»). Tartib: asosiy telefon, buyurtmaning o'z
+ * qo'shimcha raqami (chekda shu chiqadi), mijoz yozuvidagi qo'shimcha raqam. Bir xil raqam (yozilishi boshqacha —
+ * «+998 90…» / «90…» — bo'lsa ham) bir marta.
+ */
+export type CustomerPhoneSource = {
+  extra_number?: unknown;
+  customer?: { phone_number?: unknown; extra_number?: unknown } | null;
+};
+
+export type CustomerCallPhone = { phone: string; extra: boolean };
+
+const phoneKey = (phone: string): string => parseUzbekPhone(phone) ?? phone.replace(/\D/g, "");
+
+export const customerCallPhones = (order: CustomerPhoneSource): CustomerCallPhone[] => {
+  const seen = new Set<string>();
+  const phones: CustomerCallPhone[] = [];
+  const add = (value: unknown, extra: boolean) => {
+    const phone = text(value);
+    if (!phone) return;
+    const key = phoneKey(phone);
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    phones.push({ phone, extra });
+  };
+  add(order.customer?.phone_number, false);
+  add(order.extra_number, true);
+  add(order.customer?.extra_number, true);
+  return phones;
 };
