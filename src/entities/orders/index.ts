@@ -10,6 +10,7 @@ import type { RollbackTarget } from "./rollbackTarget";
 import { classifyRollbackError } from "./rollbackError";
 import { parseMarketConfirmResults, type MarketConfirmDecision } from "./marketConfirm";
 import { settleRollbackKey, takeRollbackKey } from "./rollbackIdempotency";
+import { compressProofImage } from "../../shared/lib/compressProofImage";
 import type { RollbackReasonPayload } from "./rollbackReason";
 import {
   courierActionRequest,
@@ -259,10 +260,11 @@ export const useOrders = () => {
 
   const uploadProofFile = async (proof: File) => {
     const formData = new FormData();
-    formData.append("file", proof);
+    // Telefon surati (3–10 MB) yuklashdan oldin ~300–450 KB ga siqiladi; video va PDF — asl holida.
+    formData.append("file", await compressProofImage(proof));
     formData.append("folder", "proof");
 
-    // Rasm/video (10 MB gacha) sekin tarmoqda 20 s dan oshishi mumkin.
+    // Video (10 MB gacha) va siqilgan rasm ham sekin tarmoqda 20 s dan oshishi mumkin.
     const response = await api.post(API_ENDPOINTS.FILES.UPLOAD, formData, { timeout: LONG_REQUEST_TIMEOUT_MS });
     const key = response.data?.data?.key ?? response.data?.key;
 
