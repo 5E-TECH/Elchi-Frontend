@@ -162,7 +162,7 @@ export const warmChunks = async (urls: readonly string[]): Promise<void> => {
 
 /**
  * Vite bog'liqliksiz bo'lim uchun fayllar ro'yxatini bermaydi (`[]`) — nomi import funksiyasining matnidan olinadi
- * (`()=>import("./uzRest-X1y2.js")`). Topilmasa — bo'sh ro'yxat: import avvalgidek to'g'ridan-to'g'ri ketadi.
+ * (`()=>import("./uz-orders-X1y2.js")`). Topilmasa — bo'sh ro'yxat: import avvalgidek to'g'ridan-to'g'ri ketadi.
  */
 export const ownChunkUrls = (loader: () => unknown, moduleUrl: string): string[] => {
   const name = /import\(\s*["'`]\.\/([^"'`$]+\.js)["'`]\s*\)/.exec(Function.prototype.toString.call(loader))?.[1];

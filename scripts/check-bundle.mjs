@@ -16,6 +16,7 @@ import { gzipSync } from "node:zlib";
 const DIST = process.argv[2] ?? "dist";
 const ENTRY_BUDGET_BYTES = 600 * 1024;
 const MODULEPRELOAD_BUDGET_BYTES = 250 * 1024;
+const SHELL_TEXT_BUDGET_BYTES = 60 * 1024;
 const CSS_RAW_BUDGET_BYTES = 350 * 1024;
 const CSS_GZIP_BUDGET_BYTES = 45 * 1024;
 // Kutilgan eager chunklar (hash'siz). Yangisi paydo bo'lsa — ko'rib chiqish kerak.
@@ -79,9 +80,15 @@ if (!firstPaint) {
   for (const href of [...lists.login, ...lists.app]) {
     if (!existsSync(join(DIST, href.replace(/^\//, "")))) fail(`birinchi chizish skriptidagi fayl yo'q: ${href}`);
   }
-  const heavy = lists.login.filter((href) => /uzRest|locale-|antd|jspdf/i.test(href));
+  const heavy = lists.login.filter((href) => /\/uz-|locale-|antd|jspdf/i.test(href));
   if (heavy.length) fail(`/login oldindan yuklash ro'yxatida og'ir chunk: ${heavy.join(", ")}`);
-  if (!lists.app.some((href) => /uzRest/.test(href))) fail("birinchi chizish skriptida uzRest (tarjimalar) yo'q.");
+  if (!lists.app.some((href) => /dashboardLayout/.test(href))) fail("birinchi chizish skriptida dashboardLayout (menyu) yo'q.");
+  // Bo'limlar matni o'z kodi bilan keladi (`elchi-uz-sections`): menyu hamma bo'limnikini tortib ketmasin (sekin internet).
+  const textTotal = lists.app
+    .filter((href) => /\/uz-/.test(href))
+    .reduce((sum, href) => sum + gzipSync(readFileSync(join(DIST, href.replace(/^\//, ""))), { level: 9 }).length, 0);
+  console.log(`Menyu bilan keladigan matnlar: ${(textTotal / 1024).toFixed(1)} KB gzip (byudjet ${SHELL_TEXT_BUDGET_BYTES / 1024} KB)`);
+  if (textTotal > SHELL_TEXT_BUDGET_BYTES) fail(`Menyu bilan keladigan matnlar ${(textTotal / 1024).toFixed(1)} KB gzip — byudjet ${SHELL_TEXT_BUDGET_BYTES / 1024} KB.`);
 }
 
 // Brauzer bazasi Safari / iOS 15.4 (js9ndYwA): ES2021–2022 sintaksisi build.target bilan tushirilishi kerak.
