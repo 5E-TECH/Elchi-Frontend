@@ -19,7 +19,7 @@ const mocks = vi.hoisted(() => ({
   sell: vi.fn(),
   cancel: vi.fn(),
   bulk: vi.fn(),
-  feedback: vi.fn((..._args: unknown[]) => Promise.resolve()),
+  feedback: vi.fn<(type: string, ...rest: unknown[]) => Promise<void>>(() => Promise.resolve()),
   lookup: vi.fn(),
 }));
 
