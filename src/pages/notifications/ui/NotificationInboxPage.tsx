@@ -1,8 +1,13 @@
 // dizayn-v2: common-inbox, superadmin-notifications-inbox, courier-inbox-list, superadmin-notifications-push-explain-dialog, courier-inbox-push-explain-dialog, courier-inbox-pwa-install, courier-inbox-pwa-ios-dialog
 import { Bell, BellOff, BellRing, CheckCheck, Settings } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
-import { useUnreadCount } from "../../../entities/notification-inbox";
+import { Link, useSearchParams } from "react-router-dom";
+import {
+  NOTIFICATION_CATEGORIES,
+  useInboxCounts,
+  useUnreadCount,
+  type NotificationCategory,
+} from "../../../entities/notification-inbox";
 import { useMarkAllInboxRead } from "../../../features/notification-inbox";
 import {
   PushExplainDialog,
@@ -94,12 +99,22 @@ const NotificationInboxPage = () => {
   const { t } = useTranslation("notifications");
   const push = usePushControl();
   const markAllRead = useMarkAllInboxRead();
-  const unread = useUnreadCount().data;
+  const totalUnread = useUnreadCount().data;
+  // (2026-12-19 FE-19) Kategoriya tabi tanlangan bo'lsa (`/inbox?category=order`) — tugma faqat shu bo'limni
+  // belgilaydi; boshqa bo'limlardagi ko'rilmagan xabarlar o'qilmagan qoladi.
+  const [searchParams] = useSearchParams();
+  const rawCategory = searchParams.get("category");
+  const category = NOTIFICATION_CATEGORIES.includes(rawCategory as NotificationCategory)
+    ? (rawCategory as NotificationCategory)
+    : undefined;
+  const counts = useInboxCounts().data;
+  const unread = category ? counts?.categories[category]?.unread : totalUnread;
+  const categoryName = category ? t(`category.${category}`) : "";
 
   const handleMarkAllRead = async () => {
     try {
-      await markAllRead.mutateAsync();
-      notify.success(t("markAllReadSuccess"));
+      await markAllRead.mutateAsync(category);
+      notify.success(category ? t("markCategoryReadSuccess", { category: categoryName }) : t("markAllReadSuccess"));
     } catch {
       notify.error(t("markAllReadError"));
     }
@@ -125,7 +140,7 @@ const NotificationInboxPage = () => {
               loading={markAllRead.isPending}
               onClick={() => void handleMarkAllRead()}
             >
-              {t("markAllRead")}
+              {category ? t("markCategoryRead", { category: categoryName }) : t("markAllRead")}
             </Button>
             {/* Qaysi xabar va qaysi yo'l bilan kelishi — Sozlamalar → Bildirishnomalar (tekshiruv FE-5, 2026-12-19). */}
             <Link

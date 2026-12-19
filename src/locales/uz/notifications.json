@@ -18,6 +18,8 @@
   "markAllRead": "Barchasini o'qilgan deb belgilash",
   "markAllReadSuccess": "Barcha bildirishnomalar o'qilgan deb belgilandi",
   "markAllReadError": "Bildirishnomalarni belgilashda xatolik yuz berdi",
+  "markCategoryRead": "«{{category}}» bo'limini o'qilgan deb belgilash",
+  "markCategoryReadSuccess": "«{{category}}» bo'limi o'qilgan deb belgilandi",
   "markRead": "O'qilgan deb belgilash",
   "markUnread": "O'qilmagan deb belgilash",
   "actionError": "Amalni bajarishda xatolik yuz berdi",
