@@ -2,8 +2,8 @@
 import { Suspense, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
-import { useSearchParams } from "react-router-dom";
 import { KeyRound, MessageSquarePlus, Settings } from "lucide-react";
+import { useSearchParams } from "../../shared/lib/useSearchParams";
 import type { RootState } from "../../app/config/store";
 import { useAdvisorAvailability, useAdvisorSettings } from "../../entities/ai-advisor";
 import { Button, Card, PageHeader, SkeletonLines } from "../../shared/ui/primitives";

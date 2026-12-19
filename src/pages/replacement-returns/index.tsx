@@ -3,7 +3,8 @@ import { memo, useCallback, useMemo } from "react";
 import { CircleCheck, Repeat, SearchX, Store } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useSearchParams } from "../../shared/lib/useSearchParams";
 import type { RootState } from "../../app/config/store";
 import {
   OrderStatusBadge,

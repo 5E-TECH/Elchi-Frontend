@@ -646,16 +646,54 @@ describe("DispatchPage — skanerlash va biriktirish", () => {
     await user.click(within(dialog).getByRole("radio", { name: /Jasur Tursunov/ }));
     await user.click(within(dialog).getByRole("button", { name: "Biriktirish — 2 ta" }));
 
-    expect(await screen.findByText("1 ta buyurtma savatdan chiqarildi")).toBeInTheDocument();
+    // Izoh oynaning ICHIDA: toast «Biriktirish» tugmasini yopib qo'yardi.
+    expect(await within(dialog).findByText("1 ta buyurtma savatdan chiqarildi")).toBeInTheDocument();
     expect(
-      screen.getByText(/Kuryerga biriktirib bo'lmaydi: №588 — .+\. Qolgan 1 ta buyurtma hali biriktirilmadi/),
-    ).toBeInTheDocument();
+      screen.getAllByText(/Kuryerga biriktirib bo'lmaydi: №588 — .+\. Qolgan 1 ta buyurtma hali biriktirilmadi/),
+    ).toHaveLength(1);
     expect(screen.queryByText("№588")).not.toBeInTheDocument();
     expect(screen.getByText("№10285")).toBeInTheDocument();
 
     // Kuryer tanlovi turibdi — foydalanuvchi qayta bosadi, so'rovda faqat yaroqli buyurtma.
     await user.click(within(dialog).getByRole("button", { name: "Biriktirish — 1 ta" }));
     await waitFor(() => expect(mocks.assign).toHaveBeenLastCalledWith({ courier_id: "263", order_ids: ["10285"] }));
+    await waitFor(() => expect(screen.queryByText("1 ta buyurtma savatdan chiqarildi")).not.toBeInTheDocument());
+  });
+
+  it("izohdan keyin oyna yopilsa — izoh sahifada qoladi, oyna qayta ochilsa — eskisi ko'rinmaydi", async () => {
+    mocks.useGetCouriers.mockReturnValue(
+      couriersResponse([
+        { id: "263", name: "Jasur Tursunov" },
+        { id: "264", name: "Sherzod Komilov" },
+      ]),
+    );
+    mocks.fetchScanDetail
+      .mockResolvedValueOnce(orderDetail("10285", "Zarina Mirzayeva"))
+      .mockResolvedValueOnce(orderDetail("588", "Ali Valiyev"));
+    mocks.assign.mockRejectedValueOnce({
+      response: {
+        status: 400,
+        data: { data: { reason: "orders_not_assignable", details: { order_ids: ["588"], statuses: ["sold"] } } },
+      },
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<DispatchPage />, { preloadedState: hqRegistrator });
+
+    await scan("tok-10285");
+    await scan("tok-588");
+    await user.click(await screen.findByRole("button", { name: "Kuryerga biriktirish — 2 ta" }));
+    const dialog = await screen.findByRole("dialog", { name: "Kuryerni tanlang" });
+    await user.click(within(dialog).getByRole("radio", { name: /Jasur Tursunov/ }));
+    await user.click(within(dialog).getByRole("button", { name: "Biriktirish — 2 ta" }));
+    await within(dialog).findByText("1 ta buyurtma savatdan chiqarildi");
+
+    await user.click(within(dialog).getByRole("button", { name: "Bekor qilish" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(screen.getByText("1 ta buyurtma savatdan chiqarildi")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Kuryerga biriktirish — 1 ta" }));
+    await screen.findByRole("dialog", { name: "Kuryerni tanlang" });
+    expect(screen.queryByText("1 ta buyurtma savatdan chiqarildi")).not.toBeInTheDocument();
   });
 
   it("savatdagi hamma buyurtma eskirgan — savat bo'shaydi, kuryer oynasi yopiladi", async () => {

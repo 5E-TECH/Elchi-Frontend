@@ -2,7 +2,7 @@
 import { memo, useCallback, useMemo, type ReactNode } from "react";
 import { RotateCcw } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams } from "../../../shared/lib/useSearchParams";
 import { useOrders } from "../../../entities/orders";
 import { useCancelledHandovers } from "../../../entities/orders/cancelledHandovers";
 import { cx } from "../../../shared/lib/cx";

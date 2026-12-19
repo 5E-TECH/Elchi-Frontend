@@ -11,7 +11,6 @@ import {
 } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { useSearchParams } from "react-router-dom";
 import { Compass, History, MessageSquarePlus, Power, RefreshCw } from "lucide-react";
 import {
   Button,
@@ -21,6 +20,7 @@ import {
   Skeleton,
   SkeletonLines,
 } from "../../../shared/ui/primitives";
+import { useSearchParams } from "../../../shared/lib/useSearchParams";
 import { getErrorKind, getErrorStatus, type ErrorKind } from "../../../shared/lib/errorKind";
 import { formatNumberLocalized } from "../../../shared/lib/formatMoney";
 import {

@@ -1,8 +1,8 @@
 // dizayn-v2: superadmin-balance-overview, admin-balance-overview, superadmin-balance-history, admin-balance-history, superadmin-balance-analysis, admin-balance-analysis
 import { memo, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Download, Info, Plus, Scale, Store, Truck, Wallet } from "lucide-react";
+import { useSearchParams } from "../../shared/lib/useSearchParams";
 import { useCashBox } from "../../entities/payments";
 import {
   balanceTrend,

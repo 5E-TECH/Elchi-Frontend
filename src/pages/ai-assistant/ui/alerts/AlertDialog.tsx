@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ArrowRight, CircleCheck, CircleMinus, SearchX, TriangleAlert } from "lucide-react";
 import {
   AI_ADVISOR_LINK_KINDS,
@@ -18,6 +18,7 @@ import {
   type AiAdvisorAlertDetail,
   type AiAdvisorLink,
 } from "../../../../entities/ai-advisor";
+import { useSearchParams } from "../../../../shared/lib/useSearchParams";
 import { NoticeAlert } from "../../../../entities/notification/ui/NoticeAlert";
 import {
   ExplanationSection,

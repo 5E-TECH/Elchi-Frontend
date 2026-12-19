@@ -2,7 +2,6 @@
 import { useMemo, useState } from "react";
 import { ScrollText } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useSearchParams } from "react-router-dom";
 import {
   ActivityActionBadge,
   useActivityActions,
@@ -13,6 +12,7 @@ import {
 import { formatDateTimeLocalized } from "../../../shared/lib/formatDateTime";
 import { useUrlWriter } from "../../../shared/lib/urlState";
 import { usePagination } from "../../../shared/lib/usePagination";
+import { useSearchParams } from "../../../shared/lib/useSearchParams";
 import {
   Badge,
   Button,
