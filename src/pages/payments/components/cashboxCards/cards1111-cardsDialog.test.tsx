@@ -219,6 +219,7 @@ describe("cards1111 — Kartalar oynasi", () => {
             statusCode: 200,
             data: {
               card: CARD_LIST.cards[1],
+              cashbox_type: "main",
               items: [
                 {
                   kind: "transfer_out",
@@ -231,10 +232,88 @@ describe("cards1111 — Kartalar oynasi", () => {
                   comment: "Kun oxiri",
                   created_by: "1",
                   counterparty_card_id: "1",
+                  day_key: "2026-11-11",
+                },
+                {
+                  kind: "expense",
+                  source: "history",
+                  id: "301",
+                  created_at: "2026-11-11T07:01:00.000Z",
+                  amount: 10_000_000,
+                  delta: -10_000_000,
+                  balance_after: 2_000_000,
+                  comment: null,
+                  source_type: "market_payment",
+                  payment_method: "click",
+                  source_user_id: "501",
+                  source_party: "user",
+                  created_by: "77",
+                  created_by_user: { id: "77", name: "Bekzod Ismatov" },
+                  source_user: { id: "501", name: "Elchi_Netline" },
+                  source_branch: null,
+                  day_key: "2026-11-11",
+                },
+                {
+                  kind: "expense",
+                  source: "history",
+                  id: "300",
+                  created_at: "2026-11-11T06:00:00.000Z",
+                  amount: 1_600_000,
+                  delta: -1_600_000,
+                  balance_after: 12_000_000,
+                  comment: "viktorya sekrek",
+                  source_type: "manual_expense",
+                  payment_method: "click",
+                  expense_category_name: "Qaytarilgan pullar",
+                  // Ismi topilmagan xodim — ostida ism chiqmaydi.
+                  created_by: "16022",
+                  created_by_user: null,
+                  day_key: "2026-11-11",
+                },
+                {
+                  kind: "income",
+                  source: "history",
+                  id: "299",
+                  created_at: "2026-11-10T05:57:00.000Z",
+                  amount: 20_000_000,
+                  delta: 20_000_000,
+                  balance_after: 13_600_000,
+                  source_type: "branch_to_main",
+                  payment_method: "click",
+                  source_user_id: "13",
+                  source_party: "branch",
+                  created_by: "77",
+                  created_by_user: { id: "77", name: "Bekzod Ismatov" },
+                  source_user: null,
+                  source_branch: { id: "13", name: "Qiziltepa filiali" },
+                  day_key: "2026-11-10",
+                },
+                {
+                  kind: "expense",
+                  source: "history",
+                  id: "298",
+                  created_at: "2026-11-10T04:00:00.000Z",
+                  amount: 50_000,
+                  delta: -50_000,
+                  balance_after: -6_400_000,
+                  source_type: "payment_reversal",
+                  payment_method: "click",
+                  reverses_history_id: "4512",
+                  source_user_id: "701",
+                  source_party: "user",
+                  created_by: "77",
+                  created_by_user: { id: "77", name: "Bekzod Ismatov" },
+                  source_user: { id: "701", name: "Rustam Qosimov" },
+                  day_key: "2026-11-10",
                 },
               ],
+              // 11-noyabrning boshqa qatorlari keyingi sahifada — sarlavha BUTUN kun jamini ko'rsatadi.
+              day_totals: {
+                "2026-11-11": { total_in: 0, total_out: 12_000_000, net: -12_000_000, count: 4 },
+                "2026-11-10": { total_in: 20_000_000, total_out: 50_000, net: 19_950_000, count: 2 },
+              },
               summary: { opening_balance: 2_000_000, closing_balance: 1_850_000, total_in: 0, total_out: 150_000, current_balance: 1_850_000 },
-              pagination: { total: 1, page: config?.params?.page ?? 1, limit: 20, totalPages: 1 },
+              pagination: { total: 5, page: config?.params?.page ?? 1, limit: 20, totalPages: 1 },
             },
           },
         };
@@ -248,10 +327,64 @@ describe("cards1111 — Kartalar oynasi", () => {
     await user.click(within(dialog).getByRole("button", { name: "«Humo virtual» ko'chirmasi" }));
 
     const ledger = await screen.findByRole("dialog", { name: "Ko'chirma" });
-    expect(await within(ledger).findByText("Kun oxiri")).toBeInTheDocument();
-    expect(within(ledger).getByText("O'tkazma (chiqim)")).toBeInTheDocument();
-    expect(within(ledger).getByText("Karta: Asosiy karta")).toBeInTheDocument();
-    expect(within(ledger).getByText(`Qoldiq: ${money(1_850_000)}`)).toBeInTheDocument();
+    const rowOf = (title: string) => {
+      const item = within(ledger).getByText(title).closest("li");
+      if (!item) throw new Error(`no ledger row for ${title}`);
+      return item as HTMLElement;
+    };
+    // Ichki harakat: sarlavha — qarshi karta, ostida tur va vaqt, izoh alohida.
+    expect(await within(ledger).findByText("Asosiy karta kartasiga")).toBeInTheDocument();
+    const movement = rowOf("Asosiy karta kartasiga");
+    expect(movement).toHaveTextContent(/O'tkazma \(chiqim\) · \d{2}:\d{2}/);
+    expect(within(movement).getByText("«Kun oxiri»")).toHaveClass("italic");
+    expect(within(movement).getByText("−150 000")).toHaveClass("text-danger-fg");
+    expect(within(movement).getByText("qoldiq 1 850 000")).toBeInTheDocument();
+
+    // Market to'lovi: sarlavha — market, ostida «Market to'lovi · vaqt · kim kiritgan».
+    const market = rowOf("Elchi_Netline");
+    expect(market).toHaveTextContent(/Market to'lovi · \d{2}:\d{2} · Bekzod Ismatov/);
+    expect(within(market).getByText("Bekzod I.")).toBeInTheDocument();
+    expect(within(market).getByText("−10 000 000")).toHaveClass("text-danger-fg");
+
+    // Qo'lda chiqim: sarlavha — kategoriya, izoh alohida; ismi topilmagan xodim chiqmaydi.
+    const manual = rowOf("Qaytarilgan pullar");
+    expect(manual).toHaveTextContent(/Qo'lda chiqim · \d{2}:\d{2}/);
+    expect(within(manual).getByText("«viktorya sekrek»")).toBeInTheDocument();
+    expect(manual).not.toHaveTextContent("16022");
+
+    // Filial → bosh ofis: sarlavha — filial nomi, kirim yashil.
+    const fromBranch = rowOf("Qiziltepa filiali");
+    // Kompyuterda to'liq tur, telefonda qisqa (maket v3) — ikkalasi DOM'da, CSS bittasini yashiradi.
+    expect(within(fromBranch).getByText(/^Filialdan bosh ofisga o'tkazma · \d{2}:\d{2}$/)).toHaveClass("max-md:hidden");
+    expect(within(fromBranch).getByText(/^Filialdan o'tkazma · \d{2}:\d{2}$/)).toHaveClass("md:hidden");
+    expect(fromBranch).toHaveTextContent("Bekzod Ismatov");
+    expect(within(fromBranch).getByText("+20 000 000")).toHaveClass("text-success-fg");
+
+    // Qaytarish: kim va qaysi yozuv.
+    expect(rowOf("Rustam Qosimov")).toHaveTextContent(/To'lovni qaytarish · #4512 · \d{2}:\d{2}/);
+
+    // Kun guruhlari: sarlavhada kun jami — backend `day_totals` (butun davr), sahifadagi yig'indi emas.
+    const nov11 = within(ledger).getByRole("region", { name: /^11 noyabr/ });
+    expect(within(nov11).getAllByRole("listitem")).toHaveLength(3);
+    expect(within(nov11).getByText(`−12 000 000 so'm`)).toHaveClass("text-danger-fg");
+    const nov10 = within(ledger).getByRole("region", { name: /^10 noyabr/ });
+    expect(within(nov10).getByText(`+19 950 000 so'm`)).toHaveClass("text-success-fg");
+
+    // Xulosa: 4 ko'rsatkich (hozirgi qoldiq — kartalar ro'yxatida).
+    const summary = ledger.querySelector("dl[aria-label=\"Ko'chirma xulosasi\"]") as HTMLElement;
+    expect(Array.from(summary.querySelectorAll("dt"), (term) => term.textContent)).toEqual([
+      "Davr boshida",
+      "Kirim",
+      "Chiqim",
+      "Davr oxirida",
+    ]);
+    // Maket v3: xulosa raqamlari valyutasiz (ustun tor — «so'm» qatorni bo'lardi).
+    expect(Array.from(summary.querySelectorAll("dd"), (value) => value.textContent)).toEqual([
+      "2 000 000",
+      "0",
+      "−150 000",
+      "1 850 000",
+    ]);
     expect(within(ledger).getByRole("button", { name: "Excelga yuklash" })).toBeInTheDocument();
     // Sukut davr — «Bu oy»: `from_date` doim boriladi (backend davrsiz 2000 dan ortiq yozuvni rad etadi).
     const ledgerCalls = http.get.mock.calls.filter(([url]) => url === "finance/cashbox/cards/2/ledger");
@@ -263,10 +396,6 @@ describe("cards1111 — Kartalar oynasi", () => {
         limit: 20,
       },
     });
-    // Turi belgisi neytral (rangni summa oladi).
-    const badge = within(ledger).getByText("O'tkazma (chiqim)");
-    expect(badge).toHaveClass("bg-sunken");
-    expect(badge).not.toHaveClass("bg-warning-soft");
   });
 
   it("ledger without a period: the backend «2000 dan ortiq» 400 shows a localized hint, not a retry loop", async () => {

@@ -72,9 +72,15 @@ export const CASHBOX_CARD_LEDGER_KINDS = [
 ] as const;
 export type CashboxCardLedgerKind = (typeof CASHBOX_CARD_LEDGER_KINDS)[number];
 
+/** Gateway qo'shgan nom (faqat `{ id, name }`; topilmasa `null`). */
+export type CashboxCardLedgerRef = { id: string; name: string };
+
 export type CashboxCardLedgerRow = {
   /** `source:id` — tarix va ichki harakat ID lari kesishishi mumkin. */
   key: string;
+  /** `history` — kassa tarixi qatori, `movement` — kartalar / naqd orasidagi ichki harakat. */
+  source: "history" | "movement" | null;
+  id: string | null;
   kind: CashboxCardLedgerKind;
   created_at: string | null;
   amount: number;
@@ -83,7 +89,26 @@ export type CashboxCardLedgerRow = {
   balance_after: number | null;
   comment: string | null;
   counterparty_card_id: string | null;
+  /** 2026-12-19 (maket v3) — tarix qatori manbasi: `market_payment`, `branch_to_main`, `manual_expense` … */
+  source_type: string | null;
+  payment_method: string | null;
+  /** Buyurtma manbalarida (`sell` / `cancel` / `extra_cost`) — buyurtma raqami. */
+  source_id: string | null;
+  expense_category_name: string | null;
+  reverses_history_id: string | null;
+  created_by: string | null;
+  /** Kim kiritgan. */
+  created_by_user: CashboxCardLedgerRef | null;
+  /** Kimga / kimdan — market yoki kuryer. */
+  source_user: CashboxCardLedgerRef | null;
+  /** Qaysi filial — filial → bosh ofis o'tkazmasi (va uni qaytargan qator). */
+  source_branch: CashboxCardLedgerRef | null;
+  /** Ish kuni (`YYYY-MM-DD`, «Kun almashish vaqti» bo'yicha) — kun guruhi. */
+  day_key: string | null;
 };
+
+/** Bitta ish kunining jami — BUTUN davr bo'yicha (kun ikki sahifaga bo'linsa ham bir xil). */
+export type CashboxCardLedgerDayTotal = { total_in: number; total_out: number; net: number; count: number };
 
 export type CashboxCardLedgerSummary = {
   opening_balance: number;
@@ -97,6 +122,10 @@ export type CashboxCardLedger = {
   items: CashboxCardLedgerRow[];
   summary: CashboxCardLedgerSummary;
   total: number;
+  /** `main` | `branch` — manba yorlig'i shunga qarab («Kuryer to'lovi» / «Kuryerdan filialga o'tkazma»). */
+  cashbox_type: "main" | "branch" | null;
+  /** Sahifadagi kunlar jami: `day_key` → jami. */
+  day_totals: Record<string, CashboxCardLedgerDayTotal>;
 };
 
 /** Ko'chirma filtri: `from` / `to` — `YYYY-MM-DD` (Toshkent kuni) yoki `""`. */
@@ -174,6 +203,32 @@ export const normalizeCashboxCardList = (value: unknown): CashboxCardList => {
 const toLedgerKind = (value: unknown): CashboxCardLedgerKind | null =>
   (CASHBOX_CARD_LEDGER_KINDS as readonly unknown[]).includes(value) ? (value as CashboxCardLedgerKind) : null;
 
+const toLedgerRef = (value: unknown): CashboxCardLedgerRef | null => {
+  const ref = record(value);
+  const id = text(ref.id);
+  const name = text(ref.name);
+  return id && name ? { id, name } : null;
+};
+
+const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
+
+const toDayTotals = (value: unknown): Record<string, CashboxCardLedgerDayTotal> => {
+  const totals: Record<string, CashboxCardLedgerDayTotal> = {};
+  for (const [key, item] of Object.entries(record(value))) {
+    if (!DAY_KEY.test(key)) continue;
+    const total = record(item);
+    const net = num(total.net);
+    if (net === null) continue;
+    totals[key] = {
+      total_in: num(total.total_in) ?? 0,
+      total_out: num(total.total_out) ?? 0,
+      net,
+      count: num(total.count) ?? 0,
+    };
+  }
+  return totals;
+};
+
 export const normalizeCashboxCardLedger = (value: unknown): CashboxCardLedger => {
   const data = payload(value);
   const summary = record(data.summary);
@@ -185,8 +240,12 @@ export const normalizeCashboxCardLedger = (value: unknown): CashboxCardLedger =>
       if (!kind) return null;
       const amount = Math.abs(num(row.amount) ?? 0);
       const delta = num(row.delta) ?? (kind === "expense" || kind === "transfer_out" || kind === "card_to_cash" ? -amount : amount);
+      const source = row.source === "history" || row.source === "movement" ? row.source : null;
+      const dayKey = text(row.day_key);
       return {
         key: `${text(row.source) ?? "row"}:${text(row.id) ?? index}`,
+        source,
+        id: text(row.id),
         kind,
         created_at: text(row.created_at),
         amount,
@@ -194,6 +253,16 @@ export const normalizeCashboxCardLedger = (value: unknown): CashboxCardLedger =>
         balance_after: num(row.balance_after),
         comment: text(row.comment),
         counterparty_card_id: text(row.counterparty_card_id),
+        source_type: text(row.source_type),
+        payment_method: text(row.payment_method),
+        source_id: text(row.source_id),
+        expense_category_name: text(row.expense_category_name),
+        reverses_history_id: text(row.reverses_history_id),
+        created_by: text(row.created_by),
+        created_by_user: toLedgerRef(row.created_by_user),
+        source_user: toLedgerRef(row.source_user),
+        source_branch: toLedgerRef(row.source_branch),
+        day_key: dayKey && DAY_KEY.test(dayKey) ? dayKey : null,
       };
     })
     .filter((row): row is CashboxCardLedgerRow => row !== null);
@@ -207,6 +276,8 @@ export const normalizeCashboxCardLedger = (value: unknown): CashboxCardLedger =>
       current_balance: num(summary.current_balance) ?? 0,
     },
     total: num(pagination.total) ?? items.length,
+    cashbox_type: data.cashbox_type === "main" || data.cashbox_type === "branch" ? data.cashbox_type : null,
+    day_totals: toDayTotals(data.day_totals),
   };
 };
 
