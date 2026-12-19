@@ -40,8 +40,8 @@ const order = (n: number) => ({
 });
 const warehouse = (n: number) => rawWarehouse({ id: n, name: warehouseName(n) });
 
-export const openListState = async (page: Page, role = "superadmin") => {
-  const { leaked } = await setupShellSession(page, role, "Bosh admin");
+export const openListState = async (page: Page, profile: Record<string, unknown> = {}) => {
+  const { leaked } = await setupShellSession(page, "superadmin", "Bosh admin", {}, profile);
   const origin = new URL(test.info().project.use.baseURL!).origin;
   const listQueries: Record<"orders" | "users" | "warehouses", URLSearchParams[]> = { orders: [], users: [], warehouses: [] };
   const reply = (route: Route, body: unknown) =>

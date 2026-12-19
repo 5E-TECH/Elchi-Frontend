@@ -59,7 +59,8 @@ import {
 import { HistoryPanel } from "./ui/HistoryPanel";
 import { RecentMovementsCard } from "./ui/RecentMovementsCard";
 import { StockInDialog } from "./ui/StockInDialog";
-import { readStockFilters, StockPanel } from "./ui/StockPanel";
+import { readStockFilters } from "./model/stockFilters";
+import { StockPanel } from "./ui/StockPanel";
 import { RemoveStockDialog } from "./ui/RemoveStockDialog";
 import { EditWarehouseDialog } from "./ui/EditWarehouseDialog";
 import { StockLabelDialog } from "./ui/StockLabelDialog";

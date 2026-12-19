@@ -31,29 +31,13 @@ import {
   type SelectOption,
 } from "../../../../shared/ui/primitives";
 import { PANEL_FOOT, STAT_ICON } from "../../model/classes";
+import { STOCK_LEVELS, STOCK_PAGE_PARAMS, STOCK_PARAMS, type StockFilters } from "../model/stockFilters";
 import { useWarehouseText } from "../../model/useWarehouseText";
 
 const PAGE_SIZES = [20, 50, 100] as const;
+const RESETS_PAGE = [STOCK_PAGE_PARAMS.pageParam] as const;
 
 const AVAILABLE_TONE: Record<StockLevel, string> = { ok: "text-text", low: "text-warning-fg", out: "text-danger-fg" };
-
-export type StockFilters = { search: string; marketId: string; level: "" | StockLevel };
-
-/** URL kalitlari: «Tarix» tabi va «Ombordan ketadigan buyurtmalar» bilan to'qnashmasin (ega 2026-12-19). */
-const STOCK_PARAMS = { search: "stock_search", marketId: "stock_market", level: "stock_level" } as const;
-const STOCK_PAGE_PARAMS = { pageParam: "stock_page", limitParam: "stock_limit" } as const;
-const RESETS_PAGE = [STOCK_PAGE_PARAMS.pageParam] as const;
-const LEVELS: readonly StockFilters["level"][] = ["ok", "low", "out"];
-
-/** Joriy filtrlar (Excel eksporti shu filtrlar bilan). */
-export const readStockFilters = (params: URLSearchParams): StockFilters => {
-  const level = (params.get(STOCK_PARAMS.level) ?? "") as StockFilters["level"];
-  return {
-    search: params.get(STOCK_PARAMS.search) ?? "",
-    marketId: params.get(STOCK_PARAMS.marketId) ?? "",
-    level: LEVELS.includes(level) ? level : "",
-  };
-};
 
 export type StockPanelProps = {
   warehouseId: string;
@@ -112,7 +96,7 @@ export const StockPanel = ({
   const text = useWarehouseText();
   const { t } = text;
   const [marketId, setMarketId] = useUrlState(STOCK_PARAMS.marketId, "", { resets: RESETS_PAGE });
-  const [level, setLevel] = useUrlState<StockFilters["level"]>(STOCK_PARAMS.level, "", { allowed: LEVELS, resets: RESETS_PAGE });
+  const [level, setLevel] = useUrlState<StockFilters["level"]>(STOCK_PARAMS.level, "", { allowed: STOCK_LEVELS, resets: RESETS_PAGE });
   const {
     text: searchText,
     value: search,
