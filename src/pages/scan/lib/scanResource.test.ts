@@ -7,6 +7,7 @@ vi.mock("../../../shared/api/api", () => ({ api: apiMock }));
 
 import { BATCH_KEY } from "../../../entities/batch";
 import { queryKeys } from "../../../shared/config/queryKeys";
+import { createScanNotFoundMemory } from "../../../shared/lib/scanner/notFoundMemory";
 import {
   SCAN_ACTION_QUERY_PREFIXES,
   fetchScanDetail,
@@ -148,6 +149,57 @@ describe("fetchScanDetail — yo'naltirish", () => {
 
     await expect(fetchScanDetail("PARCEL-1")).rejects.toBe(forbidden);
     expect(apiMock.get).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("fetchScanDetail — topilmagan kod xotirasi (prod o'lchovi: QR qidiruvining 43% i 404)", () => {
+  const notFound = { response: { status: 404 } };
+
+  it("404 bergan kod qayta so'ralmaydi — o'sha xato darhol; `fresh` (qo'lda) baribir so'raydi", async () => {
+    const memory = createScanNotFoundMemory();
+    const options = { orderOnly: true, notFound: memory };
+    apiMock.get.mockRejectedValue(notFound);
+
+    await expect(fetchScanDetail("BEEPOST-77", options)).rejects.toBe(notFound);
+    await expect(fetchScanDetail("https://elchi.uz/scan/BEEPOST-77", options)).rejects.toBe(notFound);
+    expect(apiMock.get).toHaveBeenCalledTimes(1);
+
+    apiMock.get.mockResolvedValue({ data: { id: "5" } });
+    await expect(fetchScanDetail("BEEPOST-77", { ...options, fresh: true })).resolves.toMatchObject({ type: "order" });
+    // Qo'lda topilgan kod endi «topilmadi» emas.
+    await expect(fetchScanDetail("BEEPOST-77", options)).resolves.toMatchObject({ type: "order" });
+    expect(apiMock.get).toHaveBeenCalledTimes(3);
+  });
+
+  it("boshqa xatolar (403, 429, 5xx, tarmoq) eslab qolinmaydi", async () => {
+    const memory = createScanNotFoundMemory();
+    for (const error of [{ response: { status: 403 } }, { response: { status: 429 } }, { response: { status: 503 } }, new Error("x")]) {
+      apiMock.get.mockReset().mockRejectedValue(error);
+      await expect(fetchScanDetail("BEEPOST-77", { orderOnly: true, notFound: memory })).rejects.toBe(error);
+      await expect(fetchScanDetail("BEEPOST-77", { orderOnly: true, notFound: memory })).rejects.toBe(error);
+      expect(apiMock.get).toHaveBeenCalledTimes(2);
+    }
+  });
+
+  it("qop zaxirasi ham 404 bo'lsagina eslab qolinadi (zaxira yiqilsa kod qop bo'lishi mumkin)", async () => {
+    const memory = createScanNotFoundMemory();
+    apiMock.get.mockRejectedValueOnce(notFound).mockRejectedValueOnce({ response: { status: 504 } });
+    await expect(fetchScanDetail("QOP-1", { notFound: memory })).rejects.toBe(notFound);
+    expect(memory.recall("QOP-1")).toBeNull();
+
+    apiMock.get.mockRejectedValueOnce(notFound).mockRejectedValueOnce({ response: { status: 404 } });
+    await expect(fetchScanDetail("QOP-1", { notFound: memory })).rejects.toBe(notFound);
+    expect(memory.recall("QOP-1")).toEqual({ error: notFound });
+  });
+
+  it("pochta va paket kodlari ham", async () => {
+    const memory = createScanNotFoundMemory();
+    apiMock.get.mockRejectedValue(notFound);
+    for (const code of ["POST-1", "BTB-1"]) {
+      await expect(fetchScanDetail(code, { notFound: memory })).rejects.toBe(notFound);
+      await expect(fetchScanDetail(code, { notFound: memory })).rejects.toBe(notFound);
+    }
+    expect(apiMock.get).toHaveBeenCalledTimes(2);
   });
 });
 

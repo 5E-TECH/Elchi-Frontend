@@ -10,7 +10,8 @@ import { formatDateTimeLocalized, formatTimeLocalized } from "../../../shared/li
 import { formatMoneyLocalized, formatNumberLocalized } from "../../../shared/lib/formatMoney";
 import { latinizeKeyboardLayout } from "../../../shared/lib/scanToken";
 import { playScanFeedback } from "../../../shared/lib/scanner/feedback";
-import { useScanTarget, type ScanTargetListItem } from "../../../shared/lib/scanner/scanTargets";
+import { useScanNotFoundMemory } from "../../../shared/lib/scanner/notFoundMemory";
+import { useScanTarget, type ScanSource, type ScanTargetListItem } from "../../../shared/lib/scanner/scanTargets";
 import { useKeyboardScanner } from "../../../shared/lib/useKeyboardScanner";
 import { useScannerListening } from "../../../shared/lib/useScannerListening";
 import { integrationKeys, useGetIntegrationById } from "../../../entities/integrations";
@@ -32,6 +33,7 @@ import ScanInput from "../../incoming-orders/ui/ScanInput";
 import { ScanMessage, type ScanMessageData, type ScanMessageUndo } from "../../incoming-orders/ui/ScanMessage";
 import {
   EXISTING_SKIP_REASONS,
+  isEmptySiteAnswer,
   knownSkipReason,
   previewsTotal,
   qrSearchEndpoint,
@@ -198,15 +200,25 @@ const SiteScanPage = () => {
       status: [statusLabel(match.status), when(match.createdAt)].filter(Boolean).join(" · "),
     });
 
+  /**
+   * Sayt hozirgina «yo'q» degan QR'lar (404 yoki bo'sh javob): qayta skan saytga bormaydi — o'sha «topilmadi» darhol.
+   * Qo'lda yuborilgan QR har doim so'raladi.
+   */
+  const scanNotFound = useScanNotFoundMemory();
+  const showNotFound = (qr: string, error?: unknown) => {
+    const text = t("sites.notFound");
+    void playScanFeedback("missing", text, undefined, { voice: "notFound" });
+    show({ tone: "error", text, detail: getBackendErrorMessage(error) ?? qr });
+  };
+
   const searchOne = async (qr: string) => {
     const { id: integrationId, slug, endpoint: searchEndpoint, mapping: siteMapping } = contextRef.current;
     try {
       const payload = await searchSiteOrderByQr({ slug, qr, endpoint: searchEndpoint });
       const previews = unwrapSiteOrders(payload, siteMapping).map((raw) => toSitePreview(raw, siteMapping, qr));
       if (!previews.length) {
-        const text = t("sites.notFound");
-        void playScanFeedback("missing", text, undefined, { voice: "notFound" });
-        show({ tone: "error", text, detail: qr });
+        if (isEmptySiteAnswer(payload)) scanNotFound.remember(qr);
+        showNotFound(qr);
         return;
       }
       const inList = (preview: SiteOrderPreview, list: readonly SiteOrderPreview[]) =>
@@ -326,11 +338,13 @@ const SiteScanPage = () => {
               : previewDetail(fresh[0]),
       });
     } catch (error) {
-      const notFound = httpStatus(error) === 404;
-      const text = notFound ? t("sites.notFound") : t("sites.searchError");
-      void playScanFeedback(notFound ? "missing" : "error", text, undefined, {
-        voice: notFound ? "notFound" : "error",
-      });
+      if (httpStatus(error) === 404) {
+        scanNotFound.remember(qr, error);
+        showNotFound(qr, error);
+        return;
+      }
+      const text = t("sites.searchError");
+      void playScanFeedback("error", text, undefined, { voice: "error" });
       show({ tone: "error", text, detail: getBackendErrorMessage(error) ?? qr });
     }
   };
@@ -352,7 +366,7 @@ const SiteScanPage = () => {
     }
   };
 
-  const handleScan = (raw: string) => {
+  const handleScan = (raw: string, source: ScanSource) => {
     const qr = latinizeKeyboardLayout(raw).trim();
     if (!qr) return;
     if (!integration) {
@@ -380,6 +394,12 @@ const SiteScanPage = () => {
       show({ tone: "warn", text });
       return;
     }
+    const miss = source === "manual" ? null : scanNotFound.recall(qr);
+    if (miss) {
+      showNotFound(qr, miss.error);
+      return;
+    }
+    scanNotFound.forget(qr);
     queueRef.current.push(qr);
     pump();
   };
@@ -388,7 +408,7 @@ const SiteScanPage = () => {
     enabled: Boolean(integration) && listening,
     onScan: (value) => {
       if (value.length < KEYBOARD_SCAN_MIN_LENGTH) return false;
-      handleScan(value);
+      handleScan(value, "keyboard");
       return true;
     },
   });
@@ -640,7 +660,7 @@ const SiteScanPage = () => {
           progress: { done: acceptedRows.length, label: t("sites.statAccepted") },
           list: cameraList,
           listTitle: t("sites.listTitle"),
-          onScan: (raw) => handleScan(raw),
+          onScan: (raw, source) => handleScan(raw, source),
           finish: { label: t("ui:camera.action.finish"), onFinish: () => undefined },
         }
       : null,

@@ -35,8 +35,9 @@ import { useOrderQrScanner } from "../../../../shared/lib/useOrderQrScanner";
 import { fetchScanDetail } from "../../../scan/lib/scanResource";
 import { playScanFeedback, type ScanVoicePhrase } from "../../../../shared/lib/scanner/feedback";
 import { readQrScopeText } from "../../../../shared/lib/coverageReasons";
+import { useScanNotFoundMemory } from "../../../../shared/lib/scanner/notFoundMemory";
 import { orderByRecent, scanNotify, useRecentScans } from "../../../../shared/lib/scanner/scanSession";
-import type { ScanTargetListItem } from "../../../../shared/lib/scanner/scanTargets";
+import type { ScanSource, ScanTargetListItem } from "../../../../shared/lib/scanner/scanTargets";
 import { extractScannerToken } from "../../../../shared/lib/scanToken";
 import {
   findExactScannedRow,
@@ -343,6 +344,7 @@ const CourierOrders = () => {
   const [hiddenSentCancelledOrderIds, setHiddenSentCancelledOrderIds] =
     useState<Set<string>>(getHiddenSentCancelledOrderIds);
   const scanLookupTokensRef = useRef<Set<string>>(new Set());
+  const scanNotFound = useScanNotFoundMemory();
   const { page, limit, setPage, setLimit } = usePagination({
     key: "orders",
     defaultLimit: 10,
@@ -663,7 +665,7 @@ const CourierOrders = () => {
    * tanlanardi (#54). Endi: server topgan buyurtmaning AYNAN o'zi — sahifada bo'lsa o'sha qator; aks holda bekor va
    * jo'natilmagan bo'lsa kuryerning o'z ro'yxatidan shu id so'raladi va topilsa tanlanadi; bo'lmasa — aniq sabab.
    */
-  const handleMissingScannedOrder = useCallback(async (rawValue: string) => {
+  const handleMissingScannedOrder = useCallback(async (rawValue: string, source?: ScanSource) => {
     const tokenKey = rawValue.trim().toLowerCase();
     if (!tokenKey || scanLookupTokensRef.current.has(tokenKey)) return;
 
@@ -673,7 +675,12 @@ const CourierOrders = () => {
     try {
       // Yengil javob (`?view=light`, bitta o'qish) va qop zaxirasisiz: bu yerga id, token, holat, market / tuman va
       // ko'rinadigan nomlar yetadi; 404 — bitta so'rovda «topilmadi».
-      const detail = await fetchScanDetail(rawValue, { light: true, orderOnly: true });
+      const detail = await fetchScanDetail(rawValue, {
+        light: true,
+        orderOnly: true,
+        notFound: scanNotFound,
+        fresh: source === "manual",
+      });
       const scannedOrder = detail.type === "order" ? unwrapScannedOrder(detail.data) : {};
       const scannedId = scannedOrderId(scannedOrder);
       if (!scannedId) {
@@ -733,7 +740,16 @@ const CourierOrders = () => {
     } finally {
       scanLookupTokensRef.current.delete(tokenKey);
     }
-  }, [hiddenSentCancelledOrderIds, orders, rejectScannedCode, rejectUnsendableScan, selectScannedOrder, selectedIds, t]);
+  }, [
+    hiddenSentCancelledOrderIds,
+    orders,
+    rejectScannedCode,
+    rejectUnsendableScan,
+    scanNotFound,
+    selectScannedOrder,
+    selectedIds,
+    t,
+  ]);
 
   // KAMERA (Trello v1eLN2tV 2-bosqich; maket yo'q — `courier-orders-cancelled` dagi «Kamera bilan skanerlash»
   // universal skanerga olib borardi, eng yaqini `courier-mails-detail-receive-camera`): faqat «Bekor qilingan» tabida.
@@ -795,8 +811,8 @@ const CourierOrders = () => {
     keyboardWhenEmpty: true,
     paused: isLoading || isSendingToPost,
     onMatch: (order) => selectScannedOrder(order),
-    onMissing: (rawValue) => {
-      void handleMissingScannedOrder(rawValue);
+    onMissing: (rawValue, source) => {
+      void handleMissingScannedOrder(rawValue, source);
     },
     camera: {
       id: "courier-orders:cancelled-to-post",

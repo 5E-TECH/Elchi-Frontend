@@ -6,6 +6,7 @@ import { readQrScopeText } from "../../../shared/lib/coverageReasons";
 import { getErrorStatus } from "../../../shared/lib/errorKind";
 import { playScanFeedback, type ScanSource } from "../../../shared/lib/scanner";
 import { scanLookupFailureReason, scanLookupFailureVoice } from "../../../shared/lib/scanner/exactScanMatch";
+import { useScanNotFoundMemory } from "../../../shared/lib/scanner/notFoundMemory";
 import { extractScannerToken, isForeignScanUrl } from "../../../shared/lib/scanToken";
 import { useScannerGate } from "../../../shared/lib/useScannerGate";
 import {
@@ -69,6 +70,7 @@ export const useUniversalScan = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { evaluateScan, releaseScan } = useScannerGate({ cooldownMs: 0, duplicateCooldownMs: 1800 });
+  const notFound = useScanNotFoundMemory();
   const openingRef = useRef<string | null>(null);
   const timerRef = useRef<number | null>(null);
   const [opening, setOpening] = useState<ScanOpening | null>(null);
@@ -134,7 +136,10 @@ export const useUniversalScan = () => {
       setOpening({ token, title: null, entry: null });
       /** Bu skan hali joriymi — keyingi kod uni almashtirgan bo'lsa natijasi tashlanadi (#97). */
       const isCurrent = () => openingRef.current === token;
-      /** Ochilmadi: takror himoyasi olinadi — darhol qayta skan qayta so'raydi (#30, #53). */
+      /**
+       * Ochilmadi: takror himoyasi olinadi — darhol qayta skan qayta so'raydi (#30, #53). Istisno — 404: bir daqiqa
+       * ichida o'sha «Topilmadi» serversiz qaytadi (`notFound`), qo'lda yuborilgan kod baribir so'raladi.
+       */
       const settleFailed = () => {
         openingRef.current = null;
         setOpening(null);
@@ -143,7 +148,7 @@ export const useUniversalScan = () => {
       try {
         const response = await queryClient.fetchQuery({
           queryKey: getScanDetailQueryKey(token),
-          queryFn: () => fetchScanDetail(token),
+          queryFn: () => fetchScanDetail(token, { notFound, fresh: source === "manual" }),
           retry: false,
           meta: { silentError: true },
         });
@@ -194,7 +199,7 @@ export const useUniversalScan = () => {
         void playScanFeedback("error", message, source, { voice: scanLookupFailureVoice(error) });
       }
     },
-    [evaluateScan, language, navigate, queryClient, releaseScan, t],
+    [evaluateScan, language, navigate, notFound, queryClient, releaseScan, t],
   );
 
   return { handleScan, opening, outcome };

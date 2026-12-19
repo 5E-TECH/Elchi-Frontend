@@ -191,7 +191,7 @@ describe("ScanPage — universal skaner (desktop)", () => {
     hidScan(TOKEN.toUpperCase());
 
     // Ichki (24 hex) token kichik harfga keltiriladi — Caps Lock yoqiq skaner ham topadi.
-    expect(fetchMock).toHaveBeenCalledWith(TOKEN);
+    expect(fetchMock).toHaveBeenCalledWith(TOKEN, expect.objectContaining({ notFound: expect.any(Object) }));
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith(`/scan/${TOKEN}`));
     expect(feedbackMock).toHaveBeenCalledWith("success", "№10226 · Buyurtma topildi", "keyboard", { voice: false });
   });
@@ -207,7 +207,7 @@ describe("ScanPage — universal skaner (desktop)", () => {
     // Ibora (`voice`) 4-argumentda — shu tur va manbadagi hech qanday chaqiruv yo'q.
     expect(feedbackMock.mock.calls.filter(([type, , source]) => type === "error" && source === "keyboard")).toEqual([]);
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(fetchMock).toHaveBeenLastCalledWith("PARCEL-B");
+    expect(fetchMock).toHaveBeenLastCalledWith("PARCEL-B", expect.objectContaining({ fresh: false }));
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith("/scan/PARCEL-B"));
     // Almashtirilgan A ning kech javobi hech narsa ochmaydi.
     await act(async () => resolve({ type: "order", data: ORDER }));
@@ -326,7 +326,7 @@ describe("ScanPage — universal skaner (desktop)", () => {
     expect(feedbackMock).toHaveBeenCalledWith("error", "Bu market QR kodi", "keyboard", { voice: "invalid" });
   });
 
-  it("skan auditi #30/#53: «topilmadi»dan keyin darhol qayta skan — «Allaqachon» emas, qayta so'raladi", async () => {
+  it("skan auditi #30/#53: «topilmadi»dan keyin darhol qayta skan — «Allaqachon» emas, qayta tekshiriladi", async () => {
     fetchMock.mockRejectedValueOnce(notFound());
     renderScan();
 
@@ -338,6 +338,10 @@ describe("ScanPage — universal skaner (desktop)", () => {
     expect(feedbackMock).not.toHaveBeenCalledWith("duplicate", undefined, "keyboard");
     expect(fetchMock).toHaveBeenCalledTimes(2);
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith("/scan/PARCEL-404"));
+    // 404 xotirasi (`notFoundMemory`) — bitta, skaner kodi undan o'tadi: serverga qayta bormaydi (`fetchScanDetail`).
+    const [first, second] = fetchMock.mock.calls.map(([, options]) => options);
+    expect(first).toEqual({ notFound: expect.any(Object), fresh: false });
+    expect(second.notFound).toBe(first.notFound);
   });
 
   it("tarmoq xatosidan keyin qayta skan ham qayta so'raydi; xato «topilmadi» deb ko'rsatilmaydi", async () => {
@@ -406,7 +410,7 @@ describe("ScanPage — universal skaner (desktop)", () => {
     await user.type(screen.getByRole("textbox", { name: "Kodni qo'lda kiriting" }), "https://elchi.uz/scan/BTB-a8c3d4e5");
     await user.click(screen.getByRole("button", { name: "Ochish" }));
 
-    expect(fetchMock).toHaveBeenCalledWith("BTB-a8c3d4e5");
+    expect(fetchMock).toHaveBeenCalledWith("BTB-a8c3d4e5", expect.objectContaining({ notFound: expect.any(Object) }));
   });
 
   it("asks for a code when the manual form is submitted empty", async () => {
@@ -515,7 +519,7 @@ describe("ScanPage — telefon (to'liq ekran kamera)", () => {
     await user.type(within(dialog).getByRole("textbox"), "POST-k1x2-ab");
     await user.click(within(dialog).getByRole("button", { name: "Ochish" }));
 
-    expect(fetchMock).toHaveBeenCalledWith("POST-k1x2-ab");
+    expect(fetchMock).toHaveBeenCalledWith("POST-k1x2-ab", expect.objectContaining({ notFound: expect.any(Object) }));
   });
 });
 
@@ -733,7 +737,7 @@ describe("ScanPage — «Pochtani jo'natish», «Rad etilgan pochta», «Marketg
 
     hidScan(MAIL_TOKEN);
 
-    expect(fetchMock).toHaveBeenCalledWith(MAIL_TOKEN);
+    expect(fetchMock).toHaveBeenCalledWith(MAIL_TOKEN, expect.objectContaining({ notFound: expect.any(Object) }));
     await waitFor(() =>
       expect(navigateMock).toHaveBeenCalledWith("/mails/2486", {
         state: {
@@ -783,7 +787,7 @@ describe("ScanPage — «Pochtani jo'natish», «Rad etilgan pochta», «Marketg
     );
     expect(navigateMock).not.toHaveBeenCalled();
 
-    // Skan auditi #30: topilmagan pochtaning darhol qayta skani — «takror» emas, qayta so'raladi.
+    // Skan auditi #30: topilmagan pochtaning darhol qayta skani — «takror» emas, qayta tekshiriladi.
     feedbackMock.mockClear();
     hidScan(MAIL_TOKEN);
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
@@ -1129,7 +1133,7 @@ describe("ScanPage — skan-qabul sikli («Pochtadan qabul», telefon)", () => {
 
     await waitFor(() => expect(patchSpy).toHaveBeenCalledWith("post/receive/p-7", { order_ids: ["10191"], scan: true }));
     // Faqat buyurtma (#68): 404 da qop zaxirasi so'ralmaydi.
-    expect(fetchMock).toHaveBeenCalledWith(TOKEN, { orderOnly: true });
+    expect(fetchMock).toHaveBeenCalledWith(TOKEN, expect.objectContaining({ orderOnly: true }));
     expect(await screen.findByText("№10191 · Lobar Yusupova")).toBeInTheDocument();
     expect(screen.getByText("Qabul qilindi · Yunusobod tumani")).toBeInTheDocument();
     expect(feedbackMock).toHaveBeenCalledWith("success", "№10191 qabul qilindi", "manual", { voice: "received" });

@@ -37,8 +37,9 @@ import { cx } from "../../shared/lib/cx";
 import { useIsPhone } from "../../shared/ui/primitives/date/useIsPhone";
 import { Button, ConfirmDialog, PageHeader, useConfirm, type ConfirmConsequence } from "../../shared/ui/primitives";
 import { playScanFeedback } from "../../shared/lib/scanner/feedback";
+import { useScanNotFoundMemory } from "../../shared/lib/scanner/notFoundMemory";
 import { orderByRecent, scanNotify, useRecentScans } from "../../shared/lib/scanner/scanSession";
-import type { ScanTargetListItem } from "../../shared/lib/scanner/scanTargets";
+import type { ScanSource, ScanTargetListItem } from "../../shared/lib/scanner/scanTargets";
 import {
   COURIER_BULK_PROOF_CONCURRENCY,
   COURIER_BULK_REQUEST_HEADERS,
@@ -363,6 +364,7 @@ const CourierBulkPage = () => {
   });
   /** Server tekshiruvidagi kodlar — bitta kod parallel ikki marta so'ralmaydi. */
   const missLookupsRef = useRef(new Set<string>());
+  const scanNotFound = useScanNotFoundMemory();
 
   /**
    * Ro'yxatda topilmagan kod (skan auditi #57): ilgari so'rovsiz darhol «Buyurtma topilmadi» edi — ro'yxat hali
@@ -370,10 +372,10 @@ const CourierBulkPage = () => {
    * Endi: 1) ro'yxat yuklanayotgan bo'lsa — o'sha so'rov kutiladi va qayta moslanadi; 2) yo'q bo'lsa — kod serverdan
    * (`?view=light`, qop zaxirasisiz) so'raladi: kutilayotgan buyurtma bo'lsa ro'yxat yangilanadi va belgilanadi;
    * boshqa holatda — «kutilayotganlar ichida emas»; faqat 404 — «topilmadi». Tarmoq / server / 429 — «topilmadi»
-   * emas, sababi bilan.
+   * emas, sababi bilan. Server hozirgina 404 bergan kod qayta skanlansa — o'sha «topilmadi» darhol, so'rovsiz.
    */
   const handleScanMissing = useCallback(
-    async (rawValue: string) => {
+    async (rawValue: string, source: ScanSource) => {
       const extracted = extractScannerToken(rawValue, window.location.origin);
       const token = extracted ? normalizeScanToken(extracted) : null;
       if (!token || getScanResourceType(token) !== "order") {
@@ -382,6 +384,10 @@ const CourierBulkPage = () => {
       }
       const lookupKey = token.toLowerCase();
       if (missLookupsRef.current.has(lookupKey)) return;
+      if (source !== "manual" && scanNotFound.recall(token)) {
+        reportScanProblem(t("scanMissingTitle"), t("scanMissing"), "missing");
+        return;
+      }
       missLookupsRef.current.add(lookupKey);
       const loadList = (staleTime: number) =>
         queryClient.fetchQuery({ queryKey: COURIER_BULK_QUERY_KEY, queryFn: fetchAllCourierWaitingOrders, staleTime });
@@ -390,7 +396,12 @@ const CourierBulkPage = () => {
         let found = findListedOrder(await loadList(15_000), rawValue);
         if (!found) {
           // 2) Serverdan shu kod: id va holat yetarli (`light`), qop emas (`orderOnly`).
-          const detail = await fetchScanDetail(token, { light: true, orderOnly: true });
+          const detail = await fetchScanDetail(token, {
+            light: true,
+            orderOnly: true,
+            notFound: scanNotFound,
+            fresh: source === "manual",
+          });
           const scanned = unwrapScannedOrder(detail.data);
           const keys = scannedOrderKeys(scanned, normalizeScannerCandidates(rawValue, window.location.origin));
           const waiting = String(scanned.status ?? "").trim().toLowerCase() === "waiting";
@@ -423,7 +434,7 @@ const CourierBulkPage = () => {
         missLookupsRef.current.delete(lookupKey);
       }
     },
-    [queryClient, reportScanProblem, t],
+    [queryClient, reportScanProblem, scanNotFound, t],
   );
 
   /** Kamera «Bekor qilish»: belgi olinadi (server amali yo'q) — buyurtma yana sukut «sotildi»ga qaytadi. */
@@ -487,7 +498,7 @@ const CourierBulkPage = () => {
     // Ro'yxat yuklanguncha ham USB tinglanadi — kod `onMissing` da yuklanishni kutadi (skan auditi #57).
     keyboardWhenEmpty: true,
     onMatch: handleScanMatch,
-    onMissing: (rawValue) => void handleScanMissing(rawValue),
+    onMissing: (rawValue, source) => void handleScanMissing(rawValue, source),
     camera: {
       id: "courier-bulk",
       title: t("page.finalize"),

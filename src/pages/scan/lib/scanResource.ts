@@ -2,6 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { api } from "../../../shared/api/api";
 import { API_ENDPOINTS } from "../../../shared/api";
 import { getErrorStatus } from "../../../shared/lib/errorKind";
+import type { ScanNotFoundMemory } from "../../../shared/lib/scanner/notFoundMemory";
 import { extractScannerToken } from "../../../shared/lib/scanToken";
 import { cancelledMarketsQueryOptions, todayMarketsQueryOptions } from "../../../entities/orders";
 import { newMailsQueryOptions, refusedMailsQueryOptions } from "../../../entities/mails";
@@ -120,6 +121,13 @@ export type ScanLookupOptions = {
    * ikkinchi skani qayta urinish vazifasini bajarardi.
    */
   retryTransient?: boolean;
+  /**
+   * Topilmagan kodlar xotirasi (`useScanNotFoundMemory`) — berilsa, server hozirgina 404 bergan kod qayta so'ralmaydi:
+   * o'sha 404 darhol qaytadi (ekran odatdagi «Topilmadi» matni va ovozini beradi). Boshqa xatolar eslab qolinmaydi.
+   */
+  notFound?: ScanNotFoundMemory;
+  /** Xotiraga qaramay serverdan so'rash — qo'lda kiritilgan kod (`source === "manual"`). */
+  fresh?: boolean;
 };
 
 /** Javob kelmagan yoki server vaqtincha javob bera olmagan — natija noma'lum (qayta so'rash mumkin). */
@@ -132,6 +140,11 @@ export const isTransientScanError = (error: unknown): boolean => {
 export const SCAN_RETRY_DELAY_MS = 400;
 
 export const fetchScanDetail = async (token: string, options: ScanLookupOptions = {}): Promise<ScanDetailResponse> => {
+  const code = normalizeScanToken(token);
+  if (options.fresh) options.notFound?.forget(code);
+  const miss = options.notFound?.recall(code);
+  if (miss) throw miss.error;
+
   if (!options.retryTransient) return fetchScanDetailOnce(token, options);
   try {
     return await fetchScanDetailOnce(token, options);
@@ -146,16 +159,21 @@ const fetchScanDetailOnce = async (token: string, options: ScanLookupOptions): P
   const normalizedToken = normalizeScanToken(token);
   const resourceType = getScanResourceType(normalizedToken);
   const encoded = encodeURIComponent(normalizedToken);
+  /** Aniq javob: 404 bo'lsa kod eslab qolinadi (boshqa xatoni xotira o'zi o'tkazib yuboradi). */
+  const failWith = (error: unknown): never => {
+    options.notFound?.remember(normalizedToken, error);
+    throw error;
+  };
 
   if (resourceType === "market-qr") return { type: resourceType, data: null };
 
   if (resourceType === "post") {
-    const response = await api.get(API_ENDPOINTS.POSTS.SCAN(encoded), SCAN_LOOKUP).then((res) => res.data);
+    const response = await api.get(API_ENDPOINTS.POSTS.SCAN(encoded), SCAN_LOOKUP).then((res) => res.data).catch(failWith);
     return { type: resourceType, data: response };
   }
 
   if (resourceType === "package" || resourceType === "returned-package") {
-    const response = await api.get(API_ENDPOINTS.SCAN.BY_TOKEN(encoded), SCAN_LOOKUP).then((res) => res.data);
+    const response = await api.get(API_ENDPOINTS.SCAN.BY_TOKEN(encoded), SCAN_LOOKUP).then((res) => res.data).catch(failWith);
     return { type: resourceType, data: response };
   }
 
@@ -165,12 +183,14 @@ const fetchScanDetailOnce = async (token: string, options: ScanLookupOptions): P
       .then((res) => res.data);
     return { type: "order", data: response };
   } catch (error) {
-    if (getErrorStatus(error) !== 404 || options.orderOnly) throw error;
+    if (getErrorStatus(error) !== 404 || options.orderOnly) return failWith(error);
     let fallback: unknown;
     try {
       fallback = await api.get(API_ENDPOINTS.SCAN.BY_TOKEN(encoded), SCAN_LOOKUP).then((res) => res.data);
-    } catch {
-      // Qop ham emas (yoki zaxira yo'li ishlamadi) — foydalanuvchiga asl «buyurtma topilmadi».
+    } catch (fallbackError) {
+      // Qop ham emas (404) — aniq «topilmadi». Zaxira yo'li ishlamagan bo'lsa ham asl 404 ko'rsatiladi, lekin eslab
+      // qolinmaydi: kod qop bo'lishi mumkin, qayta skan qayta so'raydi.
+      if (getErrorStatus(fallbackError) === 404) return failWith(error);
       throw error;
     }
     const typed = pickTyped(fallback);
@@ -178,7 +198,7 @@ const fetchScanDetailOnce = async (token: string, options: ScanLookupOptions): P
       return { type: "external-bag", data: typed.data };
     }
     if (typed?.type === "order") return { type: "order", data: typed.data };
-    throw error;
+    return failWith(error);
   }
 };
 

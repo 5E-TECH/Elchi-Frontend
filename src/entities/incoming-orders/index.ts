@@ -253,7 +253,8 @@ export const sourceLabel = (source: IncomingSource): string =>
  */
 export interface ReceiveByScanResult {
   received: number;
-  unmatched: Array<{ token: string; reason: string }>;
+  /** `code` — sabab kodi (backend 2026-12-19); `not_found` — token tizimda umuman yo'q. Eski backend bermaydi. */
+  unmatched: Array<{ token: string; reason: string; code?: string }>;
   /**
    * Allaqachon qabul qilingan posilkalar (backend 2026-11-23, skan auditi #22/#89) — xato emas: timeout'dan keyin
    * qayta bosilganda yoki boshqa xodim qabul qilgan bo'lsa. Ilgari ular `unmatched` da edi («0 qabul qilindi»).

@@ -165,6 +165,23 @@ describe("CancelledQuickReceive", () => {
     expect(feedback).toHaveBeenLastCalledWith("missing", "Kod o'qilmadi — Elchi yorlig'ini skanerlang", "camera", { voice: "invalid" });
   });
 
+  it("server 404 bergan kod qayta skanlansa — so'rovsiz o'sha «topilmadi», ro'yxatga ikkinchi qator tushmaydi", async () => {
+    http.post.mockRejectedValue(httpError(404, { statusCode: 404, message: "Buyurtma topilmadi" }));
+    renderWithProviders(<CancelledQuickReceive />);
+
+    void getActiveScanTarget()?.onScan("tok-404", "camera");
+    await waitFor(() => expect(rows()[0]).toHaveAttribute("data-status", "rejected"));
+    feedback.mockClear();
+    void getActiveScanTarget()?.onScan("tok-404", "camera");
+
+    expect(http.post).toHaveBeenCalledTimes(1);
+    expect(feedback).toHaveBeenCalledWith("missing", expect.stringContaining("buyurtma topilmadi"), "camera", { voice: "notFound" });
+    expect(rows()).toHaveLength(1);
+
+    void getActiveScanTarget()?.onScan("tok-404", "manual");
+    await waitFor(() => expect(http.post).toHaveBeenCalledTimes(2));
+  });
+
   it("noto'g'ri qo'lda qiymat — maydon xatosi, so'rov yo'q", async () => {
     renderWithProviders(<CancelledQuickReceive />);
     await typeManual("EL-81");

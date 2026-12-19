@@ -7,6 +7,7 @@ import { coverageErrorLine, readQrScopeText } from "../../../shared/lib/coverage
 import { getErrorKind, getErrorStatus } from "../../../shared/lib/errorKind";
 import { playScanFeedback, type ScanSource, type ScanTargetListItem } from "../../../shared/lib/scanner";
 import { scanLookupFailureReason } from "../../../shared/lib/scanner/exactScanMatch";
+import { useScanNotFoundMemory } from "../../../shared/lib/scanner/notFoundMemory";
 import { extractScannerToken } from "../../../shared/lib/scanToken";
 import { normalizeOrderDetail, type OrderDetail } from "../../new_orders/components/detail/orderDetailModel";
 import {
@@ -15,6 +16,7 @@ import {
   getScanDetailQueryKey,
   getScanResourceType,
   normalizeScanToken,
+  type ScanLookupOptions,
 } from "../lib/scanResource";
 import { getBranchReceiveDecision, isScanReceivableStatus, readOrderPostId, readScanReceiveResult } from "./courierReceive";
 
@@ -105,9 +107,12 @@ const placeOf = (order: OrderDetail) => {
 /** Skan paytidagi qoidalar — javob kelguncha filial ma'lumoti o'zgarsa ham skan o'z qoidasi bo'yicha tugaydi. */
 type ScanContext = { branchId: string | null };
 
-/** Buyurtma qidiruvi: faqat buyurtma (qop zaxirasisiz), keshsiz — har skan yangi holat. */
-const lookupOrder = async (token: string) => {
-  const response = await fetchScanDetail(token, { orderOnly: true });
+/**
+ * Buyurtma qidiruvi: faqat buyurtma (qop zaxirasisiz), keshsiz — har skan yangi holat. Istisno — topilmagan kod
+ * (`options.notFound`): bir daqiqa ichida qayta skan o'sha «Topilmadi» ni serversiz oladi.
+ */
+const lookupOrder = async (token: string, options: Pick<ScanLookupOptions, "notFound" | "fresh"> = {}) => {
+  const response = await fetchScanDetail(token, { ...options, orderOnly: true });
   return { response, order: response.type === "order" ? normalizeOrderDetail(response.data) : null };
 };
 
@@ -148,6 +153,7 @@ export const useBranchReceive = ({
 
   /** Shu sessiyada qabul qilingan tokenlar → «№…» va qabul vaqti (javob kelishi bilan — React holatini kutmasdan). */
   const receivedRef = useRef(new Map<string, { ref: string; at: number }>());
+  const notFound = useScanNotFoundMemory();
   /** Yo'ldagi tokenlar — bitta token parallel ikki marta ketmasin. */
   const inflightRef = useRef(new Set<string>());
   /** Kamera oxirgi ishlagan kod va vaqti. */
@@ -196,7 +202,7 @@ export const useBranchReceive = ({
       let response: Awaited<ReturnType<typeof fetchScanDetail>>;
       try {
         // Keshsiz: qabul / sotish holati tez o'zgaradi (boshqa qurilma, menejer) — har skan yangi javob.
-        ({ response, order } = await lookupOrder(token));
+        ({ response, order } = await lookupOrder(token, { notFound, fresh: source === "manual" }));
       } catch (error) {
         if (getErrorStatus(error) === 404) {
           addEntry({
@@ -309,7 +315,7 @@ export const useBranchReceive = ({
         fail(token, receivingOrder, reason, source);
       }
     },
-    [addEntry, fail, queryClient, receivePost, t],
+    [addEntry, fail, notFound, queryClient, receivePost, t],
   );
 
   /** Kamera, USB yoki qo'lda kiritilgan kod. */

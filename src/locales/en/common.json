@@ -240,6 +240,7 @@
     "scanReceivedBagPartial": "Bag {{bag}}: {{arrived}}/{{size}} received — {{missing}} missing",
     "scanAlready": "already received",
     "scanNotReceived": "not received",
+    "scanNotInSystem": "Not found in the system",
     "scanUnknown": "no response, result unknown. Scan again — if it was received you will see «already received»",
     "scanQueued": "This code is being sent",
     "scanSessionTitle": "Scanned here",
