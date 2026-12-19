@@ -1,11 +1,14 @@
+import type { TFunction } from "i18next";
 import { describe, expect, it } from "vitest";
 import {
   extractCouriers,
   filterCouriers,
   getBranchStem,
+  describeStaleDispatchOrders,
   getDispatchErrorMessage,
   getDispatchStats,
   normalizeDispatchOrder,
+  readStaleDispatchOrders,
   readDeliveryKind,
   type DispatchOrder,
 } from "./dispatchModel";
@@ -129,5 +132,40 @@ describe("dispatchModel", () => {
     ).toBe("10241: kuryerda; 10242: zaxira");
     expect(getDispatchErrorMessage({ response: { data: { message: "Ruxsat yo'q" } } }, "zaxira")).toBe("Ruxsat yo'q");
     expect(getDispatchErrorMessage(null, "zaxira")).toBe("zaxira");
+  });
+});
+
+describe("eskirgan savat — biriktirib bo'lmaydigan buyurtmalar", () => {
+  const rejection = (data: unknown) => ({ response: { status: 400, data: { message: "Buyurtma №588 …", data } } });
+  const t = ((key: string, options?: { count?: number }) =>
+    options?.count === undefined ? key : `${key}:${options.count}`) as unknown as TFunction;
+
+  it("faqat `orders_not_assignable` va `details.order_ids` — holat shu tartibda", () => {
+    expect(
+      readStaleDispatchOrders(
+        rejection({ reason: "orders_not_assignable", details: { order_ids: ["588", 589], statuses: ["sold"] } }),
+      ),
+    ).toEqual([
+      { id: "588", status: "sold" },
+      { id: "589", status: "" },
+    ]);
+  });
+
+  it("boshqa sabab, eski backend (sababsiz) yoki tarmoq xatosi — savatga tegilmaydi (matndagi raqamdan olinmaydi)", () => {
+    expect(readStaleDispatchOrders(rejection({ reason: "orders_mixed_branch", details: { order_ids: ["588"] } }))).toEqual([]);
+    expect(readStaleDispatchOrders(rejection(null))).toEqual([]);
+    expect(readStaleDispatchOrders(rejection({ reason: "orders_not_assignable" }))).toEqual([]);
+    expect(readStaleDispatchOrders(new Error("Network Error"))).toEqual([]);
+  });
+
+  it("izoh: holat nomi, topilmadi, boshqa filialda; 5 tadan ortig'i — «yana N ta»", () => {
+    const orders = ["sold", "deleted", "other_branch", "", "closed", "sold", "sold"].map((status, index) => ({
+      id: String(index + 1),
+      status,
+    }));
+    const text = describeStaleDispatchOrders(t, orders);
+    expect(text).toContain("№2 — dispatch:assign.droppedDeleted; №3 — dispatch:assign.droppedOtherBranch; №4; №5 — ");
+    expect(text).not.toContain("№6");
+    expect(text.endsWith("dispatch:assign.droppedMore:2")).toBe(true);
   });
 });

@@ -930,6 +930,9 @@ export const API_ENDPOINTS = {
   // QKCeGZ3N (4-band): ilova xato chegarasi hisoboti — POST { code, message, path, stack?, component_stack?, scope? } → 204
   // (gateway jurnaliga `client_error`, bazaga emas). Har qanday kirgan foydalanuvchi.
   CLIENT_ERRORS: "client-errors",
+  // Sekin internet (0-qadam, 2026-12-19): telefonda yig'ilgan uzilishlar to'plami — POST { events: [1..30], dropped? }
+  // → 204 (gateway jurnaliga `client_network`, bazaga emas; 6 / daqiqa). Yozuvchi — `shared/api/outageLog.ts`.
+  CLIENT_NETWORK: "client-errors/network",
 
   // ── Activity logs / audit trail (admin) — merged across services ─────────
   ACTIVITY_LOGS: {

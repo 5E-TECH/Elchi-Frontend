@@ -616,6 +616,76 @@ describe("DispatchPage — skanerlash va biriktirish", () => {
     expect(screen.getByText("№10285")).toBeInTheDocument();
   });
 
+  it("⭐ savatda qolib ketgan sotilgan buyurtma — o'zi chiqariladi, sababi aytiladi; qolgani savatda va qayta biriktiriladi", async () => {
+    mocks.useGetCouriers.mockReturnValue(
+      couriersResponse([
+        { id: "263", name: "Jasur Tursunov" },
+        { id: "264", name: "Sherzod Komilov" },
+      ]),
+    );
+    mocks.fetchScanDetail
+      .mockResolvedValueOnce(orderDetail("10285", "Zarina Mirzayeva"))
+      .mockResolvedValueOnce(orderDetail("588", "Ali Valiyev"));
+    mocks.assign.mockRejectedValueOnce({
+      response: {
+        status: 400,
+        data: {
+          statusCode: 400,
+          message: "Buyurtma №588 holati mos emas",
+          data: { reason: "orders_not_assignable", details: { order_ids: ["588"], statuses: ["sold"] } },
+        },
+      },
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<DispatchPage />, { preloadedState: hqRegistrator });
+
+    await scan("tok-10285");
+    await scan("tok-588");
+    await user.click(await screen.findByRole("button", { name: "Kuryerga biriktirish — 2 ta" }));
+    const dialog = await screen.findByRole("dialog", { name: "Kuryerni tanlang" });
+    await user.click(within(dialog).getByRole("radio", { name: /Jasur Tursunov/ }));
+    await user.click(within(dialog).getByRole("button", { name: "Biriktirish — 2 ta" }));
+
+    expect(await screen.findByText("1 ta buyurtma savatdan chiqarildi")).toBeInTheDocument();
+    expect(
+      screen.getByText(/Kuryerga biriktirib bo'lmaydi: №588 — .+\. Qolgan 1 ta buyurtma hali biriktirilmadi/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("№588")).not.toBeInTheDocument();
+    expect(screen.getByText("№10285")).toBeInTheDocument();
+
+    // Kuryer tanlovi turibdi — foydalanuvchi qayta bosadi, so'rovda faqat yaroqli buyurtma.
+    await user.click(within(dialog).getByRole("button", { name: "Biriktirish — 1 ta" }));
+    await waitFor(() => expect(mocks.assign).toHaveBeenLastCalledWith({ courier_id: "263", order_ids: ["10285"] }));
+  });
+
+  it("savatdagi hamma buyurtma eskirgan — savat bo'shaydi, kuryer oynasi yopiladi", async () => {
+    mocks.useGetCouriers.mockReturnValue(
+      couriersResponse([
+        { id: "263", name: "Jasur Tursunov" },
+        { id: "264", name: "Sherzod Komilov" },
+      ]),
+    );
+    mocks.fetchScanDetail.mockResolvedValue(orderDetail("588", "Ali Valiyev"));
+    mocks.assign.mockRejectedValue({
+      response: {
+        status: 404,
+        data: { data: { reason: "orders_not_assignable", details: { order_ids: ["588"], statuses: ["deleted"] } } },
+      },
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<DispatchPage />, { preloadedState: hqRegistrator });
+
+    await scan("tok-588");
+    await user.click(await screen.findByRole("button", { name: "Kuryerga biriktirish — 1 ta" }));
+    const dialog = await screen.findByRole("dialog", { name: "Kuryerni tanlang" });
+    await user.click(within(dialog).getByRole("radio", { name: /Jasur Tursunov/ }));
+    await user.click(within(dialog).getByRole("button", { name: "Biriktirish — 1 ta" }));
+
+    expect(await screen.findByText("Kuryerga biriktirib bo'lmaydi: №588 — topilmadi.")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(screen.queryByText("№588")).not.toBeInTheDocument();
+  });
+
   it("`/scan/:token` savatga qo'shgan buyurtma sahifada tanlangan holda turadi — qayta so'ralmaydi", async () => {
     addToDispatchBasket(HQ_SCOPE, {
       id: "10316",

@@ -271,6 +271,19 @@ describe("prepareImage", () => {
       expect(qualities).toEqual([...QUALITY_STEPS]);
     });
 
+    it("isbot rejimi: o'z o'lchami va sifatlari; `allowOverLimit` — eng past sifatdagi natija qaytadi", async () => {
+      blobSizeAt = (quality) => (quality >= 0.7 ? 2 * MB : 1.8 * MB);
+      const result = await prepareImage(file("isbot.jpg", "image/jpeg", 9 * MB), {
+        maxBytes: LIMIT,
+        maxDim: 1600,
+        qualities: [0.8, 0.6],
+        allowOverLimit: true,
+      });
+      expect(qualities).toEqual([0.8, 0.6]);
+      expect(canvases[0]).toMatchObject({ width: 1600, height: 1200 });
+      expect(result.bytes).toBe(Math.floor(1.8 * MB));
+    });
+
     it("zaxira yo'l (`<canvas>`) ham sifatni tushiradi", async () => {
       vi.stubGlobal("createImageBitmap", undefined);
       const big = btoa("x".repeat(2 * MB));
