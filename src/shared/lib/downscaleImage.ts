@@ -57,6 +57,12 @@ export type PrepareImageErrorCode =
 export type PrepareImageOptions = {
   /** Tayyor rasmning ruxsat etilgan hajmi (bayt); berilmasa — cheklanmaydi. */
   maxBytes?: number;
+  /** Uzun tomon chegarasi (sukut — {@link MAX_IMAGE_DIM}; AI va chek uchun o'zgartirilmaydi). */
+  maxDim?: number;
+  /** JPEG sifati bosqichlari (sukut — {@link QUALITY_STEPS}): birinchisidan boshlanadi. */
+  qualities?: readonly number[];
+  /** `maxBytes` — maqsad, taqiq emas: eng past sifatda ham katta bo'lsa shu natija qaytadi (`over_limit` emas). */
+  allowOverLimit?: boolean;
 };
 
 /**
@@ -137,12 +143,12 @@ type Encoder = (quality: number) => Promise<string>;
  * Tezkor yo'l: `createImageBitmap` + `OffscreenCanvas` asosiy oqimni kam
  * bloklaydi (`convertToBlob` asinxron). Muhit ularni bermasa `null`.
  */
-const bitmapEncoder = async (file: File): Promise<Encoder | null> => {
+const bitmapEncoder = async (file: File, maxDim: number): Promise<Encoder | null> => {
   if (typeof createImageBitmap !== "function" || typeof OffscreenCanvas !== "function") return null;
   const bitmap = await createImageBitmap(file);
   let canvas: OffscreenCanvas;
   try {
-    const { width, height } = fitWithin(bitmap.width, bitmap.height);
+    const { width, height } = fitWithin(bitmap.width, bitmap.height, maxDim);
     canvas = new OffscreenCanvas(width, height);
     const ctx = canvas.getContext("2d");
     if (!ctx) return null;
@@ -165,11 +171,15 @@ const loadImage = (url: string) =>
  * Zaxira yo'l: `new Image()` + `<canvas>`. ⚠️ `toDataURL` katta rasmda asosiy
  * oqimni 200–500ms bloklaydi — chaqiruvchi progress ko'rsatadi.
  */
-const imageElementEncoder = async (file: File): Promise<Encoder> => {
+const imageElementEncoder = async (file: File, maxDim: number): Promise<Encoder> => {
   const url = URL.createObjectURL(file);
   try {
     const image = await loadImage(url);
-    const { width, height } = fitWithin(image.naturalWidth || image.width, image.naturalHeight || image.height);
+    const { width, height } = fitWithin(
+      image.naturalWidth || image.width,
+      image.naturalHeight || image.height,
+      maxDim,
+    );
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
@@ -196,16 +206,20 @@ const toJpegName = (name: string) => {
 /** Canvas xotiraga sig'magan bo'lsa `toDataURL` "data:," qaytaradi — sof base64 yoki bo'sh satr. */
 const base64Of = (dataUrl: string) => (dataUrl.startsWith(`data:${OUTPUT_TYPE}`) ? dataUrl.split(",")[1] ?? "" : "");
 
-export async function prepareImage(file: File, { maxBytes }: PrepareImageOptions = {}): Promise<PreparedImage> {
+export async function prepareImage(
+  file: File,
+  { maxBytes, maxDim = MAX_IMAGE_DIM, qualities = QUALITY_STEPS, allowOverLimit = false }: PrepareImageOptions = {},
+): Promise<PreparedImage> {
   if (file.size > MAX_SOURCE_BYTES) throw new PrepareImageError("too_large");
   if (!isAccepted(file)) throw new PrepareImageError("unsupported");
   const notDecoded = () => new PrepareImageError(isHeic(file) ? "heic_unsupported" : "decode_failed");
 
+  const [firstQuality = JPEG_QUALITY, ...lowerQualities] = qualities;
   let encode: Encoder | null = null;
   let dataUrl: string | null = null;
   try {
-    encode = await bitmapEncoder(file);
-    dataUrl = encode ? await encode(JPEG_QUALITY) : null;
+    encode = await bitmapEncoder(file, maxDim);
+    dataUrl = encode ? await encode(firstQuality) : null;
   } catch {
     // Tezkor yo'l ishlamadi (masalan brauzer bu formatni bitmap'ga
     // dekodlay olmadi) — zaxira yo'l bilan yana bir urinish.
@@ -213,8 +227,8 @@ export async function prepareImage(file: File, { maxBytes }: PrepareImageOptions
   }
   if (!dataUrl) {
     try {
-      encode = await imageElementEncoder(file);
-      dataUrl = await encode(JPEG_QUALITY);
+      encode = await imageElementEncoder(file, maxDim);
+      dataUrl = await encode(firstQuality);
     } catch {
       throw notDecoded();
     }
@@ -224,7 +238,7 @@ export async function prepareImage(file: File, { maxBytes }: PrepareImageOptions
   if (!base64) throw notDecoded();
 
   // Hajm chegarasi (AI: 1,5 MB) — o'lcham o'sha, faqat sifat pasayadi.
-  for (const quality of QUALITY_STEPS.slice(1)) {
+  for (const quality of lowerQualities) {
     if (maxBytes === undefined || !encode || base64Bytes(base64) <= maxBytes) break;
     const next = await encode(quality).catch(() => "");
     const nextBase64 = base64Of(next);
@@ -232,7 +246,7 @@ export async function prepareImage(file: File, { maxBytes }: PrepareImageOptions
     dataUrl = next;
     base64 = nextBase64;
   }
-  if (maxBytes !== undefined && base64Bytes(base64) > maxBytes) throw new PrepareImageError("over_limit");
+  if (maxBytes !== undefined && !allowOverLimit && base64Bytes(base64) > maxBytes) throw new PrepareImageError("over_limit");
 
   return {
     media_type: OUTPUT_TYPE,
