@@ -158,7 +158,7 @@
     },
     {
      "key": "notifications",
-     "label": "Bildirishnoma sozlamalari",
+     "label": "Xabar yuborish",
      "icon": "Send",
      "group": "Tizim"
     },
@@ -330,7 +330,7 @@
     },
     {
      "key": "notifications",
-     "label": "Bildirishnoma sozlamalari",
+     "label": "Xabar yuborish",
      "icon": "Send",
      "group": "Tizim"
     },

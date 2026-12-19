@@ -204,6 +204,7 @@ export const V2_SCOPES = Object.freeze([
   "src/widgets/financial-analysis",
   "src/widgets/header",
   "src/widgets/layout",
+  "src/widgets/messaging-tabs",
   "src/widgets/notification-inbox",
   "src/widgets/order-meta",
   "src/widgets/order-tracking",

@@ -3,7 +3,7 @@ import { GROUP_DEEP_LINK, openNotificationGroups } from "./support/notificationG
 import { toast } from "./support/toast";
 
 /**
- * NG-B — «Bildirishnoma qo'shish» oynasi (admin, 1440): havola tayyor (QR oq ramkada chapda, qadamlar, ajratgich
+ * NG-B — «Guruh ulash» oynasi (admin, 1440): havola tayyor (QR oq ramkada chapda, qadamlar, ajratgich
  * ostida teskari sanoq `role=timer`, kutish holati), faol ulanish (havola berilmaydi, «o'chiring»), nofaol ulanish
  * (NG-S3: asosiy tugma «Faollashtirish» → ochiq oyna USTIDA tasdiq; Esc — fokus tugmaga qaytadi; tasdiqda faqat
  * `PATCH {is_active: true}`, oyna yopiladi). 390 — `notification-create.mobile.spec.ts`.
@@ -11,8 +11,8 @@ import { toast } from "./support/toast";
 test.describe.configure({ timeout: 180_000 });
 
 const openCreateDialog = async (page: Page) => {
-  await page.getByRole("button", { name: "Bildirishnoma qo'shish" }).first().click();
-  const dialog = page.getByRole("dialog", { name: "Bildirishnoma qo'shish" });
+  await page.getByRole("button", { name: "Guruh ulash" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Guruh ulash" });
   await expect(dialog).toBeVisible();
   return dialog;
 };

@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -25,9 +25,16 @@ describe("SmsPage — tablar URL'da", () => {
   });
 
   it("sarlavha va 4 tab; noma'lum ?tab= — «Kampaniya»", async () => {
-    renderWithProviders(<SmsPage />, { route: "/notifications/sms?tab=xyz" });
+    renderWithProviders(<SmsPage />, {
+      route: "/notifications/sms?tab=xyz",
+      preloadedState: { role: { id: "1", role: "superadmin", region: null, name: "SA" } } as never,
+    });
 
-    expect(screen.getByRole("heading", { level: 1, name: "SMS" })).toBeInTheDocument();
+    // 2026-12-19 (FE-2/10): sarlavha «Xabar yuborish», bo'lim tablarida «SMS» faol; ostida SMS tablari.
+    expect(screen.getByRole("heading", { level: 1, name: "Xabar yuborish" })).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("navigation", { name: "Xabar yuborish bo'limlari" })).getByRole("link", { name: "SMS" }),
+    ).toHaveAttribute("aria-current", "page");
     expect(
       screen.getByText("Kampaniyalar, shablonlar, xarajat va provayder sozlamalari"),
     ).toBeInTheDocument();

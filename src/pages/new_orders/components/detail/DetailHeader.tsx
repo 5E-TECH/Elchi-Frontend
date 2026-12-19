@@ -41,6 +41,8 @@ type DetailHeaderProps = {
    * Faqat odatiy (xodim) tafsilotida; qatorning o'zi rol va iz bo'yicha chizilmasligi mumkin (`OrderAiTraceRow`).
    */
   aiTrace?: ReactNode;
+  /** Pul holati va qo'shimcha xarajat belgilari (logistda yo'q — moliyaga aralashmaydi, LG-S1). Sukut — bor. */
+  showFinance?: boolean;
 };
 
 /**
@@ -59,6 +61,7 @@ export const DetailHeader = ({
   handoverMethod,
   handoverAt,
   aiTrace,
+  showFinance = true,
 }: DetailHeaderProps) => {
   const { t, i18n } = useTranslation(["orders", "newOrders"]);
   const placeText = useCancelReturnPlaceText();
@@ -99,7 +102,7 @@ export const DetailHeader = ({
         className={isCourier ? "max-md:hidden" : undefined}
       />
       {/* Ega 2026-12-07: menejer / superadmin — buyurtma puli qayerda (kuryerda — to'lov kartasida). */}
-      {isCourier ? null : <CashHandoverBadge order={order} role="manager" />}
+      {isCourier || !showFinance ? null : <CashHandoverBadge order={order} role="manager" />}
       {stageLine ? (
         <span className="text-[13px] text-text-muted" data-testid="detail-stage-place">
           {stageLine}
@@ -110,7 +113,7 @@ export const DetailHeader = ({
       {/* lQjt6sKP: «Almashtirish» (eski №EL-… o'rniga) / «Almashtirish qaytarmasi» — kuryer tafsilotida ham. */}
       <ReplacementTag order={order} />
       {/* SPEC v2: qo'shimcha xarajat so'rovi — kutilmoqda / tasdiqlangan / rad etildi (tafsilot «To'lov» kartasida). */}
-      <ExtraCostRequestTag order={order} showDecided />
+      {showFinance ? <ExtraCostRequestTag order={order} showDecided /> : null}
       {/* 6kHnNH9j: «Ombordan · <ombor>» (kuryer tafsilotida ham — u qaysi filial omboridan olganini biladi). */}
       <FulfillmentSourceTag order={order} />
     </>

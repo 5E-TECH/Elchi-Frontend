@@ -12,6 +12,7 @@ import {
   writeStoredScannerFeedbackPrefs,
   writeStoredScannerSuccessSound,
 } from "../../shared/lib/preferencesStorage";
+import { useLegacyNotificationPrefsMigration } from "./legacyNotificationPrefs";
 
 /**
  * SettingsSync — backenddagi per-user sozlamalarni ilova yuklanganda jonli
@@ -21,10 +22,13 @@ import {
 const SettingsSync = () => {
   const { data } = useSettings();
   const profileSettings = useSelector((state: RootState) => state.user.user?.settings);
-  const effectiveSettings = data ?? (profileSettings !== undefined ? mergeSettings(profileSettings) : undefined);
+  const effectiveSettings =
+    data ?? (profileSettings !== undefined ? mergeSettings(profileSettings) : undefined);
   const { theme, setTheme } = useTheme();
   const { i18n } = useTranslation();
   const dispatch = useDispatch();
+  // Eski panel tanlovi (kanal/kategoriya) — backend sozlamasiga bir marta ko'chiriladi.
+  useLegacyNotificationPrefsMigration(effectiveSettings?.notifications);
   useEffect(() => {
     if (!effectiveSettings) return;
     if (effectiveSettings.appearance.theme !== theme) {

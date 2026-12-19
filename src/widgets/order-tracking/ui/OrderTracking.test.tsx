@@ -205,4 +205,13 @@ describe("OrderTracking (Ho5qcDn4)", () => {
     expect(screen.getByText("Buyurtma tarixi")).toBeInTheDocument();
     expect(screen.getAllByTestId("tracking-event")).toHaveLength(3);
   });
+
+  it("logist o'z hududi buyurtmasi tarixini ko'radi (ega 2026-12-19; BE summasiz beradi)", () => {
+    setViewport(false);
+    renderWithProviders(<OrderTracking orderId="1" />, {
+      preloadedState: { role: { id: "52", role: "logist", region: null, name: "Logist" } } as never,
+    });
+    expect(screen.getByText("Buyurtma tarixi")).toBeInTheDocument();
+    expect(screen.getAllByTestId("tracking-event")).toHaveLength(3);
+  });
 });

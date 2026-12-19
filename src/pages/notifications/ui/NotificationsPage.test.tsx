@@ -110,7 +110,8 @@ describe("NotificationsPage — Telegram guruhlari", () => {
   it("header, count badge, rows with market #id, type badge and pagination summary", async () => {
     renderWithProviders(<NotificationsPage />);
 
-    expect(screen.getByRole("heading", { level: 1, name: "Bildirishnoma sozlamalari" })).toBeInTheDocument();
+    // 2026-12-19 (FE-1): sarlavha «Xabar yuborish» (bo'lim), tablarda «Telegram guruhlari».
+    expect(screen.getByRole("heading", { level: 1, name: "Xabar yuborish" })).toBeInTheDocument();
     const table = await screen.findByRole("table", { name: "Ulangan Telegram guruhlari" });
     expect(within(table).getByText("Baraka Shop")).toBeInTheDocument();
     expect(within(table).getByText("#12")).toBeInTheDocument();
@@ -423,10 +424,10 @@ describe("NotificationsPage — Telegram guruhlari", () => {
         "Marketlarning Telegram guruhlari: yangi va bekor qilingan buyurtmalar haqida xabar shu yerga boradi",
       ),
     ).toBeInTheDocument();
-    const add = screen.getByRole("button", { name: "Bildirishnoma qo'shish" });
+    const add = screen.getByRole("button", { name: "Guruh ulash" });
     expect(add).toHaveAttribute("aria-haspopup", "dialog");
     await user.click(add);
-    const dialog = await screen.findByRole("dialog", { name: "Bildirishnoma qo'shish" });
+    const dialog = await screen.findByRole("dialog", { name: "Guruh ulash" });
     expect(within(dialog).getByText("Telegram guruhga bildirishnoma ulash")).toBeInTheDocument();
     expect(within(dialog).getByRole("radio", { name: "Yangi buyurtmalar guruhi" })).toBeChecked();
     expect(
@@ -443,8 +444,8 @@ describe("NotificationsPage — Telegram guruhlari", () => {
     renderWithProviders(<NotificationsPage />);
     await screen.findByRole("table", { name: "Ulangan Telegram guruhlari" });
 
-    await user.click(screen.getByRole("button", { name: "Bildirishnoma qo'shish" }));
-    const dialog = await screen.findByRole("dialog", { name: "Bildirishnoma qo'shish" });
+    await user.click(screen.getByRole("button", { name: "Guruh ulash" }));
+    const dialog = await screen.findByRole("dialog", { name: "Guruh ulash" });
     await user.click(within(dialog).getByRole("combobox", { name: /^Market/ }));
     await user.click(await screen.findByRole("option", { name: /Baraka Shop/ }));
     await user.click(within(dialog).getByRole("radio", { name: "Bekor qilinganlar guruhi" }));

@@ -47,20 +47,26 @@
     "critical": "Muhim"
   },
   "inboxTitle": "Bildirishnomalar",
-  "inboxTitleSuperadmin": "Bildirishnomalar qutisi",
   "inboxDescription": "Sizga kelgan bildirishnomalar",
+  "inboxSettings": "Sozlamalar",
+  "hub": {
+    "title": "Xabar yuborish",
+    "tabsLabel": "Xabar yuborish bo'limlari",
+    "tabs": {
+      "send": "Yangi xabar",
+      "sent": "Yuborilganlar",
+      "sms": "SMS",
+      "telegram": "Telegram guruhlari"
+    }
+  },
   "inbox": {
     "listLabel": "Bildirishnomalar ro'yxati",
     "actions": "Bildirishnoma amallari",
     "unreadPrefix": "O'qilmagan: ",
-    "pagination": "{{from}}–{{to}} / {{total}} ta bildirishnoma",
-    "sms": "SMS"
+    "pagination": "{{from}}–{{to}} / {{total}} ta bildirishnoma"
   },
   "dispatch": {
-    "pageTitle": "Xabar yuborish",
     "pageDescription": "Tizim ichidagi foydalanuvchilarga va mijozlarga bildirishnoma",
-    "openSend": "Xabar yuborish",
-    "backLabel": "Bildirishnomalar",
     "formLabel": "Xabar yuborish formasi",
     "modeLabel": "Qabul qiluvchilar turi",
     "sectionRecipients": "Kimga",
@@ -338,7 +344,6 @@
     "shiftAutoOpened": "Smena avtomatik ochildi — {{time}}"
   },
   "sent": {
-    "pageTitle": "Yuborilganlar",
     "pageDescription": "Qo'lda yuborilgan xabarlar va kimga yetgani",
     "listTitle": "Yuborilgan xabarlar",
     "listDescription": "Eng yangisi yuqorida · natija har kanal bo'yicha",

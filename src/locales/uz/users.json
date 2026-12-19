@@ -682,7 +682,7 @@
     "relink": "Qayta ulash",
     "relinkCreate": "Yangi buyurtmalar guruhini qayta ulash",
     "relinkCancel": "Bekor qilinganlar guruhini qayta ulash",
-    "allGroups": "Barcha guruhlar «Bildirishnomalar» bo'limida",
+    "allGroups": "Barcha guruhlar «Xabar yuborish → Telegram guruhlari» bo'limida",
     "loadError": "Guruhlar holatini yuklab bo'lmadi",
     "loadErrorText": "Qayta urinib ko'ring.",
     "piiLabel": "Guruhda mijoz ismi va telefoni",

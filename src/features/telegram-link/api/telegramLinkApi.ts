@@ -50,7 +50,7 @@ export const normalizeGroupLinkCode = (body: unknown): GroupLinkCode => {
 
 /**
  * POST /telegram/link-code (`purpose: "market_group"`) — market guruhini ulash uchun bir martalik havola
- * (`https://t.me/<bot>?startgroup=<kod>`, 10 daqiqa). Bildirishnoma qo'shish oynasi (`notification-create`) va
+ * (`https://t.me/<bot>?startgroup=<kod>`, 10 daqiqa). «Guruh ulash» oynasi (`notification-create`) va
  * foydalanuvchi tafsilotidagi «Telegram guruhi» shu yerdan oladi.
  */
 export const requestGroupLinkCode = async (payload: GroupLinkCodeRequest): Promise<GroupLinkCode> => {

@@ -47,20 +47,26 @@
     "critical": "Critical"
   },
   "inboxTitle": "Notifications",
-  "inboxTitleSuperadmin": "Notification inbox",
   "inboxDescription": "Notifications you have received",
+  "inboxSettings": "Settings",
+  "hub": {
+    "title": "Send messages",
+    "tabsLabel": "Messaging sections",
+    "tabs": {
+      "send": "New message",
+      "sent": "Sent",
+      "sms": "SMS",
+      "telegram": "Telegram groups"
+    }
+  },
   "inbox": {
     "listLabel": "Notification list",
     "actions": "Notification actions",
     "unreadPrefix": "Unread: ",
-    "pagination": "{{from}}–{{to}} of {{total}} notifications",
-    "sms": "SMS"
+    "pagination": "{{from}}–{{to}} of {{total}} notifications"
   },
   "dispatch": {
-    "pageTitle": "Send message",
     "pageDescription": "Notification to users of the system and to customers",
-    "openSend": "Send message",
-    "backLabel": "Notifications",
     "formLabel": "Send message form",
     "modeLabel": "Recipient type",
     "sectionRecipients": "To",
@@ -342,7 +348,6 @@
     "shiftAutoOpened": "Shift opened automatically — {{time}}"
   },
   "sent": {
-    "pageTitle": "Sent",
     "pageDescription": "Manually sent messages and who received them",
     "listTitle": "Sent messages",
     "listDescription": "Newest first · result per channel",

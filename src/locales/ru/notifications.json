@@ -47,20 +47,26 @@
     "critical": "Критический"
   },
   "inboxTitle": "Уведомления",
-  "inboxTitleSuperadmin": "Входящие уведомления",
   "inboxDescription": "Полученные вами уведомления",
+  "inboxSettings": "Настройки",
+  "hub": {
+    "title": "Рассылка",
+    "tabsLabel": "Разделы рассылки",
+    "tabs": {
+      "send": "Новое сообщение",
+      "sent": "Отправленные",
+      "sms": "SMS",
+      "telegram": "Telegram-группы"
+    }
+  },
   "inbox": {
     "listLabel": "Список уведомлений",
     "actions": "Действия с уведомлением",
     "unreadPrefix": "Непрочитанное: ",
-    "pagination": "{{from}}–{{to}} из {{total}} уведомлений",
-    "sms": "SMS"
+    "pagination": "{{from}}–{{to}} из {{total}} уведомлений"
   },
   "dispatch": {
-    "pageTitle": "Отправить сообщение",
     "pageDescription": "Уведомление пользователям системы и клиентам",
-    "openSend": "Отправить сообщение",
-    "backLabel": "Уведомления",
     "formLabel": "Форма отправки сообщения",
     "modeLabel": "Тип получателей",
     "sectionRecipients": "Кому",
@@ -338,7 +344,6 @@
     "shiftAutoOpened": "Смена открыта автоматически — {{time}}"
   },
   "sent": {
-    "pageTitle": "Отправленные",
     "pageDescription": "Сообщения, отправленные вручную, и кому они дошли",
     "listTitle": "Отправленные сообщения",
     "listDescription": "Новые сверху · результат по каждому каналу",

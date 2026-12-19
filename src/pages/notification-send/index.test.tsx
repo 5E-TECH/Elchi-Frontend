@@ -6,21 +6,26 @@ import { renderWithProviders } from "../../test/test-utils";
 import NotificationSendPage from "./index";
 
 describe("NotificationSendPage", () => {
-  it("v2 page header: «← Bildirishnomalar» goes to the inbox, title and description from the mockup", () => {
+  it("v2 page header: «Xabar yuborish» + section tabs (no «← Bildirishnomalar» — 2026-12-19, FE-10)", () => {
     const getSpy = vi
       .spyOn(api, "get")
       .mockResolvedValue({ data: { data: { items: [], meta: { total: 0 } } } });
-    renderWithProviders(<NotificationSendPage />);
+    renderWithProviders(<NotificationSendPage />, {
+      preloadedState: { role: { id: "1", role: "superadmin", region: null, name: "SA" } } as never,
+    });
 
     expect(screen.getByRole("heading", { level: 1, name: "Xabar yuborish" })).toBeInTheDocument();
     expect(screen.getByText("Tizim ichidagi foydalanuvchilarga va mijozlarga bildirishnoma")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Bildirishnomalar" })).toHaveAttribute(
-      "href",
-      "/inbox",
-    );
+    expect(screen.queryByRole("link", { name: "Bildirishnomalar" })).not.toBeInTheDocument();
     expect(screen.getByRole("form", { name: "Xabar yuborish formasi" })).toBeInTheDocument();
-    // NS-2: sarlavhada «Yuborilganlar» (ikkinchi darajali havola).
-    expect(screen.getByRole("link", { name: "Yuborilganlar" })).toHaveAttribute("href", "/notifications/sent");
+    const tabs = screen.getByRole("navigation", { name: "Xabar yuborish bo'limlari" });
+    expect(within(tabs).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      ["Yangi xabar", "/notifications/send"],
+      ["Yuborilganlar", "/notifications/sent"],
+      ["SMS", "/notifications/sms"],
+      ["Telegram guruhlari", "/notifications/telegram-groups"],
+    ]);
+    expect(within(tabs).getByRole("link", { name: "Yangi xabar" })).toHaveAttribute("aria-current", "page");
     getSpy.mockRestore();
   });
 

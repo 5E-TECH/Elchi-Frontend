@@ -1,4 +1,5 @@
 // dizayn-v2: common-settings-appearance, common-settings-dashboard, common-settings-interface, common-settings-scanner, common-settings-notifications, common-settings-notifications-pwa
+import { useIsMutating } from "@tanstack/react-query";
 import { memo, useId, useRef, useState, type KeyboardEvent } from "react";
 import {
   Bell,
@@ -50,6 +51,7 @@ import { AppearancePanel } from "./AppearancePanel";
 import { DashboardPanel } from "./DashboardPanel";
 import { InterfacePanel } from "./InterfacePanel";
 import { NotificationsPanel } from "./NotificationsPanel";
+import { NOTIFICATION_PREFERENCES_MUTATION_KEY } from "../../../entities/notification-preferences";
 import { ScannerPanel } from "./ScannerPanel";
 
 export type SettingsTabId = "appearance" | "dashboard" | "interface" | "scanner" | "notifications";
@@ -114,6 +116,8 @@ const SettingsPage = () => {
   const { data } = useSettings();
   const settings: AppSettings = data ?? DEFAULT_SETTINGS;
   const update = useUpdateSettings();
+  // Bildirishnoma kanallari/kategoriyalari — alohida API (`/notifications/preferences`); xatosi — toast (panelda).
+  const prefsSaving = useIsMutating({ mutationKey: NOTIFICATION_PREFERENCES_MUTATION_KEY }) > 0;
 
   const currentLang = normalizeLanguage(i18n.resolvedLanguage ?? i18n.language) as Language;
 
@@ -200,7 +204,7 @@ const SettingsPage = () => {
       <PageHeader
         title={t("title")}
         description={t("subtitle")}
-        actions={<SaveStatus pending={update.isPending} failed={update.isError} />}
+        actions={<SaveStatus pending={update.isPending || prefsSaving} failed={update.isError} />}
       />
 
       <Tabs

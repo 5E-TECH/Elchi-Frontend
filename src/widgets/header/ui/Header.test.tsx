@@ -772,7 +772,7 @@ describe("Header global search", () => {
     expect(callsTo("orders").every((params) => [10, 25, 50, 100].includes(Number(params.limit)))).toBe(true);
   });
 
-  it("⭐ logist (2026-12-19): buyurtma o'z ro'yxatidan (EL-raqam, mijoz); indeks buyurtmasiz; bosilsa /403 ga o'tmaydi", async () => {
+  it("⭐ logist (2026-12-19): buyurtma o'z ro'yxatidan (EL-raqam, mijoz); indeks buyurtmasiz; tafsilot ochiladi, mijoz — yo'q", async () => {
     const user = userEvent.setup();
     mocks.orders = ORDER_ROWS;
     // Indeks logistga o'z viloyatidagi mijozni ham beradi — foydalanuvchi sahifasi unga yopiq.
@@ -799,17 +799,18 @@ describe("Header global search", () => {
     expect(callsTo("orders").at(-1)).toMatchObject({ search: "Dilnoza", page: 1, limit: 10 });
     expect(callsTo("search").at(-1)).toMatchObject({ q: "Dilnoza", exclude_source: "order" });
 
-    // Buyurtma va foydalanuvchi sahifasi logistga yopiq (LG-4 gacha) — o'tish yo'q, ro'yxat yopiladi.
-    await user.click(within(listbox).getAllByRole("option")[0]);
-    expect(screen.getByTestId("path")).toHaveTextContent(/^\/$/);
-    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
-
-    await user.keyboard("{ArrowDown}");
-    const reopened = await screen.findByRole("listbox", { name: "Qidiruv natijalari" });
-    const customer = within(reopened).getAllByRole("option").at(-1)!;
+    // Foydalanuvchi sahifasi logistga yopiq — mijoz natijasi o'tishsiz (ilgari /403), ro'yxat yopiladi.
+    const customer = within(listbox).getAllByRole("option").at(-1)!;
     expect(customer).toHaveTextContent("Dilnoza Karimova");
     await user.click(customer);
     expect(screen.getByTestId("path")).toHaveTextContent(/^\/$/);
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+
+    // Buyurtma — faqat ko'rish uchun tafsilot (ega 2026-12-19 «Ha, ko'ra olsin»).
+    await user.keyboard("{ArrowDown}");
+    const reopened = await screen.findByRole("listbox", { name: "Qidiruv natijalari" });
+    await user.click(within(reopened).getAllByRole("option")[0]);
+    expect(screen.getByTestId("path")).toHaveTextContent("/orders/edit/10241");
   });
 
   it("⭐ logist: qo'shimcha raqamning bir qismi bilan — o'sha raqam, yorlig'i va belgisi bilan", async () => {

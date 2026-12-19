@@ -9,6 +9,7 @@ import {
   Tabs,
   type TabItem,
 } from "../../../shared/ui/primitives";
+import { MessagingTabs } from "../../../widgets/messaging-tabs";
 import { useIsPhoneViewport } from "../lib/useIsPhoneViewport";
 import CampaignPage from "./CampaignPage";
 import SmsTemplatesTab from "./SmsTemplatesTab";
@@ -28,12 +29,14 @@ const PANELS: Record<TabKey, ComponentType> = {
 };
 
 /**
- * SMS (`/notifications/sms`) — superadmin va admin, dizayn v2. Sarlavha «SMS» + tablar «Kampaniya · Shablonlar ·
- * Xarajat · Sozlamalar» (sahifa fonida, telefonda qatorda aylanadi). Faol tab URL'da (`?tab=`, `replace`) — avvalgidek;
+ * SMS (`/notifications/sms`) — superadmin va admin, dizayn v2. 2026-12-19 (FE-2/10): sarlavha «Xabar yuborish» +
+ * bo'lim tablari (`MessagingTabs`, «SMS» faol) — yon menyudan ochiladi (avval faqat `/inbox` dagi tugma orqali); ostida
+ * SMS tablari «Kampaniya · Shablonlar · Xarajat · Sozlamalar» (sahifa fonida, telefonda qatorda aylanadi). Faol tab URL'da (`?tab=`, `replace`) — avvalgidek;
  * noma'lum qiymat — «Kampaniya». Faqat faol tab chiziladi (avvalgi `destroyOnHidden` kabi).
  */
 const SmsPage = () => {
   const { t } = useTranslation("sms");
+  const { t: tHub } = useTranslation("notifications");
   const [params, setParams] = useSearchParams();
   // Telefonda (maket) to'rt tab ekran eniga teng bo'linadi — aylantirmasdan sig'adi.
   const isPhone = useIsPhoneViewport();
@@ -46,7 +49,9 @@ const SmsPage = () => {
 
   return (
     <div className="flex min-w-0 flex-col gap-6 max-md:gap-4">
-      <PageHeader title={t("pageTitle")} description={t("pageDescription")} />
+      <PageHeader title={tHub("hub.title")} description={t("pageDescription")}>
+        <MessagingTabs value="sms" />
+      </PageHeader>
 
       <Tabs
         items={items}

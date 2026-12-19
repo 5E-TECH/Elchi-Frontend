@@ -78,22 +78,11 @@ afterEach(() => {
 });
 
 describe("NotificationInboxPage — sarlavha amallari", () => {
-  // 17HWafL7: superadmin menyusida «Bildirishnomalar» — Telegram guruhlari, shaxsiy quti maketda boshqa nomda.
-  it.each([
-    ["superadmin", "Bildirishnomalar qutisi"],
-    ["admin", "Bildirishnomalar"],
-  ])("%s: sarlavha «%s», «SMS» va «Xabar yuborish» havolalari bor", (role, title) => {
-    render(role);
-    expect(screen.getByRole("heading", { level: 1, name: title })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Xabar yuborish" })).toHaveAttribute(
-      "href",
-      "/notifications/send",
-    );
-    expect(screen.getByRole("link", { name: "SMS" })).toHaveAttribute("href", "/notifications/sms");
-  });
-
-  it.each(["market", "courier", "registrator", "manager"])(
-    "%s: yuborish havolalari yo'q",
+  // 2026-12-19 (FE-7, ega: «qo'ng'iroqchadan kirib notification yaratsa bo'ladi, yon panelda boshqacha»): quti faqat
+  // shaxsiy — sarlavha hamma rolda «Bildirishnomalar», yuborish va SMS havolalari yo'q (ular yon menyudagi
+  // «Xabar yuborish» bo'limida).
+  it.each(["superadmin", "admin", "market", "courier", "registrator", "manager"])(
+    "%s: sarlavha «Bildirishnomalar», yuborish va SMS havolalari yo'q; «Sozlamalar» → shaxsiy sozlamalar",
     (role) => {
       render(role);
       expect(
@@ -101,6 +90,8 @@ describe("NotificationInboxPage — sarlavha amallari", () => {
       ).toBeInTheDocument();
       expect(screen.queryByRole("link", { name: "Xabar yuborish" })).not.toBeInTheDocument();
       expect(screen.queryByRole("link", { name: "SMS" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: /\/notifications/ })).not.toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Sozlamalar" })).toHaveAttribute("href", "/settings");
     },
   );
 
