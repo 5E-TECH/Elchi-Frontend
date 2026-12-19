@@ -21,7 +21,10 @@ import type { RootState } from "../../app/config/store";
 import { canViewUsers } from "../../app/lib/access";
 import { useDispatchCarrierLinks } from "../../entities/integrations/dispatch";
 import { readBranchName } from "../../widgets/header/model/userIdentity";
+import { readBackendRejection } from "../../shared/lib/backendReason";
 import { notify } from "../../shared/lib/notify";
+import { describeOrderIssues, readFailedOrders } from "../../shared/lib/orderIssues";
+import { isOutcomeUnknown } from "../../shared/lib/unknownOutcome";
 import { SelectionRegion } from "../../shared/ui/SelectionRegion";
 import { useIsPhone } from "../../shared/ui/primitives/date/useIsPhone";
 import { Badge, Button, Card, EmptyState, PageHeader } from "../../shared/ui/primitives";
@@ -343,15 +346,26 @@ const DispatchPage = () => {
     const assignedCount = selectedOrders.length;
 
     try {
-      await assignCourier.mutateAsync({
+      const response = await assignCourier.mutateAsync({
         courier_id: courier.id,
         order_ids: Array.from(assignedOrderIds),
       });
 
-      notify.success(t("assign.successTitle"), {
-        description: t("assign.success", { count: assignedCount, courier: courier.name }),
-        duration: 3000,
-      });
+      // Yozilmay qolganlari savatda (va tanlovda) qoladi — qayta bosiladi.
+      const failed = readFailedOrders(response).filter(({ orderId }) => assignedOrderIds.delete(orderId));
+      if (failed.length > 0) {
+        notify.warning(
+          assignedOrderIds.size > 0
+            ? t("assign.partialTitle", { done: assignedOrderIds.size, failed: failed.length })
+            : t("assign.failedTitle", { count: failed.length }),
+          { description: t("assign.failedText", { orders: describeOrderIssues(t, failed) }), duration: 12_000 },
+        );
+      } else {
+        notify.success(t("assign.successTitle"), {
+          description: t("assign.success", { count: assignedCount, courier: courier.name }),
+          duration: 3000,
+        });
+      }
 
       removeFromBasket(assignedOrderIds);
       setIsCourierDialogOpen(false);
@@ -375,6 +389,16 @@ const DispatchPage = () => {
             .join(" "),
           dropped: true,
         });
+        return;
+      }
+      // Javob kechikdi: biriktirish serverda tugagan bo'lishi mumkin — savat turadi, qayta bosish xavfsiz.
+      if (isOutcomeUnknown(error)) {
+        notify.warning(t("assign.lateTitle"), { description: t("assign.lateText"), duration: 12_000 });
+        return;
+      }
+      // Shu kuryerga boshqa xodim ham berayapti — hech narsa yozilmadi, savat turadi.
+      if (readBackendRejection(error).reason === "courier_assign_busy") {
+        notify.info(t("assign.busyTitle"), { description: t("assign.busyText") });
         return;
       }
       notify.error(t("assign.errorTitle"), { description: getDispatchErrorMessage(error, t("scanErrors.lookup")) });

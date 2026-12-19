@@ -8,7 +8,7 @@ import { formatDateTimeLocalized } from "../../../shared/lib/formatDateTime";
 import { formatMoneyLocalized, formatNumberLocalized } from "../../../shared/lib/formatMoney";
 import { formatPhone } from "../../../shared/lib/formatPhone";
 import { useUrlSearch, useUrlSort, useUrlState } from "../../../shared/lib/urlState";
-import { getProofImageErrorMessage } from "../../../shared/lib/actionError";
+import { getProofErrorMessage } from "../../../shared/lib/actionError";
 import { getBackendErrorMessage } from "../../scan/lib/scanResource";
 import {
   Badge,
@@ -160,7 +160,7 @@ export const CourierBulkOrders = ({
         {t("list.lastError", {
           reason:
             getBackendErrorMessage(rowErrors[order.id]) ??
-            getProofImageErrorMessage(rowErrors[order.id]) ??
+            getProofErrorMessage(rowErrors[order.id]) ??
             t("resultReasonUnknown"),
         })}
       </span>

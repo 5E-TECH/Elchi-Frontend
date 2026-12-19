@@ -28,6 +28,8 @@ import { cx } from "../../lib/cx";
 export type SegmentedOption<T extends string = string> = {
   value: T;
   label: ReactNode;
+  /** Ekran o'quvchi uchun to'liq nom — telefonda `label` qisqartirilganda. Berilmasa `label` ning o'zi o'qiladi. */
+  ariaLabel?: string;
   /** Ikonka (16 px) matn oldida — masalan «Grafik | Jadval» (`ChartColumn`, `List`). */
   icon?: LucideIcon;
   disabled?: boolean;
@@ -196,6 +198,7 @@ export const SegmentedControl = <T extends string = string>({
             type="button"
             role="radio"
             aria-checked={checked}
+            aria-label={option.ariaLabel}
             data-value={option.value}
             tabIndex={option.value === focusValue ? 0 : -1}
             disabled={option.disabled}

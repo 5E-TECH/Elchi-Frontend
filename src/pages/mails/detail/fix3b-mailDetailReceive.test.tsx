@@ -199,12 +199,12 @@ describe("MailDetailPage — qisman qabul (fix3b LC-11)", () => {
     await waitFor(() =>
       expect(mocks.receivePostMutateAsync).toHaveBeenCalledWith({
         postId: POST_ID,
-        payload: { order_ids: ["101", "102", "103"] },
+        payload: { order_ids: ["101", "102", "103"], not_arrived_order_ids: [] },
       }),
     );
     expect(await screen.findByText("1 ta buyurtma qabul qilinmadi")).toBeInTheDocument();
-    expect(screen.getByText(/Hamon yo'lda: #102/)).toBeInTheDocument();
-    expect(screen.getByText("2 ta buyurtma qabul qilindi.")).toBeInTheDocument();
+    expect(screen.getByText(/Hamon yo'lda: №102/)).toBeInTheDocument();
+    expect(screen.getByText("2 ta buyurtma qabul qilindi")).toBeInTheDocument();
     expect(screen.getByTestId("orders-ids")).toHaveTextContent(/^102$/);
   });
 
@@ -222,7 +222,7 @@ describe("MailDetailPage — qisman qabul (fix3b LC-11)", () => {
     await user.click(screen.getByRole("button", { name: "test-select-all" }));
     await user.click(screen.getByRole("button", { name: /Pochtani qabul qilish/ }));
 
-    expect(await screen.findByText("Pochta muvaffaqiyatli qabul qilindi.")).toBeInTheDocument();
+    expect(await screen.findByText("3 ta buyurtma qabul qilindi")).toBeInTheDocument();
     expect(screen.queryByText(/qabul qilinmadi/)).not.toBeInTheDocument();
     expect(screen.getByTestId("orders-count")).toHaveTextContent("0");
   });
@@ -261,7 +261,7 @@ describe("MailDetailPage — RECEIVED pochtadagi yo'ldagi qoldiq (fix3b LC-11)",
     await user.click(screen.getByRole("button", { name: /Pochtani qabul qilish/ }));
 
     await waitFor(() =>
-      expect(mocks.receivePostMutateAsync).toHaveBeenCalledWith({ postId: POST_ID, payload: { order_ids: ["102"] } }),
+      expect(mocks.receivePostMutateAsync).toHaveBeenCalledWith({ postId: POST_ID, payload: { order_ids: ["102"], not_arrived_order_ids: [] } }),
     );
   });
 
@@ -375,7 +375,7 @@ describe("MailDetailPage — eski pochta va server sukuti view=all (vaICniE4, ba
     await waitFor(() =>
       expect(mocks.receivePostMutateAsync).toHaveBeenCalledWith({
         postId: POST_ID,
-        payload: { order_ids: ["102", "103"] },
+        payload: { order_ids: ["102", "103"], not_arrived_order_ids: [] },
       }),
     );
   });
@@ -450,7 +450,7 @@ describe("MailDetailPage — holatsiz havola qabul qilingan pochtaga: faqat qabu
     await user.click(screen.getByRole("button", { name: "test-select-all" }));
     await user.click(screen.getByRole("button", { name: /Pochtani qabul qilish/ }));
     await waitFor(() =>
-      expect(mocks.receivePostMutateAsync).toHaveBeenCalledWith({ postId: POST_ID, payload: { order_ids: ["102"] } }),
+      expect(mocks.receivePostMutateAsync).toHaveBeenCalledWith({ postId: POST_ID, payload: { order_ids: ["102"], not_arrived_order_ids: [] } }),
     );
     unmount();
 

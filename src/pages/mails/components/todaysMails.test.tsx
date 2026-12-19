@@ -285,7 +285,6 @@ describe("TodaysMails", () => {
       fromTab: "today",
       fallbackRegionId: "1",
       fallbackRegionName: "Andijon",
-      expectedOrderCount: 18,
     });
   });
 
@@ -383,7 +382,6 @@ describe("TodaysMails", () => {
         fromTab: "today",
         fallbackRegionId: "1",
         fallbackRegionName: "Andijon",
-        expectedOrderCount: 18,
       });
     },
   );
@@ -511,7 +509,6 @@ describe("TodaysMails", () => {
         fromTab: "today",
         fallbackRegionId: "2",
         fallbackRegionName: "Buxoro",
-        expectedOrderCount: 12,
       });
     });
 

@@ -368,7 +368,7 @@ describe("MailDetailPage — sarlavha: pochta holati serverdan, rolga qarab make
     ["new", "Yangi"],
     ["sent", "Jo'natilgan"],
     ["received", "Qabul qilingan"],
-    ["canceled_received", "Qaytarilgan"],
+    ["canceled_received", "Bekor qabul qilingan"],
   ])("deep-link (state'siz): post.status=%s — badge «%s»", (status, label) => {
     withPost({ ...POST, status });
     renderPage(stateFor("superadmin"));

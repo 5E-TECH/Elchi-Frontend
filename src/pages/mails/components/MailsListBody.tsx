@@ -45,7 +45,7 @@ type MailsListBodyProps = {
   /** Karta/jadval nomi: «Bugungi pochtalar». */
   ariaLabel: string;
   loadingLabel: string;
-  empty: { icon: LucideIcon; title: string };
+  empty: { icon: LucideIcon; title: string; description?: string };
   /** Filtr bo'sh qaytargandagi sarlavha. */
   filterEmptyTitle?: string;
   /** Xulosaning birinchi soni: viloyatlar yoki pochtalar (kuryerda doim pochtalar). */
@@ -64,7 +64,7 @@ type MailsListBodyProps = {
   note?: ReactNode;
   table: Omit<MailsTableProps<MailListRow>, "rows" | "ariaLabel" | "busy" | "className">;
   /** Kartalar to'ri jadval o'rnida (havola — `table.linkOf`). Berilmasa — jadval. */
-  cards?: Pick<MailCardsGridProps<MailListRow>, "cardLabel" | "showCourier">;
+  cards?: Pick<MailCardsGridProps<MailListRow>, "cardLabel" | "showCourier" | "showSender">;
   /**
    * Xato matnini almashtirish (masalan backend sababi `new_posts_hq_only` — lokal matn). `null` — sukut
    * («Ma'lumotlarni yuklab bo'lmadi» + turiga qarab izoh).
@@ -94,12 +94,15 @@ const MailsListBody = ({
 }: MailsListBodyProps) => {
   const { t } = useTranslation("mailsShell");
   const isPhone = useIsPhone();
-  const summary = summarizeMailRows(rows);
+  // Qabul qilib bo'linganlari (`row.closed`) ro'yxatda turadi, xulosaga qo'shilmaydi — tab soni ham shunday.
+  const openRows = rows.filter((row) => !row.closed);
+  const summary = summarizeMailRows(openRows);
+  const hasSummary = openRows.length > 0 || rows.length === 0;
   const isPage = layout === "page";
 
   const tableColumns = [t("table.mail"), t("table.region"), t("table.status"), t("table.orders"), t("table.amount")];
 
-  const emptyNode = <EmptyState icon={empty.icon} title={empty.title} />;
+  const emptyNode = <EmptyState icon={empty.icon} title={empty.title} description={empty.description} />;
   const renderError = (error: unknown, retry: () => void) => {
     const override = errorText?.(error);
     return (
@@ -161,13 +164,15 @@ const MailsListBody = ({
           <>
             <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4 max-md:px-4">
               {toolbarStart}
-              <MailSummaryStats
-                variant="line"
-                unit={summaryUnit}
-                summary={summary}
-                stackOnPhone
-                className={cx("max-md:basis-full md:text-right", summaryGrow && "flex-[1000_1_auto]")}
-              />
+              {hasSummary ? (
+                <MailSummaryStats
+                  variant="line"
+                  unit={summaryUnit}
+                  summary={summary}
+                  stackOnPhone
+                  className={cx("max-md:basis-full md:text-right", summaryGrow && "flex-[1000_1_auto]")}
+                />
+              ) : null}
             </div>
             {renderTable(isRefetching, "border-t border-border")}
           </>
@@ -204,7 +209,7 @@ const MailsListBody = ({
           {isPhone ? (
             <div className="flex min-w-0 flex-col gap-2.5">
               {phoneTop}
-              <MailSummaryStats variant="line" unit="mails" summary={summary} />
+              {hasSummary ? <MailSummaryStats variant="line" unit="mails" summary={summary} /> : null}
             </div>
           ) : (
             <MailSummaryStats variant="cards" summary={summary} mailsLabel={statsLabel ?? ariaLabel} />

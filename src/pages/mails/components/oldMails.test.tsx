@@ -703,7 +703,7 @@ describe("OldMails — xodim (pochtalar)", () => {
 
     await user.click(screen.getByRole("combobox", { name: "Holati" }));
     const names = screen.getAllByRole("option").map((option) => option.textContent);
-    expect(names).toEqual(["Barchasi", "Jo'natilgan", "Qabul qilingan", "Rad etilgan", "Qaytarilgan"]);
+    expect(names).toEqual(["Barchasi", "Jo'natilgan", "Qabul qilingan", "Rad etilgan", "Bekor qabul qilingan"]);
   });
 
   it("server total 0 with active filters → filtered empty state; «Filtrlarni tozalash» clears the URL filters", async () => {
@@ -940,7 +940,7 @@ describe("OldMails — kuryer (page)", () => {
       "Barchasi",
       "Qabul qilingan",
       "Rad etilgan",
-      "Qaytarilgan",
+      "Bekor qabul qilingan",
     ]);
     await user.click(screen.getByRole("option", { name: "Rad etilgan" }));
     expect(lastListParams()).toEqual({ page: 1, limit: 8, has_orders: true, status: "canceled" });

@@ -160,6 +160,37 @@ describe("SendPostModal — filial (maket)", () => {
     await waitFor(() => expect(onBranchDispatched).toHaveBeenCalledWith(undefined));
   });
 
+  it("⭐ qisman natija: ketmagani sababi bilan aytiladi, ota sahifaga faqat ketganlari beriladi", async () => {
+    const user = userEvent.setup();
+    const onBranchDispatched = vi.fn();
+    mocks.dispatch.mockResolvedValue({
+      data: { moved_order_ids: ["101"], already_sent_order_ids: [], failed: [{ order_id: "102", message: "Javob bermadi" }] },
+    });
+    const { onSuccess } = renderModal("superadmin", { onBranchDispatched });
+    await user.click(screen.getByRole("radio", { name: /Qarshi filiali/ }));
+    await user.click(screen.getByRole("button", { name: "Filialga jo'natish — 2 ta" }));
+
+    expect(await screen.findByText("1 ta buyurtma jo'natildi, 1 tasi jo'natilmadi")).toBeInTheDocument();
+    expect(screen.getByText(/№102 — Javob bermadi\. Ular shu pochtada qoldi/)).toBeInTheDocument();
+    expect(screen.queryByText(/muvaffaqiyatli jo'natildi/)).not.toBeInTheDocument();
+    expect(onSuccess).toHaveBeenCalledWith(["101"]);
+  });
+
+  it("qayta bosish: hammasi avval jo'natilgan — xato emas, chek so'ralmaydi", async () => {
+    const user = userEvent.setup();
+    const onBranchDispatched = vi.fn();
+    mocks.dispatch.mockResolvedValue({
+      data: { moved_order_ids: [], already_sent_order_ids: ["101", "102"], failed: [], destination_post_ids: [] },
+    });
+    const { onSuccess } = renderModal("superadmin", { onBranchDispatched });
+    await user.click(screen.getByRole("radio", { name: /Qarshi filiali/ }));
+    await user.click(screen.getByRole("button", { name: "Filialga jo'natish — 2 ta" }));
+
+    expect(await screen.findByText("Bu buyurtmalar shu filialga avval jo'natilgan")).toBeInTheDocument();
+    expect(onSuccess).toHaveBeenCalledWith(["101", "102"]);
+    expect(onBranchDispatched).not.toHaveBeenCalled();
+  });
+
   it("«Bekor qilish» — yopadi, so'rov ketmaydi", async () => {
     const user = userEvent.setup();
     const { onClose } = renderModal();

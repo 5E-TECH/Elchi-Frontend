@@ -213,19 +213,46 @@ describe("Kuryer buyurtmalari — yangilanish va tab sonlari (OR-1)", () => {
     await screen.findByText("Feruza Mirzayeva");
     await user.click(screen.getByRole("checkbox", { name: /Feruza Mirzayeva|10301/ }));
     await user.click(screen.getByRole("checkbox", { name: /Ali Valiyev|10302/ }));
-    expect(await screen.findByText("2 / 2 ta buyurtma tanlandi")).toBeInTheDocument();
+    expect(await screen.findByText("2 ta buyurtma tanlandi")).toBeInTheDocument();
 
     server.rows = [row("10302", "Ali Valiyev", "cancelled")];
     await user.click(refreshButton());
     await waitFor(() => expect(screen.queryByText("Feruza Mirzayeva")).not.toBeInTheDocument());
-    expect(await screen.findByText("1 / 1 ta buyurtma tanlandi")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /1 ta buyurtmani pochtaga yuborish/ })).toBeInTheDocument();
+    expect(await screen.findByText("1 ta buyurtma tanlandi")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Tanlanganlarni jo'natish — 1 ta/ })).toBeInTheDocument();
 
     // Qaytib kelgan buyurtma jimgina «tanlangan» bo'lib chiqmaydi — tanlov qisqargan edi.
     server.rows = [row("10301", "Feruza Mirzayeva", "cancelled"), row("10302", "Ali Valiyev", "cancelled")];
     await user.click(refreshButton());
     expect(await screen.findByText("Feruza Mirzayeva")).toBeInTheDocument();
-    expect(await screen.findByText("1 / 2 ta buyurtma tanlandi")).toBeInTheDocument();
+    expect(await screen.findByText("1 ta buyurtma tanlandi")).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: /Feruza Mirzayeva|10301/ })).not.toBeChecked();
+  });
+
+  it("jo'natilgani darhol yashirinadi; filial qaytarsa — yangi javobda yana ko'rinadi (2026-12-19)", async () => {
+    const user = userEvent.setup();
+    server.rows = [row("10301", "Feruza Mirzayeva", "cancelled"), row("10302", "Ali Valiyev", "cancelled")];
+    const post = vi.spyOn(api, "post").mockResolvedValue({
+      data: { statusCode: 200, data: { post_id: "77", order_ids: ["10301", "10302"], sent_count: 2 } },
+    });
+    open("/orders?status=cancelled");
+    await user.click(await screen.findByRole("button", { name: "Hammasini filialga jo'natish — 2 ta" }));
+    // Jo'natishdan keyingi ro'yxat javobi kechikadi — qatorlar eski javobda turibdi.
+    const hold = deferred();
+    server.hold = hold;
+    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Hammasini jo'natish" }));
+
+    expect(await screen.findByText("2 ta buyurtma filialga jo'natildi")).toBeInTheDocument();
+    expect(post).toHaveBeenCalledWith("post/cancel", { all: true }, expect.objectContaining({ timeout: 120_000 }));
+    expect(screen.queryByText("Feruza Mirzayeva")).not.toBeInTheDocument();
+
+    // Filial «Feruza» ni qaytardi: u kuryer ro'yxatida yana bor.
+    server.rows = [row("10301", "Feruza Mirzayeva", "cancelled")];
+    server.hold = null;
+    hold.resolve();
+    expect(await screen.findByText("Feruza Mirzayeva")).toBeInTheDocument();
+    expect(screen.queryByText("Ali Valiyev")).not.toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Hammasini filialga jo'natish — 1 ta" })).toBeInTheDocument();
+    post.mockRestore();
   });
 });

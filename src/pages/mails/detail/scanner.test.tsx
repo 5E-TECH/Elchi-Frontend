@@ -262,7 +262,7 @@ describe("MailDetailPage — universal skanerdan kelish (vNcGDnNh): maqsad id'si
   it("«Pochtani jo'natish» (superadmin) — `mail:<id>:send`", async () => {
     renderPage(stateFor("superadmin"), {
       pathname: `/mails/${POST_ID}`,
-      state: mailArrivalState({ id: POST_ID, regionId: "12", orders: 2 }, "send"),
+      state: mailArrivalState({ id: POST_ID, regionId: "12" }, "send"),
     });
     await waitFor(() => expect(getActiveScanTarget()).not.toBeNull());
     expect(target().id).toBe(mailScanTargetId(POST_ID, "send"));

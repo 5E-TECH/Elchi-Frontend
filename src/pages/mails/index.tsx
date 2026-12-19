@@ -28,7 +28,7 @@ import { useRefusedMails, useReturnRequestsCount, useTodayMails, useTodayMailsAv
  *    Tana o'z bo'limlarini chizadi (`layout="page"`). Maketlar `courier-mails-*`.
  *
  * Sonlar tab tanalari ishlatadigan o'sha hooklardan (`model/mailsLists.ts`) — queryKey bir xil, qo'shimcha
- * so'rov yo'q. «Eski» sonsiz (ro'yxat filtr va sahifaga bog'liq).
+ * so'rov yo'q. «Eski» sonsiz (ro'yxat filtr va sahifaga bog'liq). «Rad etilgan» — faqat hali qabul qilinmaganlari.
  *
  * Saqlangan xatti-harakatlar (v1): `/mails` va eski `?tab=x` → `/mails/x`; kuryer `/mails/return` (va
  * `?tab=return`) → `/mails/today`; tab almashganda URL parametrlari tushadi (tab havolasi parametrsiz);
@@ -131,7 +131,7 @@ const StaffMailsShell = ({
   const counts: MailCounts = {
     today: today.isLoaded ? today.mails.length : undefined,
     return: returnCount,
-    refused: refused.isLoaded ? refused.mails.length : undefined,
+    refused: refused.isLoaded ? refused.openCount : undefined,
   };
   const items: TabItem<MailTab>[] = tabs.map((tab) => ({
     value: tab,
@@ -165,7 +165,7 @@ const CourierMailsShell = ({ activeTab }: { activeTab: MailTab }) => {
 
   const counts: MailCounts = {
     today: today.isLoaded ? today.mails.length : undefined,
-    refused: refused.isLoaded ? refused.mails.length : undefined,
+    refused: refused.isLoaded ? refused.openCount : undefined,
   };
   const items: TabItem<MailTab>[] = COURIER_TABS.map((tab) => ({
     value: tab,

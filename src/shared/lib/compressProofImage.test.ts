@@ -13,6 +13,7 @@ vi.mock("./downscaleImage", async (original) => ({
 
 import {
   compressProofImage,
+  addProofFiles,
   isProofFileTooLarge,
   PROOF_COMPRESS_TIMEOUT_MS,
   PROOF_HEAVY_COMPRESS_TIMEOUT_MS,
@@ -118,18 +119,51 @@ describe("compressProofImage", () => {
   });
 });
 
-describe("hajm chegarasi — surat 30 MB, qolgani 10 MB", () => {
+describe("hajm chegarasi — surat 30 MB, video 80 MB, qolgani 10 MB", () => {
   it("siqish chegarasi bilan bir xil", () => expect(PROOF_MAX_PHOTO_MB * MB).toBe(MAX_SOURCE_BYTES));
 
   it.each([
     ["IMG.jpg", "image/jpeg", 30, false],
     ["IMG.jpg", "image/jpeg", 30.1, true],
     ["IMG.heic", "", 20, false],
-    ["video.mp4", "video/mp4", 10, false],
-    ["video.mp4", "video/mp4", 12, true],
+    ["video.mp4", "video/mp4", 80, false],
+    ["video.mp4", "video/mp4", 81, true],
     ["hujjat.pdf", "application/pdf", 12, true],
     ["rasm.gif", "image/gif", 12, true],
   ])("%s (%s) %d MB — rad: %s", (name, type, size, tooLarge) => {
     expect(isProofFileTooLarge(file(name, type, size * MB))).toBe(tooLarge);
+  });
+});
+
+describe("addProofFiles — 5 ta, jami 120 MB", () => {
+  const photo = (index: number, sizeMb = 1) => file(`IMG_${index}.jpg`, "image/jpeg", sizeMb * MB);
+  const names = (files: readonly File[]) => files.map((item) => item.name);
+
+  it("qo'shadi; o'sha fayl ikkinchi marta tanlansa — takrorlanmaydi", () => {
+    const first = photo(1);
+    const { files, problem } = addProofFiles([first], [first, photo(2)]);
+    expect(names(files)).toEqual(["IMG_1.jpg", "IMG_2.jpg"]);
+    expect(problem).toBeNull();
+  });
+
+  it("beshtadan ortig'i — sababi bilan tashlanadi", () => {
+    const { files, problem } = addProofFiles([photo(1)], [2, 3, 4, 5, 6, 7].map((index) => photo(index)));
+    expect(names(files)).toEqual([1, 2, 3, 4, 5].map((index) => `IMG_${index}.jpg`));
+    expect(problem).toEqual({ kind: "count" });
+  });
+
+  it("katta fayl tashlanadi, qolganlari qo'shiladi", () => {
+    const { files, problem } = addProofFiles([], [file("katta.mp4", "video/mp4", 90 * MB), photo(1)]);
+    expect(names(files)).toEqual(["IMG_1.jpg"]);
+    expect(problem).toEqual({ kind: "fileSize", limitMb: 80 });
+  });
+
+  it("jami 120 MB dan oshsa — sig'magani tashlanadi", () => {
+    const { files, problem } = addProofFiles(
+      [file("1.mp4", "video/mp4", 80 * MB)],
+      [file("2.mp4", "video/mp4", 50 * MB), file("3.mp4", "video/mp4", 40 * MB)],
+    );
+    expect(names(files)).toEqual(["1.mp4", "3.mp4"]);
+    expect(problem).toEqual({ kind: "totalSize" });
   });
 });

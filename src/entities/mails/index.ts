@@ -1,12 +1,14 @@
 import { keepPreviousData, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { api, BATCH_REQUEST_TIMEOUT_MS } from "../../shared/api/api";
+import { api, BATCH_REQUEST_TIMEOUT_MS, LONG_REQUEST_TIMEOUT_MS } from "../../shared/api/api";
 import { API_ENDPOINTS } from "../../shared/api";
 import { useSelector } from "react-redux";
 import type { RootState } from "../../app/config/store";
 import { getBackendReason } from "../../shared/lib/backendReason";
 import { getCurrentBranchId } from "../../shared/lib/currentBranch";
-import { getErrorStatus, isNetworkKindError } from "../../shared/lib/errorKind";
+import { getErrorStatus } from "../../shared/lib/errorKind";
 import { silentErrorMeta, type SilentErrorOption } from "../../shared/lib/queryErrorEvents";
+import { readOrderIssues, type OrderIssue } from "../../shared/lib/orderIssues";
+import { isOutcomeUnknown, refreshAfterAction } from "../../shared/lib/unknownOutcome";
 import type { PostOrderMembership } from "./lib/postHistory";
 
 export {
@@ -315,6 +317,17 @@ export interface MailItem {
   return_source?: "branch_transfer";
   /** Filial o'tkazmasi so'rovida — manzil filial (`groups[].branch_id`; nomi backend bersa, aks holda bo'sh). */
   return_branch?: { id: string; name: string } | null;
+  /** Faqat bekor pochtalar ro'yxatlarida (`post/rejected`, `post/courier/rejected`): kim va qaysi filialdan jo'natgan. */
+  sender?: {
+    id?: string | null;
+    name?: string | null;
+    role?: string | null;
+    branch?: { id?: string | null; name?: string | null } | null;
+  } | null;
+  /** Bekor pochta qayerga jo'natilgan (filial yoki Bosh ofis). */
+  destination_branch?: { id?: string | null; name?: string | null } | null;
+  /** Bo'sh emas — qabul qiluvchi olmagan, jo'natuvchiga qaytgan buyurtmalar pochtasi (qaysi pochtadan). */
+  returned_from_post_id?: string | null;
 }
 
 const toText = (value: unknown, fallback = ""): string => {
@@ -461,6 +474,17 @@ export const refusedMailsQueryOptions = ({ role, branchId }: MailsScope) => ({
   queryFn: () => api.get(API_ENDPOINTS.POSTS.REJECTED).then((res) => res.data),
 });
 
+/**
+ * Filialim Bosh ofisga jo'natgan bekor pochtalar — `GET post/rejected?direction=outgoing` (2026-12-19): ochiqlari va
+ * oxirgi 14 kunda qabul qilinganlari (`status: canceled | canceled_received`). Ilgari menejer jo'natganini hech qayerda
+ * ko'ra olmasdi. Kalit `refused` ostida — jo'natish va qabul kelganlar ro'yxati bilan birga yangilaydi.
+ */
+export const outgoingRefusedMailsQueryOptions = ({ role, branchId }: MailsScope) => ({
+  queryKey: [MAILS_KEY, "refused", role, branchId, "outgoing"] as const,
+  queryFn: () =>
+    api.get(API_ENDPOINTS.POSTS.REJECTED, { params: { direction: "outgoing" } }).then((res) => res.data),
+});
+
 // ─── Hooks ────────────────────────────────────────────────────────────────────
 export const useMails = () => {
   const queryClient = useQueryClient();
@@ -523,6 +547,15 @@ export const useMails = () => {
   const useGetRefusedMails = (options?: { enabled?: boolean }) =>
     useQuery({ ...refusedMailsQueryOptions({ role, branchId }), enabled: options?.enabled ?? true });
 
+  // Qabul boshqa qurilmada (Bosh ofisda) bo'ladi — bo'lim ochilganda va oynaga qaytilganda yangisi so'raladi.
+  const useGetOutgoingRefusedMails = (options?: { enabled?: boolean }) =>
+    useQuery({
+      ...outgoingRefusedMailsQueryOptions({ role, branchId }),
+      enabled: options?.enabled ?? true,
+      refetchOnMount: "always",
+      refetchOnWindowFocus: true,
+    });
+
   // Backend sahifalamaydi: doiradagi (filial yoki HQ) barcha so'rovlar
   // kuryer bo'yicha guruhlab qaytadi — page/limit yuborilmaydi.
   const useGetReturnMails = () =>
@@ -548,24 +581,37 @@ export const useMails = () => {
   const approveReturnRequests = useMutation({
     mutationFn: (payload: ReturnRequestActionPayload) =>
       api
-        .post(API_ENDPOINTS.POSTS.RETURN_REQUESTS_APPROVE, { order_ids: payload.order_ids })
+        .post(
+          API_ENDPOINTS.POSTS.RETURN_REQUESTS_APPROVE,
+          { order_ids: payload.order_ids },
+          { timeout: LONG_REQUEST_TIMEOUT_MS },
+        )
         .then((res) => res.data),
-    onSettled: invalidateAfterReturnAction,
+    onSettled: (_data, error) => refreshAfterAction(error, invalidateAfterReturnAction),
   });
 
   const rejectReturnRequests = useMutation({
     mutationFn: (payload: ReturnRequestActionPayload) =>
       api
-        .post(API_ENDPOINTS.POSTS.RETURN_REQUESTS_REJECT, { order_ids: payload.order_ids })
+        .post(
+          API_ENDPOINTS.POSTS.RETURN_REQUESTS_REJECT,
+          { order_ids: payload.order_ids },
+          { timeout: LONG_REQUEST_TIMEOUT_MS },
+        )
         .then((res) => res.data),
-    onSettled: invalidateAfterReturnAction,
+    onSettled: (_data, error) => refreshAfterAction(error, invalidateAfterReturnAction),
   });
 
+  // `with_received` (2026-12-19) — filial oxirgi 14 kunda qabul qilganlari ham: pochta qabuldan keyin izohsiz yo'qolib
+  // qolmasin. Qabul filialda bo'ladi — bo'lim ochilganda va oynaga qaytilganda yangisi so'raladi.
   const useGetRefusedMailsCourier = (options?: { enabled?: boolean }) =>
     useQuery({
       queryKey: [MAILS_KEY, "refused-courier"],
-      queryFn: () => api.get(API_ENDPOINTS.POSTS.COURIER_REJECTED).then((res) => res.data),
+      queryFn: () =>
+        api.get(API_ENDPOINTS.POSTS.COURIER_REJECTED, { params: { with_received: true } }).then((res) => res.data),
       enabled: options?.enabled ?? true,
+      refetchOnMount: "always",
+      refetchOnWindowFocus: true,
     });
 
   /**
@@ -619,6 +665,7 @@ export const useMails = () => {
   return {
     useGetNewMails,
     useGetRefusedMails,
+    useGetOutgoingRefusedMails,
     useGetReturnMails,
     approveReturnRequests,
     rejectReturnRequests,
@@ -720,6 +767,10 @@ export interface DispatchPostToBranchResponse {
     moved_orders_count?: number;
     destination_post_ids?: string[];
     destination_posts?: DispatchedPostReceipt[];
+    /** Shu filialga avval yo'lga chiqqanlari (qayta bosish) — xato emas. */
+    already_sent_order_ids?: string[];
+    /** Jo'natilmay qolganlar — pochtada turibdi (`shared/lib/orderIssues`). */
+    failed?: unknown;
   } | null;
 }
 
@@ -766,6 +817,8 @@ export interface DispatchPostToCourierResult {
   moved_order_ids: string[];
   moved_orders_count: number;
   skipped_order_ids: string[];
+  /** Berilmay qolganlar — pochtada turibdi (`shared/lib/orderIssues`). */
+  failed?: unknown;
   post_deleted: boolean;
 }
 
@@ -827,6 +880,15 @@ const STALE_POST_REASONS = new Set(["order_not_in_post", "post_not_sendable"]);
 export const useDispatchPostToCourier = () => {
   const queryClient = useQueryClient();
 
+  const invalidateDispatched = (postId: string) => {
+    queryClient.invalidateQueries({
+      queryKey: [MAILS_KEY, "detail", postId],
+    });
+    queryClient.invalidateQueries({ queryKey: [MAILS_KEY, "new"] });
+    queryClient.invalidateQueries({ queryKey: [MAILS_KEY, "old"] });
+    queryClient.invalidateQueries({ queryKey: ["orders"] });
+  };
+
   return useMutation({
     mutationFn: ({ postId, payload }: { postId: string; payload: DispatchPostToCourierPayload }) =>
       api
@@ -836,15 +898,13 @@ export const useDispatchPostToCourier = () => {
           { timeout: BATCH_REQUEST_TIMEOUT_MS },
         )
         .then((res) => res.data as { statusCode?: number; message?: string; data?: DispatchPostToCourierResult }),
-    onSuccess: (_data, { postId }) => {
-      queryClient.invalidateQueries({
-        queryKey: [MAILS_KEY, "detail", postId],
-      });
-      queryClient.invalidateQueries({ queryKey: [MAILS_KEY, "new"] });
-      queryClient.invalidateQueries({ queryKey: [MAILS_KEY, "old"] });
-      queryClient.invalidateQueries({ queryKey: ["orders"] });
-    },
+    onSuccess: (_data, { postId }) => invalidateDispatched(postId),
     onError: (error, { postId }) => {
+      // Javob kelmadi yoki gateway kutishni to'xtatdi (504) — buyurtmalar kuryerga o'tgan bo'lishi mumkin.
+      if (isOutcomeUnknown(error)) {
+        refreshAfterAction(error, () => invalidateDispatched(postId));
+        return;
+      }
       const reason = getBackendReason(error);
       if (reason && STALE_POST_REASONS.has(reason)) {
         queryClient.invalidateQueries({ queryKey: [MAILS_KEY, "detail", postId] });
@@ -860,7 +920,7 @@ export const useDispatchPostToCourier = () => {
  * auditi reg-18 (2026-12-12): sukutdagi 20 s da katta pochta «Pochtani jo'natishda xatolik» berardi, holbuki
  * buyurtmalar filialga ketgan bo'lardi; qayta bosish 404 / 409 olardi.
  *
- * Javobsiz xato (vaqt tugadi / tarmoq) — natija noma'lum: jo'natish bajarilgan bo'lishi mumkin, shuning uchun
+ * Javobsiz xato (vaqt tugadi / tarmoq / gateway 504) — natija noma'lum: jo'natish bajarilgan bo'lishi mumkin, shuning uchun
  * muvaffaqiyatdagi kalitlar ham eskiradi (pochta va buyurtmalar serverdagi holatni ko'rsatadi). 404 (pochta
  * yo'q) yoki eskirgan tanlov (409 `order_not_in_post` / 400 `post_not_sendable`) — pochta tafsiloti qayta o'qiladi.
  */
@@ -898,8 +958,8 @@ export const useDispatchPostToBranch = () => {
         .then((res) => res.data),
     onSuccess: (_data, { postId }) => invalidateDispatched(postId),
     onError: (error, { postId }) => {
-      if (isNetworkKindError(error)) {
-        invalidateDispatched(postId);
+      if (isOutcomeUnknown(error)) {
+        refreshAfterAction(error, () => invalidateDispatched(postId));
         return;
       }
       const reason = getBackendReason(error);
@@ -921,14 +981,18 @@ export const useReassignPostToBranch = () => {
   return useMutation({
     mutationFn: ({ postId, destinationBranchId }: { postId: string; destinationBranchId: string }) =>
       api
-        .post(API_ENDPOINTS.BRANCHES.POST_REASSIGN(postId), {
-          destination_branch_id: destinationBranchId,
-        })
+        .post(
+          API_ENDPOINTS.BRANCHES.POST_REASSIGN(postId),
+          { destination_branch_id: destinationBranchId },
+          { timeout: BATCH_REQUEST_TIMEOUT_MS },
+        )
         .then((res) => res.data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [MAILS_KEY] });
-      queryClient.invalidateQueries({ queryKey: ["orders"] });
-    },
+    // Xatoda ham: pochta shu orada qabul qilingan yoki amal serverda tugagan bo'lishi mumkin.
+    onSettled: (_data, error) =>
+      refreshAfterAction(error, () => {
+        queryClient.invalidateQueries({ queryKey: [MAILS_KEY] });
+        queryClient.invalidateQueries({ queryKey: ["orders"] });
+      }),
   });
 };
 
@@ -940,6 +1004,20 @@ export interface ReceivePostPayload {
    * (qaytarish so'rovi belgilanmaydi). Berilmasa — eski «tanlanganlarni qabul qil, qolganini qaytarishga» qoidasi.
    */
   scan?: boolean;
+  /**
+   * «Kelmagan»lar ANIQ ro'yxati (2026-12-19): berilsa (bo'sh massiv ham) faqat shular «kelmagan» belgilanadi, qolgan
+   * belgilanmaganlarga tegilmaydi va pochta ochiq qoladi. Berilmasa — eski qoida (hammasi «kelmagan»).
+   */
+  not_arrived_order_ids?: string[];
+}
+
+/**
+ * Bekor pochta qabuli / qaytarishi tanasi. `return_order_ids` — faqat filial qabulida: shular kuryerga qaytadi, qolgan
+ * belgilanmaganlar pochtada kutadi; berilmasa — eski qoida (hammasi kuryerga).
+ */
+export interface CanceledPostPayload {
+  order_ids: string[];
+  return_order_ids?: string[];
 }
 
 /**
@@ -958,7 +1036,15 @@ export interface ReceivePostResponse {
   remaining_count?: number | null;
   /** Pochtaning yangi holati (`sent` | `received` …). */
   post_status?: string;
+  /** Qayta bosilgan: hammasi avval qabul qilingan (xato emas). */
+  already_received?: boolean;
 }
+
+/**
+ * Butun pochtani qabul qilish / qaytarish so'rovi: uzun kutish (gateway 60 s) va javob kelmasa global «Server javob
+ * bermadi»siz — sahifaning o'zi «Javob kechikdi — natija tekshirilmoqda» deydi (`pages/mails/detail`).
+ */
+const receiveRequest = () => ({ timeout: LONG_REQUEST_TIMEOUT_MS, silentNetworkError: true });
 
 /**
  * Skan-qabul navbatlari (kalit — `scope`): so'rovlar ketma-ket, sahifa yashirin bo'lsa ham va sahifadan chiqilsa ham
@@ -1023,6 +1109,21 @@ export const useReceivePost = (options?: {
   const queryClient = useQueryClient();
   const scope = options?.scope;
 
+  const refreshReceived = (postId: string, refetchType: "none" | "active") => {
+    queryClient.invalidateQueries({
+      queryKey: [MAILS_KEY, "detail", postId],
+      refetchType,
+    });
+    // Qabul qilingan pochta «Bugungi»dan chiqib «Eski»ga o'tadi — orqaga qaytganda eski kesh (30 s) ko'rinmasin:
+    // kuryer / menejer «Bugungi»si (`post/on-the-road`, `post?status=sent`), menejer zaxirasi (yo'ldagi buyurtmalar)
+    // va eski pochtalar.
+    queryClient.invalidateQueries({ queryKey: [MAILS_KEY, "new"], refetchType });
+    queryClient.invalidateQueries({ queryKey: [MAILS_KEY, "today-fallback-orders"], refetchType });
+    queryClient.invalidateQueries({ queryKey: [MAILS_KEY, "old"], refetchType });
+    // Qabul qilingan buyurtmalar «kutilmoqda»ga o'tadi — buyurtmalar ro'yxati va sonlari.
+    queryClient.invalidateQueries({ queryKey: ["orders"], refetchType });
+  };
+
   return useMutation({
     ...(scope ? { mutationKey: ["post-receive", scope] } : {}),
     mutationFn: ({
@@ -1032,31 +1133,24 @@ export const useReceivePost = (options?: {
       postId: string;
       payload: ReceivePostPayload;
     }): Promise<ReceivePostResponse> => {
+      // Skan — bitta buyurtma, sukut vaqt; tanlab qabul — butun pochta (gateway 60 s kutadi).
       const send = () =>
         api
-          .patch(API_ENDPOINTS.POSTS.RECEIVE(postId), payload)
+          .patch(API_ENDPOINTS.POSTS.RECEIVE(postId), payload, ...(scope ? [] : [receiveRequest()]))
           .then((res) => res.data as ReceivePostResponse);
       return scope ? enqueueReceive(scope, send) : send();
     },
     onSuccess: (_data, { postId }) => {
       // Skan navbati: faqat «eskirgan» belgisi, yangilash — navbat bo'shagach bir marta (`onSettled`).
-      const refetchType = scope ? "none" : "active";
-      queryClient.invalidateQueries({
-        queryKey: [MAILS_KEY, "detail", postId],
-        refetchType,
-      });
-      // Qabul qilingan pochta «Bugungi»dan chiqib «Eski»ga o'tadi — orqaga qaytganda eski kesh (30 s) ko'rinmasin:
-      // kuryer / menejer «Bugungi»si (`post/on-the-road`, `post?status=sent`), menejer zaxirasi (yo'ldagi buyurtmalar)
-      // va eski pochtalar.
-      queryClient.invalidateQueries({ queryKey: [MAILS_KEY, "new"], refetchType });
-      queryClient.invalidateQueries({ queryKey: [MAILS_KEY, "today-fallback-orders"], refetchType });
-      queryClient.invalidateQueries({ queryKey: [MAILS_KEY, "old"], refetchType });
-      // Qabul qilingan buyurtmalar «kutilmoqda»ga o'tadi — buyurtmalar ro'yxati va sonlari.
-      queryClient.invalidateQueries({ queryKey: ["orders"], refetchType });
+      refreshReceived(postId, scope ? "none" : "active");
       if (scope) markScanReceived(scope, postId);
     },
-    onSettled: () => {
-      if (!scope) return;
+    onSettled: (_data, error, { postId }) => {
+      if (!scope) {
+        // Xatoda ham yangilanadi: javob kechiksa qabul serverda tugagan bo'ladi, sahifa esa eski holatda qolardi.
+        if (error) refreshAfterAction(error, () => refreshReceived(postId, "active"));
+        return;
+      }
       // Xato bilan tugagan oxirgi skan ham navbatni yopadi — oldingi muvaffaqiyatlar uchun yangilash shu yerda.
       scheduleScanReceiveRefresh(scope, (postIds) => {
         postIds.forEach((id) => {
@@ -1146,7 +1240,11 @@ export type CanceledPostStatus = "canceled" | "canceled_received";
  *  - `postClosed` — pochtada buyurtma qolmadi, pochta yopildi (`null` — eski backend: `post_closed` ham,
  *    `post_status` ham yo'q; bunda sahifa avvalgi matn bilan qoladi);
  *  - `requeuedPostIds` — qaytarish pochtalari (HQ qabulida endi doim bo'sh — hech narsa o'zi qaytmaydi);
- *  - `branchId` — qabul joyi (qabul), `returnBranchId` — buyurtmalar qaytgan filial (qaytarish).
+ *  - `branchId` — qabul joyi (qabul), `returnBranchId` — buyurtmalar qaytgan filial (qaytarish);
+ *  - `alreadyReceivedOrderIds` — avval qabul qilinganlar (qayta bosish), `returnedOrderIds` — kuryerga qaytganlar,
+ *    `failed` — bajarilmay qolganlar sababi bilan (2026-12-19; eski backend — bo'sh);
+ *  - `hasDetails` — javobda shu uch maydondan bittasi bor: sonlarga to'liq ishonsa bo'ladi. `false` — eski backend,
+ *    tanlangani bo'yicha hisoblanadi.
  */
 export interface CanceledPostActionResult {
   orderIds: string[];
@@ -1157,6 +1255,10 @@ export interface CanceledPostActionResult {
   postClosed: boolean | null;
   branchId: string | null;
   returnBranchId: string | null;
+  alreadyReceivedOrderIds: string[];
+  returnedOrderIds: string[];
+  failed: OrderIssue[];
+  hasDetails: boolean;
 }
 
 const toIdList = (value: unknown): string[] =>
@@ -1185,6 +1287,10 @@ export const toCanceledPostActionResult = (payload: unknown): CanceledPostAction
             : null,
     branchId: toText(data.branch_id) || null,
     returnBranchId: toText(data.return_branch_id) || null,
+    alreadyReceivedOrderIds: toIdList(data.already_received_order_ids),
+    returnedOrderIds: toIdList(data.returned_order_ids),
+    failed: readOrderIssues(data.failed),
+    hasDetails: [data.already_received_order_ids, data.returned_order_ids, data.failed].some(Array.isArray),
   };
 };
 
@@ -1204,7 +1310,8 @@ const invalidateAfterCanceledPostAction = (queryClient: ReturnType<typeof useQue
 
 /**
  * Rad etilgan pochtani (tanlangan buyurtmalarni) qabul qilish — `POST post/cancel/receive/:id { order_ids }`.
- * HQ qabulida tanlanmaganlar shu pochtada qoladi (`remainingOrderIds`); filial qabulida pochta doim yopiladi.
+ * HQ qabulida tanlanmaganlar shu pochtada qoladi (`remainingOrderIds`); filial qabulida `return_order_ids` dagilar
+ * kuryerga qaytadi, qolgani pochtada kutadi (berilmasa — eski qoida: hammasi kuryerga, pochta yopiladi).
  */
 export const useReceiveCanceledPost = () => {
   const queryClient = useQueryClient();
@@ -1215,13 +1322,14 @@ export const useReceiveCanceledPost = () => {
       payload,
     }: {
       postId: string;
-      payload: ReceivePostPayload;
+      payload: CanceledPostPayload;
     }) =>
       api
-        .post(API_ENDPOINTS.POSTS.CANCEL_RECEIVE(postId), payload)
+        .post(API_ENDPOINTS.POSTS.CANCEL_RECEIVE(postId), payload, receiveRequest())
         .then((res) => toCanceledPostActionResult(res.data)),
     // Xatoda ham (409 — boshqa xodim shu orada qabul qilgan / qaytargan) qatorlar yangilansin.
-    onSettled: (_data, _error, { postId }) => invalidateAfterCanceledPostAction(queryClient, postId),
+    onSettled: (_data, error, { postId }) =>
+      refreshAfterAction(error, () => invalidateAfterCanceledPostAction(queryClient, postId)),
   });
 };
 
@@ -1310,11 +1418,12 @@ export const useReturnCanceledOrders = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ postId, payload }: { postId: string; payload: ReceivePostPayload }) =>
+    mutationFn: ({ postId, payload }: { postId: string; payload: CanceledPostPayload }) =>
       api
-        .post(API_ENDPOINTS.POSTS.CANCEL_RETURN(postId), payload)
+        .post(API_ENDPOINTS.POSTS.CANCEL_RETURN(postId), payload, receiveRequest())
         .then((res) => toCanceledPostActionResult(res.data)),
     // Xatoda ham (409 — boshqa xodim shu orada qabul qilgan / qaytargan) qatorlar yangilansin.
-    onSettled: (_data, _error, { postId }) => invalidateAfterCanceledPostAction(queryClient, postId),
+    onSettled: (_data, error, { postId }) =>
+      refreshAfterAction(error, () => invalidateAfterCanceledPostAction(queryClient, postId)),
   });
 };

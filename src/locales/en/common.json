@@ -110,6 +110,8 @@
   "networkCheckConnection": "Check your internet connection",
   "actionOutcomeUnknown": "No response — the action may have gone through. Sending it again will not record it twice.",
   "proofImageTooHeavy": "The photo is too large and could not be reduced. Upload another photo or lower the picture size in your camera settings.",
+  "proofUploadInterrupted": "The file was not uploaded: the connection dropped or the server did not respond. Press again to continue from where it stopped.",
+  "proofUploadCancelled": "Upload stopped. Press again to continue from where it stopped, or remove the file.",
   "operationCompleted": "Completed successfully",
   "serverRequestError": "A server error occurred",
   "refresh": "Refresh",
@@ -373,5 +375,11 @@
     "text": "Automatic translation can break pages. The app is available in English.",
     "switch": "Open in English",
     "dismiss": "Not now"
+  },
+  "orderIssues": {
+    "changed": "changed by another employee in the meantime",
+    "not_in_post": "no longer in this mail",
+    "update_failed": "was not saved",
+    "unknown": "reason unknown"
   }
 }

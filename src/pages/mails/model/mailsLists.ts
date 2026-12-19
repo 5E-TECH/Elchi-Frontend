@@ -34,6 +34,16 @@ export type MailsTableRow = {
   amount: number;
   /** Holat badge'i (ton + matn). `null` — badge chizilmaydi. */
   status: { tone: Tone; label: string } | null;
+  /** Holat yonidagi qo'shimcha belgilar: «3 kundan beri kutmoqda», «Filial qabul qilmadi — sizda». */
+  marks?: readonly { tone: Tone; label: string }[];
+  /** «Kimdan» — bekor pochtani jo'natgan filial va odam. */
+  sender?: { branch: string | null; name: string | null } | null;
+  /** Qayerga jo'natilgan (filial nomi) — kartada. */
+  destination?: string | null;
+  /** Ish tugagan (qabul qilingan) — ochiqlaridan keyin turadi. */
+  closed?: boolean;
+  /** Bosh ofis filialga qaytargan bekor pochta — kuryeri yo'q. */
+  returnedByHq?: boolean;
 };
 
 /** Pochta qatori: jadval ustunlari + tafsilotga o'tishdagi zaxira viloyat (`fix3` dispatch). */
@@ -221,6 +231,10 @@ export type MailsListQuery = {
   refetch: () => unknown;
 };
 
+/** Pochta ishi tugaganmi: kuryer va «Bosh ofisga jo'natilgan» ro'yxatlarida qabul qilinganlari ham keladi (14 kun). */
+export const isClosedMail = (mail: Pick<MailItem, "status">): boolean =>
+  /^cancell?ed[_ ]received$/i.test(String(mail.status ?? "").trim());
+
 export type MailsListResult = {
   isCourier: boolean;
   /**
@@ -233,6 +247,8 @@ export type MailsListResult = {
   mails: MailItem[];
   /** Yuklanganmi (son ko'rsatish uchun: yuklanmaguncha son chizilmaydi). */
   isLoaded: boolean;
+  /** «Rad etilgan»: hali qabul qilinmaganlari (tab soni). Boshqa ro'yxatlarda — hammasi. */
+  openCount: number;
   query: MailsListQuery;
 };
 
@@ -300,6 +316,7 @@ export const useTodayMails = (): MailsListResult => {
     available,
     mails: isLoaded ? mails : [],
     isLoaded,
+    openCount: isLoaded ? mails.length : 0,
     query: {
       data: isLoaded ? mails : undefined,
       isLoading: main.isLoading || (main.data !== undefined && waitingFallback),
@@ -310,7 +327,10 @@ export const useTodayMails = (): MailsListResult => {
   };
 };
 
-/** «Rad etilgan» pochtalar: kuryer — `post/courier/rejected`, qolganlar — `post/rejected` (v1 dagidek). */
+/**
+ * «Rad etilgan» pochtalar: kuryer — `post/courier/rejected` (oxirgi 14 kunda qabul qilinganlari bilan), qolganlar —
+ * `post/rejected` (menga kelgan ochiqlari).
+ */
 export const useRefusedMails = (): MailsListResult => {
   const role = useSelector((state: RootState) => state.role.role);
   const isCourier = role === "courier";
@@ -327,6 +347,30 @@ export const useRefusedMails = (): MailsListResult => {
     available: true,
     mails,
     isLoaded,
+    openCount: mails.reduce((open, mail) => (isClosedMail(mail) ? open : open + 1), 0),
+    query: {
+      data: isLoaded ? mails : undefined,
+      isLoading: main.isLoading,
+      isError: main.isError,
+      error: main.error,
+      refetch: main.refetch,
+    },
+  };
+};
+
+/**
+ * «Bosh ofisga jo'natilgan» — filial menejeri jo'natgan bekor pochtalar (`post/rejected?direction=outgoing`): ochiqlari
+ * va oxirgi 14 kunda qabul qilinganlari. Faqat ko'rish uchun.
+ */
+export const useOutgoingRefusedMails = (enabled: boolean): Pick<MailsListResult, "mails" | "isLoaded" | "openCount" | "query"> => {
+  const { useGetOutgoingRefusedMails } = useMails();
+  const main = useGetOutgoingRefusedMails({ enabled });
+  const mails = useMemo(() => readMailItems(main.data), [main.data]);
+  const isLoaded = main.data !== undefined;
+  return {
+    mails,
+    isLoaded,
+    openCount: mails.reduce((open, mail) => (isClosedMail(mail) ? open : open + 1), 0),
     query: {
       data: isLoaded ? mails : undefined,
       isLoading: main.isLoading,

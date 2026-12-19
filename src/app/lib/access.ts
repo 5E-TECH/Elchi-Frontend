@@ -259,6 +259,15 @@ export const canReceiveRefusedMail: Predicate = (state) =>
     (roleOf(state) === "registrator" && branchTypeOf(state) === "HQ"));
 
 /**
+ * Bekor buyurtmalarni filialdan Bosh ofisga jo'natish (`POST post/cancel`) — REGIONAL / HYBRID filial menejeri:
+ * «Buyurtmalar → Bekor qilingan» dagi jo'natish paneli va «Rad etilgan» dagi «hali jo'natilmagan» eslatmasi.
+ */
+export const canSendCancelledToHq: Predicate = (state) => {
+  const type = branchTypeOf(state);
+  return roleOf(state) === "manager" && (type === "REGIONAL" || type === "HYBRID");
+};
+
+/**
  * «Pochta → Rad etilgan → Universal qabul» (CY4FfGex, ega 2026-12-03): bekor qilingan va filialda turgan buyurtmani
  * skanerlash bilan HQ darhol qabul qiladi (`POST post/cancel/hq-receive`). Backend: rollar bekor pochta HQ qabuli
  * bilan bir xil, menejer va registrator — faqat HQ filialida (boshqasiga 403 `hq_scan_receive_hq_only`). Shuning

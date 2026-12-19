@@ -54,6 +54,8 @@ interface ApiRequestOptions<T = unknown> {
      * quriladi (masalan backend haqiqatda bajargan son, tanlanganlar soni emas).
      */
     successMessage?: string | ((data: T) => string);
+    /** Qisman natija: `null` emas — muvaffaqiyat o'rniga shu ogohlantirish chiqadi (bajarilmaganlari sababi bilan). */
+    partialWarning?: (data: T) => { title: string; description: string } | null;
     /** Xatolikda ko'rsatiladigan xabar */
     errorMessage?: string;
     /** Muvaffaqiyatdan keyin chaqiriladigan callback */
@@ -250,12 +252,20 @@ export const NotificationProvider = ({ children }: { children: ReactNode }) => {
     const apiRequest = async <T = unknown>({
         request,
         successMessage = t('operationCompleted'),
+        partialWarning,
         errorMessage,
         onSuccess,
         onError,
     }: ApiRequestOptions<T>): Promise<T | undefined> => {
         try {
             const data = await request();
+
+            const partial = partialWarning?.(data) ?? null;
+            if (partial) {
+                notify.warning(partial.title, { description: partial.description, duration: 12_000 });
+                onSuccess?.(data);
+                return data;
+            }
 
             let description: string;
             try {

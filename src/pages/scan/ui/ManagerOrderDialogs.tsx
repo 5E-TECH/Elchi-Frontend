@@ -17,7 +17,7 @@ type PartlySellPayload = {
   totalPrice: number;
   extraCost: number;
   comment: string;
-  proof?: File;
+  proofs?: File[];
 };
 
 type ManagerOrderDialogsProps = {
