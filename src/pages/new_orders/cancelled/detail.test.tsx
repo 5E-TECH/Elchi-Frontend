@@ -21,7 +21,7 @@ type ScannerOptions = {
   enabled?: boolean;
   paused?: boolean;
   onMatch: (order: { id: string }, raw: string) => void;
-  onMissing: (raw: string) => void;
+  onMissing: (raw: string, source: "keyboard" | "camera" | "manual") => void;
   onPausedScan?: (raw: string, source: string) => void;
   /** Kamera maqsadi (markaziy «Skaner» tugmasi) — `useOrderQrScanner` uni USB bilan bir yo'ldan o'tkazadi. */
   camera?: {
