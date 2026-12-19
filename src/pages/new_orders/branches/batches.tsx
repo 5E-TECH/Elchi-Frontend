@@ -10,6 +10,7 @@ import { useBranchDetail, useBranchesWithSentBatches } from "../../../entities/b
 import { formatDateTimeLocalized } from "../../../shared/lib/formatDateTime";
 import { formatMoneyLocalized, formatNumberLocalized } from "../../../shared/lib/formatMoney";
 import { notify } from "../../../shared/lib/notify";
+import { useUrlSearch } from "../../../shared/lib/urlState";
 import { useOrderQrScanner } from "../../../shared/lib/useOrderQrScanner";
 import { normalizeScannerCandidates } from "../../../shared/lib/scanToken";
 import {
@@ -76,7 +77,7 @@ const BranchSentBatchesPage = () => {
   const language = i18n.resolvedLanguage ?? i18n.language;
   const [selectedBatchIds, setSelectedBatchIds] = useState<Set<string>>(new Set());
   const [receivedBatchIds, setReceivedBatchIds] = useState<Set<string>>(new Set());
-  const [search, setSearch] = useState("");
+  const { text: search, setText: setSearch, commit: commitSearch } = useUrlSearch();
   const { recent: recentScanIds, touch: touchRecentScan } = useRecentScans();
   const receiveTransferBatch = useReceiveTransferBatch();
   // Filial kartasi (`GET branches/:id`) — faqat superadmin/admin; registrator (9rzmWFVm) nomni paketdan oladi.
@@ -480,7 +481,7 @@ const BranchSentBatchesPage = () => {
             title={t("branchBatches.batches.noMatchTitle")}
             description={t("branchBatches.batches.noMatchDescription")}
             action={
-              <Button variant="secondary" size="sm" onClick={() => setSearch("")}>
+              <Button variant="secondary" size="sm" onClick={() => commitSearch("")}>
                 {t("branchBatches.batches.clearSearch")}
               </Button>
             }
@@ -529,6 +530,7 @@ const BranchSentBatchesPage = () => {
             mode="search"
             value={search}
             onValueChange={setSearch}
+            onClear={() => commitSearch("")}
             placeholder={t("branchBatches.batches.searchPlaceholder")}
             aria-label={t("branchBatches.batches.searchLabel")}
             className="min-w-0 max-w-[480px] flex-[1_1_320px]"

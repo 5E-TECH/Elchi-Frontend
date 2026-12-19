@@ -87,12 +87,29 @@ export const openAddEmployee = async (page: Page) => {
   return dialog;
 };
 
-/** SPA ichida o'tish (react-router `popstate` ni tinglaydi) — hujjat qayta yuklanmaydi. */
-export const spaNavigate = (page: Page, path: string) =>
-  page.evaluate((target) => {
-    window.history.pushState({}, "", target);
-    window.dispatchEvent(new PopStateEvent("popstate", { state: {} }));
-  }, path);
+/**
+ * Yangi kuryer formasi — foydalanuvchi yo'li bilan: menyu → «Foydalanuvchilar» → «Foydalanuvchi qo'shish» → «Kuryer».
+ * Hujjat qayta yuklanmaydi, yo'l ilova tarixiga yoziladi (qo'lda `pushState` — yozilmaydi, forma ota ro'yxatga qaytardi).
+ */
+export const openCreateCourier = async (page: Page, fullName: string) => {
+  const menuButton = page.getByRole("button", { name: "Menyuni ochish" });
+  if (await menuButton.isVisible()) await menuButton.click();
+  await page.getByRole("link", { name: "Foydalanuvchilar", exact: true }).first().click();
+  await page.getByRole("link", { name: "Foydalanuvchi qo'shish" }).click({ timeout: 30_000 });
+  // Radio ekranda yashirin (`sr-only`) — foydalanuvchi rol kartasini bosadi.
+  const role = page.getByRole("radio", { name: /^Kuryer/ });
+  await page.locator("label", { has: role }).click({ timeout: 30_000 });
+  const form = page.getByRole("form", { name: /Kuryer/ });
+  await expect(form).toBeVisible({ timeout: 30_000 });
+  // Rol almashganda forma tozalanadi — ism undan keyin yozilib, joyida qolsin.
+  const nameField = form.locator('input[name="fullName"]');
+  await expect(async () => {
+    await nameField.fill(fullName);
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    await expect(nameField).toHaveValue(fullName, { timeout: 200 });
+  }).toPass({ timeout: 10_000 });
+  return form;
+};
 
 export const markDocument = (page: Page) =>
   page.evaluate(() => {

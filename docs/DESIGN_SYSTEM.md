@@ -178,6 +178,20 @@ tashqi chekka (`p-*` / `px-*`), `h-screen` yoki pastki menyu uchun joy qo'shmayd
 faqat bo'limlar oralig'i (`flex flex-col gap-6 max-md:gap-4`). Ekran balandligi kerak bo'lsa — faqat `dvh` (`min-h-dvh`, `100dvh`): `100vh` / `h-screen` iOS
 Safari'da manzil paneli ostida qoladi (`src/test/viewportHeightGuard.test.ts`).
 
+**Ro'yxat holati URL'da (ega, 2026-12-19).** Filtr, qidiruv, tab, saralash, sahifa va qatorlar soni — `useState` da
+emas, URL'da: ichiga kirib orqaga qaytilganda, F5 da va havola ulashilganda ro'yxat avvalgi holida ochiladi. Tayyor
+yechim — `src/shared/lib/urlState.ts` (`useUrlState`, `useUrlFlag`, `useUrlSort`, `useUrlSearch` — maydon darhol, URL
+yozish to'xtagach) va `usePagination`. Yozish doim `replace` (har harf tarixga yozuv qo'shmaydi); filtr almashsa sahifa
+`resets` bilan tozalanadi yoki `useFilterChangeEffect` bilan 1 ga qaytadi — sahifa ochilganda va «Orqaga» da emas. Bir
+sahifada bir nechta ro'yxat bo'lsa kalitlar boshqacha (`stock_page`, `out_page`). Summa, telefon kabi forma
+ma'lumoti URL'ga yozilmaydi; oyna ichidagi tanlov ro'yxatlari — `useState` da qoladi.
+
+**Orqaga qaytish** (`src/shared/lib/navigationHistory.ts`): `PageHeader back="/ro'yxat"` foydalanuvchi shu ro'yxatdan
+kelgan bo'lsa uning oxirgi holatiga, aks holda yalang'och manzilga olib boradi; dasturiy qaytish —
+`useReturnNavigate()`, bir qadam — `useGoBack(zaxira)` (`navigate(-1)` yozilmaydi). Menyu havolasi
+(`MENU_NAVIGATION`) bo'limni toza ochadi. Yuqori paneldagi «Orqaga» / «Oldinga» (`HistoryButtons`) faqat kompyuterga
+o'rnatilgan ilovada (`display-mode: standalone`) va ≥ 768 da chiziladi.
+
 **Telefonda filtrlar:** ≤ 2 ta filtr — qatorda, ustma-ust (`max-md:min-h-11`; namuna `manager-returns-list`);
 ≥ 3 ta — «Filtrlar» tugmasi (soni bilan) + pastdan chiquvchi oyna, «Tozalash» va «Natijalarni ko'rsatish (N)»
 (namuna `superadmin-orders-list` → `superadmin-orders-filters-mobile`). Maket telefonda filtrni ataylab

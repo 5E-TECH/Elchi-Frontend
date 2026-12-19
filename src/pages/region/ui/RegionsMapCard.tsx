@@ -1,6 +1,6 @@
 // dizayn-v2: superadmin-regions-map, admin-regions-map
 import { ChevronDown, ChevronUp } from "lucide-react";
-import { lazy, Suspense, useCallback, useMemo, useState } from "react";
+import { Suspense, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { shareOf } from "../../../entities/region";
 import { cx } from "../../../shared/lib/cx";
@@ -37,6 +37,7 @@ import {
 } from "../model/regionsModel";
 import { buildMapA11yLang } from "../lib/mapA11y";
 import { SummaryRow } from "./regionBlocks";
+import { lazy } from "../../../shared/lib/lazy";
 
 // Highcharts (≈138 KB gzip) — faqat xarita chiziladigan paytda yuklanadi.
 const UzbekistanRegionMap = lazy(() => import("./UzbekistanRegionMap"));

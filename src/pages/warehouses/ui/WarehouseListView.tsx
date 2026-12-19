@@ -1,9 +1,11 @@
 // dizayn-v2: superadmin-warehouse-list, admin-warehouse-list, superadmin-warehouse-create-dialog, admin-warehouse-create-dialog
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ClipboardList, Package, Plus, SearchX, TriangleAlert, Warehouse as WarehouseIcon } from "lucide-react";
 import { useWarehouseList, type Warehouse, type WarehouseStatus } from "../../../entities/warehouse";
 import { useRegionLookup } from "../../../entities/region/lookup";
+import { usePagination } from "../../../shared/lib/usePagination";
+import { useUrlSearch, useUrlState } from "../../../shared/lib/urlState";
 import {
   Button,
   Card,
@@ -28,9 +30,10 @@ import { warehousePath } from "../model/paths";
 import { WarehousesTable } from "./WarehousesTable";
 
 const PAGE_SIZES = [20, 50, 100] as const;
-const SEARCH_DEBOUNCE_MS = 400;
+const PAGE_PARAM = ["page"] as const;
 
 type StatusFilter = "" | WarehouseStatus;
+const STATUS_VALUES: readonly StatusFilter[] = ["ACTIVE", "PAUSED"];
 
 export type WarehouseListViewProps = {
   /**
@@ -53,28 +56,16 @@ export const WarehouseListView = ({ readOnly = false }: WarehouseListViewProps) 
   const text = useWarehouseText();
   const { t } = text;
   const navigate = useNavigate();
-  const [status, setStatus] = useState<StatusFilter>("");
-  const [regionId, setRegionId] = useState("");
-  const [searchText, setSearchText] = useState("");
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState<number>(PAGE_SIZES[0]);
+  // Filtr, qidiruv va sahifa URL'da — ombor ichidan qaytilganda ro'yxat avvalgi holida (ega 2026-12-19).
+  const [status, setStatus] = useUrlState<StatusFilter>("status", "", { allowed: STATUS_VALUES, resets: PAGE_PARAM });
+  const [regionId, setRegionId] = useUrlState("region", "", { resets: PAGE_PARAM });
+  const { text: searchText, value: search, setText: setSearchText, commit: commitSearch } = useUrlSearch({ resets: PAGE_PARAM });
+  const { page, limit, setPage, setLimit } = usePagination({
+    key: "warehouses",
+    defaultLimit: PAGE_SIZES[0],
+    allowedLimits: PAGE_SIZES,
+  });
   const [createOpen, setCreateOpen] = useState(false);
-  const searchTimer = useRef<number | undefined>(undefined);
-
-  const commitSearch = (value: string) => {
-    window.clearTimeout(searchTimer.current);
-    const next = value.trim();
-    if (next !== search) {
-      setSearch(next);
-      setPage(1);
-    }
-  };
-  const handleSearchInput = (value: string) => {
-    setSearchText(value);
-    window.clearTimeout(searchTimer.current);
-    searchTimer.current = window.setTimeout(() => commitSearch(value), SEARCH_DEBOUNCE_MS);
-  };
 
   const query = useWarehouseList({
     page,
@@ -106,12 +97,9 @@ export const WarehouseListView = ({ readOnly = false }: WarehouseListViewProps) 
   ];
 
   const clearFilters = () => {
-    window.clearTimeout(searchTimer.current);
-    setSearchText("");
-    setSearch("");
+    commitSearch("");
     setStatus("");
     setRegionId("");
-    setPage(1);
   };
 
   const openCreate = () => setCreateOpen(true);
@@ -126,10 +114,7 @@ export const WarehouseListView = ({ readOnly = false }: WarehouseListViewProps) 
           pageSize={limit}
           total={total}
           onPageChange={setPage}
-          onPageSizeChange={(next) => {
-            setLimit(next);
-            setPage(1);
-          }}
+          onPageSizeChange={setLimit}
           pageSizeOptions={PAGE_SIZES}
           disabled={isFetching}
           summary={(range) => t("list.pagination", range)}
@@ -229,7 +214,7 @@ export const WarehouseListView = ({ readOnly = false }: WarehouseListViewProps) 
             <TextInput
               mode="search"
               value={searchText}
-              onValueChange={handleSearchInput}
+              onValueChange={setSearchText}
               onClear={() => commitSearch("")}
               onSearch={commitSearch}
               placeholder={t("list.searchPlaceholder")}
@@ -245,10 +230,7 @@ export const WarehouseListView = ({ readOnly = false }: WarehouseListViewProps) 
               <Select
                 options={regionOptions}
                 value={regionId || null}
-                onChange={(next) => {
-                  setRegionId(next ?? "");
-                  setPage(1);
-                }}
+                onChange={(next) => setRegionId(next ?? "")}
                 searchable
                 placeholder={t("list.all")}
                 inlineLabel={t("list.regionFilter")}
@@ -261,10 +243,7 @@ export const WarehouseListView = ({ readOnly = false }: WarehouseListViewProps) 
                   key={chip.value || "all"}
                   aria-pressed={status === chip.value}
                   className={CHIP}
-                  onClick={() => {
-                    setStatus(chip.value);
-                    setPage(1);
-                  }}
+                  onClick={() => setStatus(chip.value)}
                 >
                   {chip.label}
                   {chip.count !== undefined ? <span className={CHIP_COUNT}>{text.number(chip.count)}</span> : null}

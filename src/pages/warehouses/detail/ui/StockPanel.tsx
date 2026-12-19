@@ -1,5 +1,5 @@
 // dizayn-v2: superadmin-warehouse-detail, admin-warehouse-detail, manager-warehouse-detail
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo } from "react";
 import { ArrowUp, History, PackagePlus, Printer, SearchX, Tag, Trash2 } from "lucide-react";
 import {
   ProductCodeTag,
@@ -10,6 +10,8 @@ import {
 } from "../../../../entities/warehouse";
 import { formatKgValue } from "../../../../entities/delivery-pricing";
 import { cx } from "../../../../shared/lib/cx";
+import { usePagination } from "../../../../shared/lib/usePagination";
+import { useUrlSearch, useUrlState } from "../../../../shared/lib/urlState";
 import { Link } from "react-router-dom";
 import {
   Button,
@@ -29,14 +31,13 @@ import {
   type SelectOption,
 } from "../../../../shared/ui/primitives";
 import { PANEL_FOOT, STAT_ICON } from "../../model/classes";
+import { STOCK_LEVELS, STOCK_PAGE_PARAMS, STOCK_PARAMS, type StockFilters } from "../model/stockFilters";
 import { useWarehouseText } from "../../model/useWarehouseText";
 
 const PAGE_SIZES = [20, 50, 100] as const;
-const SEARCH_DEBOUNCE_MS = 400;
+const RESETS_PAGE = [STOCK_PAGE_PARAMS.pageParam] as const;
 
 const AVAILABLE_TONE: Record<StockLevel, string> = { ok: "text-text", low: "text-warning-fg", out: "text-danger-fg" };
-
-export type StockFilters = { search: string; marketId: string; level: "" | StockLevel };
 
 export type StockPanelProps = {
   warehouseId: string;
@@ -67,8 +68,6 @@ export type StockPanelProps = {
   onPrintLabel?: (row: WarehouseStockRow) => void;
   /** XtcEyQjb: to'xtatilgan ombor — bo'sh holatdagi «Mahsulot qo'shish» ham o'chiq. */
   addStockDisabled?: boolean;
-  /** Joriy filtrlar (Excel eksporti shu filtrlar bilan). */
-  onFiltersChange?: (filters: StockFilters) => void;
 };
 
 /**
@@ -93,45 +92,33 @@ export const StockPanel = ({
   onHistoryOpen,
   onPrintLabel,
   addStockDisabled = false,
-  onFiltersChange,
 }: StockPanelProps) => {
   const text = useWarehouseText();
   const { t } = text;
-  const [searchText, setSearchText] = useState("");
-  const [filters, setFilters] = useState<StockFilters>({ search: "", marketId: "", level: "" });
-  const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState<number>(PAGE_SIZES[0]);
-  const searchTimer = useRef<number | undefined>(undefined);
-
-  const applyFilters = (patch: Partial<StockFilters>) => {
-    const next = { ...filters, ...patch };
-    setFilters(next);
-    setPage(1);
-    onFiltersChange?.(next);
-  };
-  const commitSearch = (value: string) => {
-    window.clearTimeout(searchTimer.current);
-    if (value.trim() !== filters.search) applyFilters({ search: value.trim() });
-  };
-  /**
-   * Kechiktirilgan qidiruv ENG SO'NGGI `commitSearch` ni chaqiradi: taymer o'zi yaratilgan renderdagi `filters` ni
-   * ushlab qolsa, 400 ms ichida tanlangan «Market» / «Holat» jimgina bekor bo'lardi (Excel filtrlari ham).
-   */
-  const commitSearchRef = useRef(commitSearch);
-  useEffect(() => {
-    commitSearchRef.current = commitSearch;
+  const [marketId, setMarketId] = useUrlState(STOCK_PARAMS.marketId, "", { resets: RESETS_PAGE });
+  const [level, setLevel] = useUrlState<StockFilters["level"]>(STOCK_PARAMS.level, "", { allowed: STOCK_LEVELS, resets: RESETS_PAGE });
+  const {
+    text: searchText,
+    value: search,
+    setText: setSearchText,
+    commit: commitSearch,
+  } = useUrlSearch({ param: STOCK_PARAMS.search, resets: RESETS_PAGE });
+  const { page, limit, setPage, setLimit } = usePagination({
+    key: "warehouseStock",
+    defaultLimit: PAGE_SIZES[0],
+    allowedLimits: PAGE_SIZES,
+    ...STOCK_PAGE_PARAMS,
   });
-  useEffect(() => () => window.clearTimeout(searchTimer.current), []);
 
   const query = useWarehouseStock(warehouseId, {
     page,
     limit,
-    ...(filters.search ? { search: filters.search } : {}),
-    ...(filters.marketId ? { market_id: filters.marketId } : {}),
-    ...(filters.level ? { level: filters.level } : {}),
+    ...(search ? { search } : {}),
+    ...(marketId ? { market_id: marketId } : {}),
+    ...(level ? { level } : {}),
   });
   const { data, isFetching, isPlaceholderData } = query;
-  const filtersActive = Boolean(filters.search || filters.marketId || filters.level);
+  const filtersActive = Boolean(search || marketId || level);
 
   const marketOptions = useMemo<SelectOption[]>(
     () => [
@@ -157,9 +144,9 @@ export const StockPanel = ({
   );
 
   const clearFilters = () => {
-    window.clearTimeout(searchTimer.current);
-    setSearchText("");
-    applyFilters({ search: "", marketId: "", level: "" });
+    commitSearch("");
+    setMarketId("");
+    setLevel("");
   };
 
   const weight = (row: WarehouseStockRow) => {
@@ -439,10 +426,7 @@ export const StockPanel = ({
           pageSize={limit}
           total={total}
           onPageChange={setPage}
-          onPageSizeChange={(next) => {
-            setLimit(next);
-            setPage(1);
-          }}
+          onPageSizeChange={setLimit}
           pageSizeOptions={PAGE_SIZES}
           disabled={isFetching}
           summary={(range) => t("detail.stock.pagination", range)}
@@ -465,11 +449,7 @@ export const StockPanel = ({
         <TextInput
           mode="search"
           value={searchText}
-          onValueChange={(value) => {
-            setSearchText(value);
-            window.clearTimeout(searchTimer.current);
-            searchTimer.current = window.setTimeout(() => commitSearchRef.current(value), SEARCH_DEBOUNCE_MS);
-          }}
+          onValueChange={setSearchText}
           onClear={() => commitSearch("")}
           onSearch={commitSearch}
           placeholder={t("detail.stock.searchPlaceholder")}
@@ -479,8 +459,8 @@ export const StockPanel = ({
         <Field label={t("detail.stock.marketFilter")} hideLabel labelAs="span" className="min-w-0 flex-[1_1_200px] max-md:basis-full">
           <Select
             options={marketOptions}
-            value={filters.marketId || null}
-            onChange={(next) => applyFilters({ marketId: next ?? "" })}
+            value={marketId || null}
+            onChange={(next) => setMarketId(next ?? "")}
             searchable={marketOptions.length > 8}
             placeholder={t("list.all")}
             inlineLabel={t("detail.stock.marketFilter")}
@@ -489,8 +469,8 @@ export const StockPanel = ({
         <Field label={t("detail.stock.levelFilter")} hideLabel labelAs="span" className="min-w-0 flex-[1_1_180px] max-md:basis-full">
           <Select
             options={levelOptions}
-            value={filters.level || null}
-            onChange={(next) => applyFilters({ level: (next ?? "") as StockFilters["level"] })}
+            value={level || null}
+            onChange={(next) => setLevel((next ?? "") as StockFilters["level"])}
             placeholder={t("list.all")}
             inlineLabel={t("detail.stock.levelFilter")}
           />

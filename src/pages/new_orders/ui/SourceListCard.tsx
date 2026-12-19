@@ -1,10 +1,11 @@
 // dizayn-v2: superadmin-neworders-branches, admin-neworders-branches, superadmin-neworders-cancelled-markets, admin-neworders-cancelled, registrator-new-orders-cancelled
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useMemo, type ReactNode } from "react";
 import { ChevronRight, SearchX } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import { formatMoneyLocalized } from "../../../shared/lib/formatMoney";
 import { formatPhone } from "../../../shared/lib/formatPhone";
+import { useUrlSearch, useUrlSort } from "../../../shared/lib/urlState";
 import {
   Button,
   Card,
@@ -97,6 +98,7 @@ export type SourceListCardProps<R extends SourceListRow> = {
 
 /** Maketdagidek: soni ko'p qator tepada (`aria-sort="descending"`). */
 const DEFAULT_SORT: DataTableSort = { key: "orders", direction: "desc" };
+const SORT_COLUMNS = ["name", "orders", "amount"] as const;
 
 /**
  * Qatordagi «ochish» havolasi — `IconButton size="sm"` (ghost) ko'rinishida, lekin `<a>`: route'ga olib boradi
@@ -130,8 +132,9 @@ export const SourceListCard = <R extends SourceListRow>({
   const { i18n } = useTranslation();
   const language = i18n.resolvedLanguage ?? i18n.language;
   const navigate = useNavigate();
-  const [search, setSearch] = useState("");
-  const [sort, setSort] = useState<DataTableSort | null>(DEFAULT_SORT);
+  // Qidiruv va saralash URL'da: ro'yxatdan ichkariga kirib qaytganda saqlanadi.
+  const { text: search, setText: setSearch, commit: commitSearch } = useUrlSearch();
+  const [sort, setSort] = useUrlSort("sort", DEFAULT_SORT, SORT_COLUMNS);
 
   const totals = useMemo(() => sumTodayMarkets(allRows), [allRows]);
   const rows = useMemo(
@@ -229,7 +232,7 @@ export const SourceListCard = <R extends SourceListRow>({
         title={noMatch.title}
         description={noMatch.description}
         action={
-          <Button variant="secondary" onClick={() => setSearch("")}>
+          <Button variant="secondary" onClick={() => commitSearch("")}>
             {noMatch.clear}
           </Button>
         }
@@ -248,6 +251,7 @@ export const SourceListCard = <R extends SourceListRow>({
               mode="search"
               value={search}
               onValueChange={setSearch}
+              onClear={() => commitSearch("")}
               placeholder={searchPlaceholder}
               aria-label={searchLabel}
               className="min-w-0 max-w-[480px] flex-[1_1_320px]"

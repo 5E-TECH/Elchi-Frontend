@@ -1,6 +1,6 @@
 // dizayn-v2: superadmin-orders-detail, superadmin-orders-detail-cancelled, manager-orders-detail-cancelled, market-orders-detail-cancelled, admin-orders-detail, manager-orders-detail, registrator-orders-detail, market-orders-detail, courier-orders-detail, manager-orders-sell-dialog, manager-orders-cancel-dialog, manager-orders-rollback-dialog, superadmin-neworders-market-order-edit, registrator-new-orders-market-order-edit, market-new-orders-edit
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 import { Check, PackageCheck, RotateCcw, Trash2, Undo2, UserPlus, X } from "lucide-react";
@@ -26,6 +26,7 @@ import { getSellPaymentStatus, SELL_PAYMENT_NOTICE_KEYS, type SellOrderPayload }
 import { AssignOperatorDialog, canAssignOrderOperator } from "../../../features/order-operator-assign";
 import { InitiateReturnModal, MarkReturnedModal } from "../../../features/order-return";
 import { cx } from "../../../shared/lib/cx";
+import { useGoBack } from "../../../shared/lib/navigationHistory";
 import { notify } from "../../../shared/lib/notify";
 import { Button, QueryBoundary } from "../../../shared/ui/primitives";
 import { OrderMeta, readOrderMeta } from "../../../widgets/order-meta";
@@ -118,8 +119,6 @@ const PHONE_ORDER = {
 
 const NewOrderUpdate = () => {
   const { t } = useTranslation(["newOrders", "orders", "common"]);
-  const navigate = useNavigate();
-  const location = useLocation();
   const { orderId = "", marketId } = useParams<{ orderId: string; marketId?: string }>();
   /** «Qabul va yaratish» ichidagi yangi buyurtma (`/new-orders/:marketId/edit/:orderId`). */
   const isNewOrdersRoute = Boolean(marketId);
@@ -226,11 +225,8 @@ const NewOrderUpdate = () => {
         : null;
   const closeEdit = useCallback(() => setEditing(null), []);
 
-  const handleBack = useCallback(() => {
-    // Havoladan to'g'ridan-to'g'ri ochilgan sahifada tarix bo'sh — ota ro'yxatga.
-    if (location.key !== "default") navigate(-1);
-    else navigate(marketId ? `/new-orders/${marketId}` : listPath);
-  }, [listPath, location.key, marketId, navigate]);
+  // Havoladan to'g'ridan-to'g'ri ochilgan sahifada tarix bo'sh — ota ro'yxatga.
+  const handleBack = useGoBack(marketId ? `/new-orders/${marketId}` : listPath);
 
   // ─── Sotish / bekor qilish / qaytarish ──────────────────────────────────────
   // 2KisY7DL: sotish / qisman sotish / bekor rad etilsa sabab oyna ichida (toast oyna ortida qolardi).

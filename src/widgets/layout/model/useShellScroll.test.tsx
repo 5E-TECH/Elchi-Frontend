@@ -98,6 +98,17 @@ describe("useShellScroll", () => {
     expect(mainEl!.scrollTop).toBe(300);
   });
 
+  it("⭐ filtr yoki sahifa URL'ni `replace` qilgan ro'yxat — «Orqaga» da joyi saqlanadi", async () => {
+    renderShell("/orders");
+    scrollTo(1500);
+    await act(async () => {
+      await navigateRef!("/orders?page=3", { replace: true });
+    });
+    await go("/orders/42");
+    await go(-1);
+    expect(mainEl!.scrollTop).toBe(1500);
+  });
+
   it("joyi saqlanmagan yozuvga POP — tepaga", async () => {
     const router = renderShell("/orders");
     await go("/mails");

@@ -1,5 +1,5 @@
 // dizayn-v2: superadmin-scan-result, manager-scan-result, registrator-scan-result, courier-scan-order-detail
-import { lazy, Suspense, useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Banknote,
@@ -90,6 +90,8 @@ import { ScanActionCard } from "./ScanActionCard";
 import { ScanAlert } from "./ScanAlert";
 import { ScanAgainLink, ScanResultHeader } from "./ScanResultHeader";
 import { ScanStickyBar } from "./ScanStickyBar";
+import { lazy } from "../../../shared/lib/lazy";
+import LazyOverlay from "../../../shared/ui/LazyOverlay";
 
 /** Og'ir qismlar alohida chunk'da: kuryer telefoni tarix va sotish/bekor oynalarini yuklamaydi (spec G3 §8). */
 const ScanTrackingCard = lazy(() => import("./ScanTrackingCard"));
@@ -928,18 +930,18 @@ export const ScanOrderResult = ({
       </div>
       {sticky}
       {layout === "manager" && managerActions && (managerActions.canSell || managerActions.canCancel) ? (
-        <Suspense fallback={null}>
+        <LazyOverlay open={dialog !== null} onFail={() => setDialog(null)}>
           <ManagerOrderDialogs
             order={order}
             dialog={dialog}
             onClose={() => setDialog(null)}
             onDone={onChanged}
           />
-        </Suspense>
+        </LazyOverlay>
       ) : null}
       {/* Kuryer: oynalar kodi faqat qabul qilingan buyurtmada yuklanadi (lazy chunk qoidasi — spec G3 §8). */}
       {layout === "courier" && courierAction === "sell" ? (
-        <Suspense fallback={null}>
+        <LazyOverlay open={dialog !== null} onFail={() => setDialog(null)}>
           <ManagerOrderDialogs
             order={order}
             dialog={dialog}
@@ -949,7 +951,7 @@ export const ScanOrderResult = ({
             restrictExtraCostToCenter
             onApprovalRequested={() => setApprovalRequested(true)}
           />
-        </Suspense>
+        </LazyOverlay>
       ) : null}
     </div>
   );

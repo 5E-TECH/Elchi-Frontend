@@ -1,12 +1,13 @@
 // dizayn-v2: superadmin-branches-list-tree, superadmin-branches-list-table
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useMemo, type ReactNode } from "react";
 import { Building2, SearchX } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { useBranches, type Branch, type BranchParams } from "../../../entities/branch";
 import { useDeleteBranchAction } from "../../../features/branch-delete";
 import { formatNumberLocalized } from "../../../shared/lib/formatMoney";
-import { useDebounce } from "../../../shared/lib/useDebounce";
+import { useUrlSearch, useUrlState, useUrlWriter } from "../../../shared/lib/urlState";
+import { usePagination } from "../../../shared/lib/usePagination";
 import {
   Button,
   Card,
@@ -39,6 +40,9 @@ const TREE_LIMIT = FULL_LIST_LIMIT;
 const TABLE_PAGE_SIZES = [12, 24, 48, 96] as const;
 const CARD_PAGE_SIZES = [8, 16, 32, 64] as const;
 const SEARCH_DEBOUNCE_MS = 400;
+const RESETS_PAGE = ["page"] as const;
+const STATUS_VALUES = ["active", "inactive"] as const;
+type BranchStatusFilter = (typeof STATUS_VALUES)[number] | "";
 
 const pageSizeFor = (mode: BranchViewMode) => (mode === "card" ? CARD_PAGE_SIZE : TABLE_PAGE_SIZE);
 
@@ -68,39 +72,45 @@ const BranchListWidget = ({ viewMode, onViewModeChange, onEdit, createAction }: 
   const navigate = useNavigate();
   const isPhone = useIsPhone();
   const deleteBranch = useDeleteBranchAction();
-  const [searchInput, setSearchInput] = useState("");
-  const [params, setParams] = useState<BranchParams>(() => ({
-    page: 1,
-    limit: pageSizeFor(viewMode),
-    search: "",
-    status: "",
-  }));
-  const queryParams = useMemo(
-    () => (viewMode === "tree" ? { ...params, page: 1, limit: TREE_LIMIT } : params),
-    [params, viewMode],
+  // Qidiruv, holat va sahifa URL'da: filial ichiga kirib qaytganda saqlanadi (ega 2026-12-19).
+  const {
+    text: searchInput,
+    value: search,
+    setText: setSearchInput,
+    commit: commitSearch,
+  } = useUrlSearch({ resets: RESETS_PAGE, delay: SEARCH_DEBOUNCE_MS });
+  const [status, setStatus] = useUrlState<BranchStatusFilter>("status", "", {
+    allowed: STATUS_VALUES,
+    resets: RESETS_PAGE,
+  });
+  const pageSizes = viewMode === "card" ? CARD_PAGE_SIZES : TABLE_PAGE_SIZES;
+  const { page, limit, setPage, setLimit } = usePagination({
+    key: "branches",
+    defaultLimit: pageSizeFor(viewMode),
+    allowedLimits: pageSizes,
+  });
+  const queryParams = useMemo<BranchParams>(
+    () => (viewMode === "tree" ? { search, status, page: 1, limit: TREE_LIMIT } : { search, status, page, limit }),
+    [limit, page, search, status, viewMode],
   );
   // Xato ro'yxat kartasida (`ErrorState`) — global xabar takrorlanmaydi.
   const { data, isLoading, isError, error, refetch } = useBranches(queryParams, true, { silentError: true });
   const total = data?.total;
-  const hasFilters = Boolean(params.search) || Boolean(params.status);
+  const hasFilters = Boolean(search) || Boolean(status);
 
-  const applySearch = useDebounce((search: string) => {
-    setParams((prev) => (prev.search === search ? prev : { ...prev, search, page: 1 }));
-  }, SEARCH_DEBOUNCE_MS);
-
-  const handleSearchChange = (value: string) => {
-    setSearchInput(value);
-    applySearch(value.trim());
-  };
-
+  const writeUrl = useUrlWriter();
   const handleViewChange = (mode: BranchViewMode) => {
     onViewModeChange(mode);
-    setParams((prev) => ({ ...prev, page: 1, limit: pageSizeFor(mode) }));
+    // Jadval va kartalar hajmi har xil — sahifa va hajm sukutga qaytadi.
+    writeUrl((params) => {
+      params.delete("page");
+      params.delete("limit");
+    });
   };
 
   const clearFilters = () => {
-    setSearchInput("");
-    setParams((prev) => ({ ...prev, search: "", status: "", page: 1 }));
+    commitSearch("");
+    setStatus("");
   };
 
   const openBranch = useCallback(
@@ -142,15 +152,14 @@ const BranchListWidget = ({ viewMode, onViewModeChange, onEdit, createAction }: 
       <Skeleton width={120} height={14} className="inline-block align-middle" />
     ) : null;
 
-  const pageSizes = viewMode === "card" ? CARD_PAGE_SIZES : TABLE_PAGE_SIZES;
   const footer =
     viewMode !== "tree" && data && data.total > 0 ? (
       <Pagination
-        page={data.page || params.page || 1}
-        pageSize={data.limit || params.limit || pageSizeFor(viewMode)}
+        page={data.page || page}
+        pageSize={data.limit || limit}
         total={data.total}
-        onPageChange={(page) => setParams((prev) => ({ ...prev, page }))}
-        onPageSizeChange={(limit) => setParams((prev) => ({ ...prev, limit, page: 1 }))}
+        onPageChange={setPage}
+        onPageSizeChange={setLimit}
         pageSizeOptions={pageSizes}
         summary={(range) => t("v2.list.pagination", range)}
       />
@@ -177,7 +186,9 @@ const BranchListWidget = ({ viewMode, onViewModeChange, onEdit, createAction }: 
             <TextInput
               mode="search"
               value={searchInput}
-              onValueChange={handleSearchChange}
+              onValueChange={setSearchInput}
+              onClear={() => commitSearch("")}
+              onSearch={commitSearch}
               placeholder={t("list.searchPlaceholder")}
             />
           </Field>
@@ -189,10 +200,8 @@ const BranchListWidget = ({ viewMode, onViewModeChange, onEdit, createAction }: 
           >
             <Select
               options={statusOptions}
-              value={params.status || null}
-              onChange={(status) =>
-                setParams((prev) => ({ ...prev, status: (status ?? "") as BranchParams["status"], page: 1 }))
-              }
+              value={status || null}
+              onChange={(next) => setStatus((next ?? "") as BranchStatusFilter)}
               placeholder={t("list.allStatuses")}
               inlineLabel={t("fields.status")}
             />

@@ -11,6 +11,8 @@ import {
 } from "../../../entities/operator-payment";
 import { cx } from "../../../shared/lib/cx";
 import { CURRENCY_LABEL, formatNumberLocalized, resolveMoneyLanguage } from "../../../shared/lib/formatMoney";
+import { useUrlState } from "../../../shared/lib/urlState";
+import { useLastPageFallback, usePagination } from "../../../shared/lib/usePagination";
 import {
   Button,
   buttonClasses,
@@ -31,6 +33,7 @@ import { OperatorPaymentsSkeleton, OperatorPaymentsTable } from "./OperatorPayme
 import { usePaymentDialogs } from "./usePaymentDialogs";
 
 const PAGE_SIZES = [20, 50, 100] as const;
+const RESETS_PAGE = ["page"] as const;
 
 /** Jami «Ishlab topdi / To'landi / Qoldiq»: desktop — 3 ta KPI (maket `market_operator-earnings` «Hisob»), telefon — bitta qator. */
 const BalanceSummary = ({ totals, loading }: { totals: OperatorBalanceTotals | null; loading: boolean }) => {
@@ -103,16 +106,15 @@ export const OperatorPaymentsView = memo(({ description }: { description: string
   const balances = useOperatorBalances();
   // 2026-11-20: «Daromadlar» oynasi — operator ishlab topgan summaning tarkibi.
   const [earningsOperator, setEarningsOperator] = useState<OperatorBalance | null>(null);
-  const [operatorFilter, setOperatorFilter] = useState("");
-  const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState<number>(PAGE_SIZES[0]);
+  const [operatorFilter, setOperatorFilter] = useUrlState("operator", "", { resets: RESETS_PAGE });
+  const { page, limit, setPage, setLimit } = usePagination({
+    key: "marketOperatorPayments",
+    defaultLimit: PAGE_SIZES[0],
+    allowedLimits: PAGE_SIZES,
+  });
   const history = useOperatorPayments({ page, limit, ...(operatorFilter ? { operatorId: operatorFilter } : {}) });
 
-  // Oxirgi sahifadagi yagona yozuv yo'qolsa (filtr) — mavjud oxirgi sahifaga (render paytida).
-  if (history.data && history.data.items.length === 0 && history.data.total > 0 && page > 1) {
-    const lastPage = Math.max(1, Math.ceil(history.data.total / limit));
-    if (lastPage < page) setPage(lastPage);
-  }
+  useLastPageFallback({ data: history.data, page, limit, setPage });
 
   const operatorOptions = useMemo<SelectOption[]>(
     () => [
@@ -136,10 +138,7 @@ export const OperatorPaymentsView = memo(({ description }: { description: string
           pageSize={history.data.limit || limit}
           total={total}
           onPageChange={setPage}
-          onPageSizeChange={(next) => {
-            setLimit(next);
-            setPage(1);
-          }}
+          onPageSizeChange={setLimit}
           pageSizeOptions={PAGE_SIZES}
           disabled={history.isFetching}
           summary={(range) => t("payments.history.pagination", range)}
@@ -224,10 +223,7 @@ export const OperatorPaymentsView = memo(({ description }: { description: string
             <Select
               options={operatorOptions}
               value={operatorFilter || null}
-              onChange={(next) => {
-                setOperatorFilter(next ?? "");
-                setPage(1);
-              }}
+              onChange={(next) => setOperatorFilter(next ?? "")}
               placeholder={t("payments.history.filterAll")}
               inlineLabel={t("payments.history.filter")}
               icon={Users}
@@ -257,10 +253,7 @@ export const OperatorPaymentsView = memo(({ description }: { description: string
                 action={
                   <Button
                     variant="secondary"
-                    onClick={() => {
-                      setOperatorFilter("");
-                      setPage(1);
-                    }}
+                    onClick={() => setOperatorFilter("")}
                   >
                     {t("payments.history.clearFilter")}
                   </Button>

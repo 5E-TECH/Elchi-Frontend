@@ -1,5 +1,6 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
+import { useUrlWriter } from "./urlState";
 
 /** Qaysi ro'yxatning sahifalashi. Holat faqat URL'da (`?page=&limit=`) — Redux'da sahifalash yo'q (iR4B6hcP). */
 export type PaginationScope =
@@ -13,7 +14,25 @@ export type PaginationScope =
   | "replacementReturns"
   | "extraCosts"
   | "courierHold"
-  | "cancelledHandovers";
+  | "cancelledHandovers"
+  | "branches"
+  | "warehouses"
+  | "warehouseStock"
+  | "warehouseHistory"
+  | "warehouseOutgoing"
+  | "marketOperators"
+  | "marketOperatorPayments"
+  | "newOrders"
+  | "branchBatches"
+  | "marketReturns"
+  | "cashbox"
+  | "notifications"
+  | "sms"
+  | "integrations"
+  | "regions"
+  | "activityLogs"
+  | "userAccounts"
+  | "myEarnings";
 
 interface UsePaginationOptions {
   key: PaginationScope;
@@ -73,7 +92,8 @@ export const usePagination = ({
   limitParam = "limit",
   allowedLimits,
 }: UsePaginationOptions) => {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
+  const writeUrl = useUrlWriter();
 
   const rawPage = searchParams.get(pageParam);
   const rawLimit = searchParams.get(limitParam);
@@ -88,78 +108,34 @@ export const usePagination = ({
     return allowedLimits && !allowedLimits.includes(parsed) ? defaultLimit : parsed;
   }, [allowedLimits, defaultLimit, rawLimit]);
 
-  const updatePagination = useCallback(
-    (
-      nextPage?: number,
-      nextLimit?: number,
-      options?: {
-        preserveExistingLimit?: boolean;
-      },
-    ) => {
-      setSearchParams((prev) => {
-        const nextParams = new URLSearchParams(prev);
-        const preserveExistingLimit = options?.preserveExistingLimit ?? false;
-        let hasChanges = false;
-
-        if (typeof nextPage === "number") {
-          const targetPage = Math.max(1, Math.floor(nextPage));
-          if (nextParams.get(pageParam) !== String(targetPage)) {
-            nextParams.set(pageParam, String(targetPage));
-            hasChanges = true;
-          }
-        }
-
-        if (typeof nextLimit === "number") {
-          const targetLimit = Math.max(1, Math.floor(nextLimit));
-          if (nextParams.get(limitParam) !== String(targetLimit)) {
-            nextParams.set(limitParam, String(targetLimit));
-            hasChanges = true;
-          }
-        } else if (preserveExistingLimit && nextParams.has(limitParam) && nextParams.get(limitParam) !== String(limit)) {
-          nextParams.set(limitParam, String(limit));
-          hasChanges = true;
-        }
-
-        return hasChanges ? nextParams : prev;
-      }, { replace: true });
-    },
-    [limit, limitParam, pageParam, setSearchParams],
-  );
-
   const setPage = useCallback(
-    (nextPage: number) => updatePagination(nextPage),
-    [updatePagination],
+    (nextPage: number) =>
+      writeUrl((params) => {
+        const target = Math.max(1, Math.floor(nextPage));
+        // Filtr bilan birga chaqirilgan `setPage(1)` toza manzilga `?page=1` qo'shmaydi.
+        if (target === defaultPage && !params.has(pageParam)) return;
+        params.set(pageParam, String(target));
+      }),
+    [defaultPage, pageParam, writeUrl],
   );
 
   const setLimit = useCallback(
-    (nextLimit: number) => updatePagination(1, nextLimit),
-    [updatePagination],
+    (nextLimit: number) =>
+      writeUrl((params) => {
+        params.set(pageParam, "1");
+        params.set(limitParam, String(Math.max(1, Math.floor(nextLimit))));
+      }),
+    [limitParam, pageParam, writeUrl],
   );
 
   const resetPagination = useCallback(
-    (nextLimit?: number) => {
-      const targetLimit = Math.max(1, Math.floor(nextLimit ?? defaultLimit));
-
-      setSearchParams((prev) => {
-        const nextParams = new URLSearchParams(prev);
-        const hasPageParam = nextParams.has(pageParam);
-        const hasLimitParam = nextParams.has(limitParam);
-        let hasChanges = false;
-
-        if (hasPageParam && nextParams.get(pageParam) !== "1") {
-          nextParams.set(pageParam, "1");
-          hasChanges = true;
-        }
-
-        if (hasLimitParam && nextParams.get(limitParam) !== String(targetLimit)) {
-          nextParams.set(limitParam, String(targetLimit));
-          hasChanges = true;
-        }
-
-        return hasChanges ? nextParams : prev;
-      }, { replace: true });
-    },
-    [defaultLimit, limitParam, pageParam, setSearchParams],
+    (nextLimit?: number) =>
+      writeUrl((params) => {
+        const targetLimit = String(Math.max(1, Math.floor(nextLimit ?? defaultLimit)));
+        if (params.has(pageParam)) params.set(pageParam, "1");
+        if (params.has(limitParam)) params.set(limitParam, targetLimit);
+      }),
+    [defaultLimit, limitParam, pageParam, writeUrl],
   );
 
   return {
@@ -169,4 +145,26 @@ export const usePagination = ({
     setLimit,
     resetPagination,
   };
+};
+
+/**
+ * Ro'yxat qisqarib (oxirgi qator o'chirildi, yozuvlar kamaydi) ochiq sahifa bo'sh qolsa — mavjud oxirgi sahifaga.
+ * Sahifa raqami URL'da bo'lgani uchun effektda: render paytida navigatsiya qilinmaydi.
+ */
+export const useLastPageFallback = ({
+  data,
+  page,
+  limit,
+  setPage,
+}: {
+  data: { items: readonly unknown[]; total: number } | undefined;
+  page: number;
+  limit: number;
+  setPage: (page: number) => void;
+}) => {
+  const lastPage =
+    data && data.items.length === 0 && data.total > 0 ? Math.max(1, Math.ceil(data.total / limit)) : null;
+  useEffect(() => {
+    if (lastPage !== null && lastPage < page) setPage(lastPage);
+  }, [lastPage, page, setPage]);
 };
