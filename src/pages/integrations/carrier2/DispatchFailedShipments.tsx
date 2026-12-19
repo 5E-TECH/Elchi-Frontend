@@ -1,5 +1,4 @@
 // dizayn-v2: superadmin-integrations-carrier2-detail, admin-integrations-carrier2-detail
-import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import axios from "axios";
@@ -22,6 +21,7 @@ import {
   type DataTableColumn,
 } from "../../../shared/ui/primitives";
 import { InlineAlert } from "../ui";
+import { usePagination } from "../../../shared/lib/usePagination";
 
 const PAGE_SIZE = 20;
 
@@ -33,7 +33,7 @@ const PAGE_SIZE = 20;
 export const DispatchFailedShipments = ({ integrationId, isActive }: { integrationId: string; isActive: boolean }) => {
   const { t, i18n } = useTranslation("integrations");
   const language = i18n.language;
-  const [page, setPage] = useState(1);
+  const { page, setPage } = usePagination({ key: "integrations", defaultLimit: PAGE_SIZE });
   const list = useProviderShipments({ integrationId, filter: "failed", page, limit: PAGE_SIZE }, { silentError: true });
   const retry = useRetryFailedShipments(integrationId);
   const rows = list.data?.items ?? [];

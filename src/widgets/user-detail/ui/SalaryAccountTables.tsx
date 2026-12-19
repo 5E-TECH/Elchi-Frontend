@@ -1,10 +1,11 @@
 // dizayn-v2: (maket yo'q) superadmin-payments-salaries-employee, superadmin-users-detail
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useMemo, type ReactNode } from "react";
 import { History, ReceiptText, RotateCcw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { SalaryChange, SalaryEntry, SalaryEntryKind, SalaryPayer } from "../../../entities/salary";
 import { cx } from "../../../shared/lib/cx";
 import { formatDateLocalized, formatDateTimeLocalized } from "../../../shared/lib/formatDateTime";
+import { usePagination } from "../../../shared/lib/usePagination";
 import {
   formatMoneyLocalized,
   formatNumberLocalized,
@@ -38,8 +39,8 @@ const useMoneyLanguage = () => {
 };
 
 /** Mijoz tomonida sahifalash (hisob bitta so'rovda keladi); ro'yxat qisqarsa — mavjud oxirgi sahifa. */
-const usePage = (total: number) => {
-  const [page, setPage] = useState(1);
+const usePage = (total: number, pageParam: string) => {
+  const { page, setPage } = usePagination({ key: "userAccounts", defaultLimit: SALARY_PAGE_SIZE, pageParam });
   const lastPage = Math.max(1, Math.ceil(total / SALARY_PAGE_SIZE));
   return [Math.min(page, lastPage), setPage] as const;
 };
@@ -81,7 +82,7 @@ export const SalaryEntriesCard = ({
 }) => {
   const { t } = useTranslation("salary");
   const language = useMoneyLanguage();
-  const [page, setPage] = usePage(entries.length);
+  const [page, setPage] = usePage(entries.length, "salary_page");
   const rows = useMemo(
     () => entries.slice((page - 1) * SALARY_PAGE_SIZE, page * SALARY_PAGE_SIZE),
     [entries, page],
@@ -303,7 +304,7 @@ const Diff = ({ from, to, initial }: { from: string | null; to: string | null; i
 export const SalaryChangesCard = ({ changes }: { changes: readonly SalaryChange[] }) => {
   const { t } = useTranslation("salary");
   const language = useMoneyLanguage();
-  const [page, setPage] = usePage(changes.length);
+  const [page, setPage] = usePage(changes.length, "salary_changes_page");
   const rows = useMemo(
     () => changes.slice((page - 1) * SALARY_PAGE_SIZE, page * SALARY_PAGE_SIZE),
     [changes, page],

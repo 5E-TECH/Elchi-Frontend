@@ -1,5 +1,5 @@
 // dizayn-v2: superadmin-mails-detail, superadmin-mails-detail-duplicates, superadmin-mails-detail-search, superadmin-mails-detail-search-empty, admin-mails-detail-duplicates, admin-mails-detail-search, admin-mails-detail-search-empty, registrator-mails-detail-duplicates, registrator-mails-detail-search, registrator-mails-detail-search-empty, manager-mails-detail-receive-duplicates, manager-mails-detail-receive-search, manager-mails-detail-receive-search-empty, superadmin-mails-detail-refused, superadmin-mails-detail-old, admin-mails-detail, admin-mails-refused-detail, admin-mails-old-detail, manager-mails-detail-receive, manager-mails-detail-refused-receive, manager-mails-detail-old, registrator-mails-detail, registrator-mails-detail-refused, registrator-mails-detail-old, courier-mails-detail-receive, courier-mails-detail-refused, courier-mails-detail-old
-import { memo, useCallback, useMemo, useState, type ReactNode, type RefObject } from "react";
+import { memo, useCallback, useMemo, type ReactNode, type RefObject } from "react";
 import { Link } from "react-router-dom";
 import { EyeOff, ListChecks, Phone, RotateCcw, ScanLine, SearchX, Trash2, X } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next";
@@ -7,6 +7,7 @@ import type { PostOrder } from "../../../../entities/mails";
 import { OrderStatusBadge } from "../../../../entities/order";
 import { cx } from "../../../../shared/lib/cx";
 import { formatMoneyLocalized, formatNumberLocalized } from "../../../../shared/lib/formatMoney";
+import { useUrlSort } from "../../../../shared/lib/urlState";
 import {
   Badge,
   Button,
@@ -201,6 +202,9 @@ const DUPLICATE_ROW =
 const defaultOrderHref = (order: PostOrder) => `/orders/edit/${order.id}`;
 
 /** Mijoz tomonidagi saralash qiymati (sana — ko'rsatilgan sana, summa — `total_price`). */
+const DEFAULT_SORT: DataTableSort = { key: "order", direction: "desc" };
+const SORT_COLUMNS: readonly string[] = ["order", "amount"];
+const NO_COLUMNS: readonly string[] = [];
 const sortValue = (order: PostOrder, key: string) =>
   key === "amount" ? Number(order.total_price) || 0 : new Date(orderRowDate(order) ?? 0).getTime() || 0;
 
@@ -256,7 +260,7 @@ const OrdersTable = memo(
     const isHistory = variant === "history";
     const isCourierCard = cardVariant === "courier";
     const selectable = !readOnly && !isHistory;
-    const [sort, setSort] = useState<DataTableSort | null>(sortable ? { key: "order", direction: "desc" } : null);
+    const [sort, setSort] = useUrlSort("sort", sortable ? DEFAULT_SORT : null, sortable ? SORT_COLUMNS : NO_COLUMNS);
 
     const count = useCallback((value: number) => formatNumberLocalized(value, { language }), [language]);
     const money = useCallback((value: unknown) => formatMoneyLocalized(value, { language }), [language]);

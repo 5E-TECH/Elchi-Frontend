@@ -11,6 +11,7 @@ import { api } from "../../../../shared/api/api";
 import { API_ENDPOINTS } from "../../../../shared/api";
 import { formatNumberLocalized } from "../../../../shared/lib/formatMoney";
 import { notify } from "../../../../shared/lib/notify";
+import { useUrlSearch } from "../../../../shared/lib/urlState";
 import {
   Badge,
   ErrorState,
@@ -70,7 +71,7 @@ const useRegionsQuery = (enabled: boolean) =>
 const MoveDistrictsTab = ({ regionsQuery }: { regionsQuery: ReturnType<typeof useRegionsQuery> }) => {
   const { t } = useTranslation("region");
   const queryClient = useQueryClient();
-  const [search, setSearch] = useState("");
+  const { text: search, setText: setSearch } = useUrlSearch();
   const [movingId, setMovingId] = useState<string | null>(null);
   const regions = useMemo(() => regionsQuery.data ?? [], [regionsQuery.data]);
   const filteredRegions = useMemo(() => filterBoardRegions(regions, search), [regions, search]);
@@ -279,15 +280,8 @@ const RegionSatoManagementPage = () => {
   const number = (value: number) => formatNumberLocalized(value, { language: i18n.language });
   const selectTab = (next: PageTab) => {
     if (next === tab) return;
-    setSearchParams(
-      (current) => {
-        const params = new URLSearchParams(current);
-        if (next === "sato") params.set("tab", "sato");
-        else params.delete("tab");
-        return params;
-      },
-      { replace: true },
-    );
+    // Qidiruv, filtr va sahifa har tabniki alohida — yangi tab toza ochiladi.
+    setSearchParams(next === "sato" ? { tab: "sato" } : {}, { replace: true });
   };
 
   return (

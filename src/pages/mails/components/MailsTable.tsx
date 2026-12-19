@@ -1,10 +1,11 @@
 // dizayn-v2: superadmin-mails-today, manager-mails-today, courier-mails-today, superadmin-mails-refused, admin-mails-refused, manager-mails-refused, courier-mails-refused
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useMemo, type ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import { formatDateTimeLocalized } from "../../../shared/lib/formatDateTime";
 import { formatMoneyLocalized, formatNumberLocalized } from "../../../shared/lib/formatMoney";
+import { useUrlSort } from "../../../shared/lib/urlState";
 import {
   Badge,
   DataTable,
@@ -74,6 +75,8 @@ export type MailsTableProps<R extends MailsTableRow> = {
 
 /** Sukut saralash — sana bo'yicha kamayish. */
 const DEFAULT_SORT: DataTableSort = { key: "createdAt", direction: "desc" };
+const SORT_COLUMNS: readonly string[] = ["createdAt", "orders", "amount", "status"];
+const NO_COLUMNS: readonly string[] = [];
 
 /** Qatordagi «ochish» havolasi — `IconButton size="sm"` (ghost) ko'rinishida, lekin `<a>` (yangi oynada ham ochiladi). */
 const ICON_LINK =
@@ -109,7 +112,7 @@ export const MailsTable = <R extends MailsTableRow>({
   const language = i18n.resolvedLanguage ?? i18n.language;
   const navigate = useNavigate();
   const canSort = sortable || statusSortable;
-  const [sort, setSort] = useState<DataTableSort | null>(sortable ? DEFAULT_SORT : null);
+  const [sort, setSort] = useUrlSort("sort", sortable ? DEFAULT_SORT : null, canSort ? SORT_COLUMNS : NO_COLUMNS);
 
   const sortedRows = useMemo(
     () => (canSort ? sortMailsRows(rows, sort, language) : [...rows]),

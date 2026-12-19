@@ -45,6 +45,9 @@ import { CarrierStateBadge } from "./carrierParts";
 import { carrierRows, filterCarrierRows, pullCounts, type CarrierFilter, type CarrierRow } from "./carrierRows";
 import { useLinkedCouriers } from "./useCarrierCouriers";
 import { CARRIER2_NEW_PATH } from "../carrier2/carrier2Links";
+import { useUrlSearch, useUrlState } from "../../../shared/lib/urlState";
+
+const CARRIER_FILTERS: readonly CarrierFilter[] = ["all", "pull", "push"];
 
 /**
  * «TASHQI YETKAZUVCHILAR» TABI (maket `*-integrations-carriers`; faqat superadmin va admin —
@@ -75,8 +78,8 @@ export const CarriersTab = ({
   const num = (value: number) => formatNumberLocalized(value, { language });
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [filter, setFilter] = useState<CarrierFilter>("all");
-  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useUrlState<CarrierFilter>("type", "all", { allowed: CARRIER_FILTERS });
+  const { text: query, setText: setQuery } = useUrlSearch();
   const [dialog, setDialog] = useState<DialogState>({ kind: "none" });
   /** Bir martalik kalit — faqat shu holatda; oyna yopilishi bilan `null`. */
   const [reveal, setReveal] = useState<CarrierKeyReveal | null>(null);

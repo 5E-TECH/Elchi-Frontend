@@ -11,6 +11,7 @@ import { api } from "../../../../shared/api/api";
 import { API_ENDPOINTS } from "../../../../shared/api";
 import { formatNumberLocalized } from "../../../../shared/lib/formatMoney";
 import { notify } from "../../../../shared/lib/notify";
+import { useUrlSearch } from "../../../../shared/lib/urlState";
 import {
   Badge,
   Button,
@@ -92,7 +93,7 @@ const RegionDistrictsPage = () => {
   const queryClient = useQueryClient();
   const confirm = useConfirm();
 
-  const [search, setSearch] = useState("");
+  const { text: search, setText: setSearch } = useUrlSearch();
   const [newName, setNewName] = useState("");
   const [newRegionId, setNewRegionId] = useState<string | null>(null);
   const [newCode, setNewCode] = useState("");

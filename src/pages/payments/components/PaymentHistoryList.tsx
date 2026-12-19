@@ -19,7 +19,8 @@ import {
 import { formatMoneyLocalized, formatSignedMoneyLocalized } from "../../../shared/lib/formatMoney";
 import { formatDateTimeLocalized } from "../../../shared/lib/formatDateTime";
 import { cx } from "../../../shared/lib/cx";
-import { scrollShellContentToTop } from "../../../shared/lib/usePagination";
+import { scrollShellContentToTop, usePagination } from "../../../shared/lib/usePagination";
+import { HISTORY_PAGE_PARAM } from "./historyUrl";
 import {
   Badge,
   Card,
@@ -295,7 +296,9 @@ const PaymentHistoryList = ({
   const { t } = useTranslation("payments");
   const viewerRole = useSelector((state: RootState) => state.role.role);
   const [selectedRow, setSelectedRow] = useState<PaymentRow | null>(null);
-  const [page, setPage] = useState(1);
+  // URL'da (`?history_page=`) — buyurtma tafsilotiga kirib qaytilganda sahifa joyida (ega 2026-12-19). Filtr va yangi to'lov
+  // uni sahifaning o'zi 1 ga qaytaradi; ro'yxat qisqarsa — oxirgi mavjud sahifa ko'rsatiladi.
+  const { page, setPage } = usePagination({ key: "cashbox", defaultLimit: pageSize, pageParam: HISTORY_PAGE_PARAM });
   // Sahifa almashganda ro'yxat boshi ko'rinsin (D-03; kassa tafsilotida tarix forma va balans harakati ostida).
   const listRef = useRef<HTMLUListElement>(null);
   const handlePageChange = (next: number) => {
@@ -304,12 +307,6 @@ const PaymentHistoryList = ({
   };
   // O'tkazma izi jufti — bitta qator (iz yo'q bo'lsa — aynan `data`, havola o'zgarmaydi).
   const rows = useMemo(() => collapsePassThroughPairs(data ?? EMPTY_ROWS), [data]);
-  // Ro'yxat almashsa (filtr, tab, to'lovdan keyin yangilanish) — 1-sahifa (effektsiz, render paytida).
-  const [seenRows, setSeenRows] = useState(rows);
-  if (seenRows !== rows && data !== undefined) {
-    setSeenRows(rows);
-    setPage(1);
-  }
 
   const size = Math.max(1, pageSize);
   const totalPages = Math.max(1, Math.ceil(rows.length / size));

@@ -1,5 +1,4 @@
 // dizayn-v2: superadmin-integrations-panel-shipments, admin-integrations-conn-shipments
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
@@ -34,6 +33,11 @@ import {
 } from "../../../shared/ui/primitives";
 import { ChartBlock, ColumnGrid, FilterChips, InlineAlert, LegendList, PanelSection, SectionHead, SegBar } from "../ui";
 import type { Connection } from "../useConnections";
+import { usePagination } from "../../../shared/lib/usePagination";
+import { useUrlState } from "../../../shared/lib/urlState";
+
+const RESETS_PAGE = ["page"] as const;
+const SHIPMENT_FILTERS: readonly ShipmentFilter[] = ["all", "not_sent", "failed", "delivered", "mismatch"];
 
 /**
  * POSILKALAR — ulanish bo'yicha posilkalar (maket `*-panel-shipments`).
@@ -163,8 +167,8 @@ const ShipmentCharts = ({ counts }: { counts: ShipmentCounts }) => {
 const ProviderShipments = ({ connection }: { connection: Connection }) => {
   const { t, i18n } = useTranslation("integrations");
   const language = i18n.language;
-  const [filter, setFilter] = useState<ShipmentFilter>("all");
-  const [page, setPage] = useState(1);
+  const [filter, setFilter] = useUrlState<ShipmentFilter>("status", "all", { allowed: SHIPMENT_FILTERS, resets: RESETS_PAGE });
+  const { page, setPage } = usePagination({ key: "integrations", defaultLimit: PAGE_SIZE });
   const role = useSelector((state: RootState) => state.role.role);
   const canSeePhone = PHONE_ROLES.has(String(role ?? ""));
 
@@ -352,10 +356,7 @@ const ProviderShipments = ({ connection }: { connection: Connection }) => {
         <FilterChips
           ariaLabel={t("console.shipmentsFilterAria")}
           value={filter}
-          onChange={(v) => {
-            setFilter(v);
-            setPage(1);
-          }}
+          onChange={setFilter}
           options={chipOptions}
           trailing={
             <>
@@ -427,7 +428,7 @@ const ProviderShipments = ({ connection }: { connection: Connection }) => {
 /** Kiruvchi: hamkordan kelgan posilkalar bog'lanishi. */
 const PartnerShipments = ({ connection }: { connection: Connection }) => {
   const { t, i18n } = useTranslation("integrations");
-  const [page, setPage] = useState(1);
+  const { page, setPage } = usePagination({ key: "integrations", defaultLimit: PAGE_SIZE });
   const list = usePartnerShipments({ partnerId: connection.id, page, limit: PAGE_SIZE }, { silentError: true });
   const rows = list.data?.items ?? [];
   const total = list.data?.pagination.total ?? rows.length;

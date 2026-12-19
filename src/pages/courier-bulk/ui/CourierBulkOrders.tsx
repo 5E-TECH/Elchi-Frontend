@@ -1,5 +1,5 @@
 // dizayn-v2: courier-courier-bulk-main, manager-courier-bulk-main
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { Inbox, RotateCcw, SearchX } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cx } from "../../../shared/lib/cx";
@@ -7,6 +7,7 @@ import { ReplacementTag } from "../../../entities/order/ui/ReplacementTag";
 import { formatDateTimeLocalized } from "../../../shared/lib/formatDateTime";
 import { formatMoneyLocalized, formatNumberLocalized } from "../../../shared/lib/formatMoney";
 import { formatPhone } from "../../../shared/lib/formatPhone";
+import { useUrlSearch, useUrlSort, useUrlState } from "../../../shared/lib/urlState";
 import { getBackendErrorMessage } from "../../scan/lib/scanResource";
 import {
   Badge,
@@ -57,6 +58,8 @@ type CourierBulkOrdersProps = {
 };
 
 const DEFAULT_SORT: CourierBulkSort = { key: "createdAt", direction: "desc" };
+const SORT_KEYS: readonly CourierBulkSort["key"][] = ["createdAt", "amount"];
+const RESULT_FILTERS: readonly CourierBulkResultFilter[] = ["all", "sold", "cancel", "tomorrow", "unmarked"];
 
 /** «Natija» filtri variantlari; `""` — «Barchasi». */
 type ResultOption = Exclude<CourierBulkResultFilter, "all"> | "";
@@ -94,9 +97,9 @@ export const CourierBulkOrders = ({
 }: CourierBulkOrdersProps) => {
   const { t, i18n } = useTranslation("courierBulk");
   const language = i18n.resolvedLanguage ?? i18n.language;
-  const [search, setSearch] = useState("");
-  const [result, setResult] = useState<CourierBulkResultFilter>("all");
-  const [sort, setSort] = useState<CourierBulkSort | null>(DEFAULT_SORT);
+  const { text: search, setText: setSearch } = useUrlSearch();
+  const [result, setResult] = useUrlState<CourierBulkResultFilter>("result", "all", { allowed: RESULT_FILTERS });
+  const [sort, setSort] = useUrlSort("sort", DEFAULT_SORT, SORT_KEYS);
 
   const money = (value: unknown) => formatMoneyLocalized(value, { language });
   const dateTime = (order: CourierBulkOrder) =>
@@ -350,7 +353,7 @@ export const CourierBulkOrders = ({
               getRowKey={(order) => String(order.id)}
               label={t("list.label")}
               sort={sort as DataTableSort | null}
-              onSortChange={(next) => setSort(next as CourierBulkSort | null)}
+              onSortChange={setSort}
               busy={refreshing}
             />
           )

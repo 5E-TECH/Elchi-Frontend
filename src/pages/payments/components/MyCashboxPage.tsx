@@ -40,7 +40,8 @@ import {
   resolveMoneyLanguage,
 } from "../../../shared/lib/formatMoney";
 import { useDashboard, type MarketSaleAmounts } from "../../../entities/dashboard";
-import { scrollShellContentToTop } from "../../../shared/lib/usePagination";
+import { useUrlDateRange, useUrlSort, useUrlState } from "../../../shared/lib/urlState";
+import { scrollShellContentToTop, usePagination } from "../../../shared/lib/usePagination";
 import {
   Badge,
   Button,
@@ -136,6 +137,9 @@ const PAYMENT_HISTORY_SOURCE_TYPES = "courier_payment,market_payment,branch_to_m
 const PAGE_SIZE = 10;
 const MASK = "••••••";
 const DEFAULT_SORT: DataTableSort = { key: "date", direction: "desc" };
+const SORT_COLUMNS = ["date", "amount"] as const;
+const HISTORY_TABS: readonly HistoryTab[] = ["all", "payments"];
+const RESETS_PAGE = ["page"] as const;
 
 const EXPECTED_CASHBOX_TYPE: Record<CashboxRole, string> = {
   market: "markets",
@@ -661,11 +665,11 @@ const MyCashboxPage = () => {
       ? undefined
       : (marketSaleQuery.data?.data?.myStat?.amounts ?? null);
 
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
-  const [historyTab, setHistoryTab] = useState<HistoryTab>("all");
-  const [sort, setSort] = useState<DataTableSort | null>(DEFAULT_SORT);
-  const [page, setPage] = useState(1);
+  // Filtr, saralash va sahifa URL'da — buyurtma tafsilotidan qaytilganda joyida (ega 2026-12-19).
+  const [{ from: dateFrom, to: dateTo }, changeDates] = useUrlDateRange(undefined, { resets: RESETS_PAGE });
+  const [historyTab, changeTab] = useUrlState<HistoryTab>("history", "all", { allowed: HISTORY_TABS, resets: RESETS_PAGE });
+  const [sort, changeSort] = useUrlSort("sort", DEFAULT_SORT, SORT_COLUMNS, { resets: RESETS_PAGE });
+  const { page, setPage } = usePagination({ key: "cashbox", defaultLimit: PAGE_SIZE });
   const [selectedRow, setSelectedRow] = useState<PaymentRow | null>(null);
   // Sahifa almashganda tarix kartasining boshi ko'rinsin (D-03; karta balans kartasi ostida).
   const historyCardRef = useRef<HTMLElement>(null);
@@ -732,20 +736,6 @@ const MyCashboxPage = () => {
     },
     [profile, role, roleState.name, t],
   );
-
-  const changeTab = (next: HistoryTab) => {
-    setHistoryTab(next);
-    setPage(1);
-  };
-  const changeDates = (from: string, to: string) => {
-    setDateFrom(from);
-    setDateTo(to);
-    setPage(1);
-  };
-  const changeSort = (next: DataTableSort | null) => {
-    setSort(next);
-    setPage(1);
-  };
 
   /* ── Qator ko'rinishi ── */
 
@@ -1189,7 +1179,7 @@ const MyCashboxPage = () => {
       )}
       action={
         hasDateFilter ? (
-          <Button variant="secondary" onClick={() => changeDates("", "")}>
+          <Button variant="secondary" onClick={() => changeDates({ from: "", to: "" })}>
             {t("v2MyCashbox.history.clearDates")}
           </Button>
         ) : undefined
@@ -1245,7 +1235,7 @@ const MyCashboxPage = () => {
         actions={
           <DateRange
             value={{ from: dateFrom, to: dateTo }}
-            onChange={({ from, to }) => changeDates(from, to)}
+            onChange={changeDates}
             placeholder={t("v2MyCashbox.dateAll")}
             className="w-[260px] max-md:w-full"
             triggerClassName="whitespace-nowrap"

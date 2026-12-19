@@ -59,9 +59,8 @@ const SmsPage = () => {
         items={items}
         value={active}
         onValueChange={(key) => {
-          const next = new URLSearchParams(params);
-          next.set("tab", key);
-          setParams(next, { replace: true });
+          // Davr, qidiruv va sahifa har tabniki alohida — yangi tab toza ochiladi.
+          setParams({ tab: key }, { replace: true });
         }}
         ariaLabel={t("tabsLabel")}
         idPrefix={TABS_ID}

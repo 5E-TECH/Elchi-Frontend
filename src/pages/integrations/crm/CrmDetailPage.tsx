@@ -44,6 +44,10 @@ import { CRM_TAB_PATH, crmSetupPath } from "./crmLinks";
 import { CRM_ROW_TONE, crmRowState, dealEventAction, pipelineOf, resumeStep } from "./crmModel";
 import { CrmDistrictDialog } from "./CrmDistrictDialog";
 import { BitrixWebhookDialog } from "./BitrixWebhookDialog";
+import { usePagination } from "../../../shared/lib/usePagination";
+import { useUrlState } from "../../../shared/lib/urlState";
+
+const RESETS_PAGE = ["page"] as const;
 
 const PAGE_SIZE = 20;
 const FILTERS: readonly CrmDealEventFilter[] = ["skipped", "pending", "created", "ignored", "all"];
@@ -253,8 +257,8 @@ const DealEvents = ({ integration }: { integration: CrmIntegration }) => {
   const language = i18n.language;
   const id = String(integration.id);
   const cfg = integration.crm_config!;
-  const [filter, setFilter] = useState<CrmDealEventFilter>("skipped");
-  const [page, setPage] = useState(1);
+  const [filter, setFilter] = useUrlState<CrmDealEventFilter>("status", "skipped", { allowed: FILTERS, resets: RESETS_PAGE });
+  const { page, setPage } = usePagination({ key: "integrations", defaultLimit: PAGE_SIZE });
   const [mapping, setMapping] = useState<CrmDealEvent | null>(null);
   const list = useCrmDealEvents(id, { status: filter, page, limit: PAGE_SIZE }, { silentError: true });
   const reprocess = useCrmReprocess(id);
@@ -365,10 +369,7 @@ const DealEvents = ({ integration }: { integration: CrmIntegration }) => {
         <SegmentedControl
           ariaLabel={t("crm.events.filterAria")}
           value={filter}
-          onValueChange={(value) => {
-            setFilter(value);
-            setPage(1);
-          }}
+          onValueChange={setFilter}
           options={filterOptions}
           fullWidth={false}
           className="max-md:hidden"
@@ -376,10 +377,7 @@ const DealEvents = ({ integration }: { integration: CrmIntegration }) => {
         <div className="w-full md:hidden">
           <Select
             value={filter}
-            onChange={(value) => {
-              setFilter((value ?? "skipped") as CrmDealEventFilter);
-              setPage(1);
-            }}
+            onChange={(value) => setFilter((value ?? "skipped") as CrmDealEventFilter)}
             options={filterOptions}
             aria-label={t("crm.events.filterAria")}
           />

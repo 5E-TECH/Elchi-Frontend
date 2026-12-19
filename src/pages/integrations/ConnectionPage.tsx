@@ -71,14 +71,8 @@ const ConnectionPage = () => {
 
   const setTab = useCallback(
     (next: string) => {
-      setSearchParams(
-        (prev) => {
-          const params = new URLSearchParams(prev);
-          params.set("t", next);
-          return params;
-        },
-        { replace: true },
-      );
+      // Filtr va sahifa har tabniki alohida — yangi tab toza ochiladi.
+      setSearchParams({ t: next }, { replace: true });
     },
     [setSearchParams],
   );

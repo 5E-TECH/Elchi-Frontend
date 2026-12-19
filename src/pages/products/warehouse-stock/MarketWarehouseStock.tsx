@@ -1,5 +1,5 @@
 // dizayn-v2: market-products-warehouse-stock
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { Info, Lock, Package, SearchX, Tag, TriangleAlert, Warehouse as WarehouseIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
@@ -13,6 +13,8 @@ import {
 } from "../../../entities/warehouse";
 import { cx } from "../../../shared/lib/cx";
 import { formatNumberLocalized } from "../../../shared/lib/formatMoney";
+import { useUrlFlag, useUrlSearch } from "../../../shared/lib/urlState";
+import { usePagination } from "../../../shared/lib/usePagination";
 import {
   Button,
   Card,
@@ -34,7 +36,7 @@ import { MarketProductsTabs } from "./MarketProductsTabs";
 import { MARKET_WAREHOUSE_VIEW, shortWarehouseName } from "./marketStockView";
 
 const PAGE_SIZES = [50, 100] as const;
-const SEARCH_DEBOUNCE_MS = 400;
+const RESETS_PAGE = ["page"] as const;
 const TOTALS_KEY = "__totals__";
 
 /** `.el-chip` (`aria-pressed`, CODE-MAP 2.2). */
@@ -74,21 +76,15 @@ export const MarketWarehouseStock = ({
   const language = i18n.resolvedLanguage ?? i18n.language;
   const number = (value: number) => formatNumberLocalized(value, { language });
   const isPhone = useIsPhone();
-  const [searchText, setSearchText] = useState("");
-  const [search, setSearch] = useState("");
-  const [lowOnly, setLowOnly] = useState(false);
-  const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState<number>(PAGE_SIZES[0]);
-  const searchTimer = useRef<number | undefined>(undefined);
-
-  const commitSearch = (value: string) => {
-    window.clearTimeout(searchTimer.current);
-    const next = value.trim();
-    if (next !== search) {
-      setSearch(next);
-      setPage(1);
-    }
-  };
+  const { text: searchText, value: search, setText: setSearchText, commit: commitSearch } = useUrlSearch({
+    resets: RESETS_PAGE,
+  });
+  const [lowOnly, setLowOnly] = useUrlFlag("low", { resets: RESETS_PAGE });
+  const { page, limit, setPage, setLimit } = usePagination({
+    key: "warehouseStock",
+    defaultLimit: PAGE_SIZES[0],
+    allowedLimits: PAGE_SIZES,
+  });
 
   const query = useMarketWarehouseStock({ page, limit, ...(search ? { search } : {}), ...(lowOnly ? { low_only: true } : {}) });
   const { data, isFetching, isPlaceholderData } = query;
@@ -307,10 +303,7 @@ export const MarketWarehouseStock = ({
                 pageSize={limit}
                 total={total}
                 onPageChange={setPage}
-                onPageSizeChange={(next) => {
-                  setLimit(next);
-                  setPage(1);
-                }}
+                onPageSizeChange={setLimit}
                 pageSizeOptions={PAGE_SIZES}
                 disabled={isFetching}
                 summary={(range) => t("market.pagination", range)}
@@ -329,11 +322,7 @@ export const MarketWarehouseStock = ({
           <TextInput
             mode="search"
             value={searchText}
-            onValueChange={(value) => {
-              setSearchText(value);
-              window.clearTimeout(searchTimer.current);
-              searchTimer.current = window.setTimeout(() => commitSearch(value), SEARCH_DEBOUNCE_MS);
-            }}
+            onValueChange={setSearchText}
             onClear={() => commitSearch("")}
             onSearch={commitSearch}
             placeholder={t("market.searchPlaceholder")}
@@ -343,10 +332,7 @@ export const MarketWarehouseStock = ({
           <Pressable
             aria-pressed={lowOnly}
             className={CHIP}
-            onClick={() => {
-              setLowOnly((value) => !value);
-              setPage(1);
-            }}
+            onClick={() => setLowOnly(!lowOnly)}
           >
             <TriangleAlert size={14} aria-hidden="true" className="shrink-0" />
             {t("market.lowOnly")}
@@ -367,10 +353,8 @@ export const MarketWarehouseStock = ({
                   <Button
                     variant="secondary"
                     onClick={() => {
-                      setSearchText("");
-                      setSearch("");
+                      commitSearch("");
                       setLowOnly(false);
-                      setPage(1);
                     }}
                   >
                     {t("list.clearFilters")}

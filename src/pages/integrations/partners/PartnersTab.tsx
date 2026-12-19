@@ -1,5 +1,5 @@
 // dizayn-v2: superadmin-integrations-deliver, superadmin-integrations-markets, admin-integrations-deliver, admin-integrations-markets
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQueries } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -40,6 +40,7 @@ import {
 import { HEALTH_KEY, HEALTH_TONE, connectionPath } from "../connectionMeta";
 import { FlowBox, InlineAlert } from "../ui";
 import { isConfigured, type Connection } from "../useConnections";
+import { useUrlSearch } from "../../../shared/lib/urlState";
 
 /**
  * «BIZ YETKAZAMIZ» va «MARKETPLACE'LAR» TABLARI (maketlar `*-integrations-deliver`, `*-integrations-markets`) — Hamkor
@@ -73,7 +74,7 @@ export const PartnersTab = ({
   const language = i18n.language;
   const num = (value: number) => formatNumberLocalized(value, { language });
   const navigate = useNavigate();
-  const [query, setQuery] = useState("");
+  const { text: query, setText: setQuery } = useUrlSearch();
   const marketplace = kind === "marketplace";
   const prefix = marketplace ? "partners.markets" : "partners.deliver";
   const metricsQuery = useIntegrationMetrics(undefined, { silentError: true });

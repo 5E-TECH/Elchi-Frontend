@@ -180,8 +180,8 @@ Safari'da manzil paneli ostida qoladi (`src/test/viewportHeightGuard.test.ts`).
 
 **Ro'yxat holati URL'da (ega, 2026-12-19).** Filtr, qidiruv, tab, saralash, sahifa va qatorlar soni — `useState` da
 emas, URL'da: ichiga kirib orqaga qaytilganda, F5 da va havola ulashilganda ro'yxat avvalgi holida ochiladi. Tayyor
-yechim — `src/shared/lib/urlState.ts` (`useUrlState`, `useUrlFlag`, `useUrlSort`, `useUrlSearch` — maydon darhol, URL
-yozish to'xtagach) va `usePagination`. Yozish doim `replace` (har harf tarixga yozuv qo'shmaydi); filtr almashsa sahifa
+yechim — `src/shared/lib/urlState.ts` (`useUrlState`, `useUrlFlag`, `useUrlSort`, `useUrlDateRange` — sukut davr yozilmaydi,
+`useUrlSearch` — maydon darhol, URL yozish to'xtagach) va `usePagination`. Yozish doim `replace` (har harf tarixga yozuv qo'shmaydi); filtr almashsa sahifa
 `resets` bilan tozalanadi yoki `useFilterChangeEffect` bilan 1 ga qaytadi — sahifa ochilganda va «Orqaga» da emas. Bir
 sahifada bir nechta ro'yxat bo'lsa kalitlar boshqacha (`stock_page`, `out_page`). Summa, telefon kabi forma
 ma'lumoti URL'ga yozilmaydi; oyna ichidagi tanlov ro'yxatlari — `useState` da qoladi.
