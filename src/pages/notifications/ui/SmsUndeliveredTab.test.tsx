@@ -121,6 +121,23 @@ describe("SmsUndeliveredTab — yetkazilmagan SMS'lar (2026-12-19 BE-10)", () =>
     expect(api.get.mock.calls.at(-1)?.[1].params.search).toBeUndefined();
   });
 
+  it("davr: tez tanlovda «Barchasi» yo'q (davr doim bor), «Bu oy» so'rovni o'zgartiradi", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<SmsUndeliveredTab />);
+    await screen.findByRole("table");
+
+    await user.click(screen.getByRole("button", { name: /^Davr/ }));
+    const presets = within(screen.getByRole("dialog")).getByRole("group", { name: "Tez tanlov" });
+    expect(within(presets).getAllByRole("button").map((chip) => chip.textContent)).toEqual([
+      "Bugun",
+      "Bu hafta",
+      "Bu oy",
+    ]);
+
+    await user.click(within(presets).getByRole("button", { name: "Bu oy" }));
+    await waitFor(() => expect(api.get.mock.calls.at(-1)?.[1].params.from).toMatch(/-01T00:00:00\+05:00$/));
+  });
+
   it("bo'sh davr — «Yetkazilmagan SMS yo'q»", async () => {
     api.get.mockResolvedValue(page([]));
     renderWithProviders(<SmsUndeliveredTab />);
