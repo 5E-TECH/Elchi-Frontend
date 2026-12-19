@@ -1431,29 +1431,6 @@ const NotificationDispatchForm = ({ renderPreview }: NotificationDispatchFormPro
                 </Field>
               )}
             />
-            {isAudience ? null : (
-              <Controller
-                control={control}
-                name="group_key"
-                render={({ field }) => (
-                  <Field
-                    label={t("dispatch.groupKey")}
-                    required
-                    hint={t("dispatch.groupKeyHint")}
-                    error={errors.group_key?.message}
-                  >
-                    <TextInput
-                      name={field.name}
-                      value={field.value}
-                      onValueChange={field.onChange}
-                      onBlur={field.onBlur}
-                      maxLength={DISPATCH_LIMITS.groupKey}
-                      disabled={locked}
-                    />
-                  </Field>
-                )}
-              />
-            )}
           </Card>
 
           <Card title={t("dispatch.sectionPreview")} bodyClassName="flex flex-col gap-4">

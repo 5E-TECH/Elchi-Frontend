@@ -13,6 +13,7 @@ import {
   type NotificationCategory,
   type NotificationPriority,
 } from "../../../entities/notification-inbox";
+import { isInAppLink } from "../../../entities/notification-inbox/lib/inAppLink";
 
 /** Backend DTO chegaralari (notification-service DispatchNotificationDto). */
 export const DISPATCH_LIMITS = { title: 255, body: 4096, link: 512, groupKey: 255 } as const;
@@ -59,9 +60,18 @@ export type DispatchFormValues = {
 };
 
 /** Qayta yuborishda dublikat bo'lmasligi uchun: bir forma — bitta kalit. */
+/**
+ * (2026-12-19 FE-12) Guruh kaliti — texnik, formada KO'RINMAYDI. Avval majburiy maydon edi: eski kalit
+ * yozilsa yangi xabar o'rniga eskisi jimgina yangilanardi; bir soniyada ikki yuborish ham to'qnashardi.
+ * Endi har forma uchun takrorlanmas (vaqt + tasodifiy qo'shimcha).
+ */
 export const createGroupKey = (now = new Date()) => {
   const pad = (value: number) => String(value).padStart(2, "0");
-  return `xabar-${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+  const random =
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID().slice(0, 8)
+      : Math.random().toString(36).slice(2, 10);
+  return `xabar-${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}-${random}`;
 };
 
 export const createDefaultValues = (): DispatchFormValues => ({
@@ -120,10 +130,12 @@ export const createDispatchSchema = (t: Translate) =>
       .max(DISPATCH_LIMITS.body, t("dispatch.errors.tooLong", { max: DISPATCH_LIMITS.body })),
     category: yup.string<NotificationCategory>().oneOf([...NOTIFICATION_CATEGORIES]).required(),
     priority: yup.string<NotificationPriority>().oneOf([...NOTIFICATION_PRIORITIES]).required(),
+    // (FE-8) Faqat ilova ichidagi yo'l (`/orders/1`) — qo'ng'iroqcha va quti boshqasini ochmaydi.
     link: yup
       .string()
       .default("")
       .trim()
+      .test("in-app-link", t("dispatch.errors.link"), (value) => !value || isInAppLink(value))
       .max(DISPATCH_LIMITS.link, t("dispatch.errors.tooLong", { max: DISPATCH_LIMITS.link })),
     // Kampaniyada guruh kaliti yo'q (backend `campaign:<id>` ni o'zi qo'yadi) — faqat sinxron yuborishda majburiy.
     group_key: yup
