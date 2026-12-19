@@ -22,7 +22,7 @@ import { notify } from "../../shared/lib/notify";
  *  - `finance.payment.corrected` — to'lov qaytarildi yoki summasi tahrirlandi (T6-FE-3, 2wgTzcG0; payload summasiz:
  *    `{ correction_id, action, payment_kind, cashbox_type, branch_id?, cashbox_ids, at }`): faqat kassa so'rovlari
  *    (qoldiqlar, tarix, ochiq tafsilot) REST'dan qayta o'qiladi, smena holati so'ralmaydi, xabar yo'q. Filial qabul
- *    qilgan to'lovda hodisa superadmin/adminga kelmaydi (backend xonalari) — tuzatish so'rovining o'zi kassani
+ *    qilgan to'lovda hodisa superadmin/adminga kelmaydi (backend xonalari; filialdan bosh ofisga o'tkazmada — ikkalasiga) — tuzatish so'rovining o'zi kassani
  *    yangilashi kerak (T6-FE-2).
  *
  * ⚠️ Modul `RealtimeSync` da socket.io bilan birga DINAMIK yuklanadi (kirgandan keyin): statik import moliya

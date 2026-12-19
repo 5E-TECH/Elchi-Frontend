@@ -1881,7 +1881,7 @@
     },
     "settings": {
       "title": "Payment correction window",
-      "subtitle": "Within this window a superadmin can reverse money received from a courier or a payment to a market, or correct its amount",
+      "subtitle": "Within this window a superadmin can reverse money received from a courier, a payment to a market or a branch to HQ transfer, or correct its amount",
       "period": "Window",
       "days_one": "{{value}} day",
       "days_other": "{{value}} days",
@@ -1891,7 +1891,7 @@
       "customSuffix": "days",
       "customHint": "From 1 to 365",
       "customError": "Enter a whole number from 1 to 365",
-      "note": "Only money received from couriers and payments to markets. Sales, salaries, manual income and expenses can't be corrected. A shorter window applies to all payments immediately.",
+      "note": "Only money received from couriers, payments to markets and branch to HQ transfers. Sales, salaries, manual income and expenses can't be corrected. A shorter window applies to all payments immediately.",
       "updated": "Last change: {{value}}",
       "neverChanged": "Default value — nobody has changed it yet",
       "loadError": "Couldn't load the window",
@@ -1926,7 +1926,8 @@
       "hintBoth": "Saved to the log; the courier and the market see it in the app, it is not sent to Telegram",
       "hintGeneric": "Saved to the log, it is not sent to Telegram",
       "hintMarketBranch": "Saved to the log; the market and the branch manager see it in the app, not in Telegram",
-      "hintAll": "Saved to the log; the courier, the market and the branch manager see it in the app, not in Telegram"
+      "hintAll": "Saved to the log; the courier, the market and the branch manager see it in the app, not in Telegram",
+      "hintBranch": "Saved to the log; the branch manager sees it in the app, it is not sent to Telegram"
     },
     "consequence": {
       "courierBack": "{{amount}} goes back to the cashbox of {{courier}}",
@@ -1939,7 +1940,9 @@
       "notifyGeneric": "The parties of the payment are notified in the app, and in Telegram if connected. The reason is shown only in the app",
       "branchUnchanged": "The {{branch}} cashbox does not change",
       "notifyMarketBranch": "The market owner and the branch manager get a notification: in the app, and in Telegram if connected. The reason is only shown in the app",
-      "notifyAll": "The courier, the market owner and the branch manager get a notification: in the app, and in Telegram if connected. The reason is only shown in the app"
+      "notifyAll": "The courier, the market owner and the branch manager get a notification: in the app, and in Telegram if connected. The reason is only shown in the app",
+      "notifyBranch": "The branch manager is notified in the app, and in Telegram if connected. The reason is shown only in the app",
+      "branchDebtUp": "The amount the branch must hand over to HQ grows by {{amount}}"
     },
     "reverse": {
       "title": "Reverse payment",
@@ -1956,7 +1959,8 @@
         "generic": "The money goes back the other way. The original entry is kept — a reversal entry is added.",
         "marketBranch": "The money returns to the {{branch}} cashbox; the amount owed to {{market}} grows by {{amount}}.",
         "clickToMarketBranch": "{{amount}} returns to {{courier}}'s cashbox; the amount owed to {{market}} grows by the same; the {{branch}} cashbox does not change.",
-        "branchToMarket": "The money returns to the {{branch}} cashbox and the amount the branch must hand over to HQ grows by {{amount}}; the amount owed to {{market}} grows by the same. The main cashbox does not change."
+        "branchToMarket": "The money returns to the {{branch}} cashbox and the amount the branch must hand over to HQ grows by {{amount}}; the amount owed to {{market}} grows by the same. The main cashbox does not change.",
+        "branchToMain": "The money goes back from the main cashbox to the cashbox of {{branch}}; the amount the branch must hand over to HQ grows by {{amount}}. The original entry is kept — a reversal entry is added."
       },
       "consequence": {
         "mainOutCash": "{{amount}} in cash is written off the main cashbox — in the current shift",
@@ -1967,7 +1971,7 @@
         "marketOrders": "The last paid orders go back to «Partly paid» or «Sold»",
         "generic": "The money goes back between the cashboxes — in the current shift",
         "history": "The original entry is kept — the list shows «Reversed» and «Reversal entry»",
-        "branchIn": "{{amount}} returns to the {{branch}} cashbox",
+        "branchIn": "{{amount}} returns to the cashbox of {{branch}}",
         "branchOwesHq": "{{branch}} will have to hand over {{amount}} to HQ again"
       },
       "toast": {
@@ -1978,7 +1982,8 @@
         "generic": "#{{id}}: {{amount}} went back.",
         "marketBranch": "{{amount}} returned to the {{branch}} cashbox. The market and the branch manager were notified.",
         "clickToMarketBranch": "{{amount}} returned to {{courier}}'s cashbox. The courier, the market and the branch manager were notified.",
-        "branchToMarket": "{{amount}} returned to the {{branch}} cashbox. The market and the branch manager were notified."
+        "branchToMarket": "{{amount}} returned to the {{branch}} cashbox. The market and the branch manager were notified.",
+        "branchToMain": "{{amount}} went back to the cashbox of {{branch}}. The branch manager has been notified."
       }
     },
     "correct": {
@@ -2002,7 +2007,9 @@
         "courierBranchDecrease": "{{diff}} goes back to the cashbox of {{courier}}, {{diff}} leaves the cashbox of {{branch}}",
         "courierBranchIncrease": "Another {{diff}} leaves the cashbox of {{courier}}, {{diff}} enters the cashbox of {{branch}}",
         "clickToMarketDecrease": "{{diff}} goes back to the cashbox of {{courier}}, the amount owed to {{market}} grows by {{diff}}; the main cashbox does not change",
-        "clickToMarketIncrease": "Another {{diff}} leaves the cashbox of {{courier}}, the amount owed to {{market}} drops by {{diff}}; the main cashbox does not change"
+        "clickToMarketIncrease": "Another {{diff}} leaves the cashbox of {{courier}}, the amount owed to {{market}} drops by {{diff}}; the main cashbox does not change",
+        "branchToMainDecrease": "{{diff}} goes back to the cashbox of {{branch}}, {{diff}} leaves the main cashbox",
+        "branchToMainIncrease": "Another {{diff}} leaves the cashbox of {{branch}}, {{diff}} enters the main cashbox"
       },
       "consequence": {
         "mainBack": "{{diff}} goes back to the main cashbox — in the current shift",
@@ -2016,14 +2023,17 @@
         "branchOut": "{{diff}} leaves the cashbox of {{branch}}",
         "branchIn": "{{diff}} enters the cashbox of {{branch}}",
         "notifyCourier": "The courier is notified in the app, and in Telegram if connected",
-        "history": "The original entry is kept: a reversal entry ({{reversal}}) and a new payment ({{replacement}}) are added"
+        "history": "The original entry is kept: a reversal entry ({{reversal}}) and a new payment ({{replacement}}) are added",
+        "branchMore": "Another {{diff}} leaves the cashbox of {{branch}}",
+        "branchDebtDown": "The amount the branch must hand over to HQ drops by {{diff}}"
       },
       "toast": {
         "title": "Amount corrected",
         "courier": "#{{id}}: {{from}} → {{to}}. The courier has been notified.",
         "market": "#{{id}}: {{from}} → {{to}}. The market has been notified.",
         "clickToMarket": "#{{id}}: {{from}} → {{to}}. The courier and the market have been notified.",
-        "generic": "#{{id}}: {{from}} → {{to}}."
+        "generic": "#{{id}}: {{from}} → {{to}}.",
+        "branchToMain": "#{{id}}: {{from}} → {{to}}. The branch manager has been notified."
       }
     },
     "deadline": {
@@ -2093,7 +2103,8 @@
         "unsupported": "This kind of record can be neither reversed nor edited.",
         "amountTitle": "The amount can't be corrected",
         "amountBody": "The courier can't hand over this amount now — reverse the payment in full.",
-        "reverseOnly": "This payment can only be reversed — its amount cannot be edited. Reverse it and enter the correct amount again."
+        "reverseOnly": "This payment can only be reversed — its amount cannot be edited. Reverse it and enter the correct amount again.",
+        "branchCashboxDeleted": "The branch cashbox has been deleted."
       },
       "legacy": {
         "title": "Old entry",
@@ -2104,7 +2115,8 @@
         "titleGeneric": "The amount is over the limit",
         "bodyMarket": "The limit is the balance owed to {{market}} plus the current payment. Press «Back» and change the amount.",
         "bodyCourier": "The limit is the balance in the cashbox of {{courier}} plus the current payment. Press «Back» and change the amount.",
-        "bodyGeneric": "The limit is the cashbox balances plus the current payment. Press «Back» and change the amount."
+        "bodyGeneric": "The limit is the cashbox balances plus the current payment. Press «Back» and change the amount.",
+        "bodyBranch": "The limit is the balance in the cashbox of {{branch}} plus the current payment. Press «Back» and change the amount."
       },
       "sameAmount": {
         "title": "The new amount equals the current one",

@@ -425,6 +425,120 @@ describe("2026-11-26 — filial ishtirokidagi to'lovni qaytarish (A, B, C)", () 
   });
 });
 
+describe("⭐ 2026-12-19 — «Filialdan bosh ofisga o'tkazma»: qaytarish va summani tahrirlash", () => {
+  const branchPayment = (payment_method: string, name: string | null = "Urgut filiali") => ({
+    kind: "branch_payment",
+    variant: "branch",
+    payment_method,
+    amount: 15000000,
+    receiver: { cashbox_type: "branch", branch_id: "15", name },
+    courier: null,
+    market: null,
+  });
+  const textsOf = (items: Array<{ text: string }>) => plain(items.map((item) => item.text));
+
+  it("qaytarish, naqd: «Filial kassasi → Asosiy kassa», pul filialga qaytadi, filialning qarzi ortadi", () => {
+    const texts = uz().reverse(make(branchPayment("cash"), { id: "20444" }));
+    expect(plain(texts.description)).toBe("#20444 · Filialdan bosh ofisga o'tkazma · 07.10.2026, 14:32");
+    expect(texts.methodBadge).toBe("Naqd");
+    expect(texts.transfer).toEqual({
+      from: { title: "Filial kassasi", meta: "Urgut filiali" },
+      to: { title: "Asosiy kassa" },
+    });
+    expect(plain(texts.note)).toBe(
+      "Pul asosiy kassadan Urgut filiali kassasiga qaytadi, filialning bosh ofisga topshirishi kerak summasi 15 000 000 so'mga ortadi. Asl yozuv o'chirilmaydi — teskari yozuv qo'shiladi.",
+    );
+    expect(texts.reasonField("Xato summa", false).hint).toBe(
+      "Jurnalga yoziladi; filial menejeri ilovada ko'radi, Telegram xabariga kirmaydi",
+    );
+    expect(texts.confirm.transfer).toEqual({
+      from: { title: "Asosiy kassa", label: undefined },
+      to: { title: "Filial kassasi", meta: "Urgut filiali", label: undefined },
+    });
+    expect(textsOf(texts.confirm.consequences)).toEqual([
+      "Asosiy kassadan 15 000 000 so'm naqd chiqim yoziladi — joriy smenaga",
+      "Urgut filiali kassasiga 15 000 000 so'm qaytadi",
+      "Filialning bosh ofisga topshirishi kerak summasi 15 000 000 so'mga ortadi",
+      "Filial menejeriga xabar boradi: ilovada, Telegram ulangan bo'lsa unda ham. Sabab faqat ilovada ko'rinadi",
+      "Asl yozuv o'chirilmaydi — ro'yxatda «Qaytarildi» va «Teskari yozuv» bo'lib qoladi",
+    ]);
+    expect(plain(texts.toast.description)).toBe(
+      "15 000 000 so'm Urgut filiali kassasiga qaytdi. Filial menejeriga xabar yuborildi.",
+    );
+  });
+
+  it("qaytarish, o'tkazma: «naqd» deyilmaydi; nom yo'q — umumiy so'z", () => {
+    const texts = uz().reverse(make(branchPayment("click", null)));
+    expect(texts.methodBadge).toBe("O'tkazma");
+    expect(textsOf(texts.confirm.consequences).slice(0, 2)).toEqual([
+      "Asosiy kassadan 15 000 000 so'm chiqim yoziladi — joriy smenaga",
+      "Filial kassasiga 15 000 000 so'm qaytadi",
+    ]);
+  });
+
+  it("tahrirlash, kamaydi 15 000 000 → 1 500 000: filialga qaytadi, asosiy kassadan chiqadi, qarz ortadi", () => {
+    const texts = uz().correct(make(branchPayment("cash"), { id: "20444" }), 1500000);
+    expect(plain(texts.diffText)).toBe("−13 500 000 so'm");
+    expect(plain(texts.diffLine)).toBe(
+      "Urgut filiali kassasiga 13 500 000 so'm qaytadi, asosiy kassadan 13 500 000 so'm chiqadi",
+    );
+    expect(texts.confirm.description).toBe("#20444 · Filialdan bosh ofisga o'tkazma · Urgut filiali");
+    expect(textsOf(texts.confirm.consequences)).toEqual([
+      "Urgut filiali kassasiga 13 500 000 so'm qaytadi",
+      "Asosiy kassadan 13 500 000 so'm naqd chiqadi",
+      "Filialning bosh ofisga topshirishi kerak summasi 13 500 000 so'mga ortadi",
+      "Asl yozuv o'chirilmaydi: teskari yozuv (−15 000 000 so'm) va yangi to'lov (+1 500 000 so'm) qo'shiladi",
+      "Filial menejeriga xabar boradi: ilovada, Telegram ulangan bo'lsa unda ham. Sabab faqat ilovada ko'rinadi",
+    ]);
+    expect(plain(texts.toast?.description)).toBe("#20444: 15 000 000 → 1 500 000 so'm. Filial menejeriga xabar yuborildi.");
+  });
+
+  it("tahrirlash, oshdi: filialdan yana chiqadi, asosiy kassaga kiradi, qarz kamayadi", () => {
+    const texts = uz().correct(make(branchPayment("click")), 16000000);
+    expect(plain(texts.diffLine)).toBe(
+      "Urgut filiali kassasidan yana 1 000 000 so'm chiqadi, asosiy kassaga 1 000 000 so'm kiradi",
+    );
+    expect(textsOf(texts.confirm.consequences).slice(0, 3)).toEqual([
+      "Urgut filiali kassasidan yana 1 000 000 so'm chiqadi",
+      "Asosiy kassaga 1 000 000 so'm kiradi",
+      "Filialning bosh ofisga topshirishi kerak summasi 1 000 000 so'mga kamayadi",
+    ]);
+    expect(
+      textsOf(uz().correct(make(branchPayment("click")), 14000000).confirm.consequences)[1],
+    ).toBe("Asosiy kassadan 1 000 000 so'm chiqadi");
+  });
+
+  it("ru va en: hamma matn tarjima qilingan (kalit yoki o'zbekcha matn chiqmaydi)", async () => {
+    await i18n.loadLanguages(["ru", "en"]);
+    await i18n.loadNamespaces("payments");
+    const ru = createCorrectionTexts(i18n.getFixedT("ru", "payments"), "ru");
+    const en = createCorrectionTexts(i18n.getFixedT("en", "payments"), "en");
+    expect(plain(ru.reverse(make(branchPayment("cash"))).note)).toBe(
+      "Деньги вернутся из основной кассы в кассу филиала «Urgut filiali», сумма, которую филиал должен сдать в головной офис, увеличится на 15 000 000 сум. Исходная запись не удаляется — добавляется сторно.",
+    );
+    expect(plain(ru.correct(make(branchPayment("cash")), 16000000).diffLine)).toBe(
+      "Из кассы филиала «Urgut filiali» уйдёт ещё 1 000 000 сум, в основную кассу поступит 1 000 000 сум",
+    );
+    expect(plain(en.reverse(make(branchPayment("cash", null))).confirm.consequences[1].text)).toMatch(/goes? back|returns/);
+    for (const texts of [ru, en]) {
+      const reverse = texts.reverse(make(branchPayment("click")));
+      const correct = [14000000, 16000000].map((next) => texts.correct(make(branchPayment("click")), next));
+      const all = [
+        reverse.description,
+        reverse.note,
+        reverse.toast.description,
+        reverse.reasonField("Sabab matni", false).hint,
+        ...reverse.confirm.consequences.map((item) => item.text),
+        ...correct.flatMap((item) => [item.diffLine ?? "", item.toast?.description ?? "", ...item.confirm.consequences.map((row) => row.text)]),
+      ];
+      for (const value of all) {
+        expect(value).toBeTruthy();
+        expect(value).not.toMatch(/paymentCorrection\.|kassa(ga|dan|si)|the the/);
+      }
+    }
+  });
+});
+
 describe("tafsilot pastki qismi: muddat izohi va qulf", () => {
   it("muddat: «Qaytarish yoki tahrirlash mumkin: 07.11.2026, 14:32 gacha · muddat 30 kun»; zanjir davomi", () => {
     const texts = uz();

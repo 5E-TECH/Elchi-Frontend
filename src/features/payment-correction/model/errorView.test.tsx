@@ -77,6 +77,16 @@ const clickToMarket = shapeOf({
   courier: { id: "301", name: "Jasur Tursunov" },
   market: { id: "77", name: "Baraka Shop" },
 });
+const branchToMain = (payment_method: string) =>
+  shapeOf({
+    kind: "branch_payment",
+    variant: "branch",
+    payment_method,
+    amount: 15000000,
+    receiver: { cashbox_type: "branch", branch_id: "15", name: "Urgut filiali" },
+    courier: null,
+    market: null,
+  });
 const generic = shapeOf(null);
 
 const t = i18n.getFixedT("uz", "payments");
@@ -197,6 +207,23 @@ describe("describeCorrectionError — maket matnlari", () => {
       blockConfirm: true,
       rejection: { code: "SAME_AMOUNT", max: null },
     });
+  });
+
+  it("⭐ 2026-12-19 filialdan bosh ofisga: pul ASOSIY kassada yetmaydi (filialda emas); chegara — filial kassasi", () => {
+    expect(describeUz(http(409, { code: "INSUFFICIENT_BALANCE", required: 15000000 }), reverse(branchToMain("cash"))).body).toBe(
+      "Asosiy kassadagi naqd pul qaytarish uchun yetmaydi (kerak: 15 000 000 so'm). Hech narsa o'zgarmadi.",
+    );
+    expect(describeUz(http(409, { code: "INSUFFICIENT_BALANCE" }), reverse(branchToMain("click"))).body).toBe(
+      "Asosiy kassadagi karta puli qaytarish uchun yetmaydi. Hech narsa o'zgarmadi.",
+    );
+    expect(describeUz(http(409, { code: "AMOUNT_EXCEEDS", max: 18000000 }), edit(branchToMain("cash")))).toMatchObject({
+      title: "Ko'pi bilan 18 000 000 so'm",
+      body: "Chegara — Urgut filiali kassasidagi qoldiq va joriy to'lov yig'indisi. «Orqaga»ni bosib summani o'zgartiring.",
+      rejection: { code: "AMOUNT_EXCEEDS", max: 18000000 },
+    });
+    expect(
+      describeUz(http(409, { code: "NOT_CORRECTABLE", reason: "cashbox_deleted" }), reverse(branchToMain("cash"))).body,
+    ).toBe("Filial kassasi o'chirilgan.");
   });
 
   it("NOT_CORRECTABLE: sabab bo'yicha; tahrirlashda sababsiz — «Summani tuzatib bo'lmaydi»; LEGACY_UNLINKED", () => {

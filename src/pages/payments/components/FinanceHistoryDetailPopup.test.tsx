@@ -754,6 +754,20 @@ describe("FinanceHistoryDetailPopup — «Qayerdan» filial va karta (2026-11-14
     expect(within(dialog).queryByText("Qaysi kartaga", { selector: "dt" })).not.toBeInTheDocument();
   });
 
+  it("2026-12-19: shu o'tkazmaning asosiy kassadagi teskari yozuvi — «Qayerga» da filial, qaytargan xodim emas", async () => {
+    detailState.result = {
+      data: branchDetail({ source_type: "payment_reversal", operation_type: "expense" }),
+      isLoading: false,
+      isError: false,
+    };
+    open({ ...branchRow, source_type: "payment_reversal", operation_type: "expense" });
+
+    const dialog = await screen.findByRole("dialog", { name: "Chiqim operatsiyasi" });
+    const party = valueOf(dialog, "Qayerga");
+    expect(party).toHaveTextContent("Samarqand filiali");
+    expect(party).not.toHaveTextContent("Super Admin");
+  });
+
   it("⭐ karta (Click) bilan: «Kim o'tkazdi» va «Qaysi kartaga» — nom, bank · tizim · •••• 4821 · egasi", async () => {
     detailState.result = {
       data: branchDetail({
