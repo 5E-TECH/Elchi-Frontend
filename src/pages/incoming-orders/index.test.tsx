@@ -302,6 +302,41 @@ describe("IncomingOrdersPage — skanerlash = qabul", () => {
     expect(receivedCount()).toBe("0");
   });
 
+  it("⭐ server «tizimda yo'q» degan kod qayta skanlansa — so'rovsiz o'sha natija; qo'lda kiritilsa yana so'raladi", async () => {
+    mockApi();
+    apiPostMock.mockResolvedValue(
+      receiveReply({ unmatched: [{ token: "begona-kod", reason: "tizimda topilmadi", code: "not_found" }] }),
+    );
+    renderPage();
+    await screen.findByText("Rustam Jo'rayev");
+
+    usbScan("begona-kod", document.body);
+    expect(await findInSession("begona-kod — qabul qilinmadi")).toBeInTheDocument();
+    expect(screen.getAllByText(/Tizimda topilmadi/).length).toBeGreaterThan(0);
+
+    feedbackSpy.play.mockClear();
+    usbScan("begona-kod", document.body);
+    expect(feedbackSpy.play).toHaveBeenLastCalledWith("missing", "begona-kod — qabul qilinmadi", undefined, { voice: "notFound" });
+    expect(receiveCalls()).toHaveLength(1);
+
+    scan("begona-kod");
+    await waitFor(() => expect(receiveCalls()).toHaveLength(2));
+  });
+
+  it("boshqa sabab (tashqi posilka emas) eslab qolinmaydi — qayta skan yana so'raydi", async () => {
+    mockApi();
+    apiPostMock.mockResolvedValue(
+      receiveReply({ unmatched: [{ token: "ichki-kod", reason: "tashqi posilka emas", code: "not_external" }] }),
+    );
+    renderPage();
+    await screen.findByText("Rustam Jo'rayev");
+
+    usbScan("ichki-kod", document.body);
+    await findInSession("ichki-kod — qabul qilinmadi");
+    usbScan("ichki-kod", document.body);
+    await waitFor(() => expect(receiveCalls()).toHaveLength(2));
+  });
+
   it("qabul qilingan kod qayta skanerlansa — ikkinchi so'rov yo'q, «allaqachon»", async () => {
     mockApi();
     apiPostMock.mockResolvedValue(receiveReply({ received: 1 }));

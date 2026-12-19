@@ -13,6 +13,7 @@ import {
   type ScanSource,
   type ScanTargetListItem,
 } from "../../../../shared/lib/scanner";
+import { useScanNotFoundMemory } from "../../../../shared/lib/scanner/notFoundMemory";
 import { useKeyboardScanner } from "../../../../shared/lib/useKeyboardScanner";
 import { Button, EmptyState, TextInput, TONE_SOFT } from "../../../../shared/ui/primitives";
 import {
@@ -34,7 +35,8 @@ import {
  *   - allaqachon qabul qilingan (ikkinchi skan) — xato emas, «takror» ovozi;
  *   - rad — sabab o'zbekcha (kuryerda, filialga ketayotgan pochtada, bekor emas …), hech narsa o'zgarmaydi;
  *   - tarmoq / server javob bermadi — «qayta skanerlang» (server bajargan bo'lsa ikkinchi skan «allaqachon» deydi).
- * Bir kod parallel ikki marta ketmaydi; qabul qilingan kod 3 s ichida qayta o'qilsa — so'rovsiz «takror».
+ * Bir kod parallel ikki marta ketmaydi; qabul qilingan kod 3 s ichida qayta o'qilsa — so'rovsiz «takror»; server
+ * hozirgina 404 bergan kod qayta skanlansa — so'rovsiz o'sha «topilmadi» (`useScanNotFoundMemory`, qo'lda — baribir so'rov).
  */
 
 type EntryStatus = "pending" | "received" | "already" | "rejected" | "failed";
@@ -83,6 +85,7 @@ const CancelledQuickReceive = () => {
   const nextId = useRef(1);
   const inFlight = useRef(new Set<string>());
   const doneAt = useRef(new Map<string, number>());
+  const scanNotFound = useScanNotFoundMemory();
 
   const titleOf = useCallback(
     (result: HqQuickReceiveResult, fallback: string) => {
@@ -121,6 +124,15 @@ const CancelledQuickReceive = () => {
         return;
       }
 
+      const notFoundMessage = t("quick.notFoundMessage", { code: code.label });
+      // Serverga ketadigan AYNAN kod (`key` registrni tenglashtiradi — Caps Lock o'chgach o'sha kod topilishi mumkin).
+      const lookupKey = JSON.stringify(code.payload);
+      if (source !== "manual" && scanNotFound.recall(lookupKey)) {
+        playScanFeedback("missing", notFoundMessage, source, { voice: "notFound" });
+        return;
+      }
+      scanNotFound.forget(lookupKey);
+
       const id = nextId.current++;
       inFlight.current.add(code.key);
       setEntries((previous) =>
@@ -147,7 +159,8 @@ const CancelledQuickReceive = () => {
         const rejection = readBackendRejection(error);
         if (status === 404) {
           update(id, { status: "rejected", detail: t("quick.notFound") });
-          playScanFeedback("missing", t("quick.notFoundMessage", { code: code.label }), source, { voice: "notFound" });
+          scanNotFound.remember(lookupKey, error);
+          playScanFeedback("missing", notFoundMessage, source, { voice: "notFound" });
         } else if (status !== undefined && status >= 400 && status < 500) {
           const detail = isQuickReceiveReason(rejection.reason)
             ? t(`quick.reasons.${rejection.reason}`)
@@ -164,7 +177,7 @@ const CancelledQuickReceive = () => {
         inFlight.current.delete(code.key);
       }
     },
-    [mutateAsync, receivedDetail, t, titleOf, update],
+    [mutateAsync, receivedDetail, scanNotFound, t, titleOf, update],
   );
 
   const handleScan = useCallback(

@@ -1,13 +1,15 @@
 // dizayn-v2: superadmin-neworders-incoming-scan, admin-neworders-incoming-scan, manager-new-orders-incoming-scan
 import { memo, useState, type FormEvent, type Ref } from "react";
 import { ScanLine } from "lucide-react";
+import { createFieldScanMeter } from "../../../shared/lib/scanner/fieldScanSource";
+import type { ScanSource } from "../../../shared/lib/scanner/scanTargets";
 import { TextInput } from "../../../shared/ui/primitives";
 
 type Props = {
   /** Sahifa maydonga fokusni qaytaradi (ochilganda, qabuldan keyin). */
   inputRef: Ref<HTMLInputElement>;
-  /** Enter (skaner oxirida o'zi bosadi) — xom matn bilan. */
-  onScan: (raw: string) => void;
+  /** Enter (skaner oxirida o'zi bosadi) — xom matn va manbasi: skaner tezligida yozilgan (`keyboard`) yoki qo'lda. */
+  onScan: (raw: string, source: ScanSource) => void;
   placeholder: string;
   label: string;
 };
@@ -25,12 +27,13 @@ type Props = {
  */
 const ScanInput = ({ inputRef, onScan, placeholder, label }: Props) => {
   const [value, setValue] = useState("");
+  const [meter] = useState(createFieldScanMeter);
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const field = event.currentTarget.elements.namedItem("scan");
     const raw = field instanceof HTMLInputElement ? field.value : value;
-    onScan(raw);
+    onScan(raw, meter.take(raw.length));
     setValue("");
   };
 
@@ -43,6 +46,7 @@ const ScanInput = ({ inputRef, onScan, placeholder, label }: Props) => {
         icon={ScanLine}
         value={value}
         onValueChange={setValue}
+        onKeyDown={(event) => meter.key(event.key, event.timeStamp)}
         placeholder={placeholder}
         aria-label={label}
         autoComplete="off"

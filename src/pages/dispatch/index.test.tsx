@@ -344,7 +344,7 @@ describe("DispatchPage — skanerlash va biriktirish", () => {
     await scan("tok-10285");
 
     expect(await screen.findByText("№10285")).toBeInTheDocument();
-    expect(mocks.fetchScanDetail).toHaveBeenCalledWith("tok-10285");
+    expect(mocks.fetchScanDetail).toHaveBeenCalledWith("tok-10285", expect.objectContaining({ fresh: false }));
     expect(screen.getByRole("checkbox", { name: "№10285 ni tanlash" })).toBeChecked();
     expect(screen.getByText("1 ta buyurtma qo'shilgan")).toBeInTheDocument();
     expect(screen.getByText("Qabul qilindi")).toBeInTheDocument();
@@ -826,7 +826,7 @@ describe("DispatchPage — kamera (markaziy «Skaner» tugmasi)", () => {
     });
 
     expect(await screen.findByText("№10285")).toBeInTheDocument();
-    expect(mocks.fetchScanDetail).toHaveBeenCalledWith("tok-10285");
+    expect(mocks.fetchScanDetail).toHaveBeenCalledWith("tok-10285", expect.objectContaining({ fresh: false }));
     // «Ovozli xabar»: savatga qo'shildi — ekrandagi «Qo'shildi» bilan bir xil (2026-12-08).
     expect(mocks.feedback).toHaveBeenLastCalledWith("success", "Qo'shildi №10285", undefined, { voice: "added" });
     await waitFor(() => expect(target().progress).toMatchObject({ done: 1, label: "ta skanerlandi · 1 tasi tanlangan" }));

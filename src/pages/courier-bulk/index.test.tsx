@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import CourierBulkPage from "./index";
 import { renderWithProviders } from "../../test/test-utils";
+import type { ScanNotFoundMemory } from "../../shared/lib/scanner/notFoundMemory";
 import { getActiveScanTarget, resetScanTargets } from "../../shared/lib/scanner/scanTargets";
 
 /**
@@ -18,7 +19,7 @@ const mocks = vi.hoisted(() => ({
   sell: vi.fn(),
   cancel: vi.fn(),
   bulk: vi.fn(),
-  feedback: vi.fn(() => Promise.resolve()),
+  feedback: vi.fn<(type: string, ...rest: unknown[]) => Promise<void>>(() => Promise.resolve()),
   lookup: vi.fn(),
 }));
 
@@ -573,7 +574,10 @@ describe("CourierBulkPage — kamera (markaziy «Skaner» tugmasi)", () => {
     await waitFor(() =>
       expect(mocks.feedback).toHaveBeenLastCalledWith("missing", "Bu QR kod kutilayotgan buyurtmalar ichida topilmadi"),
     );
-    expect(mocks.lookup).toHaveBeenCalledWith("boshqa-kuryer-qr", { light: true, orderOnly: true });
+    expect(mocks.lookup).toHaveBeenCalledWith(
+      "boshqa-kuryer-qr",
+      expect.objectContaining({ light: true, orderOnly: true }),
+    );
     expect(target().progress?.done).toBe(0);
   });
 });
@@ -608,6 +612,22 @@ describe("CourierBulkPage — ro'yxatda yo'q kod serverdan tekshiriladi (skan au
     expect(await screen.findByTestId("courier-bulk-scan-error")).toHaveTextContent(
       "№77 kutilayotgan buyurtmalaringiz ichida emas",
     );
+  });
+
+  it("server 404 bergan kod qayta skanlansa — darhol «topilmadi», so'rov ketmaydi", async () => {
+    renderWithProviders(<CourierBulkPage />);
+    expect(await screen.findByText("Ali")).toBeInTheDocument();
+    mocks.lookup.mockReset().mockImplementation(async (code: string, options: { notFound: ScanNotFoundMemory }) => {
+      options.notFound.remember(code, notFoundError());
+      throw notFoundError();
+    });
+
+    await scan("tok-98-qr");
+    expect(await screen.findByTestId("courier-bulk-scan-error")).toBeInTheDocument();
+    await scan("tok-98-qr");
+
+    expect(mocks.lookup).toHaveBeenCalledTimes(1);
+    expect(mocks.feedback.mock.calls.filter(([type]) => type === "missing")).toHaveLength(2);
   });
 
   it("server / so'rov cheklovi xatosi — «topilmadi» emas, sababi bilan", async () => {

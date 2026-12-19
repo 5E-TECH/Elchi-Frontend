@@ -126,7 +126,7 @@ const ScanReceiveCard = ({
     enabled: allowed && listening,
     onScan: (value) => {
       if (value.length < KEYBOARD_SCAN_MIN_LENGTH && !value.includes("/scan/")) return false;
-      scan.handleScan(value);
+      scan.handleScan(value, "keyboard");
       return true;
     },
   });
@@ -148,7 +148,7 @@ const ScanReceiveCard = ({
           stats: [{ key: "received", label: t("incoming.scanSessionCount"), value: scan.receivedCount, tone: "success" }],
           list: cameraList,
           listTitle: t("incoming.scanSessionTitle"),
-          onScan: (raw) => scan.handleScan(raw),
+          onScan: (raw, source) => scan.handleScan(raw, source),
           finish: { label: t("ui:camera.action.finish"), onFinish: () => undefined },
         }
       : null,

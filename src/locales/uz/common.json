@@ -233,6 +233,7 @@
     "scanReceivedBagPartial": "Qop {{bag}}: {{arrived}}/{{size}} qabul qilindi — {{missing}} tasi yetishmaydi",
     "scanAlready": "allaqachon qabul qilingan",
     "scanNotReceived": "qabul qilinmadi",
+    "scanNotInSystem": "Tizimda topilmadi",
     "scanUnknown": "javob kelmadi, natija noma'lum. Qayta skanerlang — qabul qilingan bo'lsa «allaqachon» deydi",
     "scanQueued": "Bu kod hozir yuborilmoqda",
     "scanSessionTitle": "Shu yerda skanerlanganlar",

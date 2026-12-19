@@ -5,6 +5,7 @@ import { readQrScopeText } from "../../../shared/lib/coverageReasons";
 import { getErrorStatus } from "../../../shared/lib/errorKind";
 import { playScanFeedback, type ScanSource } from "../../../shared/lib/scanner";
 import { scanLookupFailureReason, scanLookupFailureVoice } from "../../../shared/lib/scanner/exactScanMatch";
+import { useScanNotFoundMemory } from "../../../shared/lib/scanner/notFoundMemory";
 import { extractScannerToken, isForeignScanUrl } from "../../../shared/lib/scanToken";
 import { useScannerGate } from "../../../shared/lib/useScannerGate";
 import {
@@ -38,6 +39,7 @@ export const useMailModeScan = ({ onOpen }: { onOpen: (mail: ScannedMail, kind: 
   const { t } = useTranslation("scan");
   const queryClient = useQueryClient();
   const { evaluateScan, releaseScan } = useScannerGate({ cooldownMs: 0, duplicateCooldownMs: 1800 });
+  const notFound = useScanNotFoundMemory();
   const openingRef = useRef<string | null>(null);
   const timerRef = useRef<number | null>(null);
   const [opening, setOpening] = useState<MailModeOpening | null>(null);
@@ -97,7 +99,10 @@ export const useMailModeScan = ({ onOpen }: { onOpen: (mail: ScannedMail, kind: 
         openingRef.current = null;
         setOpening(null);
       };
-      /** Ochilmadi — takror himoyasi olinadi: darhol qayta skan qayta so'raydi (#30). */
+      /**
+       * Ochilmadi — takror himoyasi olinadi: darhol qayta skan qayta so'raydi (#30). 404 — istisno: bir daqiqa ichida
+       * o'sha «Topilmadi» serversiz qaytadi (`notFound`).
+       */
       const fail = () => {
         reset();
         releaseScan(raw);
@@ -107,7 +112,7 @@ export const useMailModeScan = ({ onOpen }: { onOpen: (mail: ScannedMail, kind: 
       try {
         const response = await queryClient.fetchQuery({
           queryKey: getScanDetailQueryKey(token),
-          queryFn: () => fetchScanDetail(token),
+          queryFn: () => fetchScanDetail(token, { notFound, fresh: source === "manual" }),
           staleTime: 0,
           retry: false,
           meta: { silentError: true },
@@ -150,7 +155,7 @@ export const useMailModeScan = ({ onOpen }: { onOpen: (mail: ScannedMail, kind: 
         );
       }
     },
-    [evaluateScan, queryClient, releaseScan, t],
+    [evaluateScan, notFound, queryClient, releaseScan, t],
   );
 
   return { handleScan, opening };

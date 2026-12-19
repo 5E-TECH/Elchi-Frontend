@@ -260,6 +260,26 @@ describe("«Tashqi saytlar» — QR skan va qabul", () => {
     expect(within(table()).getAllByRole("row")).toHaveLength(2);
   });
 
+  it("sayt «yo'q» degan QR qayta skanlansa — saytga so'rovsiz o'sha natija; maydonga qo'lda yozilsa yana so'raladi", async () => {
+    renderScan();
+    await screen.findByRole("heading", { level: 1, name: "Adosh" });
+    /** USB skaner fokusdagi maydonga yozadi: harflar pauzasiz, oxirida Enter. */
+    const usb = (value: string) => {
+      const input = screen.getByPlaceholderText("QR kodni skanerlang yoki kiriting…");
+      for (const key of value) fireEvent.keyDown(input, { key });
+      scan(value);
+    };
+
+    usb("ADQ-404");
+    expect(await screen.findByText("Saytda bu QR bo'yicha buyurtma topilmadi")).toBeInTheDocument();
+    usb("ADQ-404");
+    expect(postCalls("integrations/adosh/search-by-qr")).toHaveLength(1);
+    expect(screen.getByText("Saytda bu QR bo'yicha buyurtma topilmadi")).toBeInTheDocument();
+
+    scan("ADQ-404");
+    await waitFor(() => expect(postCalls("integrations/adosh/search-by-qr")).toHaveLength(2));
+  });
+
   /** XATO MA'LUMOT SHU YERDA TUZATILADI (ega 2026-11-25). */
   it("⭐ telefon xato — qator qabulga ketmaydi, boshqasi o'zi qabul qilinadi; tuzatilgach o'zi qabul qilinadi", async () => {
     siteOrders = { "ADQ-501": siteOrder(501, { phone: "+99890123456" }), "ADQ-502": siteOrder(502) };

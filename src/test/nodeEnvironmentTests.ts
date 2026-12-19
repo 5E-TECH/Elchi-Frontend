@@ -251,6 +251,7 @@ export const NODE_ENVIRONMENT_TESTS: string[] = [
   "src/shared/lib/personName.test.ts",
   "src/shared/lib/scanToken.test.ts",
   "src/shared/lib/scanner/barcodeCodes.test.ts",
+  "src/shared/lib/scanner/notFoundMemory.test.ts",
   "src/shared/lib/scanner/zxingDecoder.test.ts",
   "src/shared/lib/selectPlaceholder.test.ts",
   "src/shared/lib/smsSegments.test.ts",

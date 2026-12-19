@@ -14,6 +14,8 @@ import { getErrorStatus } from "../../shared/lib/errorKind";
 import { formatNumberLocalized } from "../../shared/lib/formatMoney";
 import { extractScannerToken, latinizeKeyboardLayout } from "../../shared/lib/scanToken";
 import { playScanFeedback } from "../../shared/lib/scanner/feedback";
+import { useScanNotFoundMemory } from "../../shared/lib/scanner/notFoundMemory";
+import type { ScanSource } from "../../shared/lib/scanner/scanTargets";
 import type { ScanMessageData } from "./ui/ScanMessage";
 
 /** Sessiya ro'yxatidagi bitta skan natijasi (yangisi birinchi). */
@@ -65,6 +67,9 @@ const briefDetail = (order: ReceivedOrderBrief) =>
  *
  * NATIJA NOMA'LUM (javob kelmadi / 5xx): server ishni tugatgan bo'lishi mumkin. Kod «qabul qilingan» deb
  * belgilanmaydi — operator qayta skanerlaydi, server esa allaqachon qabul qilinganini «allaqachon» deb qaytaradi.
+ *
+ * TOPILMADI (`unmatched[].code === "not_found"`): server hozirgina «tizimda yo'q» degan kod qayta skanlansa so'rov
+ * ketmaydi — o'sha natija darhol. Qo'lda yuborilgan kod va shu orada ro'yxatga tushgan posilka baribir so'raladi.
  */
 export const useScanReceive = ({ enabled, describe, resolve, onReceiveClosed, onSettled }: Options) => {
   const { t, i18n } = useTranslation("common");
@@ -78,6 +83,7 @@ export const useScanReceive = ({ enabled, describe, resolve, onReceiveClosed, on
   const queueRef = useRef<Array<{ token: string; raw: string }>>([]);
   const queuedRef = useRef<Set<string>>(new Set());
   const doneRef = useRef<Set<string>>(new Set());
+  const scanNotFound = useScanNotFoundMemory();
   const runningRef = useRef(false);
   const seqRef = useRef(0);
   const mountedRef = useRef(true);
@@ -151,12 +157,16 @@ export const useScanReceive = ({ enabled, describe, resolve, onReceiveClosed, on
         return;
       }
 
-      const reason = result.unmatched.map((item) => item.reason).filter(Boolean).join("; ");
+      const unknown = result.unmatched.length > 0 && result.unmatched.every((item) => item.code === "not_found");
+      if (unknown) scanNotFound.remember(token);
+      const reason = unknown
+        ? t("incoming.scanNotInSystem")
+        : result.unmatched.map((item) => item.reason).filter(Boolean).join("; ");
       const title = `${labelOf(token, raw)} — ${t("incoming.scanNotReceived")}`;
       void playScanFeedback("missing", title, undefined, { voice: "notFound" });
       report({ tone: "error", title, subtitle: reason || undefined });
     },
-    [labelOf, report, t, value],
+    [labelOf, report, scanNotFound, t, value],
   );
 
   const run = useCallback(async () => {
@@ -214,7 +224,7 @@ export const useScanReceive = ({ enabled, describe, resolve, onReceiveClosed, on
   }, [applyResult, client, labelOf, report, t]);
 
   const handleScan = useCallback(
-    (raw: string) => {
+    (raw: string, source: ScanSource) => {
       if (!enabled) return;
       const latin = latinizeKeyboardLayout(raw);
       const scanned = extractScannerToken(latin) ?? latin.trim();
@@ -231,11 +241,18 @@ export const useScanReceive = ({ enabled, describe, resolve, onReceiveClosed, on
         void playScanFeedback("duplicate", t("incoming.scanQueued"), undefined, { voice: "wait" });
         return;
       }
+      if (source !== "manual" && !latest.current.describe?.(token, raw) && scanNotFound.recall(token)) {
+        const title = `${shortToken(token)} — ${t("incoming.scanNotReceived")}`;
+        void playScanFeedback("missing", title, undefined, { voice: "notFound" });
+        setMessage({ tone: "error", text: title, detail: t("incoming.scanNotInSystem") });
+        return;
+      }
+      scanNotFound.forget(token);
       queuedRef.current.add(token);
       queueRef.current.push({ token, raw });
       void run();
     },
-    [enabled, run, t],
+    [enabled, run, scanNotFound, t],
   );
 
   return { handleScan, message, entries, receivedCount, busy };

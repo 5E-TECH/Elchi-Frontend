@@ -58,6 +58,7 @@ import { useIsPhone } from "../../../shared/ui/primitives/date/useIsPhone";
 import { DetailAlert } from "../../new_orders/components/detail/DetailAlert";
 import { extractScannerToken, normalizeScannerCandidates } from "../../../shared/lib/scanToken";
 import { playScanFeedback } from "../../../shared/lib/scanner/feedback";
+import { useScanNotFoundMemory } from "../../../shared/lib/scanner/notFoundMemory";
 import { orderByRecent, scanNotify, useRecentScans } from "../../../shared/lib/scanner/scanSession";
 import type { ScanSource, ScanTargetListItem } from "../../../shared/lib/scanner/scanTargets";
 import { fetchScanDetail, getBackendErrorMessage } from "../../scan/lib/scanResource";
@@ -989,6 +990,7 @@ const MailDetailPage = () => {
     });
   }, [requestedOrderIds, selectOne, selectedIds, t, touchRecentScan]);
 
+  const scanNotFound = useScanNotFoundMemory();
   const rejectScannedCode = useCallback((rawValue: string) => {
     const code = extractScannerToken(rawValue) ?? rawValue.trim();
     setRejectedCodes((prev) => (prev.includes(code) ? prev : [...prev, code]));
@@ -1050,7 +1052,7 @@ const MailDetailPage = () => {
    * uning o'z skani «allaqachon tanlangan» bo'lardi. Pochtaga keyin qo'shilgan buyurtma (#47): javobdagi `post_id` shu
    * pochta bo'lsa (yoki noma'lum, sahifadagi pochta eskirgan bo'lsa) pochta bir marta qayta so'raladi.
    */
-  const handleMissingScannedOrder = useCallback(async (rawValue: string) => {
+  const handleMissingScannedOrder = useCallback(async (rawValue: string, source: ScanSource) => {
     const rawCandidates = normalizeScannerCandidates(rawValue, window.location.origin);
     const rejectMissing = () => {
       rejectScannedCode(rawValue);
@@ -1058,7 +1060,11 @@ const MailDetailPage = () => {
     };
 
     try {
-      const detail = await fetchScanDetail(rawValue, { orderOnly: true });
+      const detail = await fetchScanDetail(rawValue, {
+        orderOnly: true,
+        notFound: scanNotFound,
+        fresh: source === "manual",
+      });
       const scannedOrder = detail.type === "order" ? unwrapScannedOrder(detail.data) : {};
       const matchedOrder = findExactScannedRow(scanOrders, scannedOrderKeys(scannedOrder, rawCandidates));
       if (matchedOrder) {
@@ -1102,6 +1108,7 @@ const MailDetailPage = () => {
     regularUpdatedAt,
     rejectScannedCode,
     reportScanLookupError,
+    scanNotFound,
     scanOrders,
     selectScannedOrder,
     t,
@@ -1309,7 +1316,11 @@ const MailDetailPage = () => {
     async (rawValue: string, source: ScanSource) => {
       try {
         // Qop zaxirasisiz (pochtada qop yo'q): 404 — bitta so'rovda. To'liq javob — `post_id` va holat kerak.
-        const detail = await fetchScanDetail(rawValue, { orderOnly: true });
+        const detail = await fetchScanDetail(rawValue, {
+          orderOnly: true,
+          notFound: scanNotFound,
+          fresh: source === "manual",
+        });
         const scanned = detail.type === "order" ? unwrapScannedOrder(detail.data) : {};
         const scannedId = toText(scanned.id);
         const row = scannedId
@@ -1338,7 +1349,7 @@ const MailDetailPage = () => {
         reportScanLookupError(rawValue, error);
       }
     },
-    [postId, receiveScannedOrder, rejectScannedCode, reportScanLookupError, t],
+    [postId, receiveScannedOrder, rejectScannedCode, reportScanLookupError, scanNotFound, t],
   );
 
   const scannerEnabled =
@@ -1421,7 +1432,7 @@ const MailDetailPage = () => {
       }
       restoreQueryAfterScan(source);
       if (isScanReceive) void handleMissingScanReceive(rawValue, source);
-      else void handleMissingScannedOrder(rawValue);
+      else void handleMissingScannedOrder(rawValue, source);
     },
     camera: cameraEnabled
       ? {

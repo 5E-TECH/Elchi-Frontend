@@ -12,7 +12,8 @@ import { getErrorKind, getErrorStatus } from "../../shared/lib/errorKind";
 import { fetchScanDetail, getScanResourceType, getBackendErrorMessage } from "../scan/lib/scanResource";
 import { playScanFeedback } from "../../shared/lib/scanner/feedback";
 import { scanLookupFailureReason } from "../../shared/lib/scanner/exactScanMatch";
-import { useScanTarget, type ScanTargetListItem } from "../../shared/lib/scanner/scanTargets";
+import { useScanNotFoundMemory } from "../../shared/lib/scanner/notFoundMemory";
+import { useScanTarget, type ScanSource, type ScanTargetListItem } from "../../shared/lib/scanner/scanTargets";
 import { formatMoneyLocalized, formatNumberLocalized } from "../../shared/lib/formatMoney";
 import { useOrders } from "../../entities/order/api/orderApi";
 import { useUser } from "../../entities/user/api/userApi";
@@ -98,8 +99,9 @@ const CARRIER_LINK_ROLES: ReadonlySet<string> = new Set(["superadmin", "admin", 
  * pauzalar (`blockScans` 250 / 600 ms) skanni ovozsiz, xabarsiz tashlardi — xato bergan kodni qayta skanerlash
  * ham, xatodan keyin 0,6 s ichidagi BOSHQA posilka ham. Endi sahifa darvozasi yo'q: kamera skanlari kamera
  * sessiyasida allaqachon saralangan, USB esa har skanni Enter bilan o'zi chegaralaydi; takror savat va
- * yo'ldagi tekshiruvlar bo'yicha aniqlanadi va har doim signal bilan bildiriladi. Xato bergan kod hech qayerda
- * eslab qolinmaydi — qayta skan qayta so'raydi. Qidiruv xatosi turi bo'yicha (#55): 5xx / 429 / tarmoq —
+ * yo'ldagi tekshiruvlar bo'yicha aniqlanadi va har doim signal bilan bildiriladi. Xato bergan kodning
+ * qayta skani qayta so'raydi; istisno — server hozirgina 404 bergan kod: bir daqiqa ichida o'sha natija so'rovsiz
+ * (`useScanNotFoundMemory`). Qidiruv xatosi turi bo'yicha (#55): 5xx / 429 / tarmoq —
  * «topilmadi» emas, sababi bilan.
  */
 const DispatchPage = () => {
@@ -142,6 +144,7 @@ const DispatchPage = () => {
   const isLookingUpOrder = activeLookupCount > 0;
 
   const lookupTokensRef = useRef<Set<string>>(new Set());
+  const scanNotFound = useScanNotFoundMemory();
 
   useEffect(() => {
     if (!isLookingUpOrder) {
@@ -179,7 +182,7 @@ const DispatchPage = () => {
   const stats = useMemo(() => getDispatchStats(pendingOrders, selectedOrderIds), [pendingOrders, selectedOrderIds]);
 
   const handleScanValue = useCallback(
-    async (rawValue: string) => {
+    async (rawValue: string, source: ScanSource) => {
       const normalizedToken = extractScannerToken(rawValue, window.location.origin) ?? rawValue.trim();
       if (!normalizedToken) return false;
 
@@ -221,7 +224,7 @@ const DispatchPage = () => {
       setScanNotice(null);
 
       try {
-        const detail = await fetchScanDetail(normalizedToken);
+        const detail = await fetchScanDetail(normalizedToken, { notFound: scanNotFound, fresh: source === "manual" });
         if (detail.type !== "order") throw new Error(t("scanErrors.wrongType"));
 
         const nextOrder = normalizeDispatchOrder(detail.data, normalizedToken);
@@ -266,14 +269,14 @@ const DispatchPage = () => {
         setActiveLookupCount((count) => Math.max(0, count - 1));
       }
     },
-    [addToBasket, isInBasket, rejectScan, t],
+    [addToBasket, isInBasket, rejectScan, scanNotFound, t],
   );
 
   useKeyboardScanner({
     enabled: true,
     captureEditableTargets: true,
     onScan: (value) => {
-      void handleScanValue(value);
+      void handleScanValue(value, "keyboard");
       return true;
     },
   });
@@ -323,8 +326,8 @@ const DispatchPage = () => {
     list: cameraList,
     listTitle: t("camera.listTitle"),
     listDescription: t("camera.contextNoBranch", { value: cameraCount }),
-    onScan: (rawValue) => {
-      void handleScanValue(rawValue);
+    onScan: (rawValue, source) => {
+      void handleScanValue(rawValue, source);
     },
     // Kamerada ko'rilgan rad etish xabari «Tugatish» dan keyin sahifada qolib ketmasin.
     finish: { label: t("ui:camera.action.finish"), onFinish: () => setScanNotice(null) },
