@@ -1,6 +1,8 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Link, Route, Routes } from "react-router-dom";
 import { vi } from "vitest";
+import type { CanceledPostActionResult } from "../../../../entities/mails";
 import i18n, { i18nReady } from "../../../../i18n";
 import { renderWithProviders } from "../../../../test/test-utils";
 import { ReceiveRestDialog } from "../ui/ReceiveRestDialog";
@@ -137,6 +139,7 @@ describe("useReceiveFlow — bekor pochta, Bosh ofis", () => {
       alreadyReceivedOrderIds: ["101"],
       returnedOrderIds: [],
       failed: [{ orderId: "102", reason: "update_failed", message: null }],
+      hasDetails: true,
     });
     await start({ mode: "refusedHq", selected: ["101", "102"] });
     expect(await screen.findByText("1 ta buyurtma qabul qilinmadi")).toBeInTheDocument();
@@ -144,5 +147,93 @@ describe("useReceiveFlow — bekor pochta, Bosh ofis", () => {
     expect(screen.queryByText("Bu buyurtmalar avval qabul qilingan")).toBeNull();
     expect(screen.queryByText("Muvaffaqiyatli")).toBeNull();
     expect(onHandled).toHaveBeenCalledWith(["101"]);
+  });
+});
+
+const refusedResult = (patch: Partial<CanceledPostActionResult> = {}): CanceledPostActionResult => ({
+  orderIds: [],
+  remainingOrderIds: [],
+  requeuedPostIds: [],
+  groupedPostIds: ["7"],
+  postStatus: "canceled",
+  postClosed: false,
+  branchId: null,
+  returnBranchId: null,
+  alreadyReceivedOrderIds: [],
+  returnedOrderIds: [],
+  failed: [],
+  hasDetails: true,
+  ...patch,
+});
+
+describe("useReceiveFlow — hamkasbi shu orada qaytarib yuborgan", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    receiveCanceled.mockReset();
+  });
+
+  it("⭐ tanlanganlarning hammasi qaytarilgan — «qabul qilindi» emas, sababi aytiladi; qatorlar ro'yxatdan ketadi", async () => {
+    receiveCanceled.mockResolvedValue(refusedResult({ returnedOrderIds: ["101", "102"], remainingOrderIds: ["103"] }));
+    await start({ mode: "refusedHq", selected: ["101", "102"] });
+    expect(await screen.findByText("Bu buyurtmalar allaqachon qaytarilgan")).toBeInTheDocument();
+    expect(screen.queryByText(/qabul qilindi/)).toBeNull();
+    expect(screen.queryByText("Muvaffaqiyatli")).toBeNull();
+    expect(onHandled).toHaveBeenCalledWith(["101", "102"]);
+    expect(onClosed).not.toHaveBeenCalled();
+  });
+
+  it("⭐ bir qismi qaytarilgan — faqat haqiqatan qabul qilingani sanaladi, kuryerga qaytarilgani bilan aralashmaydi", async () => {
+    receiveCanceled.mockResolvedValue(
+      refusedResult({ orderIds: ["101"], returnedOrderIds: ["102", "103"], postClosed: true, postStatus: "canceled_received" }),
+    );
+    const user = await start({ mode: "refusedBranch", selected: ["101", "102"] });
+    const dialog = await screen.findByRole("dialog", { name: "1 ta buyurtma belgilanmagan" });
+    await user.click(within(dialog).getByRole("radio", { name: "Kuryerga qaytarish" }));
+    await user.click(within(dialog).getByRole("button", { name: "Qabul qilish — 2 ta" }));
+
+    expect(await screen.findByText("1 ta buyurtma qabul qilindi")).toBeInTheDocument();
+    expect(
+      screen.getByText("1 tasi allaqachon qaytarilgan — qabul qilinmadi. 1 tasi kuryerga qaytarildi."),
+    ).toBeInTheDocument();
+    expect(onHandled).toHaveBeenCalledWith(["101", "102", "103"]);
+    expect(onClosed).toHaveBeenCalledTimes(1);
+  });
+
+  it("eski backend (yangi maydonlar umuman yo'q, `order_ids` ham bo'sh) — tanlangani sanaladi", async () => {
+    receiveCanceled.mockResolvedValue(refusedResult({ hasDetails: false, remainingOrderIds: null }));
+    await start({ mode: "refusedBranch", selected: ["101", "102", "103"] });
+    expect(await screen.findByText("3 ta buyurtma qabul qilindi")).toBeInTheDocument();
+  });
+});
+
+describe("useReceiveFlow — javob kelguncha boshqa sahifaga o'tilgan", () => {
+  it("⭐ natija xabari chiqadi, lekin odam ro'yxatga qaytarib tortilmaydi", async () => {
+    vi.clearAllMocks();
+    let finish: (value: CanceledPostActionResult) => void = () => undefined;
+    receiveCanceled.mockReset().mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    const user = userEvent.setup();
+    renderWithProviders(
+      <Routes>
+        <Route
+          path="/mails/7"
+          element={
+            <>
+              <Harness mode="refusedHq" selected={["101"]} />
+              <Link to="/orders">boshqa</Link>
+            </>
+          }
+        />
+        <Route path="/orders" element={<p>buyurtmalar sahifasi</p>} />
+      </Routes>,
+      { route: "/mails/7" },
+    );
+    await user.click(screen.getByRole("button", { name: "boshla" }));
+    await user.click(screen.getByRole("link", { name: "boshqa" }));
+    await act(async () => finish(refusedResult({ orderIds: ["101"], postClosed: true, postStatus: "canceled_received" })));
+
+    expect(await screen.findByText("Muvaffaqiyatli")).toBeInTheDocument();
+    expect(onClosed).not.toHaveBeenCalled();
+    expect(onHandled).not.toHaveBeenCalled();
+    expect(screen.getByText("buyurtmalar sahifasi")).toBeInTheDocument();
   });
 });

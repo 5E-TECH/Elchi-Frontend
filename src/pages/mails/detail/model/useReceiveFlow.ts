@@ -14,6 +14,7 @@ import { formatNumberLocalized } from "../../../../shared/lib/formatMoney";
 import { notify } from "../../../../shared/lib/notify";
 import { describeOrderIssues } from "../../../../shared/lib/orderIssues";
 import { isOutcomeUnknown } from "../../../../shared/lib/unknownOutcome";
+import { useIsStillHere } from "../../../../shared/lib/useIsStillHere";
 import { BRANCH_CANCELLED_ORDERS_PATH } from "../../lib/navigation";
 import { extractNotReceivedOrderIds } from "../lib/receiveResult";
 
@@ -74,7 +75,9 @@ const listIds = (ids: readonly string[]) =>
  *    qoidasi ishlamaydi, sahifa ochilgandan keyin qo'shilgan buyurtma ham tegilmaydi. Bosh ofisda qolgani doim
  *    pochtada qoladi — maydon yuborilmaydi;
  *  - natija — serverdagi sonlar bilan; qayta bosish (avval qabul qilingan) xato emas;
- *  - javob kechiksa — xato emas, «natija tekshirilmoqda» (ro'yxatni `entities/mails` yangilaydi).
+ *  - tanlangani hamkasbi shu orada qaytarib yuborgan bo'lsa — qabul qilingan deb sanalmaydi;
+ *  - javob kechiksa — xato emas, «natija tekshirilmoqda» (ro'yxatni `entities/mails` yangilaydi);
+ *  - javob kelguncha boshqa sahifaga o'tilgan bo'lsa — faqat xabar, sahifa almashtirilmaydi (`useIsStillHere`).
  */
 export const useReceiveFlow = ({
   postId,
@@ -92,6 +95,7 @@ export const useReceiveFlow = ({
   const { t, i18n } = useTranslation("mails");
   const language = i18n.resolvedLanguage ?? i18n.language;
   const navigate = useNavigate();
+  const isStillHere = useIsStillHere();
   const [rest, setRest] = useState<ReceiveRest | null>(null);
   const count = useCallback((value: number) => formatNumberLocalized(value, { language }), [language]);
 
@@ -117,7 +121,7 @@ export const useReceiveFlow = ({
       if (rejection.reason === "post_receive_manager_only") {
         const text = coverageRejectionText(t, rejection, { context: "receive", fallbackTitle: t("common:error") });
         notify.error(text.title, { id: RECEIVE_TOAST_ID, description: text.description });
-        onRejected();
+        if (isStillHere()) onRejected();
         return;
       }
       notify.error(t("common:error"), {
@@ -125,7 +129,7 @@ export const useReceiveFlow = ({
         description: rejection.message ?? t(mode === "post" ? "receiveError" : "receiveRefusedError"),
       });
     },
-    [mode, onRejected, t],
+    [isStillHere, mode, onRejected, t],
   );
 
   const submitPost = useCallback(
@@ -163,9 +167,9 @@ export const useReceiveFlow = ({
           duration: 10_000,
         });
       }
-      onHandled([...acceptedIds, ...notArrivedIds]);
+      if (isStillHere()) onHandled([...acceptedIds, ...notArrivedIds]);
     },
-    [count, onHandled, postId, receivePost, t],
+    [count, isStillHere, onHandled, postId, receivePost, t],
   );
 
   const submitRefused = useCallback(
@@ -177,24 +181,25 @@ export const useReceiveFlow = ({
         payload: isHq ? { order_ids: receivedIds } : { order_ids: receivedIds, return_order_ids: returnIds },
       });
       const failed = new Set(result.failed.map((issue) => issue.orderId));
-      const acceptedIds = receivedIds.filter((id) => !failed.has(id));
+      // Qabulga belgilangan, lekin hamkasbi shu orada qaytargan (kuryerga / filialga) — pochtada yo'q, qabul ham emas.
+      const returned = new Set(result.returnedOrderIds);
+      const goneIds = receivedIds.filter((id) => returned.has(id) && !failed.has(id));
+      const acceptedIds = receivedIds.filter((id) => !failed.has(id) && !returned.has(id));
       const alreadyCount = result.alreadyReceivedOrderIds.length;
-      const acceptedCount = result.orderIds.length + alreadyCount || acceptedIds.length;
-      const handled = new Set([...acceptedIds, ...returnIds.filter((id) => !failed.has(id))]);
+      // Eski backend (yangi maydonlar umuman yo'q) `order_ids` ni ham bermasligi mumkin — tanlangani sanaladi.
+      const acceptedCount = result.orderIds.length + alreadyCount || (result.hasDetails ? 0 : acceptedIds.length);
+      const handled = new Set([...acceptedIds, ...goneIds, ...returnIds.filter((id) => !failed.has(id))]);
       const remaining = result.remainingOrderIds?.length ?? orderIds.filter((id) => !handled.has(id)).length;
-      const returnedCount = result.returnedOrderIds.length;
+      const returnedCount = returnIds.filter((id) => returned.has(id)).length;
       // `post_closed` yo'q (eski backend): filialda belgilanmaganlar hammasi kuryerga ketgan — pochta yopilgan.
       const closed = result.postClosed ?? (!isHq && remaining === 0);
 
-      const description = [
+      const joinText = (parts: (string | null)[]) => parts.filter(Boolean).join(" ") || undefined;
+      const goneText = goneIds.length > 0 ? t("detailPage.receiveResult.gone", { value: count(goneIds.length) }) : null;
+      const restText = joinText([
         returnedCount > 0 ? t("detailPage.receiveResult.courier", { value: count(returnedCount) }) : null,
-        closed
-          ? null
-          : remaining > 0
-            ? t("detailPage.receiveResult.stay", { value: count(remaining) })
-            : null,
-        offerHqSend && acceptedCount > 0 ? t("detailPage.receiveResult.sendToHqText") : null,
-      ].filter(Boolean);
+        !closed && remaining > 0 ? t("detailPage.receiveResult.stay", { value: count(remaining) }) : null,
+      ]);
       const offer = offerHqSend
         ? {
             duration: 15_000,
@@ -215,42 +220,52 @@ export const useReceiveFlow = ({
           t(`detailPage.receiveResult.${onlyReceipt ? "failedTitle" : "failedMixedTitle"}`, { value: count(failed.size) }),
           {
             id: RECEIVE_TOAST_ID,
-            description: [
+            description: joinText([
               t("detailPage.receiveResult.failedText", { orders: describeOrderIssues(t, result.failed) }),
               receivedNow > 0 ? `${t("detailPage.receiveResult.title", { value: count(receivedNow) })}.` : null,
-            ]
-              .filter(Boolean)
-              .join(" "),
+              goneText,
+            ]),
             duration: 12_000,
             ...(receivedNow > 0 ? offer : {}),
           },
         );
-      } else if (acceptedIds.length > 0) {
-        if (alreadyCount > 0 && result.orderIds.length === 0) {
-          notify.success(t("detailPage.receiveResult.already"), { id: RECEIVE_TOAST_ID, ...offer });
-        } else if (isHq) {
-          notify.success(t("common:success"), {
-            id: RECEIVE_TOAST_ID,
-            description:
-              result.postClosed === true
-                ? t("receiveRefusedClosed", { value: count(acceptedCount) })
-                : result.postClosed === false
-                  ? t("receiveRefusedPartial", { value: count(acceptedCount), remaining: count(remaining) })
-                  : // Eski backend (`post_closed` / `post_status` yo'q) — avvalgi matn.
-                    t("receiveRefusedSuccess"),
-          });
-        } else {
-          notify.success(t("detailPage.receiveResult.title", { value: count(acceptedCount) }), {
-            id: RECEIVE_TOAST_ID,
-            description: description.join(" ") || undefined,
-            ...offer,
-          });
-        }
+      } else if (acceptedCount === 0) {
+        notify.info(t("detailPage.receiveResult.goneAll"), { id: RECEIVE_TOAST_ID, description: restText });
+      } else if (alreadyCount > 0 && result.orderIds.length === 0) {
+        notify.success(t("detailPage.receiveResult.already"), {
+          id: RECEIVE_TOAST_ID,
+          description: goneText ?? undefined,
+          ...offer,
+        });
+      } else if (isHq) {
+        notify.success(t("common:success"), {
+          id: RECEIVE_TOAST_ID,
+          description: joinText([
+            result.postClosed === true
+              ? t("receiveRefusedClosed", { value: count(acceptedCount) })
+              : result.postClosed === false
+                ? t("receiveRefusedPartial", { value: count(acceptedCount), remaining: count(remaining) })
+                : // Eski backend (`post_closed` / `post_status` yo'q) — avvalgi matn.
+                  t("receiveRefusedSuccess"),
+            goneText,
+          ]),
+        });
+      } else {
+        notify.success(t("detailPage.receiveResult.title", { value: count(acceptedCount) }), {
+          id: RECEIVE_TOAST_ID,
+          description: joinText([
+            goneText,
+            restText ?? null,
+            offerHqSend ? t("detailPage.receiveResult.sendToHqText") : null,
+          ]),
+          ...offer,
+        });
       }
+      if (!isStillHere()) return;
       onHandled([...handled]);
       if (closed) onClosed();
     },
-    [count, mode, navigate, offerHqSend, onClosed, onHandled, orderIds, postId, receiveCanceledPost, t],
+    [count, isStillHere, mode, navigate, offerHqSend, onClosed, onHandled, orderIds, postId, receiveCanceledPost, t],
   );
 
   const start = useCallback(() => {

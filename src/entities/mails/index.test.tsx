@@ -559,7 +559,11 @@ describe("useReceiveCanceledPost — bekor pochta qabuli", () => {
       returnedOrderIds: [],
       failed: [],
       remainingOrderIds: null,
+      hasDetails: false,
     });
+    // Yangi backend: maydon bo'sh massiv bo'lsa ham bor — sonlarga ishoniladi.
+    expect(toCanceledPostActionResult({ data: { order_ids: [], returned_order_ids: ["1"] } }).hasDetails).toBe(true);
+    expect(toCanceledPostActionResult({ data: { order_ids: [], failed: [] } }).hasDetails).toBe(true);
   });
 });
 

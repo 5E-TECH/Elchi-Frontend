@@ -445,6 +445,8 @@
       "missing": "Marked as not arrived: {{value}}.",
       "stay": "Still in this mail: {{value}}.",
       "courier": "Returned to the courier: {{value}}.",
+      "gone": "Already returned, not received: {{value}}.",
+      "goneAll": "These orders were already returned",
       "failedTitle": "Orders not received: {{value}}",
       "failedText": "{{orders}}. The list will refresh — if they remain, select them again.",
       "failedMixedTitle": "Orders not processed: {{value}}",
@@ -468,6 +470,8 @@
       "loading": "Returning…",
       "success": "Orders returned to «{{branch}}»: {{value}}.",
       "successClosed": "Orders returned to «{{branch}}»: {{value}}. The mail is closed — all its orders were received or returned to the branch.",
+      "failedTitle": "Orders not returned to the branch: {{value}}",
+      "failedText": "{{orders}}. They stay selected — try again.",
       "error": "Could not return the orders to the branch"
     },
     "requestReturn": {

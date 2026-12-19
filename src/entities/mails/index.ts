@@ -1242,7 +1242,9 @@ export type CanceledPostStatus = "canceled" | "canceled_received";
  *  - `requeuedPostIds` — qaytarish pochtalari (HQ qabulida endi doim bo'sh — hech narsa o'zi qaytmaydi);
  *  - `branchId` — qabul joyi (qabul), `returnBranchId` — buyurtmalar qaytgan filial (qaytarish);
  *  - `alreadyReceivedOrderIds` — avval qabul qilinganlar (qayta bosish), `returnedOrderIds` — kuryerga qaytganlar,
- *    `failed` — bajarilmay qolganlar sababi bilan (2026-12-19; eski backend — bo'sh).
+ *    `failed` — bajarilmay qolganlar sababi bilan (2026-12-19; eski backend — bo'sh);
+ *  - `hasDetails` — javobda shu uch maydondan bittasi bor: sonlarga to'liq ishonsa bo'ladi. `false` — eski backend,
+ *    tanlangani bo'yicha hisoblanadi.
  */
 export interface CanceledPostActionResult {
   orderIds: string[];
@@ -1256,6 +1258,7 @@ export interface CanceledPostActionResult {
   alreadyReceivedOrderIds: string[];
   returnedOrderIds: string[];
   failed: OrderIssue[];
+  hasDetails: boolean;
 }
 
 const toIdList = (value: unknown): string[] =>
@@ -1287,6 +1290,7 @@ export const toCanceledPostActionResult = (payload: unknown): CanceledPostAction
     alreadyReceivedOrderIds: toIdList(data.already_received_order_ids),
     returnedOrderIds: toIdList(data.returned_order_ids),
     failed: readOrderIssues(data.failed),
+    hasDetails: [data.already_received_order_ids, data.returned_order_ids, data.failed].some(Array.isArray),
   };
 };
 

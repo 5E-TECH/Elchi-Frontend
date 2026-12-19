@@ -1,6 +1,6 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Route, Routes, useLocation } from "react-router-dom";
+import { Link, Route, Routes, useLocation } from "react-router-dom";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "../../../i18n";
 import type { CanceledPostActionResult } from "../../../entities/mails";
@@ -104,6 +104,7 @@ const result = (overrides: Partial<CanceledPostActionResult>): CanceledPostActio
   alreadyReceivedOrderIds: [],
   returnedOrderIds: [],
   failed: [],
+  hasDetails: true,
   ...overrides,
 });
 
@@ -149,7 +150,14 @@ const setup = (
 
 const LocationProbe = () => {
   const location = useLocation();
-  return <output data-testid="location">{location.pathname}</output>;
+  return (
+    <>
+      <output data-testid="location">{location.pathname}</output>
+      <Link to="/orders" data-testid="to-orders">
+        buyurtmalar
+      </Link>
+    </>
+  );
 };
 
 const renderPage = (role: string, branchType?: string, navState: Record<string, unknown> = {}) =>
@@ -165,6 +173,7 @@ const renderPage = (role: string, branchType?: string, navState: Record<string, 
         }
       />
       <Route path="/mails/refused" element={<div data-testid="refused-list" />} />
+      <Route path="/orders" element={<div data-testid="orders-page" />} />
     </Routes>,
     {
       route: {
@@ -250,6 +259,7 @@ describe("MailDetailPage — HQ: rad etilgan pochtani qisman qabul qilish", () =
         remainingOrderIds: null,
         postStatus: null,
         postClosed: null,
+        hasDetails: false,
       });
     });
     renderPage("registrator", "HQ", { fallbackRegionId: "14", fallbackRegionName: "Samarqand" });
@@ -428,6 +438,55 @@ describe("MailDetailPage — HQ: «Filialga qaytarish»", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("alertdialog")).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "№101 ni tanlash" })).toBeInTheDocument();
+  });
+
+  it("⭐ bir qismi qaytmadi (`failed`) — yashirin qolmaydi: raqami va sababi aytiladi, o'sha qator tanlangan turadi", async () => {
+    const user = userEvent.setup();
+    setup(["101", "102", "103"]);
+    mocks.returnOrders.mockResolvedValue(
+      result({
+        orderIds: ["101"],
+        remainingOrderIds: ["102", "103"],
+        failed: [{ orderId: "102", reason: "update_failed", message: "xom" }],
+      }),
+    );
+    renderPage("admin");
+
+    await selectRow(user, "101");
+    await selectRow(user, "102");
+    await user.click(screen.getByRole("button", { name: "Filialga qaytarish — 2 ta" }));
+    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Qaytarish" }));
+
+    expect(await screen.findByText("1 ta buyurtma filialga qaytarilmadi")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /^№102 — yozilmay qoldi.*\. Ular tanlangan holda qoldi — qayta urinib ko'ring\. 1 ta buyurtma «Samarqand filiali» filialiga qaytarildi\.$/,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Muvaffaqiyatli")).toBeNull();
+    await waitFor(() => expect(screen.queryByRole("checkbox", { name: "№101 ni tanlash" })).toBeNull());
+    expect(screen.getByRole("checkbox", { name: "№102 ni tanlash" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "№103 ni tanlash" })).not.toBeChecked();
+    expect(screen.getByRole("button", { name: "Filialga qaytarish — 1 ta" })).toBeEnabled();
+  });
+
+  it("⭐ javob kelguncha boshqa sahifaga o'tilgan — xabar chiqadi, ro'yxatga qaytarib tortilmaydi", async () => {
+    const user = userEvent.setup();
+    setup(["101"]);
+    let finish: (value: CanceledPostActionResult) => void = () => undefined;
+    mocks.returnOrders.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    renderPage("superadmin");
+
+    await selectRow(user, "101");
+    await user.click(screen.getByRole("button", { name: "Filialga qaytarish — 1 ta" }));
+    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Qaytarish" }));
+    // Oyna kutayotganda sahifa baribir almashishi mumkin (brauzer / ilova «Orqaga»).
+    fireEvent.click(screen.getByTestId("to-orders"));
+    await act(async () => finish(result({ orderIds: ["101"], postStatus: "canceled_received", postClosed: true })));
+
+    expect(await screen.findByText("Muvaffaqiyatli")).toBeInTheDocument();
+    expect(screen.getByTestId("orders-page")).toBeInTheDocument();
+    expect(screen.queryByTestId("refused-list")).toBeNull();
   });
 
   it("oxirgi buyurtmalar qaytarilsa — pochta yopildi, ro'yxatga qaytiladi", async () => {

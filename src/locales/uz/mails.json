@@ -445,6 +445,8 @@
       "missing": "{{value}} tasi «kelmagan» deb belgilandi.",
       "stay": "{{value}} tasi shu pochtada qoldi.",
       "courier": "{{value}} tasi kuryerga qaytarildi.",
+      "gone": "{{value}} tasi allaqachon qaytarilgan — qabul qilinmadi.",
+      "goneAll": "Bu buyurtmalar allaqachon qaytarilgan",
       "failedTitle": "{{value}} ta buyurtma qabul qilinmadi",
       "failedText": "{{orders}}. Ro'yxat yangilanadi — qolgan bo'lsa, qayta belgilang.",
       "failedMixedTitle": "{{value}} ta buyurtma bajarilmadi",
@@ -468,6 +470,8 @@
       "loading": "Qaytarilmoqda…",
       "success": "{{value}} ta buyurtma «{{branch}}» filialiga qaytarildi.",
       "successClosed": "{{value}} ta buyurtma «{{branch}}» filialiga qaytarildi. Pochta yopildi — undagi barcha buyurtmalar qabul qilindi yoki filialga qaytarildi.",
+      "failedTitle": "{{value}} ta buyurtma filialga qaytarilmadi",
+      "failedText": "{{orders}}. Ular tanlangan holda qoldi — qayta urinib ko'ring.",
       "error": "Buyurtmalarni filialga qaytarib bo'lmadi"
     },
     "requestReturn": {

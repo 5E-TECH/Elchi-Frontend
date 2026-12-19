@@ -50,7 +50,9 @@ import { formatDateTimeLocalized } from "../../../shared/lib/formatDateTime";
 import { formatMoneyLocalized, formatNumberLocalized } from "../../../shared/lib/formatMoney";
 import { useReturnNavigate } from "../../../shared/lib/navigationHistory";
 import { notify } from "../../../shared/lib/notify";
+import { describeOrderIssues } from "../../../shared/lib/orderIssues";
 import { isOutcomeUnknown } from "../../../shared/lib/unknownOutcome";
+import { useIsStillHere } from "../../../shared/lib/useIsStillHere";
 import { useOrderQrScanner } from "../../../shared/lib/useOrderQrScanner";
 import { useIsLeavingPage } from "../../../shared/lib/useSearchParams";
 import {
@@ -1459,6 +1461,7 @@ const MailDetailPage = () => {
 
   // ─── HQ: tanlanganlarni jo'natgan filialga qaytarish (tasdiq bilan) ───────
   const confirm = useConfirm();
+  const isStillHere = useIsStillHere();
   const handleReturnToSender = useCallback(async () => {
     if (!postId || !canReturnToSender || !senderBranchName || selectedIds.size === 0 || isRefusedActionBusy) return;
     const returnIds = Array.from(selectedIds);
@@ -1509,17 +1512,32 @@ const MailDetailPage = () => {
     const result = outcome.result;
     if (!confirmed || !result) return;
 
-    const returnedIds = result.orderIds.length > 0 ? result.orderIds : returnIds;
-    hideHandledOrders(returnedIds);
-    clearSelection();
-    if (!isRefusedDetail) void refetchRegularDetail();
+    // Bitta buyurtma yozilmasa qolganlari qaytariladi (`failed`) — yozilmagani ro'yxatda va tanlovda turadi.
+    const failedIds = new Set(result.failed.map((issue) => issue.orderId));
+    const returnedIds = (result.orderIds.length > 0 ? result.orderIds : returnIds).filter((id) => !failedIds.has(id));
     const closed = result.postClosed ?? result.remainingOrderIds?.length === 0;
-    notify.success(t("common:success"), {
-      description: t(closed ? "detailPage.returnDialog.successClosed" : "detailPage.returnDialog.success", {
-        value: count(returnedIds.length),
-        branch: senderBranchName,
-      }),
+    const returnedText = t(closed ? "detailPage.returnDialog.successClosed" : "detailPage.returnDialog.success", {
+      value: count(returnedIds.length),
+      branch: senderBranchName,
     });
+    if (failedIds.size > 0) {
+      notify.warning(t("detailPage.returnDialog.failedTitle", { value: count(failedIds.size) }), {
+        description: [
+          t("detailPage.returnDialog.failedText", { orders: describeOrderIssues(t, result.failed) }),
+          returnedIds.length > 0 ? returnedText : null,
+        ]
+          .filter(Boolean)
+          .join(" "),
+        duration: 12_000,
+      });
+    } else {
+      notify.success(t("common:success"), { description: returnedText });
+    }
+    // Javob kelguncha boshqa sahifaga o'tilgan — faqat xabar.
+    if (!isStillHere()) return;
+    hideHandledOrders(returnedIds);
+    setManySelected(returnedIds, false);
+    if (!isRefusedDetail) void refetchRegularDetail();
     if (closed) handleBack();
   }, [
     postId,
@@ -1532,8 +1550,9 @@ const MailDetailPage = () => {
     confirm,
     t,
     returnCanceledOrders,
+    isStillHere,
     hideHandledOrders,
-    clearSelection,
+    setManySelected,
     isRefusedDetail,
     refetchRegularDetail,
     handleBack,
@@ -1640,7 +1659,7 @@ const MailDetailPage = () => {
     if (result.alreadyRequested) notify.info(title, { description });
     else notify.success(title, { description });
     // Skan-qabul navbati hali ketayotgan bo'lsa — sahifada qolinadi (javoblar shu yerda ko'rinadi).
-    if (remaining === 0 && !isScanQueueBusyRef.current) handleBack();
+    if (remaining === 0 && !isScanQueueBusyRef.current && isStillHere()) handleBack();
   }, [
     postId,
     canRequestReturn,
@@ -1657,6 +1676,7 @@ const MailDetailPage = () => {
     count,
     hideHandledOrders,
     refetchRegularDetail,
+    isStillHere,
     handleBack,
   ]);
 
@@ -1675,10 +1695,10 @@ const MailDetailPage = () => {
         (order) => isInPostNow(order) && !sentIds.includes(order.id),
       ).length ?? 0;
 
-    if (remainingOrders === 0) {
+    if (remainingOrders === 0 && isStillHere()) {
       returnTo(getMailTabPath("today"));
     }
-  }, [refetchRegularDetail, returnTo, selectedIds, setManySelected]);
+  }, [isStillHere, refetchRegularDetail, returnTo, selectedIds, setManySelected]);
 
   // ─── «Manzilni tanlang» oynasini ochish (jo'natish) ──────────────────────
   // Manzil filiallar (faol REGIONAL/HYBRID, menejeri bilan) bitta so'rovda. Avvalgi GET /branches +
