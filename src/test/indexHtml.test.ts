@@ -83,7 +83,16 @@ describe("index.html zaxira bloklari", () => {
   });
 
   /** Kuzatuvchini soxta muhitda ishga tushiradi: `cached` — keshdagi, `fresh` — serverdagi javob turi (fayl bo'yicha). */
-  const runGuard = async (cached: string | null, fresh: string, target: object = { tagName: "SCRIPT", type: "module" }) => {
+  const memoryStorage = (saved = new Map<string, string>()): Pick<Storage, "getItem" | "setItem"> => ({
+    getItem: (key) => saved.get(key) ?? null,
+    setItem: (key, value) => void saved.set(key, value),
+  });
+  const runGuard = async (
+    cached: string | null,
+    fresh: string,
+    target: object = { tagName: "SCRIPT", type: "module" },
+    storage = memoryStorage(),
+  ) => {
     const location = { origin: "https://admin.elchipochta.uz", reload: vi.fn() };
     const asset = { src: `${location.origin}/assets/index-1.js` };
     const listeners: Record<string, (event: object) => void> = {};
@@ -103,7 +112,7 @@ describe("index.html zaxira bloklari", () => {
       fetch: fetchMock,
       addEventListener: (name: string, listener: (event: object) => void) => (listeners[name] = listener),
     };
-    new Function("window", "document", "location", "fetch", guard!)(fakeWindow, page, location, fetchMock);
+    new Function("window", "document", "location", "fetch", "sessionStorage", guard!)(fakeWindow, page, location, fetchMock, storage);
     listeners.error({ target });
     listeners.error({ target });
     await new Promise((done) => setTimeout(done, 0));
@@ -124,6 +133,36 @@ describe("index.html zaxira bloklari", () => {
     expect(await runGuard("text/html", "text/html")).toMatchObject({ reloads: 0 });
     expect(await runGuard("text/javascript", "text/javascript")).toMatchObject({ reloads: 0, requests: ["only-if-cached"] });
     expect(await runGuard(null, "text/javascript")).toMatchObject({ reloads: 0, requests: ["only-if-cached"] });
+  });
+
+  it("⭐ brauzer keshni yangilamasa ham halqa yo'q: 60 s ichida BITTA qayta yuklash, keyin yana mumkin", async () => {
+    const storage = memoryStorage();
+    const open = () => runGuard("text/html", "text/javascript", undefined, storage);
+    const now = vi.spyOn(Date.prototype, "getTime").mockReturnValue(1_800_000_000_000);
+    try {
+      expect((await open()).reloads).toBe(1);
+      for (const seconds of [1, 20, 59]) {
+        now.mockReturnValue(1_800_000_000_000 + seconds * 1_000);
+        const again = await open();
+        expect(again.reloads).toBe(0);
+        expect(again.page.documentElement.className).toContain("elchi-boot-failed");
+      }
+      now.mockReturnValue(1_800_000_000_000 + 61_000);
+      expect((await open()).reloads).toBe(1);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
+  it("sessionStorage ishlamasa yoki yozuvni saqlamasa — qayta yuklanmaydi, blok qoladi", async () => {
+    const denied = () => {
+      throw new DOMException("denied", "SecurityError");
+    };
+    for (const storage of [{ getItem: denied, setItem: denied }, { getItem: () => null, setItem: denied }, { getItem: () => null, setItem: () => undefined }]) {
+      const result = await runGuard("text/html", "text/javascript", undefined, storage);
+      expect(result.reloads).toBe(0);
+      expect(result.page.documentElement.className).toContain("elchi-boot-failed");
+    }
   });
 
   it("uslubi v2 qiymatlarida: fon #f4f6fb, matn #101733, navy #1f2853; binafsha yo'q", () => {

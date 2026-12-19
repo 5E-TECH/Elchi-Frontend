@@ -64,17 +64,20 @@ const headersFor = (rules: Rule[], pathname: string) => {
 
 type Served = { path: string; status: number };
 
-/** `dist` — mavjud fayl yoki SPA (`index.html`); `If-None-Match` mos kelsa — 304. `log` — server bergan javoblar; `gone` — hali yo'q fayllar. */
-const serveDist = (rules: Rule[], gone = new Set<string>()) =>
+/** `dist` — mavjud fayl yoki SPA (`index.html`); `If-None-Match` mos kelsa — 304. `log` — server bergan javoblar; `gone` — hali yo'q fayllar; `stubborn` —
+ * keshi yangilanmaydigan brauzer: fayl faqat `cache: "reload"` so'roviga (saqlanmasdan) beriladi, sahifaga — doim HTML. */
+const serveDist = (rules: Rule[], gone = new Set<string>(), stubborn = false) =>
   new Promise<{ server: Server; origin: string; log: Served[] }>((done) => {
     const log: Served[] = [];
     const server = createServer((request, response) => {
       const pathname = decodeURIComponent(new URL(request.url ?? "/", "http://127.0.0.1").pathname);
       let file = join(DIST, pathname);
-      if (gone.has(pathname) || !file.startsWith(DIST + sep) || !existsSync(file) || statSync(file).isDirectory()) file = join(DIST, "index.html");
+      const refetch = stubborn && request.headers["cache-control"] === "no-cache";
+      if ((gone.has(pathname) && !refetch) || !file.startsWith(DIST + sep) || !existsSync(file) || statSync(file).isDirectory()) file = join(DIST, "index.html");
       const body = readFileSync(file);
       const etag = `"${createHash("sha1").update(body).digest("hex")}"`;
       const headers = { "content-type": TYPES[extname(file)] ?? "application/octet-stream", etag, ...headersFor(rules, pathname) };
+      if (refetch && gone.has(pathname)) Object.assign(headers, { "cache-control": "no-store" });
       const status = request.headers["if-none-match"] === etag ? 304 : 200;
       log.push({ path: pathname, status });
       response.writeHead(status, headers).end(status === 304 ? undefined : body);
@@ -168,4 +171,19 @@ test.describe("Fayl o'rniga keshlangan HTML — ilova o'zi tuzaladi", () => {
       }
     });
   }
+
+  test("⭐ brauzer keshni yangilamasa — bitta qayta yuklash, halqa yo'q, «Ilovani yuklab bo'lmadi» qoladi", async ({ browser }) => {
+    const site = await serveDist(parseHeaders(), new Set(bootFiles().filter((file) => /\/index-[^/]+\.js$/.test(file))), true);
+    const context = await browser.newContext();
+    try {
+      const page = await context.newPage();
+      await page.goto(`${site.origin}/login`);
+      await page.waitForTimeout(4_000);
+      expect(site.log.filter((item) => item.path === "/login")).toHaveLength(2);
+      await expect(page.locator("#boot-fallback")).toBeVisible();
+    } finally {
+      await context.close();
+      site.server.close();
+    }
+  });
 });

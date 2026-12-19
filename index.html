@@ -141,7 +141,9 @@
           (`online`) sahifa o'zi qayta yuklanadi. Fayl o'rniga KESHLANGAN HTML bo'lsa (reliz tarqalayotgan daqiqada
           hali yo'q faylga Cloudflare index.html beradi, `_headers` esa `/assets/*` ni 1 yil saqlatadi) oddiy qayta
           yuklash yordam bermaydi: `heal` keshni tarmoqsiz tekshiradi, HTML topsa faylni yangidan oladi va sahifani
-          qayta yuklaydi. CSS uchun ham (uslubsiz sahifa). Tarmoq xatosida qo'shimcha so'rov ketmaydi.
+          qayta yuklaydi. CSS uchun ham (uslubsiz sahifa). Tarmoq xatosida qo'shimcha so'rov ketmaydi. Brauzer keshni
+          yangilamasa ham halqa bo'lmaydi: 60 s ichida bitta qayta yuklash (`elchi:boot-heal-at`); `sessionStorage`
+          ishlamasa — umuman yo'q, blok qoladi.
       main.tsx ishga tushishi bilan ikkala blokni o'chiradi — kuzatuvchi shundan keyin hech narsa qilmaydi (keyingi
       xatolar — ErrorBoundary / chunkError). CSP: ichki skriptlar xeshi build'da hisoblanadi (scripts/csp-headers.mjs);
       `eval` / `new Function` / `onclick=` yo'q. Ikkinchi skript ES5 (vergul bilan tugaydigan argument ham yo'q) —
@@ -168,6 +170,18 @@
             });
           }).then(null, function () { return false; });
         }
+        function reloadOnce() {
+          var key = "elchi:boot-heal-at";
+          var now = new Date().getTime();
+          try {
+            if (Math.abs(now - Number(sessionStorage.getItem(key) || 0)) < 60000) return;
+            sessionStorage.setItem(key, String(now));
+            if (sessionStorage.getItem(key) !== String(now)) return;
+          } catch (error) {
+            return;
+          }
+          location.reload();
+        }
         function heal() {
           if (healing || !window.fetch) return;
           healing = true;
@@ -177,7 +191,7 @@
             var url = nodes[i].src || nodes[i].href;
             if (url.indexOf(location.origin + "/assets/") === 0) checks.push(healFile(url));
           }
-          Promise.all(checks).then(function (healed) { if (healed.indexOf(true) !== -1) location.reload(); });
+          Promise.all(checks).then(function (healed) { if (healed.indexOf(true) !== -1) reloadOnce(); });
         }
         function failed() {
           if (!document.getElementById("boot-fallback") || / elchi-boot-failed/.test(root.className)) return;
