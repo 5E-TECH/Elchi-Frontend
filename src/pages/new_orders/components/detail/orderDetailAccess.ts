@@ -43,6 +43,13 @@ import type { OrderDetail } from "./orderDetailModel";
  * registratorda mijoz tugmasi o'chiq (sababi bilan), menejerda tugma yo'q, faqat izoh
  * (`*-orders-detail` maketlari).
  *
+ * Logist (ega 2026-12-19 «Ha, ko'ra olsin»; maket yo'q — eng yaqini `manager-orders-detail`) — umumiy ko'rinish, FAQAT
+ * O'QISH (`readOnly`): sarlavhada hech qanday amal (chop etish ham) yo'q, tahrir yo'q, qulf izohlari o'rnida bitta
+ * «Faqat ko'rish uchun». Moliya yopiq (ega LG-S1, `showFinance: false`): «To'lov» kartasi, pul holati va qo'shimcha
+ * xarajat belgilari, kutilayotgan tasdiq ogohlantirishi yo'q — backend ham logistga pul maydonlarini bermaydi.
+ * Dalillar yo'q (`canViewProofs`): `files/:key/content` logistga 403. Doira serverda: `GET /orders/:id` va
+ * `/tracking` logistni o'z viloyatlariga cheklaydi (4BftLLnc, boshqasi — 403).
+ *
  * O'chirish (hfkhYrGk №6; backend `DELETE /orders/:id` — `received` ni faqat SUPERADMIN o'chiradi, ombor buyurtmasida
  * band ham bo'shaydi): faqat superadmin, faqat ombor buyurtmasi (`fulfillment_source: WAREHOUSE`), `received` va kuryerga
  * berilmagan (`holder_type` ≠ COURIER). Boshqa buyurtmalarga kengaytirilmagan — yetishmagan yo'l faqat shu edi.
@@ -142,6 +149,12 @@ export interface OrderDetailAccess {
   canOpenCancelledQr: boolean;
   /** «O'chirish» — superadmin, qabul qilingan (kuryerga berilmagan) ombor buyurtmasi (hfkhYrGk №6). */
   canDelete: boolean;
+  /** Faqat ko'rish (logist): sarlavhada amal yo'q (chop etish ham), qulf izohlari o'rnida «Faqat ko'rish uchun». */
+  readOnly: boolean;
+  /** «To'lov» kartasi, pul holati / qo'shimcha xarajat belgilari, tasdiq ogohlantirishi (logistda yo'q — LG-S1). */
+  showFinance: boolean;
+  /** Kuryer dalillari (`files/:key/content` — logistga 403). */
+  canViewProofs: boolean;
 }
 
 export type ProductsLockReason = "hq" | "warehouse";
@@ -180,6 +193,7 @@ export const getOrderDetailAccess = ({
   const role = normalizeRole(rawRole);
   const layout: OrderDetailLayout = role === "courier" ? "courier" : isMarketSideRole(role) ? "market" : "default";
   const isMarketOperator = role === "market_operator";
+  const readOnly = role === "logist";
   const canEditCustomer = role === "superadmin" || role === "admin";
   const canEditOrderFull = canEditCustomer || role === "registrator" || role === "manager";
   const isRegionalManager = role === "manager" && (branchType === "REGIONAL" || branchType === "HYBRID");
@@ -197,8 +211,9 @@ export const getOrderDetailAccess = ({
     ((role === "superadmin" && canRollbackOrderStatus("superadmin", order?.status)) ||
       (canManagerSellCancel && canRollbackOrderStatus("manager", order?.status) && !hasCancelPost(order))),
   );
-  // Tugma faqat umumiy ko'rinishda (kuryer / market sarlavhasida amallar yo'q).
-  const canRollback = layout === "default" && rollback.allowed;
+  // Tugma faqat umumiy ko'rinishda (kuryer / market sarlavhasida amallar yo'q); logistda — hech qanday amal.
+  const actionable = layout === "default" && !readOnly;
+  const canRollback = actionable && rollback.allowed;
 
   return {
     layout,
@@ -214,12 +229,15 @@ export const getOrderDetailAccess = ({
     canUseCourierActions,
     canSell: canUseCourierActions && !isCourierHeldOrder(order),
     canRollback,
-    rollbackBlockedReason: layout === "default" && !rollback.allowed ? rollback.reason : null,
-    canStartReturn: canInitiateReturn(rawRole, order),
-    canHandOverReturn: canMarkReturnedToMarket(rawRole, order),
+    rollbackBlockedReason: actionable && !rollback.allowed ? rollback.reason : null,
+    canStartReturn: !readOnly && canInitiateReturn(rawRole, order),
+    canHandOverReturn: !readOnly && canMarkReturnedToMarket(rawRole, order),
     canViewTracking: !isMarketOperator,
     canOpenCancelledQr: role === "market",
     canDelete: role === "superadmin" && isDeletableWarehouseOrder(order),
+    readOnly,
+    showFinance: !readOnly,
+    canViewProofs: !readOnly,
   };
 };
 

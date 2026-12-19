@@ -10,6 +10,8 @@ type DetailNotFoundProps = {
   orderId: string;
   /** «Buyurtmalarga qaytish» manzili (sukut `/orders`; `/new-orders/:marketId/edit` — market ro'yxati). */
   backTo?: string;
+  /** Qaytish tugmasi matni (sukut «Buyurtmalarga qaytish»; logist — «Bosh sahifaga qaytish», unda `/orders` yo'q). */
+  backLabel?: string;
 };
 
 /**
@@ -17,7 +19,7 @@ type DetailNotFoundProps = {
  * yagona amal «Buyurtmalarga qaytish» («Qayta urinish» emas — qayta so'rash natijani o'zgartirmaydi).
  * Backendning inglizcha matni («Order #… topilmadi») ko'rsatilmaydi.
  */
-export const DetailNotFound = ({ orderId, backTo = "/orders" }: DetailNotFoundProps) => {
+export const DetailNotFound = ({ orderId, backTo = "/orders", backLabel }: DetailNotFoundProps) => {
   const { t } = useTranslation("orders");
   return (
     <EmptyState
@@ -28,7 +30,7 @@ export const DetailNotFound = ({ orderId, backTo = "/orders" }: DetailNotFoundPr
       action={
         <Link to={backTo} className={buttonClasses({ variant: "secondary" })}>
           <ArrowLeft aria-hidden="true" size={16} strokeWidth={2} />
-          {t("orderDetail.backToOrders")}
+          {backLabel ?? t("orderDetail.backToOrders")}
         </Link>
       }
     />
@@ -45,9 +47,9 @@ type DetailErrorStateProps = DetailNotFoundProps & {
  *
  *   <QueryBoundary … error={(error, retry) => <DetailErrorState orderId={orderId} error={error} onRetry={retry} />}>
  */
-export const DetailErrorState = ({ orderId, backTo, error, onRetry }: DetailErrorStateProps) =>
+export const DetailErrorState = ({ orderId, backTo, backLabel, error, onRetry }: DetailErrorStateProps) =>
   getErrorStatus(error) === 404 ? (
-    <DetailNotFound orderId={orderId} backTo={backTo} />
+    <DetailNotFound orderId={orderId} backTo={backTo} backLabel={backLabel} />
   ) : (
     <ErrorState error={error} size="page" onRetry={onRetry} />
   );

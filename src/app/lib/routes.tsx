@@ -5,6 +5,7 @@ import ProtectedRoute from "../../features/auth/ui/ProtectedRoute";
 import type { RootState } from "../config/store";
 import {
   canViewCancelReasons,
+  canViewOrderDetail,
   canViewOrders,
   canViewMails,
   canViewUsers,
@@ -902,9 +903,10 @@ const AppRouter = () => {
                   ),
                 },
                 {
+                  // Logist ham (ega 2026-12-19) — faqat ko'rish, o'z viloyatlari (header qidiruvidan); ro'yxat unga yopiq.
                   path: "edit/:orderId",
                   element: (
-                    <ProtectedRoute canActivate={canViewOrders}>
+                    <ProtectedRoute canActivate={canViewOrderDetail}>
                       <NewOrderUpdate />
                     </ProtectedRoute>
                   ),

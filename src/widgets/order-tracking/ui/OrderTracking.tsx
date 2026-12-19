@@ -57,9 +57,11 @@ const isPhoneViewport = () =>
 /**
  * Market ham o'z buyurtmasi tarixini ko'radi (Ho5qcDn4, TC9). Boshqa market buyurtmasini backend
  * `GET /orders/:id/tracking` 403 bilan rad etadi — blok o'rnida izoh chiqadi, sahifa buzilmaydi.
+ * Logist (ega 2026-12-19, buyurtma tafsiloti faqat ko'rish uchun) — backend 4BftLLnc: o'z viloyatidagi buyurtma tarixi,
+ * hodisalarning `old_value` / `new_value` ichida ham pul kalitlari yo'q.
  */
 const canRoleViewTracking = (role: string | null | undefined) =>
-  ["admin", "superadmin", "branch", "manager", "registrator", "courier", "market"].includes(
+  ["admin", "superadmin", "branch", "manager", "registrator", "courier", "market", "logist"].includes(
     normalize(role).toLowerCase(),
   );
 

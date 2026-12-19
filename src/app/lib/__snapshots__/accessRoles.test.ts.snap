@@ -44,6 +44,7 @@ exports[`access.ts — ruxsat jadvali > jadval o'zgarmagan (snapshot) 1`] = `
   "canViewMyEarnings": "market_operator",
   "canViewNewPosts": "superadmin admin registrator/HQ",
   "canViewNotifications": "superadmin admin",
+  "canViewOrderDetail": "superadmin admin registrator registrator/HQ registrator/PICKUP registrator/REGIONAL registrator/HYBRID manager manager/HQ manager/PICKUP manager/REGIONAL manager/HYBRID courier courier/HQ courier/PICKUP courier/REGIONAL courier/HYBRID market market_operator logist",
   "canViewOrders": "superadmin admin registrator registrator/HQ registrator/PICKUP registrator/REGIONAL registrator/HYBRID manager manager/HQ manager/PICKUP manager/REGIONAL manager/HYBRID courier courier/HQ courier/PICKUP courier/REGIONAL courier/HYBRID market market_operator",
   "canViewPaymentsPage": "superadmin admin manager/HQ manager/REGIONAL manager/HYBRID",
   "canViewProducts": "superadmin admin registrator registrator/HQ registrator/PICKUP registrator/REGIONAL registrator/HYBRID manager manager/HQ manager/PICKUP manager/REGIONAL manager/HYBRID market market_operator",

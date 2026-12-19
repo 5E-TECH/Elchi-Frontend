@@ -68,6 +68,11 @@ type DetailAlertsProps = {
    * (maket yo'q — eng yaqini `manager-orders-detail-cancelled` dagi neytral «Tahrirlash yopiq.» qulf izohi).
    */
   rollbackBlockedReason?: string | null;
+  /**
+   * Logist (ega 2026-12-19): faqat ko'rish — qulf izohlari («Tahrirlash yopiq» …) o'rnida bitta «Faqat ko'rish uchun»
+   * va nima yo'qligi (amallar, summa) — u baribir hech narsani o'zgartira olmaydi.
+   */
+  readOnly?: boolean;
 };
 
 const RETURN_STATE_KEYS = {
@@ -96,6 +101,7 @@ export const DetailAlerts = ({
   lockReason = null,
   replacement = null,
   rollbackBlockedReason = null,
+  readOnly = false,
 }: DetailAlertsProps) => {
   const { t, i18n } = useTranslation(["orders", "newOrders"]);
   const language = i18n.resolvedLanguage ?? i18n.language;
@@ -148,6 +154,13 @@ export const DetailAlerts = ({
 
   const lock = (() => {
     if (layout === "courier") return null;
+    if (readOnly) {
+      return (
+        <DetailAlert tone="info" icon={Lock} role="note" title={t("orderDetail.readOnlyTitle")} data-testid="logist-read-only">
+          {t("orderDetail.logistReadOnlyBody")}
+        </DetailAlert>
+      );
+    }
     if (layout === "market") {
       return (
         // Ega 2026-12-16 (UX tahlili, 1-bosqich): bitta qisqa qator — ichki rollar ro'yxati va qulf izohi olib tashlandi
