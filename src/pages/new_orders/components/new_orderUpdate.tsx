@@ -139,11 +139,18 @@ const NewOrderUpdate = () => {
     return pollWhileApprovalPending(detail ? [detail] : []);
   });
   const order = useMemo(() => normalizeOrderDetail(orderQuery.data), [orderQuery.data]);
+  const access = getOrderDetailAccess({ role, branchType, canSellCancel, order });
   const pendingApprovals = usePendingExtraCostApprovals();
-  const pendingApproval = getActivePendingApproval(pendingApprovals, order) ?? null;
+  // Logist (LG-S1): qo'shimcha xarajat tasdig'i — moliya, ko'rsatilmaydi (summasi ham unga kelmaydi).
+  const pendingApproval = access.showFinance ? (getActivePendingApproval(pendingApprovals, order) ?? null) : null;
   // Rizo e2e (2026-12-11): market loginisiz hamkor buyurtmasi — superadmin / admin ham qaror qiladi.
   const adminDecisionApproval = canAdminDecideExtraCost(role) ? readPendingExtraCostDecision(order) : null;
-  const access = getOrderDetailAccess({ role, branchType, canSellCancel, order });
+  /**
+   * Logistda buyurtmalar ro'yxati yo'q (LG-4 gacha) — tafsilotga header qidiruvidan keladi; to'g'ridan-to'g'ri ochilsa
+   * qaytish bosh sahifaga (`/orders` unga 403).
+   */
+  const listPath = access.readOnly ? "/" : "/orders";
+  const homeBackLabel = access.readOnly ? t("orderDetail.backHome", { ns: "orders" }) : undefined;
   const lockIds = getLockAlertIds(access.productsLocked, access.destinationLocked);
 
   const actionOrder = useMemo(() => buildActionOrder(order), [order]);
@@ -222,8 +229,8 @@ const NewOrderUpdate = () => {
   const handleBack = useCallback(() => {
     // Havoladan to'g'ridan-to'g'ri ochilgan sahifada tarix bo'sh — ota ro'yxatga.
     if (location.key !== "default") navigate(-1);
-    else navigate(marketId ? `/new-orders/${marketId}` : "/orders");
-  }, [location.key, marketId, navigate]);
+    else navigate(marketId ? `/new-orders/${marketId}` : listPath);
+  }, [listPath, location.key, marketId, navigate]);
 
   // ─── Sotish / bekor qilish / qaytarish ──────────────────────────────────────
   // 2KisY7DL: sotish / qisman sotish / bekor rad etilsa sabab oyna ichida (toast oyna ortida qolardi).
@@ -351,8 +358,9 @@ const NewOrderUpdate = () => {
 
   // ─── Sarlavha amallari (bitta asosiy — «Sotish») ───────────────────────────
   const printMenu = order ? <OrderPrintMenu order={order} /> : null;
+  // Logist — faqat ko'rish: sarlavhada hech qanday amal (chop etish ham — chekda summa bor).
   const headerActions =
-    order && access.layout === "default" ? (
+    order && access.layout === "default" && !access.readOnly ? (
       <>
         {printMenu}
         {access.canDelete ? (
@@ -459,19 +467,22 @@ const NewOrderUpdate = () => {
       />
     );
   /** «Buyurtma topilmadi» holatidagi qaytish manzili — sarlavhadagi «←» bilan bir ro'yxat. */
-  const notFoundBackTo = marketId ? `/new-orders/${marketId}` : "/orders";
+  const notFoundBackTo = marketId ? `/new-orders/${marketId}` : listPath;
+  const notFoundBackLabel = access.readOnly ? t("orderDetail.backToHome", { ns: "orders" }) : undefined;
   const newOrdersBackLabel = isNewOrdersRoute
     ? access.layout === "market"
       ? t("orderEdit.backToNewOrders")
       : (readOrderMarket(order)?.name ?? t("orderEdit.backToNewOrders"))
-    : undefined;
+    : homeBackLabel;
   const editOpen =
     isNewOrdersRoute && access.layout === "default" && access.canEditOrderFull
       ? access.canEditCustomer
         ? "full"
         : "limited"
       : null;
-  const proofs = proofKeys.length > 0 ? <ProofCard keys={proofKeys} className={PHONE_ORDER.proofs} /> : null;
+  // Logistga `files/:key/content` — 403: karta buzilgan rasmlar bilan chiqmasin.
+  const proofs =
+    access.canViewProofs && proofKeys.length > 0 ? <ProofCard keys={proofKeys} className={PHONE_ORDER.proofs} /> : null;
   const returnPathCard = returnPath.path ? (
     <OrderReturnPathCard
       path={returnPath.path}
@@ -520,7 +531,9 @@ const NewOrderUpdate = () => {
               onEdit={() => setEditing("address")}
             />
           </div>
-          <PaymentCard order={detail} hideMarketMoney={hidesMarketMoney(role)} className={PHONE_ORDER.payment} />
+          {access.showFinance ? (
+            <PaymentCard order={detail} hideMarketMoney={hidesMarketMoney(role)} className={PHONE_ORDER.payment} />
+          ) : null}
           {meta(PHONE_ORDER.meta)}
           <OrderQrCard order={detail} className={PHONE_ORDER.qr} />
         </>
@@ -597,6 +610,7 @@ const NewOrderUpdate = () => {
         handoverAt={handoverAt}
         // vncdmXOy: AI bilan yaratilgan buyurtma — «AI izi» (faqat superadmin/admin; iz topilmasa qator yo'q).
         aiTrace={access.layout === "default" ? <OrderAiTraceRow orderId={orderId} order={order} role={role} /> : null}
+        showFinance={access.showFinance}
       />
 
       {order ? (
@@ -615,6 +629,7 @@ const NewOrderUpdate = () => {
           lockReason={lockReason}
           replacement={replacement}
           rollbackBlockedReason={access.rollbackBlockedReason}
+          readOnly={access.readOnly}
         />
       ) : null}
 
@@ -626,9 +641,15 @@ const NewOrderUpdate = () => {
         keepPreviousData={false}
         loading={<DetailSkeleton />}
         // D-13: bo'sh javob va 404 — «Buyurtma topilmadi» («Buyurtmalarga qaytish»); boshqa xato — «Qayta urinish».
-        empty={<DetailNotFound orderId={orderId} backTo={notFoundBackTo} />}
+        empty={<DetailNotFound orderId={orderId} backTo={notFoundBackTo} backLabel={notFoundBackLabel} />}
         error={(error, retry) => (
-          <DetailErrorState orderId={orderId} backTo={notFoundBackTo} error={error} onRetry={retry} />
+          <DetailErrorState
+            orderId={orderId}
+            backTo={notFoundBackTo}
+            backLabel={notFoundBackLabel}
+            error={error}
+            onRetry={retry}
+          />
         )}
         size="page"
       >

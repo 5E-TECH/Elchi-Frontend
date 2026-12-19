@@ -257,6 +257,68 @@ describe("market operatori (MO-3) — market ko'rinishi, faqat o'qish", () => {
   });
 });
 
+describe("logist (ega 2026-12-19) — umumiy ko'rinish, faqat o'qish, moliyasiz", () => {
+  const all = { allowed: true, code: null, message: null };
+
+  it("⭐ hech qanday amal yo'q: tahrir, sotish/bekor, qaytarish, qaytarish so'rovi, topshirish, o'chirish", () => {
+    for (const status of ["new", "waiting", "waiting customer", "sold", "cancelled", "received"]) {
+      const access = getOrderDetailAccess({
+        role: "logist",
+        branchType: "REGIONAL",
+        canSellCancel: true,
+        // Server noto'g'ri `allowed: true` bersa ham logistga qaytarish tugmasi chiqmaydi.
+        order: order({
+          status,
+          post_id: "90",
+          holder_type: "BRANCH",
+          fulfillment_source: "WAREHOUSE",
+          rollback: all,
+          return_request: { requested: true },
+        }),
+      });
+      expect(access.layout, status).toBe("default");
+      expect(access.readOnly, status).toBe(true);
+      expect(
+        [
+          access.canEditCustomer,
+          access.canEditOrderFull,
+          access.canUseCourierActions,
+          access.canSell,
+          access.canRollback,
+          access.canStartReturn,
+          access.canHandOverReturn,
+          access.canDelete,
+          access.canOpenCancelledQr,
+        ],
+        status,
+      ).toEqual([false, false, false, false, false, false, false, false, false]);
+      expect(access.customerEdit, status).toBe("hidden");
+      expect(access.showCustomerLockHint, status).toBe(false);
+    }
+  });
+
+  it("qaytarish sababi izohi ham yo'q (rad etilgan server javobida)", () => {
+    const access = getOrderDetailAccess({
+      role: "logist",
+      branchType: null,
+      order: order({ status: "sold", rollback: { allowed: false, code: "SUPERADMIN_ONLY", message: "Faqat superadmin" } }),
+    });
+    expect(access.rollbackBlockedReason).toBeNull();
+  });
+
+  it("moliya va dalillar yo'q, tarix bor (backend `/tracking` logistga o'z viloyatida ochiq)", () => {
+    const access = getOrderDetailAccess({ role: "logist", branchType: null, order: order({ status: "waiting" }) });
+    expect([access.showFinance, access.canViewProofs, access.canViewTracking]).toEqual([false, false, true]);
+  });
+
+  it("boshqa rollarda o'zgarmagan: faqat-ko'rish emas, moliya va dalillar bor", () => {
+    for (const role of ["superadmin", "admin", "manager", "registrator", "market", "market_operator", "courier"]) {
+      const access = getOrderDetailAccess({ role, branchType: null, order: order({ status: "waiting" }) });
+      expect([access.readOnly, access.showFinance, access.canViewProofs], role).toEqual([false, true, true]);
+    }
+  });
+});
+
 describe("getOrderDetailAccess — ombor buyurtmasi (hfkhYrGk №4, №6)", () => {
   const warehouseOrder = (fields: Record<string, unknown> = {}) =>
     order({

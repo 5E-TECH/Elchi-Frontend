@@ -84,10 +84,17 @@ export const canViewOrders: Predicate = hasRole(
  * Header global qidiruvi buyurtmalarni rolning O'Z ro'yxatidan (`GET /orders?search=`) oladigan rollar: buyurtmalar
  * sahifasi ochiq har rol (`canViewOrders`) va logist (2026-12-19). Backend `GET /orders` logistni o'z viloyatlariga
  * cheklaydi (4BftLLnc: `regions.logist_id` = o'zi, pul maydonlarisiz) — qidiruv indeksi bilan bir xil doira, lekin
- * EL-raqam, mijoz ismi, telefoni va qo'shimcha raqami bo'yicha. Logistda buyurtmalar sahifasi hali yo'q (LG-4):
- * natija ko'rinadi, tafsilotga o'tish yo'q (header `openOrders` — `canViewOrders`).
+ * EL-raqam, mijoz ismi, telefoni va qo'shimcha raqami bo'yicha. Logistda buyurtmalar ro'yxati sahifasi hali yo'q (LG-4),
+ * natija tafsilotga olib boradi (`canViewOrderDetail`).
  */
 export const canSearchOrderList: Predicate = anyOf(canViewOrders, hasRole("logist"));
+
+/**
+ * Buyurtma tafsiloti (`/orders/edit/:orderId`): buyurtmalar sahifasi ochiq har rol va logist — FAQAT KO'RISH (ega
+ * 2026-12-19 «Ha, ko'ra olsin»; `orderDetailAccess` `readOnly`, pulsiz). Doira serverda: `GET /orders/:id` va
+ * `/tracking` logistni o'z viloyatlariga cheklaydi (4BftLLnc, boshqasi — 403). Ro'yxat (`/orders`) logistga ochilmaydi.
+ */
+export const canViewOrderDetail: Predicate = anyOf(canViewOrders, hasRole("logist"));
 
 /**
  * «Bekor qilish sabablari» hisoboti (GNWDKvmZ): superadmin va admin — filtr bilan, menejer va market — o'z doirasi.

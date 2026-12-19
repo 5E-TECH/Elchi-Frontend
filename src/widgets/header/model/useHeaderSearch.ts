@@ -19,8 +19,9 @@ import { groupSearchEntries, orderToSearchEntry, toSearchEntry, type SearchEntry
  *     EL-raqam, mijoz ismi va telefoni bo'yicha, faqat shu rol buyurtmalar sahifasida ko'ra oladiganlari. Indeksdan
  *     faqat boshqa turlar (`exclude_source=order`). Logist ham (2026-12-19, `canSearchOrderList`): indeksdagi buyurtma
  *     yozuvida EL-raqam va telefon yo'q edi — `GET /orders` uni backendda o'z viloyatlariga cheklaydi.
- *   - o'tish faqat rol ocha oladigan sahifaga (`openOrders`, `openUsers`): logistda buyurtma tafsiloti (LG-4 gacha)
- *     va foydalanuvchi sahifasi yo'q — natija ko'rinadi, bosilsa ro'yxat yopiladi (ilgari /403 ga olib borardi).
+ *   - o'tish faqat rol ocha oladigan sahifaga (`openOrders`, `openUsers`): logist buyurtma tafsilotini ochadi (faqat
+ *     ko'rish, ega 2026-12-19), foydalanuvchi sahifasi esa unga yopiq — mijoz natijasi ko'rinadi, bosilsa ro'yxat
+ *     yopiladi (ilgari /403 ga olib borardi).
  */
 
 export const SEARCH_DEBOUNCE_MS = 400;
@@ -31,7 +32,7 @@ const MAX_LIMIT = 50;
 export type HeaderSearchOptions = {
   /** Buyurtmalar rolning o'z ro'yxatidan (`GET /orders?search=`) — `canSearchOrderList` (`/orders` rollari va logist). */
   ordersFromList?: boolean;
-  /** Buyurtma tafsiloti (`/orders/edit/:id`) ochiladi (`canViewOrders`); `false` — natija o'tishsiz. */
+  /** Buyurtma tafsiloti (`/orders/edit/:id`) ochiladi (`canViewOrderDetail`); `false` — natija o'tishsiz. */
   openOrders?: boolean;
   /** Foydalanuvchi sahifasi (`/all-users/:id`) ochiladi (`canViewUsers`); `false` — natija o'tishsiz. */
   openUsers?: boolean;
