@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { useLastPageFallback, usePagination } from "./usePagination";
@@ -224,5 +224,41 @@ describe("useUrlDateRange", () => {
   it("buzuq sana — sukut davr", () => {
     open("?from=2026-99-99&to=2026-11-30", LAST_WEEK);
     expect(shown()[0]).toBe("2026-12-13|2026-12-19");
+  });
+});
+
+describe("usePagination — tez-tez bosilgan «Keyingi sahifa»", () => {
+  const List = () => {
+    const { page, setPage } = usePagination({ key: "orders", defaultLimit: 10 });
+    return (
+      <>
+        <output data-testid="page">{page}</output>
+        <output data-testid="url">{useLocation().search}</output>
+        <button onClick={() => setPage(page + 1)}>keyingi</button>
+      </>
+    );
+  };
+
+  it("⭐ manzil hali chizilmagan bo'lsa ham har bosish hisobga olinadi", async () => {
+    render(
+      <MemoryRouter initialEntries={["/orders?status=new"]}>
+        <List />
+      </MemoryRouter>,
+    );
+    // `act` siz — brauzerdagidek: bosishlar orasida faqat shoshilinch yangilanish chiziladi, manzilniki hali yo'q.
+    const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+    env.IS_REACT_ACT_ENVIRONMENT = false;
+    try {
+      for (let step = 0; step < 4; step += 1) {
+        screen.getByText("keyingi").click();
+        await Promise.resolve();
+      }
+      expect(screen.getByTestId("page")).toHaveTextContent("5");
+      expect(screen.getByTestId("url")).toHaveTextContent("?status=new");
+      await waitFor(() => expect(screen.getByTestId("url")).toHaveTextContent("?status=new&page=5"));
+      expect(screen.getByTestId("page")).toHaveTextContent("5");
+    } finally {
+      env.IS_REACT_ACT_ENVIRONMENT = true;
+    }
   });
 });
