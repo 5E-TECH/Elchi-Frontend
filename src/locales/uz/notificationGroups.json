@@ -12,6 +12,17 @@
     "loadError": "Guruhlar ro'yxatini olib bo'lmadi",
     "pagination": "{{from}}–{{to}} / {{total}} ta guruh"
   },
+  "filters": {
+    "market": "Market",
+    "marketAll": "Barcha marketlar",
+    "status": "Holat",
+    "statusAll": "Barchasi",
+    "statusActive": "Faol",
+    "statusInactive": "Nofaol",
+    "emptyTitle": "Filtr bo'yicha guruh topilmadi",
+    "emptyDescription": "Boshqa market yoki holatni tanlang.",
+    "clear": "Filtrni tozalash"
+  },
   "columns": {
     "market": "Market",
     "groupId": "Telegram guruh ID",

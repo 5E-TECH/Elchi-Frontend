@@ -15,6 +15,17 @@
     "pagination_many": "{{from}}–{{to}} из {{total}} групп",
     "pagination_other": "{{from}}–{{to}} из {{total}} групп"
   },
+  "filters": {
+    "market": "Магазин",
+    "marketAll": "Все магазины",
+    "status": "Статус",
+    "statusAll": "Все",
+    "statusActive": "Активные",
+    "statusInactive": "Неактивные",
+    "emptyTitle": "По фильтру групп не найдено",
+    "emptyDescription": "Выберите другой магазин или статус.",
+    "clear": "Сбросить фильтр"
+  },
   "columns": {
     "market": "Маркет",
     "groupId": "ID Telegram-группы",

@@ -13,6 +13,17 @@
     "pagination_one": "{{from}}–{{to}} of {{total}} group",
     "pagination_other": "{{from}}–{{to}} of {{total}} groups"
   },
+  "filters": {
+    "market": "Market",
+    "marketAll": "All markets",
+    "status": "Status",
+    "statusAll": "All",
+    "statusActive": "Active",
+    "statusInactive": "Inactive",
+    "emptyTitle": "No groups match the filter",
+    "emptyDescription": "Pick another market or status.",
+    "clear": "Clear filter"
+  },
   "columns": {
     "market": "Market",
     "groupId": "Telegram group ID",

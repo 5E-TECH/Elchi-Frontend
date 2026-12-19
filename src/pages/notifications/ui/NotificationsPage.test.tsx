@@ -127,6 +127,53 @@ describe("NotificationsPage — Telegram guruhlari", () => {
     expect(api.get).toHaveBeenCalledWith("notifications", { params: { page: 1, limit: 10 } });
   });
 
+  it("2026-12-19 FE-13: «Nofaol» va market filtri serverga ketadi, sahifa 1 ga qaytadi", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<NotificationsPage />);
+    await screen.findByRole("table", { name: "Ulangan Telegram guruhlari" });
+    await user.click(screen.getByRole("button", { name: "Keyingi sahifa" }));
+    await waitFor(() =>
+      expect(api.get).toHaveBeenCalledWith("notifications", { params: { page: 2, limit: 10 } }),
+    );
+
+    await user.click(screen.getByRole("combobox", { name: "Holat" }));
+    await user.click(await screen.findByRole("option", { name: "Nofaol" }));
+    await waitFor(() =>
+      expect(api.get).toHaveBeenCalledWith("notifications", {
+        params: { page: 1, limit: 10, is_active: false },
+      }),
+    );
+
+    await user.click(screen.getByRole("combobox", { name: "Market" }));
+    await user.click(await screen.findByRole("option", { name: /Nur Elektronika/ }));
+    await waitFor(() =>
+      expect(api.get).toHaveBeenCalledWith("notifications", {
+        params: { page: 1, limit: 10, market_id: "27", is_active: false },
+      }),
+    );
+  });
+
+  it("2026-12-19 FE-13: filtr bo'yicha bo'sh — «Filtrni tozalash»", async () => {
+    const user = userEvent.setup();
+    api.get.mockImplementation((url: string, config?: { params?: Record<string, unknown> }) => {
+      if (url === "notifications") {
+        const empty = config?.params?.is_active === false;
+        return Promise.resolve({
+          data: { data: { items: empty ? [] : GROUPS, meta: { total: empty ? 0 : 2, page: 1, limit: 10 } } },
+        });
+      }
+      if (url === "markets") return Promise.resolve({ data: { data: { items: MARKETS } } });
+      return Promise.resolve({ data: {} });
+    });
+    renderWithProviders(<NotificationsPage />);
+    await screen.findByRole("table", { name: "Ulangan Telegram guruhlari" });
+    await user.click(screen.getByRole("combobox", { name: "Holat" }));
+    await user.click(await screen.findByRole("option", { name: "Nofaol" }));
+    expect(await screen.findByText("Filtr bo'yicha guruh topilmadi")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Filtrni tozalash" }));
+    expect(await screen.findByRole("table", { name: "Ulangan Telegram guruhlari" })).toBeInTheDocument();
+  });
+
   it("next page asks the server for page 2", async () => {
     const user = userEvent.setup();
     renderWithProviders(<NotificationsPage />);
