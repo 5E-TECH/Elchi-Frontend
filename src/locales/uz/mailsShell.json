@@ -18,6 +18,7 @@
     "region": "Viloyat",
     "courier": "Kuryer",
     "branch": "Filial",
+    "sender": "Kimdan",
     "status": "Holat",
     "orders": "Buyurtmalar",
     "amount": "Summa",
@@ -32,7 +33,9 @@
     "sortStatus": "Holat bo'yicha saralash"
   },
   "cards": {
-    "label": "{{id}}, {{date}}, {{status}}, {{region}}, {{orders}}, {{amount}} — ochish"
+    "label": "{{id}}, {{date}}, {{status}}, {{region}}, {{orders}}, {{amount}} — ochish",
+    "sender": "Jo'natgan: {{name}}",
+    "destination": "Qayerga: {{name}}"
   },
   "summary": {
     "regions": "<b>{{value}}</b> ta viloyat",
@@ -61,14 +64,44 @@
   "refused": {
     "loading": "Rad etilgan pochtalar yuklanmoqda",
     "hint": "Kuryer qaytargan pochtalar. Pochtani oching va buyurtmalarni skanerlab qabul qiling.",
+    "hintHq": "Filiallar va kuryerlar jo'natgan bekor buyurtmalar. Pochtani oching va buyurtmalarni skanerlab qabul qiling.",
+    "hintSent": "Bosh ofisga jo'natgan pochtalaringiz — qabulni Bosh ofis bajaradi. Qabul qilinganlari 14 kun shu yerda turadi.",
+    "openStats": "Qabul kutayotgan pochtalar",
     "open": "{{id}} rad etilgan pochtani ochish",
     "cardLabel": "Rad etilgan pochta {{id}}, {{region}}, {{date}}, {{orders}}, {{amount}} — ochish",
-    "courierNote": "Bekor qilingan buyurtmalaringiz pochtalari. Ularni filial qabul qiladi — siz faqat ko'rishingiz mumkin.",
+    "courierNote": "Filialga jo'natgan bekor buyurtmalaringiz. Filial qabul qilganlari 14 kun shu yerda turadi, keyin «Eski» bo'limiga o'tadi.",
     "courierDescription": "Faqat ko'rish uchun — qabulni filial bajaradi",
     "views": {
       "label": "Rad etilganlar bo'limi",
       "mails": "Pochtalar",
-      "quick": "Universal qabul"
+      "quick": "Universal qabul",
+      "incoming": "Qabul qilish kerak",
+      "incomingShort": "Kelgan",
+      "sent": "Bosh ofisga jo'natilgan",
+      "sentShort": "Jo'natilgan"
+    },
+    "status": {
+      "branchReceived": "Filial qabul qildi",
+      "hqWaiting": "Qabul kutilmoqda",
+      "hqReceived": "Bosh ofis qabul qildi"
+    },
+    "marks": {
+      "waiting": "{{value}} kundan beri kutmoqda",
+      "returnedToYou": "Filial qabul qilmadi — sizda",
+      "returnedToCourier": "Avval qabul qilinmagan — kuryerda",
+      "returnedByHq": "Bosh ofis qaytargan"
+    },
+    "unsent": {
+      "toBranch": "Sizda {{value}} ta bekor buyurtma turibdi — hali filialga jo'natilmagan.",
+      "toHq": "Filialingizda {{value}} ta bekor buyurtma turibdi — hali Bosh ofisga jo'natilmagan.",
+      "action": "Jo'natishga o'tish"
+    },
+    "empty": {
+      "sentTitle": "Bosh ofisga jo'natilgan pochta yo'q",
+      "courier": "Bekor buyurtmalarni filialga jo'natsangiz, pochtasi shu yerda ko'rinadi. Filial qabul qilganlari 14 kun turadi, keyin «Eski» bo'limida bo'ladi.",
+      "incoming": "Kuryer bekor buyurtmalarni filialga jo'natsa, pochtasi shu yerda chiqadi.",
+      "sent": "Bekor buyurtmalarni Bosh ofisga jo'natsangiz, pochtasi va qabul holati shu yerda ko'rinadi.",
+      "hq": "Filial yoki kuryer bekor buyurtmalarni Bosh ofisga jo'natsa, pochtasi shu yerda chiqadi."
     }
   },
   "quick": {

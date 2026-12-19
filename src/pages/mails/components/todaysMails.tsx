@@ -41,7 +41,7 @@ import MailsListBody from "./MailsListBody";
  * HQ bo'lmagan registratorda tab yo'q (`available: false`, qobiq qayta yo'naltiradi; bu yerda ham — to'g'ridan-to'g'ri
  * chizilsa xato emas, `/mails/return`). Eskirgan profil bilan baribir 403 `new_posts_hq_only` kelsa — kulrang
  * «Yangi pochtalar faqat HQ xodimlari uchun» holati (global xabarsiz: so'rov `silentError`).
- * Ochish: `/mails/:id` + `{ fromTab: "today", fallbackRegionId, fallbackRegionName, expectedOrderCount }`
+ * Ochish: `/mails/:id` + `{ fromTab: "today", fallbackRegionId, fallbackRegionName }`
  * (fix3: jo'natishda viloyat zaxirasi).
  */
 const TodaysMails = ({ layout }: MailsTabBodyProps) => {
@@ -87,7 +87,6 @@ const TodaysMails = ({ layout }: MailsTabBodyProps) => {
         fromTab: "today",
         fallbackRegionId: row.regionId,
         fallbackRegionName: row.regionName,
-        expectedOrderCount: row.orders,
       },
     }),
     [],
@@ -147,7 +146,7 @@ const TodaysMails = ({ layout }: MailsTabBodyProps) => {
       ariaLabel={t("tabs.today.title")}
       loadingLabel={t("today.loading")}
       empty={{ icon: Inbox, title: t("mails:emptyToday") }}
-      filterEmptyTitle={t("mails:oldRegionFilterEmpty")}
+      filterEmptyTitle={t("mails:todayRegionFilterEmpty")}
       summaryUnit={isManager ? "mails" : "regions"}
       toolbarStart={<div className="min-w-0 flex-[1_1_260px]">{regionSelect("w-full")}</div>}
       summaryGrow

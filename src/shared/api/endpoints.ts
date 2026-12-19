@@ -258,6 +258,8 @@ export const API_ENDPOINTS = {
     RETURN_REQUESTS_APPROVE: "post/return-requests/approve", // POST
     RETURN_REQUESTS_REJECT: "post/return-requests/reject", // POST
     CANCEL: "post/cancel", // POST courier create canceled post
+    // GET — `{ count, total_price }`: `POST post/cancel { all: true }` hozir jo'natadiganlari (kuryer, filial menejeri).
+    CANCEL_UNSENT_COUNT: "post/cancel/unsent-count",
     // Buyurtmani SHU pochtadan o'chirish (soft-delete), faqat superadmin va NEW pochta (yokjwjXG). 409 — sabab matnda.
     DELETE_ORDERS: "post/delete", // POST { post_id, order_ids, reason }
     CANCEL_RECEIVE: (postId: string | number) => `post/cancel/receive/${postId}`, // POST receive canceled post (admin)

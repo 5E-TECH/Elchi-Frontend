@@ -149,7 +149,7 @@ export const OLD_MAIL_STATUS_FILTERS = [
   { value: "sent", labelKey: "statusSent" },
   { value: "received", labelKey: "statusReceived" },
   { value: "canceled", labelKey: "statusRejected" },
-  { value: "canceled_received", labelKey: "statusReturned" },
+  { value: "canceled_received", labelKey: "statusCanceledReceived" },
 ] as const;
 
 /**

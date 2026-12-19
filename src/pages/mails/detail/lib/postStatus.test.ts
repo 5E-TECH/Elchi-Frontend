@@ -7,8 +7,8 @@ describe("getPostStatusBadge (4YZcTTDQ)", () => {
     ["sent", "warning", "statusSent"],
     ["received", "success", "statusReceived"],
     ["canceled", "danger", "statusRejected"],
-    ["canceled_received", "neutral", "statusReturned"],
-    ["CANCELLED RECEIVED", "neutral", "statusReturned"],
+    ["canceled_received", "neutral", "statusCanceledReceived"],
+    ["CANCELLED RECEIVED", "neutral", "statusCanceledReceived"],
   ])("%s → %s", (status, tone, labelKey) => {
     expect(getPostStatusBadge(status)).toEqual({ tone, labelKey });
   });

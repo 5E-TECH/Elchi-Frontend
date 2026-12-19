@@ -1,6 +1,6 @@
 // dizayn-v2: courier-orders-pending, courier-orders-pending-refreshing, courier-orders-pending-refresh-error, courier-orders-all, courier-orders-cancelled, courier-orders-tab-switcher-open
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Clock, Inbox, ScanLine, SearchX, Send } from "lucide-react";
+import { Clock, Inbox, ScanLine, SearchX } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
@@ -11,6 +11,9 @@ import CancelModal from "./list/CancelModal";
 import RollbackOrderDialog from "./list/RollbackOrderDialog";
 import { notifyOrderActionDone, notifyRollbackDone } from "./list/orderActionModel";
 import { useRollbackOrderFlow } from "./list/useRollbackOrderFlow";
+import { SendToPostBar } from "../SendToPostBar";
+import { SendToPostIssuesDialog } from "../SendToPostIssuesDialog";
+import { useSendToPostFlow, type SendToPostOutcome } from "../useSendToPostFlow";
 import PendingOrdersTable from "./list/ordertable/pendingOrderTable";
 import AllOrdersTable from "./list/ordertable/AllOrdersTable";
 import CancelledOrdersTable from "./list/ordertable/CancelledOrdersTable";
@@ -22,6 +25,7 @@ import {
   type CourierOrdersTab,
   type Order,
 } from "./list/ordertable/courierOrdersModel";
+import { useUnsentCancelledCount } from "../../../../entities/order/api/unsentCancelledCount";
 import { useOrders } from "../../../../entities/orders";
 import { toOrderSearchTerm } from "../../../../entities/order/model/orderNumber";
 import {
@@ -33,6 +37,7 @@ import { scrollShellContentToTop, usePagination } from "../../../../shared/lib/u
 import { useDebounce } from "../../../../shared/lib/useDebounce";
 import { useOrderQrScanner } from "../../../../shared/lib/useOrderQrScanner";
 import { fetchScanDetail } from "../../../scan/lib/scanResource";
+import { getMailTabPath } from "../../../mails/lib/navigation";
 import { playScanFeedback, type ScanVoicePhrase } from "../../../../shared/lib/scanner/feedback";
 import { readQrScopeText } from "../../../../shared/lib/coverageReasons";
 import { useScanNotFoundMemory } from "../../../../shared/lib/scanner/notFoundMemory";
@@ -98,7 +103,7 @@ import { OrdersRefreshAlert } from "../OrdersRefreshAlert";
  *  - ≥ 768: bitta karta — tablar, qidiruv + sana oralig'i + «Yetkazish: barchasi» (bekor qilinganda — skaner
  *    bloki va tanlov paneli), jadval, sahifalash.
  *  - < 768: tablar va qidiruv karta ustida (butun enda), kartada ro'yxat; bekor qilinganda tanlov —
- *    pastki menyu ustidagi panel («N ta buyurtmani pochtaga yuborish»).
+ *    pastki menyu ustidagi panel (`../SendToPostBar`: «Hammasini filialga jo'natish», tanlanganlar, tozalash).
  *
  * COURIER-SCAN (ega, 2026-11-17): kuryer skani = qabul — skan bilan olingan buyurtma darhol «Kutilmoqda», alohida
  * «Qabul qilish» tugmasi yo'q. Faol qatorda (yo'ldagi ham) faqat «Sotish» + «Bekor qilish»: yo'ldagini backend
@@ -183,24 +188,6 @@ const REGION_LABEL_KEYS: Record<CourierOrdersTab, string> = {
   pending: "courierList.regionPending",
   all: "courierList.regionAll",
   cancelled: "courierList.regionCancelled",
-};
-
-const getHiddenSentCancelledOrderIds = () => {
-  try {
-    const storedValue = window.sessionStorage.getItem("courier_sent_cancelled_order_ids");
-    const parsedValue = storedValue ? JSON.parse(storedValue) : [];
-    return new Set(Array.isArray(parsedValue) ? parsedValue.map(String) : []);
-  } catch {
-    return new Set<string>();
-  }
-};
-
-const saveHiddenSentCancelledOrderIds = (ids: Set<string>) => {
-  try {
-    window.sessionStorage.setItem("courier_sent_cancelled_order_ids", JSON.stringify([...ids]));
-  } catch {
-    // Ignore storage errors; the in-memory state still keeps the current view correct.
-  }
 };
 
 const extractOrderRows = (value: unknown): Order[] => {
@@ -341,8 +328,11 @@ const CourierOrders = () => {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   /** Sahifada yo'q, skan bilan tanlangan buyurtmalar (ro'yxat so'rovidan) — kamera ro'yxati va qayta skan uchun. */
   const [scanPickedRows, setScanPickedRows] = useState<ReadonlyMap<string, Order>>(new Map());
-  const [hiddenSentCancelledOrderIds, setHiddenSentCancelledOrderIds] =
-    useState<Set<string>>(getHiddenSentCancelledOrderIds);
+  /**
+   * Hozirgina jo'natilganlar — FAQAT ro'yxatning yangi javobi kelguncha yashirin (`at` — jo'natilgan vaqt). Ilgari
+   * `sessionStorage` da turardi: filial qabul qilmay qaytargan buyurtma kuryer ro'yxatida umuman ko'rinmasdi (2026-12-19).
+   */
+  const [justSent, setJustSent] = useState<{ ids: ReadonlySet<string>; at: number } | null>(null);
   const scanLookupTokensRef = useRef<Set<string>>(new Set());
   const scanNotFound = useScanNotFoundMemory();
   const { page, limit, setPage, setLimit } = usePagination({
@@ -488,19 +478,29 @@ const CourierOrders = () => {
     refetchInterval: refreshPaused ? false : ORDERS_REFRESH_INTERVAL_MS,
     refetchOnWindowFocus: !refreshPaused,
   });
+  const unsentCount = useUnsentCancelledCount({
+    enabled: activeTab === "cancelled",
+    refetchInterval: refreshPaused ? false : ORDERS_REFRESH_INTERVAL_MS,
+    refetchOnWindowFocus: !refreshPaused,
+  });
   const refresh = useOrdersRefresh({ list: ordersQuery, extras: [countsQuery] });
   const { data, isLoading } = ordersQuery;
 
   const { mutate: sellMutate, isPending: isSelling } = SellOrder;
   const { mutate: partlySellMutate, isPending: isPartlySelling } = PartlySellOrder;
   const { mutate: cancelMutate, isPending: isCancelling } = CancelOrder;
-  const { mutate: sendToPostMutate, isPending: isSendingToPost } = SendToPost;
+  const isSendingToPost = SendToPost.isPending;
 
-  // «Bekor qilingan» tabida faqat pochtaga hali yuborilmaganlar (shu sessiyada yuborilganlar ham yashirin).
+  /** Ro'yxatdagi javob jo'natishdan oldingimi — shundagina hozirgina jo'natilganlar yashiriladi. */
+  const hiddenSentIds = useMemo<ReadonlySet<string>>(
+    () => (justSent && (ordersQuery.dataUpdatedAt ?? 0) <= justSent.at ? justSent.ids : new Set<string>()),
+    [justSent, ordersQuery.dataUpdatedAt],
+  );
+  // «Bekor qilingan» tabida faqat pochtaga hali yuborilmaganlar (hozirgina jo'natilganlar ham yashirin).
   const visibleRows = (payload: unknown) => {
     const rows = extractOrderRows(payload);
     return activeTab === "cancelled"
-      ? rows.filter((order) => isUnsentCancelledOrder(order) && !hiddenSentCancelledOrderIds.has(order.id))
+      ? rows.filter((order) => isUnsentCancelledOrder(order) && !hiddenSentIds.has(String(order.id)))
       : rows;
   };
   const paginationContainer = getPaginationContainer(data);
@@ -513,15 +513,9 @@ const CourierOrders = () => {
   // soni ishlatilmaydi (skelet, maket `courier-orders-tab-switcher-open`).
   //
   // «Bekor qilingan» tabida «Jami» (wtmkmJ8h 65c007) — backend `total` i (`courier_cancelled_tab` filtri), qatorlar
-  // esa `visibleRows` (`isUnsentCancelledOrder`) dan. Ikki joyda farq qiladi — xatti-harakat ataylab o'zgartirilmagan:
-  //  (a) shu sessiyada pochtaga yuborilganlar (`hiddenSentCancelledOrderIds`) qatorlardan darhol yashiriladi, `total`
-  //      esa `SendToPost` dan keyingi qayta so'rov kelguncha eski son — vaqtinchalik;
-  //  (b) DOIMIY: backend (order-service `courier_cancelled_tab`, origin/main order-service.service.ts ~982-984)
-  //      filial/HQ qo'lidagi qisman sotuv bola buyurtmalarini ham sanaydi (`holder_type` BRANCH/HQ,
-  //      `parent_order_id` bor, `canceled_post_id` yo'q) — kuryer qo'lidagi bola buyurtmalarni ham filtrlamaydi;
-  //      frontend esa ularni yashiradi (`courierOrdersModel.ts` `isUnsentCancelledOrder`: BRANCH/HQ → false,
-  //      `parentOrderId` bor → false; `courierOrdersModel.test.ts`). Masalan bitta shunday qator bo'lsa — «Jami 1 ta»
-  //      bo'sh ro'yxat ustida. Qaysi tomon to'g'ri — egasi/backend qarori (ochiq savol); bu kesh xatosi emas.
+  // esa `visibleRows` (`isUnsentCancelledOrder`) dan. Qoida bir xil (2026-12-19: filial / Bosh ofis qo'lidagi qisman sotuv
+  // qoldig'ini backend sanamaydi, kuryer qo'lidagisini frontend yashirmaydi). Farq faqat vaqtinchalik: hozirgina
+  // jo'natilganlar (`hiddenSentIds`) qatorlardan darhol yashiriladi, `total` — keyingi javobgacha eski son.
   // Bo'sh ro'yxat (`total` 0) — «Jami 0 ta buyurtma» (fb6aae, `courierOrdersCounts.test.tsx`).
   const freshTotal = isFresh ? (toPositiveNumber(paginationContainer.total) ?? orders.length) : 0;
   const freshHasRows = orders.length > 0;
@@ -557,17 +551,28 @@ const CourierOrders = () => {
   const offPageSelectedIds = [...selectedIds].filter((id) => !pageOrderIds.has(id));
   const selectedSendableCount =
     selectableOrders.filter((order) => selectedIds.has(order.id)).length + offPageSelectedIds.length;
+  /**
+   * «Hammasini filialga jo'natish — N ta» — server aynan jo'natadigani (`useUnsentCancelledCount`); u hali kelmagan —
+   * tugma kutadi. Olib bo'lmasa (eski backend) — tabdan: butun tab ekranda bo'lsa ko'rinib turgani (hozirgina
+   * jo'natilganlarsiz), aks holda tab soni.
+   */
+  const tabUnsentTotal = !shownList
+    ? null
+    : totalItems <= itemsPerPage && currentPage === 1
+      ? selectableOrders.length
+      : totalItems;
+  const unsentTotal = activeTab !== "cancelled" || unsentCount === undefined ? null : (unsentCount ?? tabUnsentTotal);
   /** «N / M ta tanlandi» ning M i: sahifadagi yuboriladiganlar + sahifada yo'q tanlanganlar. */
   const selectableTotal = selectableOrders.length + offPageSelectedIds.length;
 
   // Yangilanishdan keyin tanlov ro'yxatdan chiqib ketgan buyurtmadan tozalanadi (OR-1), lekin sahifa surilgani uchun
   // emas (#65 — ilgari tanlov har yangilanishda joriy sahifaga qisqarardi: yangi bekorlar qo'shilib tanlangan buyurtma
   // 2-sahifaga o'tsa, u jim tushib qolardi va yuborilmasdi). Tanlovdan chiqadi: (1) shu javobda ko'rinib, endi yuborib
-  // bo'lmaydigan (jo'natilgan, filialga o'tgan, shu sessiyada yuborilgan); (2) javob butun tabni qamrasa (bitta
+  // bo'lmaydigan (jo'natilgan, filialga o'tgan, hozirgina yuborilgan); (2) javob butun tabni qamrasa (bitta
   // sahifa) — unda yo'q tanlov (tabdan chiqqan: boshqa qurilmada yuborilgan, qaytarilgan). Ko'p sahifali tabda boshqa
   // sahifadagi tanlov qoladi.
   const unselectableIdsKey = (activeTab === "cancelled" ? extractOrderRows(data) : [])
-    .filter((order) => !isSelectableCancelledOrder(order) || hiddenSentCancelledOrderIds.has(order.id))
+    .filter((order) => !isSelectableCancelledOrder(order) || hiddenSentIds.has(String(order.id)))
     .map((order) => String(order.id))
     .join(",");
   const wholeTabShown = activeTab === "cancelled" && isFresh && currentPage === 1 && totalItems <= itemsPerPage;
@@ -705,8 +710,8 @@ const CourierOrders = () => {
         void playScanFeedback("duplicate", t("scanAlreadySelectedDescription", { name }));
         return;
       }
-      // Shu sessiyada pochtaga yuborilgan (ro'yxatdan yashirilgan) — javob hali eski holatni bersa ham «yuborilgan».
-      const scannedState = hiddenSentCancelledOrderIds.has(scannedId)
+      // Hozirgina pochtaga yuborilgan (ro'yxatdan yashirilgan) — javob hali eski holatni bersa ham «yuborilgan».
+      const scannedState = hiddenSentIds.has(scannedId)
         ? { ...scannedOrder, transport_status: "cancelled (sent)" }
         : scannedOrder;
       if (classifyScannedCancelled(scannedState) !== "candidate") {
@@ -741,7 +746,7 @@ const CourierOrders = () => {
       scanLookupTokensRef.current.delete(tokenKey);
     }
   }, [
-    hiddenSentCancelledOrderIds,
+    hiddenSentIds,
     orders,
     rejectScannedCode,
     rejectUnsendableScan,
@@ -952,32 +957,24 @@ const CourierOrders = () => {
     });
   };
 
-  const handleSendToPost = () => {
-    // Sahifadagi yuboriladiganlar + sahifada yo'q tanlov (boshqa sahifada yoki skan bilan topilgan — tanlanganda
-    // yuboriladigan edi; o'zgargan bo'lsa backend rad etadi).
-    const sendableIds = [
-      ...selectableOrders.filter((order) => selectedIds.has(order.id)).map((order) => order.id),
-      ...offPageSelectedIds.filter((id) => !hiddenSentCancelledOrderIds.has(id)),
-    ];
-
-    if (sendableIds.length === 0) return;
-    sendToPostMutate(sendableIds, {
-      onSuccess: () => {
-        setHiddenSentCancelledOrderIds((prev) => {
-          const next = new Set(prev);
-          sendableIds.forEach((id) => next.add(id));
-          saveHiddenSentCancelledOrderIds(next);
-          return next;
-        });
-        setSelectedIds(new Set());
-        setScanPickedRows(new Map());
-        // Yuborilgandan keyin kamera ro'yxati yangidan (eski «Rad etildi» qatorlari qolmaydi).
-        setRejectedScans([]);
-        clearRecentScans();
-      },
-      onError: notifyActionError,
-    });
+  // Filialga jo'natish (tanlangani yoki hammasi): ketganlari darhol yashiriladi, tanlovda faqat yozilmay qolganlari turadi.
+  const handleSentToBranch = ({ keepIds, isSent }: SendToPostOutcome) => {
+    const sentIds = [...new Set([...orders.map((order) => String(order.id)), ...selectedIds])].filter(isSent);
+    setJustSent({ ids: new Set(sentIds), at: Date.now() });
+    setSelectedIds(new Set(keepIds));
+    setScanPickedRows(new Map());
+    // Yuborilgandan keyin kamera ro'yxati yangidan (eski «Rad etildi» qatorlari qolmaydi).
+    setRejectedScans([]);
+    clearRecentScans();
   };
+  const sendToBranch = useSendToPostFlow({ destination: "branch", mutation: SendToPost, onSent: handleSentToBranch });
+  // Sahifadagi yuboriladiganlar + sahifada yo'q tanlov (boshqa sahifada yoki skan bilan topilgan — o'zgargan bo'lsa
+  // server uni sababi bilan qaytaradi, qolganlari ketaveradi).
+  const handleSendSelected = () =>
+    sendToBranch.sendIds([
+      ...selectableOrders.filter((order) => selectedIds.has(order.id)).map((order) => order.id),
+      ...offPageSelectedIds.filter((id) => !hiddenSentIds.has(id)),
+    ]);
 
   const handleOpenDetail = (order: Order) => {
     navigate(`edit/${order.id}`);
@@ -990,7 +987,19 @@ const CourierOrders = () => {
   const cashChips = withCashFilter ? (
     <CashHandoverChips value={cashHandover} onChange={handleCashHandoverChange} className="max-md:-mx-1" />
   ) : null;
-  const sendLabel = t("sendSelectedToPost", { count: selectedSendableCount });
+  const sendBar =
+    activeTab === "cancelled" ? (
+      <SendToPostBar
+        destination="branch"
+        total={unsentTotal}
+        selectedCount={selectedSendableCount}
+        pending={isSendingToPost}
+        phone={isPhone}
+        onSendAll={() => void sendToBranch.sendAll(unsentTotal ?? 0)}
+        onSendSelected={handleSendSelected}
+        onClear={() => setSelectedIds(new Set())}
+      />
+    ) : null;
 
   // Sarlavha izohi: tabning birinchi yuklanishida skelet chizig'i (maket `courier-orders-tab-switcher-open`),
   // xatoda «—» (son noma'lum — «Jami 0 ta» yozilmaydi).
@@ -1059,7 +1068,21 @@ const CourierOrders = () => {
       }
     />
   ) : (
-    <EmptyState icon={Inbox} title={activeTab === "cancelled" ? t("cancelledOrdersEmpty") : t("orderEmpty")} />
+    <EmptyState
+      icon={Inbox}
+      title={activeTab === "cancelled" ? t("cancelledOrdersEmpty") : t("orderEmpty")}
+      // Jo'natilganlar bu yerda ko'rinmaydi — qayerdaligi aytiladi (2026-12-19: kuryer ularni topa olmasdi).
+      {...(activeTab === "cancelled"
+        ? {
+            description: t("courierList.cancelledEmptyText"),
+            action: (
+              <Link to={getMailTabPath("refused")} className={buttonClasses({ variant: "secondary" })}>
+                {t("courierList.cancelledEmptyLink")}
+              </Link>
+            ),
+          }
+        : {})}
+    />
   );
 
   // Telefonda bekor qilinganlar bir sahifaga sig'sa sahifalash yashirin (maket — pastda yuborish paneli).
@@ -1209,28 +1232,7 @@ const CourierOrders = () => {
                 </div>
               </div>
             )}
-            {activeTab === "cancelled" && selectedSendableCount > 0 ? (
-              <div
-                role="region"
-                aria-label={t("courierList.selectionRegion")}
-                className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border bg-action-soft px-5 py-3"
-              >
-                <div className="flex min-w-0 flex-[1_1_280px] flex-col gap-0.5">
-                  <span aria-live="polite" className="text-sm font-semibold text-action-fg">
-                    {t("courierList.selectionCount", { selected: selectedSendableCount, total: selectableTotal })}
-                  </span>
-                  <span className="text-xs text-text-muted">{t("courierList.selectionHint")}</span>
-                </div>
-                <div className="ml-auto flex flex-wrap items-center gap-2">
-                  <Button variant="ghost" onClick={() => setSelectedIds(new Set())}>
-                    {t("courierList.clearSelection")}
-                  </Button>
-                  <Button leftIcon={Send} loading={isSendingToPost} onClick={handleSendToPost}>
-                    {sendLabel}
-                  </Button>
-                </div>
-              </div>
-            ) : null}
+            {sendBar}
           </>
         )}
 
@@ -1286,6 +1288,9 @@ const CourierOrders = () => {
                   searchQuery={urlSearch}
                   onRowClick={handleOpenDetail}
                   selectedIds={selectedIds}
+                  // Telefonda sarlavhadagi son pastki paneldagi bilan bir xil (boshqa sahifadagi tanlov ham).
+                  counts={{ selected: selectedSendableCount, total: Math.max(unsentTotal ?? 0, selectableTotal) }}
+                  onePage={totalPages <= 1}
                   onSelectChange={handleSelectChange}
                   onSelectAll={handleSelectAll}
                 />
@@ -1295,17 +1300,9 @@ const CourierOrders = () => {
         </QueryBoundary>
       </Card>
 
-      {/* Telefon: tanlanganlarni yuborish — pastki menyu ustidagi panel (maket `courier-orders-cancelled`). */}
-      {isPhone && activeTab === "cancelled" && selectedSendableCount > 0 ? (
-        <>
-          <div aria-hidden="true" className="h-[72px] shrink-0" />
-          <div className="fixed inset-x-0 bottom-[var(--shell-bottomnav-h)] z-30 border-t border-border bg-surface px-4 py-3">
-            <Button size="lg" fullWidth leftIcon={Send} loading={isSendingToPost} onClick={handleSendToPost}>
-              {sendLabel}
-            </Button>
-          </div>
-        </>
-      ) : null}
+      {/* Telefon: jo'natish — pastki menyu ustidagi panel (maket `courier-orders-cancelled`). */}
+      {isPhone ? sendBar : null}
+      <SendToPostIssuesDialog {...sendToBranch.issuesDialog} />
 
       <SellModal
         order={sellOrder}

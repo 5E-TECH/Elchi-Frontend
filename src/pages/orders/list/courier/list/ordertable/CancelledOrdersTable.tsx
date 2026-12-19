@@ -12,6 +12,10 @@ type Props = {
   searchQuery?: string;
   onRowClick?: (order: Order) => void;
   selectedIds: Set<string>;
+  /** Tab bo'yicha tanlangan / jami (pastki panel bilan bir xil) — telefondagi tanlov qatorida. */
+  counts?: { selected: number; total: number };
+  /** Butun tab shu sahifada — «Barchasini tanlash»; aks holda belgi faqat shu sahifanikini tanlaydi. */
+  onePage?: boolean;
   onSelectChange: (id: string, checked: boolean) => void;
   onSelectAll: (checked: boolean) => void;
 };
@@ -20,7 +24,7 @@ type Props = {
  * «Bekor qilingan» tab (maket `courier-orders-cancelled`): faqat pochtaga hali yuborilmagan bekor
  * buyurtmalar, har biri tanlanadi (pochtaga yuborish uchun), amallar ustuni yo'q.
  */
-const CancelledOrdersTable = ({ orders, label, busy, searchQuery, onRowClick, selectedIds, onSelectChange, onSelectAll }: Props) => (
+const CancelledOrdersTable = ({ orders, label, busy, searchQuery, onRowClick, selectedIds, counts, onePage, onSelectChange, onSelectAll }: Props) => (
   <CourierOrdersTable
     variant="cancelled"
     orders={orders.filter(isUnsentCancelledOrder)}
@@ -28,7 +32,7 @@ const CancelledOrdersTable = ({ orders, label, busy, searchQuery, onRowClick, se
     busy={busy}
     searchQuery={searchQuery}
     onRowClick={onRowClick}
-    selection={{ selectedIds, onSelectChange, onSelectAll }}
+    selection={{ selectedIds, counts, onePage, onSelectChange, onSelectAll }}
   />
 );
 

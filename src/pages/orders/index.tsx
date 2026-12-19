@@ -1,12 +1,13 @@
 // dizayn-v2: superadmin-orders-list, superadmin-orders-list-refreshing, superadmin-orders-list-refresh-error, admin-orders-list, registrator-orders-list, market-orders-list, manager-orders-list-all, manager-orders-list-all-refreshing, manager-orders-list-all-refresh-error, manager-orders-list-pending, manager-orders-list-cancelled, superadmin-orders-list-cancelled
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Check, Download, Clock, Info, ListX, Plus, Receipt, Repeat, Send, X } from "lucide-react";
+import { Check, Download, Clock, Info, ListX, Plus, Receipt, Repeat, X } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { useOrders } from "../../entities/order/api/orderApi";
 import { useOrderStatusCounts } from "../../entities/order/api/orderStatusCounts";
+import { useUnsentCancelledCount } from "../../entities/order/api/unsentCancelledCount";
 import { useOrders as useOrderActions } from "../../entities/orders";
 import {
   pollWhileApprovalPending,
@@ -41,6 +42,9 @@ import {
   type OrderStatusTabId,
 } from "./list/orderFilterModel";
 import OrdersTable from "./list/OrdersTable";
+import { SendToPostBar } from "./list/SendToPostBar";
+import { SendToPostIssuesDialog } from "./list/SendToPostIssuesDialog";
+import { useSendToPostFlow, type SendToPostOutcome } from "./list/useSendToPostFlow";
 import { getOrdersRefetchInterval, ORDERS_REFRESH_INTERVAL_MS, useOrdersRefresh, useOrdersRefreshPaused } from "./list/useOrdersRefresh";
 import { OrdersRefreshButton, OrdersRefreshDescription, OrdersRefreshTitleMeta } from "./list/OrdersRefreshMeta";
 import { OrdersRefreshAlert } from "./list/OrdersRefreshAlert";
@@ -50,10 +54,17 @@ import {
   readRollbackEligibility,
   resolveRollbackAvailability,
 } from "../../entities/orders/rollbackEligibility";
+import { canBranchSendCancelled } from "../../entities/orders/branchCancelled";
+import { getCurrentBranchId } from "../../shared/lib/currentBranch";
 import { useFilterChangeEffect } from "../../shared/lib/urlState";
 import { useQueryParams } from "../../shared/lib/useQueryParams";
 import type { RootState } from "../../app/config/store";
-import { canCreateOrders, canViewCancelReasons, canViewReplacementReturns } from "../../app/lib/access";
+import {
+  canCreateOrders,
+  canSendCancelledToHq as canSendCancelledToHqPredicate,
+  canViewCancelReasons,
+  canViewReplacementReturns,
+} from "../../app/lib/access";
 import CourierOrders from "./list/courier/index";
 import { scrollShellContentToTop, usePagination } from "../../shared/lib/usePagination";
 import { api, LONG_REQUEST_TIMEOUT_MS } from "../../shared/api/api";
@@ -105,6 +116,7 @@ import {
   type TabItem,
   useConfirm,
 } from "../../shared/ui/primitives";
+import { useIsPhone } from "../../shared/ui/primitives/date/useIsPhone";
 import { isMarketSideRole } from "../../entities/user/lib/role";
 import {
   MARKET_CONFIRM_MAX_IDS,
@@ -127,11 +139,9 @@ const ORDER_SORT_BY_FIELD: Record<string, NonNullable<OrderListParams["sort_by"]
 };
 const MANAGER_TABLE_ACTION_BRANCH_TYPES = new Set(["HYBRID", "REGIONAL"]);
 // Bekor qilinganlarni HQ'ga yuborish (tanlov + QR skaner) — eski menejer tablari bo'lgan filiallar.
-const MANAGER_BULK_SEND_BRANCH_TYPES = new Set(["HYBRID", "REGIONAL"]);
 const TABLE_ACTION_STATUSES = new Set(["waiting", "on the road", "new", "received"]);
 const TABLE_ROLLBACK_STATUSES = new Set(["sold", "cancelled"]);
 const CANCELLED_STATUSES = new Set(["cancelled", "cancelled (sent)"]);
-const isUnsentCancelledOrder = (order: OrderListItem) => order.status === "cancelled";
 /** Ega 2026-12-09: market guruhida tasdiq kutayotgan bot buyurtmasi («Tasdiqlanmagan» tabi). */
 const isPendingConfirmOrder = (order: OrderListItem) => order.status === "created";
 const asRecord = (value: unknown): Record<string, unknown> =>
@@ -145,13 +155,18 @@ const toText = (value: unknown) => {
 
 /**
  * Skan javobidagi buyurtma HQ'ga yuborishda qanday (skan auditi 2026-11-23, #52/#64): `sendable` — ro'yxatning
- * tanlash qoidasi bilan aynan (`isUnsentCancelledOrder`: holat `cancelled`); `sent` — bekorlar pochtasiga solingan /
- * jo'natilgan (`cancelled (sent)`, ro'yxat ko'rinishidagi `transport_status`, `canceled_post_id`); `other` — bekor
- * qilinmagan. Begona filial buyurtmasini backend qidiruvning o'zida rad etadi (403, `readQrScopeText`).
+ * tanlash qoidasi bilan aynan (`canBranchSendCancelled`); `sent` — bekorlar pochtasiga solingan / jo'natilgan
+ * (`cancelled (sent)`, ro'yxat ko'rinishidagi `transport_status`, `canceled_post_id`); `elsewhere` — bekor, lekin
+ * posilka filialda emas (hali kuryerda); `other` — bekor qilinmagan. Begona filial buyurtmasini backend qidiruvning
+ * o'zida rad etadi (403, `readQrScopeText`).
  */
-const classifyScannedCancelled = (scanned: Record<string, unknown>): "sendable" | "sent" | "other" => {
+const classifyScannedCancelled = (
+  scanned: Record<string, unknown>,
+  branchId: string,
+): "sendable" | "sent" | "elsewhere" | "other" => {
   if (isCancelledSentOrder(scanned) || hasCancelPost(scanned)) return "sent";
-  return normalizeOrderStatus(scanned.status) === "cancelled" ? "sendable" : "other";
+  if (normalizeOrderStatus(scanned.status) !== "cancelled") return "other";
+  return canBranchSendCancelled({ ...scanned, status: "cancelled" }, branchId) ? "sendable" : "elsewhere";
 };
 
 /**
@@ -238,6 +253,13 @@ const Orders = () => {
   // superadmin / admin / menejerda — yon menyu.
   const canSeeCourierHoldLink = role === "market" && canViewCourierHold(role);
   const branchType = getUserBranchType(currentUser);
+  const myBranchId = useSelector(getCurrentBranchId);
+  const isPhone = useIsPhone();
+  /** Bosh ofisga jo'natib bo'ladigan qator: jo'natilmagan bekor va posilka shu filialda. */
+  const isUnsentCancelledOrder = useCallback(
+    (order: OrderListItem) => canBranchSendCancelled(order, myBranchId),
+    [myBranchId],
+  );
   // Menejerning sotish/bekor qilish (va shu oynadagi qisman sotish) hamda
   // qaytarish amallari endi per-menejer `can_sell_cancel` bayrog'iga ham bog'liq
   // (superadmin/admin yoqadi). Backend amalni baribir tekshiradi — bu faqat
@@ -250,8 +272,7 @@ const Orders = () => {
     role === "manager" &&
     Boolean(branchType && MANAGER_TABLE_ACTION_BRANCH_TYPES.has(branchType)) &&
     canSellCancelEnabled;
-  const canUseManagerBulkSend =
-    role === "manager" && Boolean(branchType && MANAGER_BULK_SEND_BRANCH_TYPES.has(branchType));
+  const canUseManagerBulkSend = useSelector(canSendCancelledToHqPredicate);
 
   // `?limit=5000` kabi backend qabul qilmaydigan qiymat e'tiborsiz (D-08) — aks holda 400 va o'tmaydigan xato.
   const { page, limit, setPage, setLimit } = usePagination({
@@ -305,6 +326,24 @@ const Orders = () => {
   // BG4: «Bekor qilingan» tabidagi bosqich chipi (`?cancel_stage=hq`); boshqa tabda e'tiborsiz.
   const urlCancelStage = activeStatusTab === "cancelled" ? parseCancelStage(urlParams[ORDER_CANCEL_STAGE_URL_KEY]) : "";
 
+  // Bo'sh ro'yxatda «Filtrlarni tozalash»: holat tabi (navigatsiya) qoladi, Holat filtridan tanlangan to'plam
+  // (`custom`) esa tozalanadi.
+  const hasActiveFilters =
+    Boolean(
+      urlMarketId ||
+        urlBranchId ||
+        urlRegionId ||
+        urlDistrictId ||
+        urlCourierId ||
+        urlDeliveryType ||
+        isFulfillmentSource(urlFulfillmentSource) ||
+        urlCourierHold ||
+        urlCashHandover ||
+        urlDateFrom ||
+        urlDateTo ||
+        urlSearch,
+    ) || activeStatusTab === "custom";
+
   useEffect(() => {
     if (!urlParams[ORDER_STATUS_URL_KEY] && urlParams[LEGACY_ORDER_STATUS_URL_KEY]) {
       setMultipleParams({
@@ -340,10 +379,9 @@ const Orders = () => {
     [dispatch, setMultipleParams],
   );
 
-  // Bosqich chipi: bosqich va 1-sahifa bitta URL yangilanishida; tanlov (HQ'ga yuborish) tozalanadi.
+  // Bosqich chipi: bosqich va 1-sahifa bitta URL yangilanishida. Tanlov qoladi — u filtrga bog'liq emas (2026-12-19).
   const handleCancelStageChange = useCallback(
     (stage: string) => {
-      setSelectedCancelledIds(new Set());
       setMultipleParams({ [ORDER_CANCEL_STAGE_URL_KEY]: stage, page: "1" });
     },
     [setMultipleParams],
@@ -516,6 +554,12 @@ const Orders = () => {
   const itemsPerPage = toPositiveNumber(data?.limit ?? rawPagination.limit) ?? limit;
   const total = toPositiveNumber(data?.total ?? rawPagination.total) ?? items.length;
   const canSendCancelledToHq = canUseManagerBulkSend && activeStatusTab === "cancelled";
+  // «Hammasini Bosh ofisga jo'natish — N ta»: server aynan jo'natadigani, sahifa filtriga bog'liq emas.
+  const unsentInBranchCount = useUnsentCancelledCount({
+    enabled: canSendCancelledToHq,
+    refetchInterval: refreshPaused ? false : ORDERS_REFRESH_INTERVAL_MS,
+    refetchOnWindowFocus: !refreshPaused,
+  });
   // Ega 2026-12-09: «Tasdiqlanmagan» tabida market / operator bot buyurtmalarini tasdiqlaydi yoki bekor qiladi.
   const canConfirmPending = isMarketSideRole(role) && activeStatusTab === "created";
 
@@ -531,10 +575,17 @@ const Orders = () => {
   // Yangilanishdan keyin tanlov ro'yxatdan chiqib ketgan buyurtmadan tozalanadi, lekin sahifa surilgani uchun emas
   // (#65 — ilgari tanlov har yangilanishda joriy sahifaga qisqarardi: ro'yxat surilib tanlangan buyurtma 2-sahifaga
   // o'tsa, u jim tushib qolardi va «HQ'ga yuborish» uni yubormasdi). Tanlovdan chiqadi: (1) shu sahifada ko'rinib,
-  // endi tanlab bo'lmaydigan (masalan boshqa qurilmadan yuborilgan); (2) javob butun tabni qamrasa (bitta sahifa) —
-  // unda yo'q tanlov (tabdan chiqqan). Ko'p sahifali tabda boshqa sahifadagi (skan bilan topilgan) tanlov qoladi.
+  // endi tanlab bo'lmaydigan (masalan boshqa qurilmadan yuborilgan); (2) javob butun tabni qamrasa (bitta sahifa,
+  // filtr / qidiruv / bosqichsiz) — unda yo'q tanlov (tabdan chiqqan). Aks holda boshqa sahifadagi yoki filtr
+  // yashirgan tanlov qoladi — ilgari qidiruv yozilsa tanlov jim qisqarardi va qolgani jo'natilmasdi (2026-12-19).
   const wholeCancelledTabShown =
-    canSendCancelledToHq && Boolean(data) && !isPlaceholderData && currentPage === 1 && total <= itemsPerPage;
+    canSendCancelledToHq &&
+    Boolean(data) &&
+    !isPlaceholderData &&
+    !hasActiveFilters &&
+    !urlCancelStage &&
+    currentPage === 1 &&
+    total <= itemsPerPage;
   useEffect(() => {
     if (!canSendCancelledToHq) {
       setSelectedCancelledIds((previous) => previous.size > 0 ? new Set() : previous);
@@ -552,7 +603,7 @@ const Orders = () => {
       const next = new Set([...previous].filter((id) => !unselectableIds.has(id) && (!inTab || inTab.has(id))));
       return next.size === previous.size ? previous : next;
     });
-  }, [canSendCancelledToHq, items, wholeCancelledTabShown]);
+  }, [canSendCancelledToHq, isUnsentCancelledOrder, items, wholeCancelledTabShown]);
 
   // Tasdiqlanmagan tanlovi: ro'yxatda (joriy sahifada) qolmagan buyurtma tanlovdan chiqadi — guruhda tasdiqlangan,
   // boshqa qurilmada bekor qilingan yoki sahifa almashgan.
@@ -827,17 +878,24 @@ const Orders = () => {
    */
   const rejectUnsendableScan = useCallback(
     (order: Record<string, unknown>, id: string) => {
-      if (classifyScannedCancelled(order) === "sent") {
+      const kind = classifyScannedCancelled(order, myBranchId);
+      if (kind === "sent") {
         const description = t("scanAlreadySentDescription", { id });
         scanNotify.warning(t("scanAlreadySentTitle"), { description, duration: 3000 });
         rejectScannedCode(`№${id}`, t("ordersList.cameraReasonSent"), description);
+        return;
+      }
+      if (kind === "elsewhere") {
+        const description = t("scanNotInBranchDescription", { id });
+        scanNotify.warning(t("scanNotInBranchTitle"), { description, duration: 3000 });
+        rejectScannedCode(`№${id}`, t("ordersList.cameraReasonElsewhere"), description);
         return;
       }
       const description = t("scanNotCancelledDescription", { id, status: statusLabel(order.status) });
       scanNotify.warning(t("scanNotCancelledTitle"), { description, duration: 3000 });
       rejectScannedCode(`№${id}`, t("ordersList.cameraReasonNotSendable"), description);
     },
-    [rejectScannedCode, statusLabel, t],
+    [myBranchId, rejectScannedCode, statusLabel, t],
   );
 
   /** `picked` — sahifada yo'q, skan javobidan olingan buyurtma (kamera ro'yxati va qayta skan uchun eslab qolinadi). */
@@ -865,7 +923,7 @@ const Orders = () => {
       description: t("ordersList.scanSelected", { name: order.customer?.name ?? "—", id: order.id }),
     });
     void playScanFeedback("success", t("ordersList.cameraSelected", { id: order.id }), undefined, { voice: "selected" });
-  }, [rejectUnsendableScan, selectedCancelledIds, t, touchRecentScan]);
+  }, [isUnsentCancelledOrder, rejectUnsendableScan, selectedCancelledIds, t, touchRecentScan]);
 
   /** Server ham tanimagan kod (404, paket / pochta kodi) — haqiqiy «topilmadi». */
   const rejectUnknownCode = useCallback(
@@ -915,7 +973,7 @@ const Orders = () => {
         return;
       }
 
-      if (classifyScannedCancelled(scannedOrder) !== "sendable") {
+      if (classifyScannedCancelled(scannedOrder, myBranchId) !== "sendable") {
         rejectUnsendableScan(scannedOrder, scannedId);
         return;
       }
@@ -952,6 +1010,7 @@ const Orders = () => {
   }, [
     apiParams,
     items,
+    myBranchId,
     rejectScannedCode,
     rejectUnknownCode,
     rejectUnsendableScan,
@@ -965,7 +1024,7 @@ const Orders = () => {
   // HYBRID/REGIONAL menejerning «Bekor qilingan» tabida. Sahifada kamera tugmasi yo'q — markaziy «Skaner» /
   // «Skanerlash» shu maqsadni ochadi; kamera skani USB bilan bir yo'l (faqat tanlaydi), yuborish — sahifadagi
   // «HQ'ga yuborish».
-  const unsentCancelledCount = useMemo(() => items.filter(isUnsentCancelledOrder).length, [items]);
+  const unsentCancelledCount = useMemo(() => items.filter(isUnsentCancelledOrder).length, [isUnsentCancelledOrder, items]);
   /** Tanlangan, lekin shu sahifada yo'q buyurtmalar (boshqa sahifada yoki skan bilan topilgan). */
   const offPageSelectedIds = useMemo(() => {
     const pageIds = new Set(items.map((order) => order.id));
@@ -1043,26 +1102,20 @@ const Orders = () => {
       pageIds.forEach((id) => (checked ? next.add(id) : next.delete(id)));
       return next;
     });
-  }, [items]);
+  }, [isUnsentCancelledOrder, items]);
 
-  const handleSendCancelledToHq = useCallback(() => {
-    if (selectedCancelledIds.size === 0 || SendToPost.isPending) return;
-
-    SendToPost.mutate(Array.from(selectedCancelledIds), {
-      onSuccess: () => {
-        setSelectedCancelledIds(new Set());
-        setScanPickedRows(new Map());
-        // Yuborilgandan keyin kamera ro'yxati yangidan (eski «Rad etildi» qatorlari qolmaydi).
-        setRejectedScans([]);
-        clearRecentScans();
-        notify.success(t("sentToHqSuccess"));
-      },
-      onError: (error: unknown) => {
-        const backendMessage = (error as { response?: { data?: { message?: string } } })?.response?.data?.message;
-        notify.error(backendMessage ?? t("sendToHqError"));
-      },
-    });
-  }, [SendToPost, clearRecentScans, selectedCancelledIds, t]);
+  // Bosh ofisga jo'natish (tanlangani yoki hammasi): tanlovda faqat yozilmay qolganlari turadi.
+  const handleSentToHq = useCallback(
+    ({ keepIds }: SendToPostOutcome) => {
+      setSelectedCancelledIds(new Set(keepIds));
+      setScanPickedRows(new Map());
+      // Jo'natilgandan keyin kamera ro'yxati yangidan (eski «Rad etildi» qatorlari qolmaydi).
+      setRejectedScans([]);
+      clearRecentScans();
+    },
+    [clearRecentScans],
+  );
+  const sendToHq = useSendToPostFlow({ destination: "hq", mutation: SendToPost, onSent: handleSentToHq });
 
   const handleSelectPending = useCallback((id: string, checked: boolean) => {
     setSelectedPendingIds((previous) => {
@@ -1131,24 +1184,6 @@ const Orders = () => {
     },
     [MarketConfirmOrders, confirm, selectedPendingIds, t],
   );
-
-  // Bo'sh ro'yxatda «Filtrlarni tozalash»: holat tabi (navigatsiya) qoladi, Holat filtridan tanlangan to'plam
-  // (`custom`) esa tozalanadi.
-  const hasActiveFilters =
-    Boolean(
-      urlMarketId ||
-        urlBranchId ||
-        urlRegionId ||
-        urlDistrictId ||
-        urlCourierId ||
-        urlDeliveryType ||
-        isFulfillmentSource(urlFulfillmentSource) ||
-        urlCourierHold ||
-        urlCashHandover ||
-        urlDateFrom ||
-        urlDateTo ||
-        urlSearch,
-    ) || activeStatusTab === "custom";
 
   const handleClearFilters = useCallback(() => {
     dispatch(resetFilters());
@@ -1281,6 +1316,18 @@ const Orders = () => {
         ? t("ordersList.cardLabelCancelled")
         : t("ordersList.cardLabel");
   const selectedCount = selectedCancelledIds.size;
+  const sendToHqBar = canSendCancelledToHq ? (
+    <SendToPostBar
+      destination="hq"
+      total={unsentInBranchCount ?? null}
+      selectedCount={selectedCount}
+      pending={sendToHq.isPending}
+      phone={isPhone}
+      onSendAll={() => void sendToHq.sendAll(unsentInBranchCount ?? 0, hasActiveFilters || Boolean(urlCancelStage))}
+      onSendSelected={() => sendToHq.sendIds([...selectedCancelledIds])}
+      onClear={() => setSelectedCancelledIds(new Set())}
+    />
+  ) : null;
   const pendingSelectedCount = selectedPendingIds.size;
   const showPagination = total > 0 && tableItems.length > 0;
 
@@ -1415,34 +1462,7 @@ const Orders = () => {
           </p>
         ) : null}
 
-        {canSendCancelledToHq && selectedCount > 0 ? (
-          <div
-            role="region"
-            aria-label={t("ordersList.selectionLabel")}
-            className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border bg-action-soft px-5 py-3 max-md:px-4"
-          >
-            <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-0.5">
-              <span aria-hidden="true" className="text-sm font-semibold text-action-fg">
-                {t("ordersList.selectedCount", { count: selectedCount })}
-              </span>
-              <span className="text-xs text-text-muted">{t("ordersList.selectionHint")}</span>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button variant="ghost" size="sm" onClick={() => setSelectedCancelledIds(new Set())}>
-                {t("ordersList.clearSelection")}
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                leftIcon={Send}
-                loading={SendToPost.isPending}
-                onClick={handleSendCancelledToHq}
-              >
-                {t("ordersList.sendToHq")}
-              </Button>
-            </div>
-          </div>
-        ) : null}
+        {canSendCancelledToHq && !isPhone ? sendToHqBar : null}
 
         {canConfirmPending ? (
           <div
@@ -1537,6 +1557,9 @@ const Orders = () => {
           }
         />
       </Card>
+
+      {isPhone ? sendToHqBar : null}
+      <SendToPostIssuesDialog {...sendToHq.issuesDialog} />
 
       <SellModal
         order={sellOrder ? selectedActionModalOrder : null}

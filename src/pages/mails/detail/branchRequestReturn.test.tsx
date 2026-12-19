@@ -248,7 +248,7 @@ describe("MailDetailPage — filial menejeri: «Bu buyurtma kelmagan — qaytari
     await user.click(screen.getByRole("button", { name: "Pochtani qabul qilish — 2 ta" }));
 
     await waitFor(() =>
-      expect(mocks.receive).toHaveBeenCalledWith({ postId: POST_ID, payload: { order_ids: ["101", "102"] } }),
+      expect(mocks.receive).toHaveBeenCalledWith({ postId: POST_ID, payload: { order_ids: ["101", "102"], not_arrived_order_ids: [] } }),
     );
   });
 

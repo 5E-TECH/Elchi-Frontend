@@ -5,6 +5,7 @@ import Orders from "./index";
 import { renderWithProviders } from "../../test/test-utils";
 import { getActiveScanTarget } from "../../shared/lib/scanner/scanTargets";
 import { api } from "../../shared/api/api";
+import type { SendToPostResult, SendToPostTarget } from "../../entities/orders/sendToPost";
 
 /**
  * Bekor qilinganlarni HQ'ga yuborish (menejer, HYBRID/REGIONAL filial, «Bekor qilingan» tabi) — dizayn v2
@@ -60,7 +61,20 @@ vi.mock("../../entities/order/api/orderApi", () => ({
   }),
 }));
 
-const sendToPost = vi.fn((_ids: string[], options?: { onSuccess?: () => void }) => options?.onSuccess?.());
+const sentResult = (target: SendToPostTarget, patch: Partial<SendToPostResult> = {}): SendToPostResult => ({
+  postId: "900",
+  sentCount: "all" in target ? 45 : target.length,
+  alreadySentCount: 0,
+  skipped: [],
+  failed: [],
+  ...patch,
+});
+const sendToPost = vi.fn(async (target: SendToPostTarget) => sentResult(target));
+/** Server jo'natadigan bekorlar soni (`GET post/cancel/unsent-count`); `null` — so'rov yiqilgan. */
+let unsentInBranch: number | null = null;
+vi.mock("../../entities/order/api/unsentCancelledCount", () => ({
+  useUnsentCancelledCount: ({ enabled }: { enabled: boolean }) => (enabled ? unsentInBranch : null),
+}));
 const idleMutation = { mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false };
 
 vi.mock("../../entities/orders", () => ({
@@ -69,7 +83,7 @@ vi.mock("../../entities/orders", () => ({
     PartlySellOrder: idleMutation,
     CancelOrder: idleMutation,
     RollbackOrder: idleMutation,
-    SendToPost: { mutate: sendToPost, isPending: false },
+    SendToPost: { mutateAsync: sendToPost, isPending: false },
   }),
 }));
 
@@ -112,14 +126,14 @@ describe("Orders — bekor qilinganlarni HQ'ga yuborish", () => {
     expect(within(bar).getByText("2 ta buyurtma tanlandi")).toBeInTheDocument();
     expect(
       within(bar).getByText(
-        "QR kodni skanerlasangiz, buyurtma ro'yxatda avtomatik tanlanadi. Faqat hali jo'natilmaganlarini tanlash mumkin.",
+        "QR kodni skanerlasangiz, buyurtma tanlanadi. Faqat qo'lingizdagi, hali jo'natilmaganlarini tanlash mumkin.",
       ),
     ).toBeInTheDocument();
 
-    await user.click(within(bar).getByRole("button", { name: "Bosh ofisga yuborish" }));
+    await user.click(within(bar).getByRole("button", { name: /^Tanlanganlarni jo'natish/ }));
 
-    expect(sendToPost).toHaveBeenCalledWith(["10298", "10296"], expect.anything());
-    expect(await screen.findByText("Bekor qilingan buyurtmalar bosh ofisga yuborildi")).toBeInTheDocument();
+    expect(sendToPost).toHaveBeenCalledWith(["10298", "10296"]);
+    expect(await screen.findByText("2 ta buyurtma Bosh ofisga jo'natildi")).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Tanlangan buyurtmalar" })).not.toBeInTheDocument();
   });
 
@@ -150,7 +164,7 @@ describe("Orders — bekor qilinganlarni HQ'ga yuborish", () => {
 
     expect(getActiveScanTarget()).toMatchObject({
       id: "orders:cancelled-to-hq",
-      title: "Bosh ofisga yuborish",
+      title: "Bosh ofisga jo'natish",
       context: "Bekor qilingan buyurtmalar · 2 ta",
       progress: { done: 0, total: 2, label: "ta tanlandi" },
     });
@@ -303,8 +317,8 @@ describe("Orders — «Bekor qilingan» tabida skan: sahifadan mustaqil, faqat a
     expect(await screen.findByText("Allaqachon tanlangan")).toBeInTheDocument();
     expect(get).not.toHaveBeenCalled();
 
-    await user.click(within(bar).getByRole("button", { name: "Bosh ofisga yuborish" }));
-    expect(sendToPost).toHaveBeenLastCalledWith(["10400"], expect.anything());
+    await user.click(within(bar).getByRole("button", { name: /^Tanlanganlarni jo'natish/ }));
+    expect(sendToPost).toHaveBeenLastCalledWith(["10400"]);
   });
 
   it("o'sha mijozning bekor qilinmagan buyurtmasi — «Bekor qilinmagan», sahifadagi qator tanlanmaydi (#54)", async () => {
@@ -421,7 +435,146 @@ describe("Orders — «Bekor qilingan» tabida skan: sahifadan mustaqil, faqat a
 
     const bar = screen.getByRole("region", { name: "Tanlangan buyurtmalar" });
     await waitFor(() => expect(within(bar).getByText("1 ta buyurtma tanlandi")).toBeInTheDocument());
-    await user.click(within(bar).getByRole("button", { name: "Bosh ofisga yuborish" }));
-    expect(sendToPost).toHaveBeenLastCalledWith(["10296"], expect.anything());
+    await user.click(within(bar).getByRole("button", { name: /^Tanlanganlarni jo'natish/ }));
+    expect(sendToPost).toHaveBeenLastCalledWith(["10296"]);
+  });
+});
+
+/** 2026-12-19: Navoiy filiali 45 ta bekorni Bosh ofisga jo'nata olmadi — sahifada 10 tadan, xato matni esa xom edi. */
+describe("Orders — «Hammasini Bosh ofisga jo'natish» va jo'natish natijasi", () => {
+  const route = "/orders?status=cancelled,cancelled%20(sent)";
+  const open = (state = managerState("REGIONAL"), path = route) =>
+    renderWithProviders(<Orders />, { route: path, preloadedState: state });
+  const httpError = (status: number, data?: unknown, message = "xom backend matni") =>
+    Object.assign(new Error("x"), { isAxiosError: true, response: { status, data: { statusCode: status, message, data } } });
+
+  beforeEach(() => {
+    unsentInBranch = 45;
+    sendToPost.mockClear();
+  });
+  afterEach(() => {
+    unsentInBranch = null;
+    listRows = rows;
+    listTotal = rows.length;
+  });
+
+  it("tanlovsiz ham turadi; tasdiq oynasi (son, boshqa sahifadagilar) → `{ all: true }` → son va pochta raqami", async () => {
+    const user = userEvent.setup();
+    open();
+
+    const bar = screen.getByRole("region", { name: "Jo'natilmagan bekor buyurtmalar" });
+    await user.click(within(bar).getByRole("button", { name: "Hammasini Bosh ofisga jo'natish — 45 ta" }));
+
+    const dialog = await screen.findByRole("alertdialog", { name: "45 ta buyurtmani Bosh ofisga jo'natish" });
+    expect(dialog).toHaveTextContent("boshqa sahifadagilari ham");
+    expect(dialog).not.toHaveTextContent("Hozirgi filtr va qidiruv hisobga olinmaydi.");
+    expect(sendToPost).not.toHaveBeenCalled();
+
+    await user.click(within(dialog).getByRole("button", { name: "Hammasini jo'natish" }));
+    await waitFor(() => expect(sendToPost).toHaveBeenCalledWith({ all: true }));
+    expect(await screen.findByText("45 ta buyurtma Bosh ofisga jo'natildi")).toBeInTheDocument();
+    expect(screen.getByText("Pochta №900")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ochish" })).toBeInTheDocument();
+  });
+
+  it("filtr / qidiruv turganda — «hammasi» unga qaramasligi oynada aytiladi", async () => {
+    const user = userEvent.setup();
+    open(undefined, `${route}&orderSearch=Bekzod`);
+    await user.click(screen.getByRole("button", { name: "Hammasini Bosh ofisga jo'natish — 45 ta" }));
+    expect(await screen.findByRole("alertdialog")).toHaveTextContent("Hozirgi filtr va qidiruv hisobga olinmaydi.");
+  });
+
+  it("bir qismi ketmadi: raqami va sababi oynada, tanlovda faqat yozilmay qolgani, «Qayta jo'natish» shuni yuboradi", async () => {
+    const user = userEvent.setup();
+    sendToPost.mockImplementationOnce(async (target) =>
+      sentResult(target, {
+        sentCount: 0,
+        alreadySentCount: 0,
+        postId: "900",
+        failed: [{ orderId: "10296", reason: "update_failed", message: "xom" }],
+        skipped: [{ orderId: "10298", reason: "not_in_branch", message: "xom" }],
+      }),
+    );
+    open();
+    await user.click(screen.getByRole("checkbox", { name: "Sahifadagi jo'natilmagan buyurtmalarni tanlash" }));
+    await user.click(screen.getByRole("button", { name: "Tanlanganlarni jo'natish — 2 ta" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "2 ta buyurtma jo'natilmadi" });
+    expect(dialog).toHaveTextContent("№EL-110296");
+    expect(dialog).toHaveTextContent("Yozilmay qoldi — qayta jo'nating");
+    expect(dialog).toHaveTextContent("№EL-110298");
+    expect(dialog).toHaveTextContent("Buyurtma filialingizda emas");
+    expect(dialog).not.toHaveTextContent("xom");
+
+    await user.click(within(dialog).getByRole("button", { name: "Qayta jo'natish — 1 ta" }));
+    expect(sendToPost).toHaveBeenLastCalledWith(["10296"]);
+  });
+
+  it("javob kechikdi (504): xato emas — «natija tekshirilmoqda», xom matn yo'q, tanlov turadi", async () => {
+    const user = userEvent.setup();
+    sendToPost.mockRejectedValueOnce(httpError(504, { reason: "upstream_timeout" }));
+    open();
+    await user.click(screen.getByRole("checkbox", { name: "№10298 ni tanlash" }));
+    await user.click(screen.getByRole("button", { name: "Tanlanganlarni jo'natish — 1 ta" }));
+
+    expect(await screen.findByText("Javob kechikdi — natija tekshirilmoqda")).toBeInTheDocument();
+    expect(screen.queryByText("xom backend matni")).not.toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "№10298 ni tanlash" })).toBeChecked();
+  });
+
+  it("oldingi jo'natish tugamagan (409) — «biroz kuting»; hech biri yaroqsiz (400) — sabablar oynasi", async () => {
+    const user = userEvent.setup();
+    sendToPost.mockRejectedValueOnce(httpError(409, { reason: "canceled_send_busy" }));
+    open();
+    await user.click(screen.getByRole("checkbox", { name: "№10298 ni tanlash" }));
+    const send = () => user.click(screen.getByRole("button", { name: "Tanlanganlarni jo'natish — 1 ta" }));
+    await send();
+    expect(await screen.findByText("Oldingi jo'natish hali tugamadi")).toBeInTheDocument();
+
+    sendToPost.mockRejectedValueOnce(
+      httpError(400, {
+        reason: "nothing_eligible",
+        details: { skipped: [{ order_id: "10298", reason: "sent_by_other", message: "xom" }] },
+      }),
+    );
+    await send();
+    const dialog = await screen.findByRole("dialog", { name: "1 ta buyurtma jo'natilmadi" });
+    expect(dialog).toHaveTextContent("Hech biri jo'natilmadi");
+    expect(dialog).toHaveTextContent("Boshqa xodim allaqachon jo'natgan");
+  });
+
+  it("faqat o'z filialidagi bekor tanlanadi: kuryerdagi va boshqa filialdagi — o'chiq, sababi bilan", async () => {
+    const user = userEvent.setup();
+    listRows = [
+      { ...rows[0], holder_type: "BRANCH", holder_branch_id: "15" },
+      { ...rows[1], holder_type: "COURIER" },
+      { ...rows[1], id: "10290", holder_type: "BRANCH", holder_branch_id: "16" },
+    ];
+    open();
+    expect(screen.getByRole("checkbox", { name: "№10296 filialingizda emas, tanlab bo'lmaydi" })).toBeDisabled();
+    expect(screen.getByRole("checkbox", { name: "№10290 filialingizda emas, tanlab bo'lmaydi" })).toBeDisabled();
+    await user.click(screen.getByRole("checkbox", { name: "Sahifadagi jo'natilmagan buyurtmalarni tanlash" }));
+    await user.click(screen.getByRole("button", { name: "Tanlanganlarni jo'natish — 1 ta" }));
+    expect(sendToPost).toHaveBeenLastCalledWith(["10298"]);
+  });
+
+  it("qidiruv natijasi bitta sahifaga sig'sa ham tanlov qisqarmaydi (yashiringan tanlov turadi)", async () => {
+    const user = userEvent.setup();
+    open(undefined, `${route}&orderSearch=a`);
+    await user.click(screen.getByRole("checkbox", { name: "№10298 ni tanlash" }));
+    listRows = [rows[1]];
+    listTotal = 1;
+    await user.click(screen.getByRole("checkbox", { name: "№10296 ni tanlash" }));
+    expect(
+      within(screen.getByRole("region", { name: "Tanlangan buyurtmalar" })).getByText("2 ta buyurtma tanlandi"),
+    ).toBeInTheDocument();
+  });
+
+  it("HQ / PICKUP menejerida va boshqa tabda panel yo'q", () => {
+    const { unmount } = open(managerState("HQ"));
+    expect(screen.queryByRole("button", { name: /Hammasini Bosh ofisga/ })).not.toBeInTheDocument();
+    unmount();
+    open(undefined, "/orders");
+    expect(screen.queryByRole("button", { name: /Hammasini Bosh ofisga/ })).not.toBeInTheDocument();
   });
 });

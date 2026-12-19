@@ -36,7 +36,9 @@ vi.mock("./model/mailsLists", async (importOriginal) => ({
   useRefusedMails: () => ({
     isCourier: false,
     isLoaded: counts.refused !== undefined,
-    mails: Array.from({ length: counts.refused ?? 0 }, (_, index) => ({ id: String(index) })),
+    // Ro'yxatda qabul qilinganlari ham bo'lishi mumkin — tab soni faqat ochiqlaridan.
+    mails: Array.from({ length: (counts.refused ?? 0) + 3 }, (_, index) => ({ id: String(index) })),
+    openCount: counts.refused ?? 0,
     query: {},
   }),
   useReturnRequestsCount: () => {

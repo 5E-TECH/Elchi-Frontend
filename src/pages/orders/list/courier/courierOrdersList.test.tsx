@@ -51,6 +51,11 @@ const state: {
 } = { rows: [], isLoading: false, calls: [] };
 
 const sendToPost = vi.fn();
+/** `GET post/cancel/unsent-count`: son; `null` — olib bo'lmadi (tab soni), `undefined` — hali kelmadi. */
+const unsent = vi.hoisted(() => ({ count: null as number | null | undefined }));
+vi.mock("../../../../entities/order/api/unsentCancelledCount", () => ({
+  useUnsentCancelledCount: ({ enabled }: { enabled: boolean }) => (enabled ? unsent.count : undefined),
+}));
 const idle = { mutate: vi.fn(), isPending: false };
 
 vi.mock("../../../../entities/orders", () => ({
@@ -74,7 +79,7 @@ vi.mock("../../../../entities/orders", () => ({
     PartlySellOrder: idle,
     RollbackOrder: idle,
     CancelOrder: idle,
-    SendToPost: { mutate: sendToPost, isPending: false },
+    SendToPost: { mutateAsync: sendToPost, isPending: false },
   }),
 }));
 
@@ -123,7 +128,8 @@ beforeEach(() => {
   state.loadingWhen = undefined;
   state.echoPage = false;
   state.calls = [];
-  sendToPost.mockReset();
+  sendToPost.mockReset().mockResolvedValue({ postId: "900", sentCount: 2, alreadySentCount: 0, skipped: [], failed: [] });
+  unsent.count = null;
 });
 
 describe("Kuryer buyurtmalari — sarlavha, tablar va so'rov (v2)", () => {
@@ -534,8 +540,9 @@ describe("Kuryer buyurtmalari — bekor qilinganlarni pochtaga yuborish (v2)", (
     order("2003", "Jo'natilgan", { status: "cancelled", transport_status: "cancelled (sent)" }),
   ];
 
-  it("faqat jo'natilmaganlar; tanlansa panel «2 / 2 ta buyurtma tanlandi», yuborish va tanlovni bekor qilish", async () => {
+  it("faqat jo'natilmaganlar; tanlansa panel «2 ta buyurtma tanlandi», yuborish va tanlovni bekor qilish", async () => {
     const user = userEvent.setup();
+    sendToPost.mockReturnValue(new Promise(() => undefined));
     state.rows = cancelledRows();
     renderPage("/orders?status=cancelled");
 
@@ -544,15 +551,46 @@ describe("Kuryer buyurtmalari — bekor qilinganlarni pochtaga yuborish (v2)", (
 
     await user.click(screen.getByRole("checkbox", { name: "Sahifadagi barcha bekor buyurtmalarni tanlash" }));
     const bar = screen.getByRole("region", { name: "Tanlangan buyurtmalar" });
-    expect(bar).toHaveTextContent("2 / 2 ta buyurtma tanlandi");
+    expect(bar).toHaveTextContent("2 ta buyurtma tanlandi");
     expect(screen.getByRole("checkbox", { name: "№2001 ni tanlash" })).toBeChecked();
 
-    await user.click(within(bar).getByRole("button", { name: "2 ta buyurtmani pochtaga yuborish" }));
-    expect(sendToPost).toHaveBeenCalledWith(["2001", "2002"], expect.any(Object));
+    await user.click(within(bar).getByRole("button", { name: "Tanlanganlarni jo'natish — 2 ta" }));
+    expect(sendToPost).toHaveBeenCalledWith(["2001", "2002"]);
 
     await user.click(within(bar).getByRole("button", { name: "Tanlovni bekor qilish" }));
     expect(screen.queryByRole("region", { name: "Tanlangan buyurtmalar" })).toBeNull();
     expect(screen.getByRole("checkbox", { name: "№2001 ni tanlash" })).not.toBeChecked();
+  });
+
+  it("«Hammasini filialga jo'natish — N ta»: tanlovsiz ham, ko'p sahifada — jami son; tasdiq → `{ all: true }`", async () => {
+    const user = userEvent.setup();
+    state.rows = cancelledRows();
+    renderPage("/orders?status=cancelled");
+
+    await user.click(screen.getByRole("button", { name: "Hammasini filialga jo'natish — 2 ta" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "2 ta buyurtmani filialga jo'natish" });
+    await user.click(within(dialog).getByRole("button", { name: "Hammasini jo'natish" }));
+    await waitFor(() => expect(sendToPost).toHaveBeenCalledWith({ all: true }));
+  });
+
+  it("⭐ «Hammasini …» soni — server aynan jo'natadigani (tab soni emas); hali kelmagan — tugma yo'q", async () => {
+    const user = userEvent.setup();
+    state.rows = cancelledRows();
+    unsent.count = 5;
+    const { unmount } = renderPage("/orders?status=cancelled");
+    await user.click(screen.getByRole("button", { name: "Hammasini filialga jo'natish — 5 ta" }));
+    expect(await screen.findByRole("alertdialog", { name: "5 ta buyurtmani filialga jo'natish" })).toBeInTheDocument();
+    unmount();
+
+    unsent.count = undefined;
+    const second = renderPage("/orders?status=cancelled");
+    expect(screen.queryByRole("button", { name: /^Hammasini filialga/ })).toBeNull();
+    second.unmount();
+
+    // Jo'natiladigani yo'q (hammasi jo'natilgan) — tugma ham yo'q.
+    unsent.count = 0;
+    renderPage("/orders?status=cancelled");
+    expect(screen.queryByRole("button", { name: /^Hammasini filialga/ })).toBeNull();
   });
 
   it("kamera (markaziy «Skaner»): «Pochtaga yuborish» maqsadi, skan tanlaydi, ro'yxatda «Bekor qilish»", async () => {
@@ -662,7 +700,7 @@ describe("Kuryer buyurtmalari — bekor qilinganlarni pochtaga yuborish (v2)", (
       });
 
       const bar = await screen.findByRole("region", { name: "Tanlangan buyurtmalar" });
-      expect(bar).toHaveTextContent("1 / 3 ta buyurtma tanlandi");
+      expect(bar).toHaveTextContent("1 ta buyurtma tanlandi");
       expect(screen.getByRole("checkbox", { name: "№2001 ni tanlash" })).not.toBeChecked();
       expect(get).toHaveBeenCalledWith("orders/courier/orders", {
         params: { status: "cancelled", search: "EL-102050", page: 1, limit: 10 },
@@ -670,8 +708,8 @@ describe("Kuryer buyurtmalari — bekor qilinganlarni pochtaga yuborish (v2)", (
       });
       expect(getActiveScanTarget()?.list?.[0]).toMatchObject({ key: "order:2050", title: "№2050 · Malika Yusupova" });
 
-      await user.click(within(bar).getByRole("button", { name: "1 ta buyurtmani pochtaga yuborish" }));
-      expect(sendToPost).toHaveBeenCalledWith(["2050"], expect.any(Object));
+      await user.click(within(bar).getByRole("button", { name: "Tanlanganlarni jo'natish — 1 ta" }));
+      expect(sendToPost).toHaveBeenCalledWith(["2050"]);
     });
 
     it("bekor, lekin kuryerning ro'yxatida yo'q (boshqa kuryer / filialda) — «Sizning ro'yxatingizda yo'q»", async () => {
@@ -724,13 +762,13 @@ describe("Kuryer buyurtmalari — bekor qilinganlarni pochtaga yuborish (v2)", (
       act(() => {
         void getActiveScanTarget()!.onScan("2001", "camera");
       });
-      expect(screen.getByRole("region", { name: "Tanlangan buyurtmalar" })).toHaveTextContent("1 / 2 ta buyurtma tanlandi");
+      expect(screen.getByRole("region", { name: "Tanlangan buyurtmalar" })).toHaveTextContent("1 ta buyurtma tanlandi");
 
       state.rows = [order("2009", "Yangi Mijoz", { status: "cancelled" }), order("2002", "Bekzod Aliyev", { status: "cancelled" })];
       await user.click(screen.getByRole("button", { name: "Keyingi sahifa" }));
 
       expect(await screen.findByRole("checkbox", { name: "№2009 ni tanlash" })).toBeInTheDocument();
-      expect(screen.getByRole("region", { name: "Tanlangan buyurtmalar" })).toHaveTextContent("1 / 3 ta buyurtma tanlandi");
+      expect(screen.getByRole("region", { name: "Tanlangan buyurtmalar" })).toHaveTextContent("1 ta buyurtma tanlandi");
     });
   });
 
@@ -795,8 +833,8 @@ describe("Kuryer buyurtmalari — telefon (< 768)", () => {
     await user.click(screen.getByRole("checkbox", { name: "Barchasini tanlash" }));
     expect(screen.getByText("2 / 2 ta tanlandi")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "2 ta buyurtmani pochtaga yuborish" }));
-    expect(sendToPost).toHaveBeenCalledWith(["2001", "2002"], expect.any(Object));
+    await user.click(screen.getByRole("button", { name: "Tanlanganlarni jo'natish — 2 ta" }));
+    expect(sendToPost).toHaveBeenCalledWith(["2001", "2002"]);
   });
 });
 

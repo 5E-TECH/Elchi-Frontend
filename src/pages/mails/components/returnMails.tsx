@@ -244,9 +244,15 @@ const ReturnMails = ({ layout = "card" }: ReturnMailsProps) => {
   /** Natija — xabar (maket `superadmin-ops-logistics-approve-result`, ega S5): o'tkazib yuborilgan bo'lsa ogohlantirish. */
   const notifyResult = (
     type: ReturnAction,
-    { done, skippedOrderIds }: ReturnActionResult,
+    { done, skippedOrderIds, alreadyProcessed }: ReturnActionResult,
     toBranch: boolean,
   ) => {
+    if (alreadyProcessed) {
+      notify.info(t("mailsArchive:return.result.alreadyTitle"), {
+        description: t("mailsArchive:return.result.alreadyText"),
+      });
+      return;
+    }
     // Ombor e2e G06: HQ doirasida buyurtma bosh ofisga qaytadi (Markaziy ombor qoldig'i o'zgarmaydi — mahsulot
     // buyurtma ichida) — «omborga qaytarildi» emas. Filial doirasi — avvalgi matn.
     const outcome =

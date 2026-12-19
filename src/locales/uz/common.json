@@ -368,5 +368,11 @@
     "text": "Avtomatik tarjima sahifalarni buzishi mumkin. Ilova o'zbek tilida ham bor.",
     "switch": "O'zbekchada ochish",
     "dismiss": "Hozir emas"
+  },
+  "orderIssues": {
+    "changed": "shu orada boshqa xodim o'zgartirdi",
+    "not_in_post": "endi bu pochtada emas",
+    "update_failed": "yozilmay qoldi",
+    "unknown": "sababi aniqlanmadi"
   }
 }

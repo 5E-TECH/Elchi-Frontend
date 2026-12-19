@@ -165,7 +165,7 @@ describe("MailDetailPage — view=current amal rejimlarida, eski pochtada server
   it("skaner tanlovi (`mailArrivalState`, jo'natish / qabul) — view=current", async () => {
     renderApp({
       pathname: `/mails/${POST_ID}`,
-      state: mailArrivalState({ id: POST_ID, regionId: "12", regionName: "Sirdaryo", orders: 1 }, "send"),
+      state: mailArrivalState({ id: POST_ID, regionId: "12", regionName: "Sirdaryo" }, "send"),
     });
 
     await expectOnlyCurrentOrders();

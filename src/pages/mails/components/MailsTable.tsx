@@ -27,6 +27,8 @@ export type { MailsTableRow } from "../model/mailsLists";
  *  - xodim: sarlavha — viloyat, o'ngda summa; ostida «№X · kuryer · N ta buyurtma · sana»; holat badge'i;
  *  - `showBranch` (superadmin, admin, registrator — Bahodir, 2026-11-04): «Kuryer» o'rnida «Filial» — ustun,
  *    viloyat ostidagi nusxa va karta izohida pochta filiali (`model/mailBranchNames.ts`);
+ *  - `showSender` (bekor pochtalar, 2026-12-19): «Kuryer» o'rnida «Kimdan» — jo'natgan filial va odam; `row.marks` —
+ *    holat yonidagi belgilar («3 kundan beri kutmoqda»);
  *  - kuryer (`courierCards`): sarlavha — sana; ostida «Pochta №X · viloyat · N ta buyurtma».
  * Sarlavha va izohni sahifa o'zi bera oladi (`cardTitle` / `cardSub`, masalan menejerda «Pochta №X»).
  *
@@ -45,6 +47,8 @@ export type MailsTableProps<R extends MailsTableRow> = {
   showCourier: boolean;
   /** «Kuryer» o'rnida «Filial» ustuni (`branchName`; ≥ 1024, < 1024 da viloyat ostida). */
   showBranch?: boolean;
+  /** «Kuryer» o'rnida «Kimdan» — jo'natgan filial va odam (`row.sender`; bekor pochtalar, Bosh ofis). */
+  showSender?: boolean;
   /** Telefon kartasi: sarlavha = sana (kuryer maketlari). */
   courierCards?: boolean;
   /** Kuryer: Pochta (sana) / Buyurtmalar / Summa bo'yicha saralash, mijoz tomonida. */
@@ -94,6 +98,7 @@ export const MailsTable = <R extends MailsTableRow>({
   statusHeader,
   showCourier,
   showBranch = false,
+  showSender = false,
   courierCards = false,
   sortable = false,
   statusSortable = false,
@@ -128,15 +133,31 @@ export const MailsTable = <R extends MailsTableRow>({
   );
 
   // Viloyat ostidagi va karta izohidagi ism — «Filial» ustunida filial, aks holda kuryer.
-  const showParty = showCourier || showBranch;
-  const partyOf = useCallback((row: R) => (showBranch ? row.branchName : row.courierName), [showBranch]);
+  const showParty = showCourier || showBranch || showSender;
+  const partyOf = useCallback(
+    (row: R) => {
+      // Jo'natuvchi noma'lum (eski pochta, o'chirilgan xodim) — kuryer nomi.
+      if (showSender) return [row.sender?.branch, row.sender?.name].filter(Boolean).join(" · ") || row.courierName;
+      return showBranch ? row.branchName : row.courierName;
+    },
+    [showBranch, showSender],
+  );
 
   const statusBadge = useCallback(
     (row: R) =>
-      row.status ? (
-        <Badge tone={row.status.tone} dot>
-          {row.status.label}
-        </Badge>
+      row.status || row.marks?.length ? (
+        <span className="flex flex-wrap gap-1.5">
+          {row.status ? (
+            <Badge tone={row.status.tone} dot>
+              {row.status.label}
+            </Badge>
+          ) : null}
+          {row.marks?.map((mark) => (
+            <Badge key={mark.label} tone={mark.tone}>
+              {mark.label}
+            </Badge>
+          ))}
+        </span>
       ) : null,
     [],
   );
@@ -176,11 +197,19 @@ export const MailsTable = <R extends MailsTableRow>({
     ];
     if (showParty) {
       list.push({
-        id: showBranch ? "branch" : "courier",
-        header: t(showBranch ? "table.branch" : "table.courier"),
+        id: showSender ? "sender" : showBranch ? "branch" : "courier",
+        header: t(showSender ? "table.sender" : showBranch ? "table.branch" : "table.courier"),
         hideBelow: "lg",
         className: "whitespace-nowrap",
-        cell: (row) => partyOf(row) ?? "—",
+        cell: (row) =>
+          showSender && row.sender?.branch ? (
+            <>
+              <div>{row.sender.branch}</div>
+              {row.sender.name ? <div className={SUB}>{row.sender.name}</div> : null}
+            </>
+          ) : (
+            (partyOf(row) ?? "—")
+          ),
       });
     }
     list.push(
@@ -248,6 +277,7 @@ export const MailsTable = <R extends MailsTableRow>({
     rowActions,
     showBranch,
     showParty,
+    showSender,
     sortable,
     statusBadge,
     statusHeader,
@@ -304,7 +334,7 @@ export const MailsTable = <R extends MailsTableRow>({
               <span className="whitespace-nowrap font-semibold">{money(row.amount)}</span>
             </span>
             <span className={SUB}>{(cardSub ?? defaultSub)(row)}</span>
-            {!actions && row.status ? <span className="flex flex-wrap gap-1.5">{statusBadge(row)}</span> : null}
+            {actions ? null : statusBadge(row)}
           </span>
           <ChevronRight aria-hidden="true" size={16} strokeWidth={2} className="shrink-0 text-text-subtle" />
         </>

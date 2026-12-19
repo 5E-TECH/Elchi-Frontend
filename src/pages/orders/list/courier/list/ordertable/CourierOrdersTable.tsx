@@ -67,6 +67,10 @@ export type CourierOrdersTableVariant = "pending" | "all" | "cancelled";
 
 export type CourierOrdersSelection = {
   selectedIds: Set<string>;
+  /** Telefondagi tanlov qatori soni: butun tab bo'yicha (berilmasa — shu sahifa). */
+  counts?: { selected: number; total: number };
+  /** Butun tab shu sahifada (`false` — belgi faqat shu sahifanikini tanlaydi va shunday deyiladi). */
+  onePage?: boolean;
   onSelectChange: (id: string, checked: boolean) => void;
   onSelectAll: (checked: boolean) => void;
 };
@@ -508,10 +512,10 @@ const CourierOrdersTable = ({
               }}
               onChange={(event) => selection.onSelectAll(event.target.checked)}
             />
-            {t("courierList.selectAll")}
+            {t(selection.onePage === false ? "courierList.selectAllOnPage" : "courierList.selectAll")}
           </label>
           <span className="text-[13px] text-text-muted">
-            {t("courierList.selectionCountShort", { selected: selectedCount, total: selectableCount })}
+            {t("courierList.selectionCountShort", selection.counts ?? { selected: selectedCount, total: selectableCount })}
           </span>
         </div>
       ) : null}

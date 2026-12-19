@@ -22,6 +22,7 @@ import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import type { RootState } from "../../app/config/store";
+import { canQuickReceiveCancelled } from "../../app/lib/access";
 import { getCurrentBranchId } from "../../shared/lib/currentBranch";
 import { cx } from "../../shared/lib/cx";
 import { formatDateTimeLocalized } from "../../shared/lib/formatDateTime";
@@ -200,10 +201,11 @@ const UniversalScanner = () => {
   const openPicker = useCallback(() => setSwitcherKey((key) => key + 1), []);
 
   /** Pochta sahifasi — ro'yxatdagi havola bilan bir xil holat + kamera o'sha sahifa maqsadida ochiq. */
+  const isHqReceiver = useSelector(canQuickReceiveCancelled);
   const openMail = useCallback(
-    (mail: Pick<ScanMailRow, "id"> & Partial<ScanMailRow>, kind: ScanMailKind) =>
-      navigate(mailDetailPath(mail.id), { state: mailArrivalState(mail, kind) }),
-    [navigate],
+    (mail: Parameters<typeof mailArrivalState>[0], kind: ScanMailKind) =>
+      navigate(mailDetailPath(mail.id), { state: mailArrivalState(mail, kind, isHqReceiver ? "" : branchId) }),
+    [branchId, isHqReceiver, navigate],
   );
   const { handleScan: handleMailScan, opening: mailOpening } = useMailModeScan({ onOpen: openMail });
 

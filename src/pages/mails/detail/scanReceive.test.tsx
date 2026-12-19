@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -433,10 +433,15 @@ describe("MailDetailPage — skan = darhol qabul (kuryer, o'z jo'natilgan pochta
     await waitFor(() => expect(receiveButton()).toBeEnabled());
     expect(requestButton("101")).toBeEnabled();
 
-    // Qo'lda qabul — eski semantika (`scan` yo'q).
+    // Qo'lda qabul (`scan` yo'q): belgilanmagan №102 uchun oyna, sukut — pochtada qoladi.
     await user.click(receiveButton());
+    const dialog = await screen.findByRole("dialog", { name: "1 ta buyurtma belgilanmagan" });
+    await user.click(within(dialog).getByRole("button", { name: "Qabul qilish — 1 ta" }));
     await waitFor(() =>
-      expect(mocks.receive).toHaveBeenLastCalledWith({ postId: POST_ID, payload: { order_ids: ["101"] } }),
+      expect(mocks.receive).toHaveBeenLastCalledWith({
+        postId: POST_ID,
+        payload: { order_ids: ["101"], not_arrived_order_ids: [] },
+      }),
     );
   });
 

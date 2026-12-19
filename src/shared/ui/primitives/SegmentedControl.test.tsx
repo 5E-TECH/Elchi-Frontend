@@ -229,6 +229,22 @@ describe("SegmentedControl — o'lcham va en", () => {
     expect(radio("Bugun")).not.toHaveClass("max-md:flex-1");
   });
 
+  it("variant `ariaLabel`: qisqa yorliq ko'rinadi, ekran o'quvchiga — to'liq nom; berilmasa atribut yo'q", () => {
+    render(
+      <SegmentedControl
+        ariaLabel="Guruh"
+        value="a"
+        onValueChange={() => undefined}
+        options={[
+          { value: "a", label: "Kelgan", ariaLabel: "Qabul qilish kerak" },
+          { value: "b", label: "Boshqa" },
+        ]}
+      />,
+    );
+    expect(radio("Qabul qilish kerak")).toHaveTextContent("Kelgan");
+    expect(radio("Boshqa")).not.toHaveAttribute("aria-label");
+  });
+
   it("className, ref va qo'shimcha atributlar guruhga o'tadi", () => {
     const ref = createRef<HTMLDivElement>();
     render(<Controlled ref={ref} className="mt-2" data-testid="seg" />);

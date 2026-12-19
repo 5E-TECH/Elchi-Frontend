@@ -120,18 +120,17 @@ export const isRollbackCandidate = (order: Order) =>
   getTransportStatus(order) !== Order_status.CANCELLED_SENT;
 
 /**
- * «Bekor qilingan» tabida turadigan buyurtma: bekor qilingan, pochtaga hali jo'natilmagan,
- * filial/HQ qabul qilmagan va qisman sotishdan ajralgan bola buyurtma emas.
+ * «Bekor qilingan» tabida turadigan buyurtma: bekor qilingan, pochtaga hali jo'natilmagan, filial/HQ qabul qilmagan.
+ * Qisman sotuv qoldig'i (bola buyurtma) ham kuryer QO'LIDA bo'lsa ko'rinadi — u ham filialga jo'natiladi (2026-12-19,
+ * backend soni bilan bir xil; ilgari yashirilardi va kuryer uni topshira olmasdi).
  */
 export const isUnsentCancelledOrder = (order: Order) => {
   const record = asRecord(order);
   const holderType = toText(record.holder_type ?? record.holderType).toUpperCase();
-  const parentOrderId = toText(record.parent_order_id ?? record.parentOrderId);
   if (holderType === "BRANCH" || holderType === "HQ") return false;
   return (
     normalizeOrderStatus(order.status) === Order_status.CANCELLED &&
-    getTransportStatus(order) !== Order_status.CANCELLED_SENT &&
-    !parentOrderId
+    getTransportStatus(order) !== Order_status.CANCELLED_SENT
   );
 };
 
