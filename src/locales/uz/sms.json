@@ -1,11 +1,12 @@
 {
-  "pageDescription": "Kampaniyalar, shablonlar, xarajat va provayder sozlamalari",
+  "pageDescription": "Kampaniyalar, shablonlar, xarajat, yetkazilmaganlar va provayder sozlamalari",
   "open": "SMS",
   "tabsLabel": "SMS bo'limlari",
   "tabs": {
     "campaign": "Kampaniya",
     "templates": "Shablonlar",
     "report": "Xarajat",
+    "undelivered": "Yetkazilmagan",
     "settings": "Sozlamalar"
   },
   "count": "{{value}} ta",
@@ -370,5 +371,51 @@
     "veb-forma": "Veb-forma",
     "buyurtma": "Buyurtma",
     "operator": "Operator"
+  },
+  "undelivered": {
+    "title": "Yetkazilmagan SMS'lar",
+    "range": "Davr",
+    "search": "Raqam bo'yicha qidirish",
+    "searchPlaceholder": "Raqam, masalan 90 123 45",
+    "class": "Turi",
+    "classAll": "Barcha turlar",
+    "hint": "Faqat yetib bormagan SMS'lar. Tasdiq kodi va parol matni ko'rsatilmaydi va qayta yuborilmaydi.",
+    "loading": "Yetkazilmagan SMS'lar yuklanmoqda",
+    "loadError": "Yetkazilmagan SMS'larni yuklab bo'lmadi",
+    "empty": "Yetkazilmagan SMS yo'q",
+    "emptyHint": "Tanlangan davrda hamma SMS yetkazilgan yoki hali navbatda.",
+    "emptyFiltered": "Filtr bo'yicha hech narsa topilmadi",
+    "emptyFilteredHint": "Boshqa raqam yoki turni tanlang.",
+    "clearFilters": "Filtrni tozalash",
+    "colTime": "Vaqt",
+    "colPhone": "Raqam",
+    "colClass": "Turi",
+    "colText": "Matn",
+    "colReason": "Sabab",
+    "colAction": "Amal",
+    "secretText": "Maxfiy (kod yoki parol) — ko'rsatilmaydi",
+    "reason": {
+      "cancelled": "Kampaniya bekor qilingan",
+      "no_consent": "Reklamaga rozilik yo'q",
+      "otp_expired": "Kod muddati o'tdi",
+      "maybe_delivered": "Javob kelmadi — yetgan bo'lishi mumkin",
+      "not_delivered": "Operator yetkazmadi",
+      "provider_error": "Provayder xatosi"
+    },
+    "notRetryable": {
+      "security": "Kod qayta yuborilmaydi",
+      "reason": "Qayta yuborilmaydi",
+      "too_old": "3 kundan eski",
+      "already_retried": "Qayta yuborilgan"
+    },
+    "retry": "Qayta yuborish",
+    "retryFor": "{{phone}} raqamiga qayta yuborish",
+    "retrying": "Yuborilmoqda…",
+    "retryTitle": "SMS qayta yuborilsinmi?",
+    "retryDescription": "Xuddi shu matn {{phone}} raqamiga yana yuboriladi.",
+    "retryNote": "Bugungi SMS limitidan sarflanadi. Bir SMS faqat bir marta qayta yuboriladi.",
+    "retryPromoNote": "Reklama SMS'i — bugungi reklama limitidan sarflanadi, mijoz roziligi qayta tekshiriladi. Bir marta qayta yuboriladi.",
+    "retried": "SMS navbatga qo'yildi",
+    "pagination": "{{from}}–{{to}} / {{total}} ta SMS"
   }
 }
