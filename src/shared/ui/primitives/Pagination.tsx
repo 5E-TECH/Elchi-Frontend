@@ -23,6 +23,10 @@ import { useIsPhone } from "./date/useIsPhone";
  *  tugma 375 px kartaga sig'maydi), «…» kerak bo'lsa 24 px dan 12 px gacha qisqaradi. 360 px dan tor
  *  ekranda — ikki satrga o'raladi (gorizontal toshish yo'q).
  *
+ *  So'rov ketayotganda tugmalar O'CHIRILMAYDI: shu payt bosilgan «Keyingi sahifa» jim yo'qolardi (2026-12-19).
+ *  `page` ga server javobidagi emas, bosilgan sahifa (`usePagination().page`) beriladi — aks holda javob kelguncha
+ *  ikkinchi bosish o'sha sahifani qayta so'raydi. Kutilayotgani jadvalning `busy` holatida ko'rinadi.
+ *
  *  Karta ichida: `<Card padding="none" footer={<Pagination … />}>` — `footer` o'zi `.el-card-foot`.
  *  Jami 0 bo'lsa hech narsa chizilmaydi (bo'sh holatni sahifa ko'rsatadi).
  */
@@ -47,8 +51,6 @@ export type PaginationProps = Omit<ComponentProps<"div">, "children"> & {
   summary?: ReactNode | ((range: { from: string; to: string; total: string }) => ReactNode);
   /** Sahifalar navigatsiyasi nomi (sukut «Sahifalar»). */
   label?: string;
-  /** Hammasi o'chiq (so'rov ketmoqda). */
-  disabled?: boolean;
 };
 
 const DEFAULT_PAGE_SIZES = [10, 25, 50, 100] as const;
@@ -87,7 +89,6 @@ export const Pagination = ({
   pageSizeOptions = DEFAULT_PAGE_SIZES,
   summary,
   label,
-  disabled = false,
   className,
   ...rest
 }: PaginationProps) => {
@@ -115,7 +116,7 @@ export const Pagination = ({
 
   const sizes = Array.from(new Set([...pageSizeOptions, size])).sort((a, b) => a - b);
   const go = (next: number) => {
-    if (disabled || next < 1 || next > totalPages || next === current) return;
+    if (next < 1 || next > totalPages || next === current) return;
     onPageChange(next);
   };
 
@@ -136,7 +137,6 @@ export const Pagination = ({
               size="sm"
               aria-label={t("pagination.pageSize", { count: size })}
               listLabel={t("pagination.pageSize", { count: size })}
-              disabled={disabled}
               value={String(size)}
               options={sizes.map((option) => ({
                 value: String(option),
@@ -157,7 +157,7 @@ export const Pagination = ({
             type="button"
             className={PAGE}
             aria-label={t("pagination.previous")}
-            disabled={disabled || current <= 1}
+            disabled={current <= 1}
             onClick={() => go(current - 1)}
           >
             <ChevronLeft aria-hidden="true" size={16} strokeWidth={2} />
@@ -177,7 +177,6 @@ export const Pagination = ({
                 type="button"
                 className={cx(PAGE, "tabular-nums")}
                 aria-current={item === current ? "page" : undefined}
-                disabled={disabled && item !== current}
                 onClick={() => go(item)}
               >
                 {formatNumberLocalized(item, { language })}
@@ -188,7 +187,7 @@ export const Pagination = ({
             type="button"
             className={PAGE}
             aria-label={t("pagination.next")}
-            disabled={disabled || current >= totalPages}
+            disabled={current >= totalPages}
             onClick={() => go(current + 1)}
           >
             <ChevronRight aria-hidden="true" size={16} strokeWidth={2} />

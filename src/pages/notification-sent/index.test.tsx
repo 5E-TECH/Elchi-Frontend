@@ -278,7 +278,7 @@ describe("NotificationSentPage («Yuborilganlar», NS-2)", () => {
     expect(await screen.findByText("11–12 / 12 ta xabar")).toBeInTheDocument();
   });
 
-  it("a background refetch (polling) does not disable the pager; a page change does", async () => {
+  it("neither a background refetch (polling) nor a page change disables the pager", async () => {
     const { queryClient } = renderPage();
     await screen.findByText("1–10 / 12 ta xabar");
     let release: () => void = () => undefined;
@@ -291,7 +291,9 @@ describe("NotificationSentPage («Yuborilganlar», NS-2)", () => {
 
     await userEvent.setup().click(screen.getByRole("button", { name: "Keyingi sahifa" }));
     await waitFor(() => expect(listCalls.at(-1)).toEqual({ page: 2, limit: 10 }));
-    expect(screen.getByRole("button", { name: "Oldingi sahifa" })).toBeDisabled();
+    // Javob hali yo'q: bosilgan sahifa darhol belgilanadi va orqaga qaytish mumkin (o'chiq tugmada bosish yo'qolardi).
+    expect(screen.getByRole("button", { name: "2" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("button", { name: "Oldingi sahifa" })).toBeEnabled();
     release();
     expect(await screen.findByText("11–12 / 12 ta xabar")).toBeInTheDocument();
   });

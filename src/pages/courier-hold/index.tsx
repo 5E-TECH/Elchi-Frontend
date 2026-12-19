@@ -377,7 +377,7 @@ const CourierHoldPage = () => {
         footer={
           listVisible && listTotal > 0 ? (
             <Pagination
-              page={Number(listQuery.data?.page) || page}
+              page={page}
               pageSize={Number(listQuery.data?.limit) || limit}
               total={listTotal}
               onPageChange={changePage}

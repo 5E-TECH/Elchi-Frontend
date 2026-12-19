@@ -109,7 +109,6 @@ export const MyPaymentsCard = ({ className }: { className?: string }) => {
           pageSize={MY_PAYMENTS_PAGE_SIZE}
           total={total}
           onPageChange={setPage}
-          disabled={payments.isFetching}
           summary={(range) => t("payments.pagination", range)}
         />
       ) : (

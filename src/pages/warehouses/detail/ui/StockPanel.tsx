@@ -10,7 +10,7 @@ import {
 } from "../../../../entities/warehouse";
 import { formatKgValue } from "../../../../entities/delivery-pricing";
 import { cx } from "../../../../shared/lib/cx";
-import { usePagination } from "../../../../shared/lib/usePagination";
+import { useLastPageFallback, usePagination } from "../../../../shared/lib/usePagination";
 import { useUrlSearch, useUrlState } from "../../../../shared/lib/urlState";
 import { Link } from "react-router-dom";
 import {
@@ -118,6 +118,7 @@ export const StockPanel = ({
     ...(level ? { level } : {}),
   });
   const { data, isFetching, isPlaceholderData } = query;
+  useLastPageFallback({ data, page, limit, setPage });
   const filtersActive = Boolean(search || marketId || level);
 
   const marketOptions = useMemo<SelectOption[]>(
@@ -422,13 +423,12 @@ export const StockPanel = ({
     data && total > 0 ? (
       total > limit ? (
         <Pagination
-          page={data.page || page}
+          page={page}
           pageSize={limit}
           total={total}
           onPageChange={setPage}
           onPageSizeChange={setLimit}
           pageSizeOptions={PAGE_SIZES}
-          disabled={isFetching}
           summary={(range) => t("detail.stock.pagination", range)}
         />
       ) : (

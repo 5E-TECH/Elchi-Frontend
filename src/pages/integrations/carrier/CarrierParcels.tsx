@@ -25,7 +25,7 @@ import {
   type DataTableColumn,
 } from "../../../shared/ui/primitives";
 import { useIsPhone } from "../../../shared/ui/primitives/date/useIsPhone";
-import { usePagination } from "../../../shared/lib/usePagination";
+import { useLastPageFallback, usePagination } from "../../../shared/lib/usePagination";
 import { useUrlState } from "../../../shared/lib/urlState";
 
 const RESETS_PAGE = ["page"] as const;
@@ -62,6 +62,7 @@ export const CarrierParcels = ({ accountId, summary }: { accountId: string; summ
   const { page, setPage } = usePagination({ key: "integrations", defaultLimit: PAGE_SIZE });
   const query = useCarrierParcels(accountId, { page, limit: PAGE_SIZE, status: filter === "all" ? undefined : filter });
   const data = query.data;
+  useLastPageFallback({ data, page, limit: PAGE_SIZE, setPage });
   const items = data?.items ?? [];
   const totals = data?.summary ?? summary;
 
@@ -155,7 +156,6 @@ export const CarrierParcels = ({ accountId, summary }: { accountId: string; summ
             total={data.total}
             onPageChange={setPage}
             summary={(range) => t("carriers.parcels.summary", range)}
-            disabled={query.isFetching}
           />
         ) : undefined
       }

@@ -338,7 +338,6 @@ const DetailBody = ({ detail, audience, page, onPageChange, busy, count, when }:
                   pageSize={detail.undelivered.limit}
                   total={total}
                   onPageChange={onPageChange}
-                  disabled={busy}
                   label={t("dispatch.undelivered.pages")}
                   summary={(range) => t("dispatch.undelivered.summary", range)}
                 />

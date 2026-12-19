@@ -47,7 +47,6 @@ const PAGE_PARAMS = { payments: "operator_payments_page", earnings: "operator_ea
 const ListFooter = ({
   page,
   total,
-  busy,
   onPageChange,
   pagination,
   summary,
@@ -55,7 +54,6 @@ const ListFooter = ({
 }: {
   page: number;
   total: number;
-  busy: boolean;
   onPageChange: (page: number) => void;
   pagination: (range: { from: string; to: string; total: string }) => ReactNode;
   summary: ReactNode;
@@ -67,7 +65,6 @@ const ListFooter = ({
       pageSize={OPERATOR_ACCOUNT_PAGE_SIZE}
       total={total}
       onPageChange={onPageChange}
-      disabled={busy}
       summary={pagination}
     />
   ) : (
@@ -228,7 +225,6 @@ export const OperatorAccountPaymentsCard = ({ operatorId }: { operatorId: string
       <ListFooter
         page={page}
         total={total}
-        busy={payments.isFetching}
         onPageChange={setPage}
         pagination={(range) => t("operatorAccount.payments.pagination", range)}
         summary={t("operatorAccount.payments.summary", { total: formatNumberLocalized(total, { language }) })}
@@ -397,7 +393,6 @@ export const OperatorAccountEarningsCard = ({ operatorId }: { operatorId: string
       <ListFooter
         page={page}
         total={total}
-        busy={earnings.isFetching}
         onPageChange={setPage}
         pagination={(range) => t("operatorAccount.earnings.pagination", range)}
         summary={t("operatorAccount.earnings.summary", { total: formatNumberLocalized(total, { language }) })}

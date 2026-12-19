@@ -125,13 +125,12 @@ const AlertsPanel = () => {
         footer={
           data && data.meta.total > 0 && data.items.length > 0 && !pending ? (
             <Pagination
-              page={data.meta.page}
+              page={page}
               pageSize={data.meta.limit}
               total={data.meta.total}
               pageSizeOptions={ALERT_PAGE_SIZES}
               onPageChange={(next) => update({ page: next })}
               onPageSizeChange={(next) => update({ limit: next })}
-              disabled={listQuery.isPlaceholderData}
               summary={(range) => t("alerts.list.summary", { ...range, count: data.meta.total })}
             />
           ) : undefined

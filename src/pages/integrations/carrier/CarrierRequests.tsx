@@ -22,7 +22,7 @@ import {
   type Tone,
 } from "../../../shared/ui/primitives";
 import { Mono } from "../sites/siteUi";
-import { usePagination } from "../../../shared/lib/usePagination";
+import { useLastPageFallback, usePagination } from "../../../shared/lib/usePagination";
 import { useUrlState } from "../../../shared/lib/urlState";
 
 const RESETS_PAGE = ["page"] as const;
@@ -114,6 +114,7 @@ export const CarrierRequests = ({ accountId, activity }: { accountId: string; ac
   );
 
   const data = query.data;
+  useLastPageFallback({ data: data && { items: data.items, total: data.meta.total }, page, limit: REQUESTS_PAGE_SIZE, setPage });
 
   return (
     <Card
@@ -126,7 +127,6 @@ export const CarrierRequests = ({ accountId, activity }: { accountId: string; ac
             pageSize={REQUESTS_PAGE_SIZE}
             total={data.meta.total}
             onPageChange={setPage}
-            disabled={query.isFetching}
           />
         ) : undefined
       }

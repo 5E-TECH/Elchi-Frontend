@@ -563,7 +563,6 @@ const UndeliveredSection = ({ query, page, onPageChange, channelLabel, num }: Un
           pageSize={data.meta.limit}
           total={data.meta.total}
           onPageChange={onPageChange}
-          disabled={query.isPlaceholderData}
           label={t("campaign.report.undeliveredPages")}
           // Oraliq sarlavhada bor («72 tadan 1–10») — takrorlanmaydi.
           summary={() => null}

@@ -341,7 +341,7 @@ const ReturnsPage = () => {
         footer={
           meta && meta.total > 0 ? (
             <Pagination
-              page={meta.page || page}
+              page={page}
               pageSize={meta.limit || limit}
               total={meta.total}
               onPageChange={setPage}

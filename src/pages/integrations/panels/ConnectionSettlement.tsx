@@ -316,7 +316,7 @@ const CarrierSettlement = ({ connection }: { connection: Connection }) => {
       {total > 0 ? (
         <div className="border-t border-border px-5 py-3 max-md:px-4">
           <Pagination
-            page={list.data?.pagination.page ?? page}
+            page={page}
             pageSize={list.data?.pagination.limit ?? PAGE_SIZE}
             total={total}
             onPageChange={setPage}

@@ -121,11 +121,4 @@ describe("Pagination", () => {
     const { container } = render(<Pagination page={1} pageSize={10} total={0} onPageChange={vi.fn()} />);
     expect(container).toBeEmptyDOMElement();
   });
-
-  it("`disabled` — hamma tugma o'chiq (joriydan tashqari)", () => {
-    render(<Pagination page={2} pageSize={10} total={50} onPageChange={vi.fn()} disabled />);
-    expect(screen.getByRole("button", { name: "3" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Keyingi sahifa" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "2" })).toHaveAttribute("aria-current", "page");
-  });
 });
