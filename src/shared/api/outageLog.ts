@@ -33,7 +33,7 @@ type StoredOutage = {
   ms: number;
   /** `navigator.connection.effectiveType` (Chrome / Android). */
   conn?: string;
-  /** Fon so'rovi yoki ilova yashirin (telefon qulfi, boshqa ilova) — foydalanuvchi bu uzilishni ko'rmagan. */
+  /** Ilova yashirin edi (telefon qulfi, boshqa ilova) — foydalanuvchi bu uzilishni ko'rmagan. */
   background?: true;
   /** Qurilma vaqti — serverga `ago_s` bo'lib ketadi (telefon soati noto'g'ri bo'lishi mumkin). */
   at: number;
@@ -193,7 +193,7 @@ const record = (config: TracedConfig, trace: Trace, result: OutageResult, starte
     attempts: Math.min(trace.attempts, 50),
     ms: Math.max(0, Math.round(now - startedAt)),
     ...(conn ? { conn } : {}),
-    ...(config.silentNetworkError || document.visibilityState === "hidden" ? { background: true as const } : {}),
+    ...(document.visibilityState === "hidden" ? { background: true as const } : {}),
     at: now,
   });
   writeQueue(queue);

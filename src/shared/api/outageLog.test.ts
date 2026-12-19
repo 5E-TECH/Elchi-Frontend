@@ -135,11 +135,12 @@ describe("uzilish yozuvi", () => {
     expect(stored()?.events).toMatchObject([{ result: "cancelled", attempts: 1 }]);
   });
 
-  it("brauzer oflayn — `offline`; aloqa turi va fon belgisi yoziladi", async () => {
+  it("brauzer oflayn — `offline`; aloqa turi va ilova yashirinligi (telefon qulfi) yoziladi", async () => {
     vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
     vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { connection: { effectiveType: "2g" } }));
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
     const client = makeClient(["network"]);
-    await settle(client.post("orders", {}, { silentNetworkError: true }));
+    await settle(client.post("orders", {}));
     vi.unstubAllGlobals();
     expect(stored()?.events).toMatchObject([{ kind: "offline", conn: "2g", background: true }]);
   });
