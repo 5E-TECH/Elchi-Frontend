@@ -2,7 +2,11 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../../shared/api/instance";
 import { API_ENDPOINTS } from "../../../shared/api";
 import { queryKeys } from "../../../shared/config/queryKeys";
-import type { InboxListResult, InboxNotification } from "../../../entities/notification-inbox";
+import type {
+  InboxListResult,
+  InboxNotification,
+  NotificationCategory,
+} from "../../../entities/notification-inbox";
 
 // A single invalidation point: list + detail + unread-count all share the
 // `notifications-inbox` key prefix, so one invalidate refreshes every view.
@@ -54,10 +58,18 @@ export const useMarkInboxRead = () => {
   });
 };
 
+/**
+ * «Barchasini o'qilgan». (2026-12-19 tekshiruv FE-19) Kategoriya berilsa — faqat shu kategoriya
+ * (`PATCH …/read-all?category=`); qutida kategoriya tabi tanlangan bo'lsa boshqa bo'limlar o'qilmagan qoladi.
+ * Qo'ng'iroqcha — kategoriyasiz (hammasi).
+ */
 export const useMarkAllInboxRead = () => {
   const invalidate = useInvalidateInbox();
   return useMutation({
-    mutationFn: () => api.patch(API_ENDPOINTS.NOTIFICATIONS.INBOX_READ_ALL),
+    mutationFn: (category?: NotificationCategory) =>
+      category
+        ? api.patch(API_ENDPOINTS.NOTIFICATIONS.INBOX_READ_ALL, undefined, { params: { category } })
+        : api.patch(API_ENDPOINTS.NOTIFICATIONS.INBOX_READ_ALL),
     onSuccess: invalidate,
   });
 };

@@ -18,6 +18,8 @@
   "markAllRead": "Отметить все как прочитанные",
   "markAllReadSuccess": "Все уведомления отмечены как прочитанные",
   "markAllReadError": "Не удалось отметить уведомления",
+  "markCategoryRead": "Отметить «{{category}}» как прочитанные",
+  "markCategoryReadSuccess": "Раздел «{{category}}» отмечен как прочитанный",
   "markRead": "Отметить как прочитанное",
   "markUnread": "Отметить как непрочитанное",
   "actionError": "Не удалось выполнить действие",
