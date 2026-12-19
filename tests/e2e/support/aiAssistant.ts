@@ -149,9 +149,9 @@ export const mockAiAssistantApi = async (
   };
   const leaked: string[] = [];
   const ADMINS = [
-    { id: "11", name: "Nilufar Rashidova", phone_number: "+998901234567", role: "admin", status: "active" },
-    { id: "12", name: "Bekzod Aliyev", phone_number: "+998977013341", role: "admin", status: "active" },
-    { id: "13", name: "Kamola Yusupova", phone_number: "+998946551890", role: "admin", status: "active" },
+    { id: "11", name: "Nilufar Rashidova", phone_number: "+998901234567", role: "admin", status: "active", bot_cashier_enabled: true, telegram_linked: true },
+    { id: "12", name: "Bekzod Aliyev", phone_number: "+998977013341", role: "admin", status: "active", bot_cashier_enabled: true, telegram_linked: true },
+    { id: "13", name: "Kamola Yusupova", phone_number: "+998946551890", role: "admin", status: "active", bot_cashier_enabled: false, telegram_linked: false },
   ];
 
   const ask = (body: Record<string, unknown>) => {

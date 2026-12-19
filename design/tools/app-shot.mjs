@@ -688,8 +688,8 @@ const userMock = (path) => {
       },
     };
   }
-  // Bot kassir yordamchisi (ega 2026-12-07): `/all-users/1201` — admin, «Telegram kassir yordamchisi» yoqiq, shaxsiy
-  // Telegram ulanmagan (kalit ostida eslatma); `/all-users/1202` — superadmin, kalit o'chiq, Telegram ulangan.
+  // Bot kassir yordamchisi (ega 2026-12-07): `/all-users/1201` — admin, kaliti «AI yordamchi → Kirish huquqi» da
+  // (ega 2026-12-19, bu sahifada yo'q); `/all-users/1202` — superadmin, kalit o'chiq, Telegram ulangan.
   if (path === 'users/1201' || path === 'users/1202') {
     const admin = path === 'users/1201';
     return {

@@ -23,6 +23,9 @@ const admins = [
   { id: "4", name: "Bekzod Aliyev", phone: "+998 97 701 33 41" },
 ];
 
+/** Sayt va bot ruxsati bir xil, Telegram ulangan (yoki maydon kelmagan). */
+const SYNCED = { partial: null, telegramMissing: false } as const;
+
 describe("«Kirish huquqi» formasi (F7PWp6cK)", () => {
   it("limit: bo'sh — sukut (null), 0..10 000 butun son, boshqasi xato", () => {
     expect(parseAccessLimit("")).toEqual({ ok: true, value: null });
@@ -36,16 +39,16 @@ describe("«Kirish huquqi» formasi (F7PWp6cK)", () => {
 
   it("qatorlar ism bo'yicha; ruxsat yozuvi yo'q admin — o'chiq, sukut limit", () => {
     expect(buildAccessRows(admins, list)).toEqual([
-      { userId: "2", name: "Aziz Rahimov", phone: "+998 91 330 27 74", enabled: true, limit: "50" },
-      { userId: "4", name: "Bekzod Aliyev", phone: "+998 97 701 33 41", enabled: false, limit: "" },
-      { userId: "3", name: "Dilnoza Karimova", phone: "+998 93 512 08 46", enabled: false, limit: "" },
+      { userId: "2", name: "Aziz Rahimov", phone: "+998 91 330 27 74", enabled: true, limit: "50", ...SYNCED },
+      { userId: "4", name: "Bekzod Aliyev", phone: "+998 97 701 33 41", enabled: false, limit: "", ...SYNCED },
+      { userId: "3", name: "Dilnoza Karimova", phone: "+998 93 512 08 46", enabled: false, limit: "", ...SYNCED },
     ]);
   });
 
   it("faqat yoqilgan qatorning limiti tekshiriladi", () => {
     const rows: AccessRow[] = [
-      { userId: "2", name: "A", phone: "", enabled: true, limit: "20000" },
-      { userId: "3", name: "B", phone: "", enabled: false, limit: "20000" },
+      { userId: "2", name: "A", phone: "", enabled: true, limit: "20000", ...SYNCED },
+      { userId: "3", name: "B", phone: "", enabled: false, limit: "20000", ...SYNCED },
     ];
     expect(validateAccessRows(rows)).toEqual({ "2": "invalid" });
   });
@@ -73,5 +76,31 @@ describe("«Kirish huquqi» formasi (F7PWp6cK)", () => {
     const [first] = diffAccessRows(base, rows);
     const next = applyAccessUpdate(base, first);
     expect(diffAccessRows(next, rows)).toEqual([{ userId: "3", enabled: true, dailyLimit: null }]);
+  });
+
+  it("⭐ bitta kalit: faqat bittasi yoqiq admin yoqiq ko'rinadi va saqlashda tenglashadi", () => {
+    const base = buildAccessRows(
+      [
+        { ...admins[1], bot: false, telegramLinked: true },
+        { ...admins[0], bot: true, telegramLinked: false },
+        { ...admins[2], bot: false },
+      ],
+      list,
+    );
+    expect(base.map(({ userId, enabled, partial, telegramMissing }) => ({ userId, enabled, partial, telegramMissing }))).toEqual([
+      { userId: "2", enabled: true, partial: "site", telegramMissing: false },
+      { userId: "4", enabled: false, partial: null, telegramMissing: false },
+      { userId: "3", enabled: true, partial: "bot", telegramMissing: true },
+    ]);
+    const updates = diffAccessRows(base, base);
+    expect(updates).toEqual([
+      { userId: "2", enabled: true, dailyLimit: 50 },
+      { userId: "3", enabled: true, dailyLimit: null },
+    ]);
+    const synced = updates.reduce(applyAccessUpdate, base);
+    expect(diffAccessRows(synced, synced)).toEqual([]);
+    // Kalit o'chirilsa — ikkalasi ham o'chadi.
+    const off = base.map((row) => (row.userId === "3" ? { ...row, enabled: false } : row));
+    expect(diffAccessRows(base, off)).toContainEqual({ userId: "3", enabled: false, dailyLimit: null });
   });
 });

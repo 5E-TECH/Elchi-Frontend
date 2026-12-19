@@ -8,6 +8,7 @@ import type { RootState } from "../../../../app/config/store";
 import { updateAiAccess, useAiAccessList } from "../../../../entities/ai-advisor";
 import { NoticeAlert } from "../../../../entities/notification/ui/NoticeAlert";
 import { getUsers } from "../../../../entities/user/api/useUsers";
+import type { IdentityUser } from "../../../../entities/user/model/types";
 import { getBackendErrorMessage } from "../../../../shared/lib/backendError";
 import { cx } from "../../../../shared/lib/cx";
 import { formatPhone } from "../../../../shared/lib/formatPhone";
@@ -39,12 +40,14 @@ import { FULL_LIST_LIMIT } from "../../../../shared/config/listLimits";
  */
 const ADMINS_QUERY = { role: "admin", page: 1, limit: FULL_LIST_LIMIT } as const;
 
-const toAdmin = (user: { id: string; fullName: string; phone?: string }): AccessAdmin | null =>
+const toAdmin = (user: IdentityUser): AccessAdmin | null =>
   user.id
     ? {
         id: user.id,
         name: user.fullName.trim() || "—",
         phone: user.phone ? formatPhone(user.phone) : "",
+        bot: user.bot_cashier_enabled,
+        telegramLinked: user.telegram_linked,
       }
     : null;
 
@@ -62,6 +65,10 @@ export type AccessDialogProps = {
  *  kiradi»). Adminlar — `GET users?role=admin`, ruxsatlari — `GET ai/assistant/access`. Har adminda kalit; yoqilgan
  *  bo'lsa «Kunlik limit» (bo'sh — sukut). Saqlash — faqat o'zgargan qatorlar, har biri `PATCH ai/assistant/access`
  *  (ketma-ket; biri yiqilsa to'xtaydi, saqlanganlari yangi asos bo'ladi, xato oynada).
+ *
+ *  Bitta kalit — ikkala ruxsat (ega 2026-12-19): saytdagi AI yordamchi va Telegram botdagi kassir yordamchisi (ilgari
+ *  foydalanuvchi sahifasidagi alohida kalit). Faqat bittasi yoqiq qolgan admin qatorida izoh chiqadi, «Saqlash»
+ *  ikkalasini yoqadi (`accessForm.ts` → `partial`).
  *
  *  Maketdan farq: «Kunlik limit (sukut)» faqat ko'rsatiladi — sukut serverda (env), uni o'zgartiradigan API yo'q.
  */
@@ -162,6 +169,8 @@ export const AccessDialog = ({ open, onClose }: AccessDialogProps) => {
     } finally {
       setSaving(false);
       void queryClient.invalidateQueries({ queryKey: queryKeys.aiAssistant.access });
+      // Telegram botdagi ruxsat foydalanuvchi qatorida (`bot_cashier_enabled`) — ro'yxat va tafsilot ham eskiradi.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.users.all });
     }
   };
 
@@ -316,6 +325,7 @@ const AccessRowItem = ({
   const { t } = useTranslation("aiAdvisor");
   const nameId = useId();
   const hintId = useId();
+  const noteId = useId();
   return (
     <li className="flex flex-col gap-2.5 border-t border-border px-4 py-3">
       <div className="flex items-center gap-3">
@@ -332,6 +342,7 @@ const AccessRowItem = ({
           role="switch"
           aria-checked={row.enabled}
           aria-labelledby={nameId}
+          aria-describedby={row.enabled && (row.partial || row.telegramMissing) ? noteId : undefined}
           disabled={disabled}
           onClick={() => onChange({ enabled: !row.enabled })}
           className="group inline-flex shrink-0 items-center justify-center rounded-full disabled:cursor-not-allowed max-md:-mr-1 max-md:min-h-11 max-md:min-w-11"
@@ -381,6 +392,14 @@ const AccessRowItem = ({
                 ? null
                 : t("accessDialog.limitEmptyHint", { count: defaultLimit })}
           </span>
+        </div>
+      ) : null}
+      {row.enabled && (row.partial || row.telegramMissing) ? (
+        <div id={noteId} role="note" className="flex flex-col gap-1 text-[13px] text-warning-fg">
+          {row.partial ? (
+            <span>{t(row.partial === "site" ? "accessDialog.partialSite" : "accessDialog.partialBot")}</span>
+          ) : null}
+          {row.telegramMissing ? <span>{t("accessDialog.telegramMissing")}</span> : null}
         </div>
       ) : null}
     </li>
