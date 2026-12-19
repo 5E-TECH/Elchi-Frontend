@@ -55,6 +55,9 @@ export const HISTORY_URL_PARAMS = {
   order: "order",
 } as const satisfies Record<keyof HistoryFilters, string>;
 
+/** «Tarix» sahifalashi — o'z kalitlari («Qoldiq» tabiniki bilan to'qnashmasin). */
+export const HISTORY_PAGE_PARAMS = { pageParam: "history_page", limitParam: "history_limit" } as const;
+
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const day = (value: string | null) => (value && DAY.test(value) ? value : "");
 const isKind = (value: string | null): value is HistoryKind =>
@@ -75,9 +78,10 @@ export const readHistoryFilters = (params: URLSearchParams): HistoryFilters => {
   };
 };
 
-/** `previous` dagi boshqa kalitlar (`tab` …) saqlanadi; bo'sh filtr — kalit o'chiriladi. */
+/** `previous` dagi boshqa kalitlar (`tab` …) saqlanadi; bo'sh filtr — kalit o'chiriladi; sahifa — birinchi. */
 export const writeHistoryFilters = (previous: URLSearchParams, filters: HistoryFilters): URLSearchParams => {
   const next = new URLSearchParams(previous);
+  next.delete(HISTORY_PAGE_PARAMS.pageParam);
   (Object.keys(HISTORY_URL_PARAMS) as (keyof HistoryFilters)[]).forEach((key) => {
     const value = key === "productName" && !filters.productId ? "" : filters[key];
     if (value) next.set(HISTORY_URL_PARAMS[key], value);

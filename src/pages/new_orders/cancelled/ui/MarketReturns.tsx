@@ -1,5 +1,5 @@
 // dizayn-v2: market-new-orders-cancelled, market-new-orders-cancelled-transit, market-new-orders-cancelled-received
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { PackageCheck, RotateCcw } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next";
 import {
@@ -12,6 +12,7 @@ import type { OrderListItem } from "../../../../entities/order/types/order";
 import { formatDateTimeLocalized } from "../../../../shared/lib/formatDateTime";
 import { formatMoneyLocalized, formatNumberLocalized } from "../../../../shared/lib/formatMoney";
 import { formatPhone } from "../../../../shared/lib/formatPhone";
+import { usePagination } from "../../../../shared/lib/usePagination";
 import {
   DataTable,
   DateRange,
@@ -109,8 +110,7 @@ export const MarketReturnsPanel = ({ view, query, rows, truncated, range, onRang
   const { t, i18n } = useTranslation(["newOrders", "orders"]);
   const language = i18n.resolvedLanguage ?? i18n.language;
   const placeText = useCancelReturnPlaceText();
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(PAGE_SIZE);
+  const { page, limit: pageSize, setPage, setLimit } = usePagination({ key: "marketReturns", defaultLimit: PAGE_SIZE });
   const isTransit = view === "transit";
 
   const money = useCallback((value: unknown) => formatMoneyLocalized(value, { language }), [language]);
@@ -324,10 +324,7 @@ export const MarketReturnsPanel = ({ view, query, rows, truncated, range, onRang
         {!isTransit && range && onRangeChange ? (
           <DateRange
             value={range}
-            onChange={(next) => {
-              setPage(1);
-              onRangeChange({ from: next.from, to: next.to });
-            }}
+            onChange={(next) => onRangeChange({ from: next.from, to: next.to })}
             aria-label={t("cancelled.returns.rangeLabel")}
             className="w-full max-w-[260px] max-md:max-w-none"
           />
@@ -371,10 +368,7 @@ export const MarketReturnsPanel = ({ view, query, rows, truncated, range, onRang
                   pageSize={pageSize}
                   total={rows.length}
                   onPageChange={setPage}
-                  onPageSizeChange={(size) => {
-                    setPageSize(size);
-                    setPage(1);
-                  }}
+                  onPageSizeChange={setLimit}
                   summary={(r) => t("orders:paginationSummary", r)}
                 />
               </div>

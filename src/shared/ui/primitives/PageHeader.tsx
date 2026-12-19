@@ -4,10 +4,13 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import { cx } from "../../lib/cx";
 import { useDocumentTitle } from "../../lib/documentTitle";
+import { useReturnTo } from "../../lib/navigationHistory";
 
 /**
  * «Orqaga» havolasining manzili:
- *  - `string` — route (`"/orders"`): oddiy havola (`<a href>`), yangi oynada ham ochiladi;
+ *  - `string` — route (`"/orders"`): havola (`<a href>`), yangi oynada ham ochiladi. Foydalanuvchi shu ro'yxatdan
+ *    kelgan bo'lsa — uning oxirgi holatiga (filtr, qidiruv, sahifa raqami, skroll) qaytadi, aks holda shu manzilning
+ *    o'ziga (`shared/lib/navigationHistory.ts`, ega 2026-12-19);
  *  - funksiya — tugma, bosilganda shu funksiya chaqiriladi;
  *  - `true` — tugma, brauzer tarixida bir qadam orqaga (`navigate(-1)`).
  *    Faqat ota sahifa noma'lum bo'lsa: havoladan to'g'ridan-to'g'ri ochilgan
@@ -99,14 +102,18 @@ const HistoryBackButton = ({ label }: { label: string }) => {
   );
 };
 
+/** Ota ro'yxatga — foydalanuvchi undan kelgan bo'lsa oxirgi holatiga. */
+const ParentLink = ({ target, label }: { target: string; label: string }) => {
+  const { to, onClick } = useReturnTo(target);
+  return (
+    <Link to={to} onClick={onClick} className={BACK_CLASS}>
+      <BackContent label={label} />
+    </Link>
+  );
+};
+
 const BackLink = ({ back, label }: BackLinkProps) => {
-  if (typeof back === "string") {
-    return (
-      <Link to={back} className={BACK_CLASS}>
-        <BackContent label={label} />
-      </Link>
-    );
-  }
+  if (typeof back === "string") return <ParentLink target={back} label={label} />;
   if (typeof back === "function") {
     return (
       <button type="button" className={BACK_CLASS} onClick={back}>

@@ -423,7 +423,7 @@ const CourierOrders = () => {
     setSelectedIds(new Set());
     // Holat va 1-sahifa BITTA yangilanishda (2026-12-08): ilgari `resetPagination` va `setParam` alohida edi —
     // ikkinchisi eski URL'dan qurilib `page=3` ni qaytarardi: 12 ta kutilayotgan buyurtma bo'lsa ham bo'sh sahifa.
-    setMultipleParams({ status: TAB_STATUS_MAP[nextTab] ?? ALL_TAB_STATUS, page: "" });
+    setMultipleParams({ status: TAB_STATUS_MAP[nextTab] ?? ALL_TAB_STATUS, page: "", sort: "" });
   };
 
   const {

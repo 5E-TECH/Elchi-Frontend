@@ -15,6 +15,7 @@ import { formatNumberLocalized } from "../../../shared/lib/formatMoney";
 import { isInactiveMarketStatus } from "../../../shared/lib/marketStatus";
 import { cx } from "../../../shared/lib/cx";
 import { notify } from "../../../shared/lib/notify";
+import { useUrlSort } from "../../../shared/lib/urlState";
 import { useDebounce } from "../../../shared/lib/useDebounce";
 import { usePagination } from "../../../shared/lib/usePagination";
 import { useQueryParams } from "../../../shared/lib/useQueryParams";
@@ -34,8 +35,8 @@ import {
   SkeletonTable,
   TextInput,
   type DataTableColumn,
-  type DataTableSort,
   type SelectOption,
+  type DataTableSort,
 } from "../../../shared/ui/primitives";
 import {
   getProductImageUrl,
@@ -100,7 +101,7 @@ const ProductTable = () => {
   const canManage = useSelector(canCreateProducts);
   const [showMarketSelect, setShowMarketSelect] = useState(false);
   const [editTarget, setEditTarget] = useState<Product | null>(null);
-  const [sort, setSort] = useState<DataTableSort | null>(null);
+  const [sort, setSort] = useUrlSort("sort", null, [NAME_SORT_KEY]);
   const confirmDelete = useDeleteProductConfirm();
 
   // ─── Faol marketlar (faqat xodim: filtr va tanlash oynasi) ───────────────────
@@ -372,7 +373,7 @@ const ProductTable = () => {
 
   const handleSortChange = useCallback((next: DataTableSort | null) => {
     setSort(next && next.key === NAME_SORT_KEY ? next : null);
-  }, []);
+  }, [setSort]);
 
   // ─── Ko'rinish ───────────────────────────────────────────────────────────────
   const isLoading = !isRoleResolved || productsQuery.isLoading;

@@ -1,9 +1,11 @@
 import { useSearchParams } from './useSearchParams';
 import { useCallback } from 'react';
+import { useUrlWriter } from './urlState';
 
 /**
- * Universal hook URL query params bilan ishlash uchun
- * 
+ * Universal hook URL query params bilan ishlash uchun. Yozish — `useUrlWriter` (`urlState.ts`): `replace`, bitta
+ * hodisadagi bir nechta yozuv bir-birini o'chirmaydi, `location.state` saqlanadi.
+ *
  * @example
  * const { getParam, setParam, removeParam, getAllParams } = useQueryParams();
  * 
@@ -20,7 +22,8 @@ import { useCallback } from 'react';
  * const allParams = getAllParams();
  */
 export const useQueryParams = () => {
-    const [searchParams, setSearchParams] = useSearchParams();
+    const [searchParams] = useSearchParams();
+    const writeUrl = useUrlWriter();
 
     /**
      * Bitta param qiymatini olish
@@ -37,20 +40,15 @@ export const useQueryParams = () => {
      */
     const setParam = useCallback(
         (key: string, value: string) => {
-            setSearchParams(
-                (prev) => {
-                    const newParams = new URLSearchParams(prev);
-                    if (value) {
-                        newParams.set(key, value);
-                    } else {
-                        newParams.delete(key);
-                    }
-                    return newParams;
-                },
-                { replace: true }
-            );
+            writeUrl((params) => {
+                if (value) {
+                    params.set(key, value);
+                } else {
+                    params.delete(key);
+                }
+            });
         },
-        [setSearchParams]
+        [writeUrl]
     );
 
     /**
@@ -58,22 +56,17 @@ export const useQueryParams = () => {
      */
     const setMultipleParams = useCallback(
         (params: Record<string, string>) => {
-            setSearchParams(
-                (prev) => {
-                    const newParams = new URLSearchParams(prev);
-                    Object.entries(params).forEach(([key, value]) => {
-                        if (value) {
-                            newParams.set(key, value);
-                        } else {
-                            newParams.delete(key);
-                        }
-                    });
-                    return newParams;
-                },
-                { replace: true }
-            );
+            writeUrl((current) => {
+                Object.entries(params).forEach(([key, value]) => {
+                    if (value) {
+                        current.set(key, value);
+                    } else {
+                        current.delete(key);
+                    }
+                });
+            });
         },
-        [setSearchParams]
+        [writeUrl]
     );
 
     /**
@@ -81,24 +74,17 @@ export const useQueryParams = () => {
      */
     const removeParam = useCallback(
         (key: string) => {
-            setSearchParams(
-                (prev) => {
-                    const newParams = new URLSearchParams(prev);
-                    newParams.delete(key);
-                    return newParams;
-                },
-                { replace: true }
-            );
+            writeUrl((params) => params.delete(key));
         },
-        [setSearchParams]
+        [writeUrl]
     );
 
     /**
      * Barcha paramlarni o'chirish
      */
     const clearAllParams = useCallback(() => {
-        setSearchParams(new URLSearchParams(), { replace: true });
-    }, [setSearchParams]);
+        writeUrl((params) => [...params.keys()].forEach((key) => params.delete(key)));
+    }, [writeUrl]);
 
     /**
      * Barcha paramlarni object sifatida olish

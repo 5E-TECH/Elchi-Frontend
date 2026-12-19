@@ -21,6 +21,7 @@ import type { ScanSource, ScanTargetListItem } from "../../../shared/lib/scanner
 import { getErrorStatus } from "../../../shared/lib/errorKind";
 import { formatMoneyLocalized, formatNumberLocalized } from "../../../shared/lib/formatMoney";
 import { notify } from "../../../shared/lib/notify";
+import { useUrlSort, useUrlState, useUrlWriter } from "../../../shared/lib/urlState";
 import { playScanFeedback } from "../../../shared/lib/scanner/feedback";
 import { fetchScanDetail, getBackendErrorMessage, normalizeScanToken } from "../../scan/lib/scanResource";
 import { extractScannerToken, normalizeScannerCandidates } from "../../../shared/lib/scanToken";
@@ -35,10 +36,10 @@ import {
   QueryBoundary,
   Skeleton,
   type DataTableSelection,
-  type DataTableSort,
 } from "../../../shared/ui/primitives";
 import {
   DEFAULT_MARKET_ORDERS_SORT,
+  MARKET_ORDERS_SORT_KEY,
   readMarketName,
   sortMarketOrders,
   sumTotalPrice,
@@ -62,6 +63,7 @@ import {
   type CancelledMarketQr,
   type HandoverAuthMethod,
 } from "./cancelledModel";
+import { HANDED_FROM_PARAM, HANDED_TO_PARAM, isValidDay } from "./handedModel";
 import { CancelledOrdersTable } from "./ui/CancelledOrdersTable";
 import { adminHandoverInputError, chunkItems, isAdminHandoverReason, resolveBulkHandoverMode } from "./bulkHandover";
 import { AdminHandoverDialog } from "./ui/AdminHandoverDialog";
@@ -83,6 +85,9 @@ import { MarketQrDialog } from "./ui/MarketQrDialog";
 
 /** Ochiq topshirish sahifasida bekorlar ro'yxatini yangilash oralig'i (skan auditi #94). */
 const CANCELLED_LIST_POLL_MS = 20_000;
+
+/** «Olganlarim» sanasi URL'da (`?from=&to=`; bo'sh qiymat — «barcha vaqt»); almashganda 1-sahifa. */
+const RECEIVED_DAY = { valid: (raw: string) => raw === "" || isValidDay(raw), resets: ["page"] };
 
 /** Topshirish javobidagi `already_handed_order_ids` (backend idempotent topshirish, 2026-11-23). */
 const readAlreadyHandedIds = (body: unknown): Set<string> => {
@@ -204,7 +209,7 @@ const CancelledMarketDetail = () => {
     authorizationLiveRef.current = Boolean(authorizationToken) && isHandoverQrScanned;
     authorizationTokenRef.current = authorizationToken;
   }, [authorizationToken, isHandoverQrScanned]);
-  const [marketSort, setMarketSort] = useState<DataTableSort | null>(DEFAULT_MARKET_ORDERS_SORT);
+  const [marketSort, setMarketSort] = useUrlSort("sort", DEFAULT_MARKET_ORDERS_SORT, [MARKET_ORDERS_SORT_KEY]);
   const rawOrders = useMemo(() => extractCancelledOrders(query.data), [query.data]);
   const orders = useMemo(
     () => rawOrders.filter((order) => !sentIds.has(String(order.id))),
@@ -227,22 +232,32 @@ const CancelledMarketDetail = () => {
   const isMarketRole = role === "market";
   // vOczoOUE 2-bosqich (BG3): market — «Olib ketishga tayyor · Yo'lda · Olganlarim» (`?view=`); «Olganlarim» sukut
   // bo'yicha shu oy (topshirish vaqti).
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
+  const writeUrl = useUrlWriter();
   const returnsView = parseMarketReturnsView(searchParams.get(MARKET_RETURNS_VIEW_KEY));
-  const [receivedRange, setReceivedRange] = useState<MarketReturnsRange>(() => getThisMonthRange());
+  const [defaultRange] = useState(getThisMonthRange);
+  const [receivedFrom, setReceivedFrom] = useUrlState(HANDED_FROM_PARAM, defaultRange.from, RECEIVED_DAY);
+  const [receivedTo, setReceivedTo] = useUrlState(HANDED_TO_PARAM, defaultRange.to, RECEIVED_DAY);
+  const receivedRange = useMemo<MarketReturnsRange>(
+    () => ({ from: receivedFrom, to: receivedTo }),
+    [receivedFrom, receivedTo],
+  );
+  const setReceivedRange = useCallback(
+    (next: MarketReturnsRange) => {
+      setReceivedFrom(next.from);
+      setReceivedTo(next.to);
+    },
+    [setReceivedFrom, setReceivedTo],
+  );
   const returns = useMarketReturns(marketId, { enabled: isMarketRole, range: receivedRange });
   const handleReturnsViewChange = useCallback(
     (view: MarketReturnsView) =>
-      setSearchParams(
-        (previous) => {
-          const next = new URLSearchParams(previous);
-          if (view === "ready") next.delete(MARKET_RETURNS_VIEW_KEY);
-          else next.set(MARKET_RETURNS_VIEW_KEY, view);
-          return next;
-        },
-        { replace: true },
-      ),
-    [setSearchParams],
+      writeUrl((params) => {
+        if (view === "ready") params.delete(MARKET_RETURNS_VIEW_KEY);
+        else params.set(MARKET_RETURNS_VIEW_KEY, view);
+        params.delete("page");
+      }),
+    [writeUrl],
   );
   // Sarlavhadagi nom: buyurtmadan; ro'yxat bo'sh bo'lsa (hammasi jo'natilgan) — marketlar ro'yxatidan
   // (kalit «Bekor qilinganlar» sahifasi va tab soni bilan umumiy — kesh bitta).

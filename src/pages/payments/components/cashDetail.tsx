@@ -1,6 +1,6 @@
 // dizayn-v2: superadmin-payments-cash-detail-courier, superadmin-payments-cash-detail-market, superadmin-payments-cash-detail-branch, admin-payments-cash-detail-courier, admin-payments-cash-detail-market, admin-payments-cash-detail-branch, manager-payments-cash-detail-courier, manager-payments-cash-detail-branch, manager-payments-cash-detail-courier-shift-closed, manager-payments-cash-detail-branch-shift-closed, superadmin-payments-cash-detail-courier-corrected
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { Controller, useForm, type Resolver } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
@@ -88,6 +88,7 @@ import { getBackendErrorMessage } from "../../../shared/lib/backendError";
 import { getErrorStatus } from "../../../shared/lib/errorKind";
 import { isGenericForbiddenError } from "../../../shared/lib/forbiddenError";
 import { getExportErrorMessage } from "../../../shared/lib/exportFile";
+import { useGoBack } from "../../../shared/lib/navigationHistory";
 import { notify } from "../../../shared/lib/notify";
 import { cx } from "../../../shared/lib/cx";
 import { formatPhone } from "../../../shared/lib/formatPhone";
@@ -543,7 +544,7 @@ const CashDetail = () => {
   const urlType = searchParams.get("type");
   const requestedType: CashDetailType | undefined =
     state?.type ?? (isCashDetailType(urlType) ? urlType : undefined);
-  const navigate = useNavigate();
+  const goBack = useGoBack("/payments");
   const {
     useGetCashBoxById,
     useGetFinanceHistory,
@@ -1908,8 +1909,6 @@ const CashDetail = () => {
           : t("v2CashDetail.history.branch");
 
   const backLabel = t("v2CashDetail.back");
-  const goBack = () => navigate(-1);
-
   if (isLoading && cashboxResponse === undefined) {
     return <CashDetailSkeleton />;
   }

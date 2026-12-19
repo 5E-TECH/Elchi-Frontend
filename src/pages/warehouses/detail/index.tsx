@@ -33,6 +33,7 @@ import {
 import { getErrorStatus } from "../../../shared/lib/errorKind";
 import { getExportErrorMessage } from "../../../shared/lib/exportFile";
 import { notify } from "../../../shared/lib/notify";
+import { useUrlWriter } from "../../../shared/lib/urlState";
 import {
   Button,
   Card,
@@ -59,7 +60,8 @@ import {
 import { HistoryPanel } from "./ui/HistoryPanel";
 import { RecentMovementsCard } from "./ui/RecentMovementsCard";
 import { StockInDialog } from "./ui/StockInDialog";
-import { StockPanel, type StockFilters } from "./ui/StockPanel";
+import { readStockFilters } from "./model/stockFilters";
+import { StockPanel } from "./ui/StockPanel";
 import { RemoveStockDialog } from "./ui/RemoveStockDialog";
 import { EditWarehouseDialog } from "./ui/EditWarehouseDialog";
 import { StockLabelDialog } from "./ui/StockLabelDialog";
@@ -99,7 +101,8 @@ const MetaItem = ({ icon: Icon, children }: { icon: typeof Building2; children: 
  */
 const WarehouseDetailPage = () => {
   const { id } = useParams<{ id: string }>();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
+  const writeUrl = useUrlWriter();
   const text = useWarehouseText();
   const { t } = text;
   const canManage = useSelector(canManageWarehouses);
@@ -121,29 +124,21 @@ const WarehouseDetailPage = () => {
   const tab: DetailTab = searchParams.get("tab") === "movements" ? "movements" : "stock";
   const historyFilters = readHistoryFilters(searchParams);
   const setHistoryFilters = (filters: HistoryFilters) =>
-    setSearchParams(
-      (previous) => {
-        const params = writeHistoryFilters(previous, filters);
-        params.set("tab", "movements");
-        return params;
-      },
-      { replace: true },
-    );
+    writeUrl((previous) => {
+      const params = writeHistoryFilters(previous, filters);
+      params.set("tab", "movements");
+      return params;
+    });
   const setTab = (next: DetailTab) =>
-    setSearchParams(
-      (previous) => {
-        if (next !== "stock") {
-          const params = new URLSearchParams(previous);
-          params.set("tab", next);
-          return params;
-        }
-        // Qoldiqqa qaytganda tarix filtrlari URL'da qolib ketmasin.
-        const params = writeHistoryFilters(previous, EMPTY_HISTORY_FILTERS);
-        params.delete("tab");
+    writeUrl((params) => {
+      if (next !== "stock") {
+        params.set("tab", next);
         return params;
-      },
-      { replace: true },
-    );
+      }
+      // Qoldiqqa qaytganda tarix filtrlari URL'da qolib ketmasin.
+      params.delete("tab");
+      return writeHistoryFilters(params, EMPTY_HISTORY_FILTERS);
+    });
   const tabsCardRef = useRef<HTMLDivElement>(null);
 
   const [stockInOpen, setStockInOpen] = useState(false);
@@ -153,7 +148,6 @@ const WarehouseDetailPage = () => {
   const [labelRow, setLabelRow] = useState<WarehouseStockRow | null>(null);
   const [removeRow, setRemoveRow] = useState<WarehouseStockRow | null>(null);
   const [exporting, setExporting] = useState(false);
-  const stockFilters = useRef<StockFilters>({ search: "", marketId: "", level: "" });
 
   const notFound = query.isError && getErrorStatus(query.error) === 404;
 
@@ -188,7 +182,7 @@ const WarehouseDetailPage = () => {
     if (exporting) return;
     setExporting(true);
     try {
-      const filters = stockFilters.current;
+      const filters = readStockFilters(searchParams);
       await exportWarehouseStock(
         target.id,
         {
@@ -382,9 +376,6 @@ const WarehouseDetailPage = () => {
                   onHistoryOpen={() =>
                     window.requestAnimationFrame(() => tabsCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }))
                   }
-                  onFiltersChange={(filters) => {
-                    stockFilters.current = filters;
-                  }}
                 />
               ) : (
                 <HistoryPanel warehouseId={warehouse.id} filters={historyFilters} onFiltersChange={setHistoryFilters} />

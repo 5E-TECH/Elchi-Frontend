@@ -30,6 +30,7 @@ import {
 import { useUser } from "../../entities/user/api/userApi";
 import { cx } from "../../shared/lib/cx";
 import { scrollShellContentToTop, usePagination } from "../../shared/lib/usePagination";
+import { useFilterChangeEffect } from "../../shared/lib/urlState";
 import { useQueryParams } from "../../shared/lib/useQueryParams";
 import { formatNumberLocalized } from "../../shared/lib/formatMoney";
 import { useIsPhone } from "../../shared/ui/primitives/date/useIsPhone";
@@ -369,13 +370,12 @@ const Payments = () => {
   const isManagerRole = String(role).toLowerCase() === "manager";
   const isPhone = useIsPhone();
   const navigate = useNavigate();
-  const { page, limit, setPage, setLimit, resetPagination } = usePagination({
+  const { page, limit, setPage, setLimit } = usePagination({
     key: "payments",
     defaultLimit: DEFAULT_PAYMENTS_LIMIT,
     pageParam: "paymentsPage",
     limitParam: "paymentsLimit",
   });
-  const previousFiltersKeyRef = useRef("");
   // Sahifa / sahifadagi qatorlar soni almashganda tarix kartasining boshi ko'rinsin (D-03; karta KPI ostida).
   const historyCardRef = useRef<HTMLElement>(null);
   const handleHistoryPageChange = (next: number) => {
@@ -632,19 +632,10 @@ const Payments = () => {
     return params;
   }, [page, limit, filtersFromUrl]);
 
-  useEffect(() => {
-    if (!previousFiltersKeyRef.current) {
-      previousFiltersKeyRef.current = filtersFromUrlKey;
-      return;
-    }
-
-    if (previousFiltersKeyRef.current === filtersFromUrlKey) {
-      return;
-    }
-
-    previousFiltersKeyRef.current = filtersFromUrlKey;
-    resetPagination(limit);
-  }, [filtersFromUrlKey, limit, resetPagination]);
+  useFilterChangeEffect(
+    filtersFromUrlKey,
+    useCallback(() => setPage(1), [setPage]),
+  );
 
   const historyQuery = useGetFinanceHistory(queryParams);
   const { data: historyData, isLoading: historyLoading, isError: historyError, refetch: refetchHistory } = historyQuery;
