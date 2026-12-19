@@ -150,7 +150,8 @@ export const API_ENDPOINTS = {
     USAGE: (districtId: string | number) => `district/${districtId}/usage`,
     // POST (tana yo'q) — HQ'ning eski viloyat YANGI pochtasidagi tuman buyurtmalari xizmat viloyati pochtasiga
     // (admin/superadmin; PlIPwpQY, BE #617). `REHOME_REQUEST_TIMEOUT_MS` bilan.
-    REHOME_OPEN_ORDERS: (districtId: string | number) => `district/${districtId}/rehome-open-orders`,
+    REHOME_OPEN_ORDERS: (districtId: string | number) =>
+      `district/${districtId}/rehome-open-orders`,
   },
 
   // ── Customers — buyurtma yaratishda mijoz taklifi (hiqRNhkI, CS-A) ─────────
@@ -220,7 +221,8 @@ export const API_ENDPOINTS = {
     // over_72, oldest_since, oldest_hours, cancelled_held, courier{ id, name, phone_number } }], totals, now, thresholds }
     COURIER_HOLD_SUMMARY: "orders/courier-hold/summary",
     // GykuOz8f: so'rov isboti (rasm/video) baytlari — ro'yxatdagi ko'rinish qoidasi bilan (pending/rad/void ham).
-    EXTRA_COST_PROOF: (id: string | number, index: number) => `orders/extra-costs/${id}/proofs/${index}`,
+    EXTRA_COST_PROOF: (id: string | number, index: number) =>
+      `orders/extra-costs/${id}/proofs/${index}`,
     COULD_NOT_DELIVER: (id: string | number) => `orders/${id}/could-not-deliver`, // POST courier
     INITIATE_RETURN: (id: string | number) => `orders/${id}/initiate-return`, // POST HQ
     MARK_RETURNED_TO_MARKET: (id: string | number) => `orders/${id}/mark-returned-to-market`, // POST branch
@@ -586,7 +588,8 @@ export const API_ENDPOINTS = {
     CRM_CONNECT_TEST: "integrations/crm/connect-test", // POST { provider, base_url?, webhook_url?, token?, integration_id? }
     CRM_PIPELINES: (id: string | number) => `integrations/${id}/crm/pipelines`, // GET
     CRM_FIELDS: (id: string | number) => `integrations/${id}/crm/fields`, // GET → { fields, suggested_field_map, field_map }
-    CRM_DISTRICT_SUGGESTIONS: (id: string | number) => `integrations/${id}/crm/district-suggestions`, // GET ?field_ref
+    CRM_DISTRICT_SUGGESTIONS: (id: string | number) =>
+      `integrations/${id}/crm/district-suggestions`, // GET ?field_ref
     CRM_PREVIEW: (id: string | number) => `integrations/${id}/crm/preview`, // POST { deal_id? } — buyurtma YARATILMAYDI
     CRM_INSTALL_WEBHOOK: (id: string | number) => `integrations/${id}/crm/install-webhook`, // POST / DELETE
     CRM_SUMMARY: (id: string | number) => `integrations/${id}/crm/summary`, // GET — 24 soatlik hisoblagichlar
@@ -645,6 +648,9 @@ export const API_ENDPOINTS = {
     INBOX_READ_ALL: "notifications/inbox/read-all", // PATCH mark all read
     INBOX_BY_ID: (id: string | number) => `notifications/inbox/${id}`, // GET / DELETE one
     INBOX_READ: (id: string | number) => `notifications/inbox/${id}/read`, // PATCH read/unread
+    // GET / PATCH o'z bildirishnoma sozlamalari: items [{ scope, channel, enabled }] — scope: kategoriya, tur yoki
+    // "*" (umumiy kanal kaliti); enabled: null — sukutga qaytish. Dispatch shu yozuvlarni o'qiydi.
+    PREFERENCES: "notifications/preferences",
     DISPATCH: "notifications/dispatch", // POST manual dispatch (admin/testing)
     // GET bitta qo'lda yuborish: matn, jonli kanal × holat, yetkazilmaganlar (?page&limit) — id = client_request_id
     SENT_BY_ID: (dispatchId: string) => `notifications/sent/${encodeURIComponent(dispatchId)}`,
@@ -654,22 +660,27 @@ export const API_ENDPOINTS = {
     // POST nishon → aniq son, rollar kesimi, kanal bo'yicha yaroqlilar, ?with_sample — 20 ta maskalangan qator
     AUDIENCE_PREVIEW: "notifications/audience/preview",
     AUDIENCE_SEGMENTS: "notifications/audience/segments", // GET saqlangan segmentlar / POST saqlash (409 — nom band)
-    AUDIENCE_SEGMENT_BY_ID: (id: string) => `notifications/audience/segments/${encodeURIComponent(id)}`, // DELETE
+    AUDIENCE_SEGMENT_BY_ID: (id: string) =>
+      `notifications/audience/segments/${encodeURIComponent(id)}`, // DELETE
     CAMPAIGNS: "notifications/campaigns", // GET tarix (?page&limit&state) / POST yaratish (Idempotency-Key) → 202
     CAMPAIGN_SCHEDULE_POLICY: "notifications/campaigns/schedule-policy", // GET tungi taqiq (?scheduled_at&category)
     CAMPAIGN_BY_ID: (id: string) => `notifications/campaigns/${encodeURIComponent(id)}`, // GET progress
     CAMPAIGN_CANCEL: (id: string) => `notifications/campaigns/${encodeURIComponent(id)}/cancel`, // POST (409 — tugagan)
     CAMPAIGN_REPORT: (id: string) => `notifications/campaigns/${encodeURIComponent(id)}/report`, // GET
-    CAMPAIGN_UNDELIVERED: (id: string) => `notifications/campaigns/${encodeURIComponent(id)}/undelivered`, // GET
+    CAMPAIGN_UNDELIVERED: (id: string) =>
+      `notifications/campaigns/${encodeURIComponent(id)}/undelivered`, // GET
     // GET Excel (faqat superadmin): ≤10 000 — fayl, kattasi — 202 { export_id }
     CAMPAIGN_UNDELIVERED_EXPORT: (id: string) =>
       `notifications/campaigns/${encodeURIComponent(id)}/undelivered/export`,
-    CAMPAIGN_EXPORT_BY_ID: (exportId: string) => `notifications/campaigns/exports/${encodeURIComponent(exportId)}`,
+    CAMPAIGN_EXPORT_BY_ID: (exportId: string) =>
+      `notifications/campaigns/exports/${encodeURIComponent(exportId)}`,
     CAMPAIGN_EXPORT_DOWNLOAD: (exportId: string) =>
       `notifications/campaigns/exports/${encodeURIComponent(exportId)}/download`,
     // SMS kampaniyasi hisoboti (H7kpCman) — javob shakli bildirishnoma kampaniyasiniki bilan bir xil (`kind: 'sms'`)
-    SMS_CAMPAIGN_REPORT: (id: string) => `notifications/sms/campaigns/${encodeURIComponent(id)}/report`, // GET
-    SMS_CAMPAIGN_UNDELIVERED: (id: string) => `notifications/sms/campaigns/${encodeURIComponent(id)}/undelivered`,
+    SMS_CAMPAIGN_REPORT: (id: string) =>
+      `notifications/sms/campaigns/${encodeURIComponent(id)}/report`, // GET
+    SMS_CAMPAIGN_UNDELIVERED: (id: string) =>
+      `notifications/sms/campaigns/${encodeURIComponent(id)}/undelivered`,
     SMS_CAMPAIGN_UNDELIVERED_EXPORT: (id: string) =>
       `notifications/sms/campaigns/${encodeURIComponent(id)}/undelivered/export`, // GET Excel (faqat superadmin)
     // Web Push (current user's device) ─────────────────────────────────────
@@ -703,8 +714,10 @@ export const API_ENDPOINTS = {
     // Pochta → HQ kuryeri (ega qarori 2026-11-15; superadmin/admin/HQ registratori): GET — pochta viloyatiga xizmat
     // qiladigan faol HQ kuryerlari (`region_match`, tashqi yetkazuvchi belgisi); POST {courier_id, order_ids} —
     // tanlanganlar kuryerning bugungi pochtasiga o'tadi (filialga bormaydi).
-    POST_COURIER_DESTINATIONS: (postId: string | number) => `branches/posts/${postId}/courier-destinations`,
-    POST_DISPATCH_TO_COURIER: (postId: string | number) => `branches/posts/${postId}/dispatch-to-courier`,
+    POST_COURIER_DESTINATIONS: (postId: string | number) =>
+      `branches/posts/${postId}/courier-destinations`,
+    POST_DISPATCH_TO_COURIER: (postId: string | number) =>
+      `branches/posts/${postId}/dispatch-to-courier`,
     // Pochta jo'natish oynasi uchun manzil filiallar (superadmin/admin/HQ registratori)
     DISPATCH_DESTINATIONS: "branches/dispatch-destinations",
     // Markaziy ombor (Pa1KaXmj): HQ filiali — «Ombor ochish» oynasi uchun (SUPERADMIN/ADMIN, pul maydonlarisiz;
