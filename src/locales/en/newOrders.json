@@ -831,6 +831,9 @@
     "selectionHintMarket": "Print labels for the selected orders and stick them on the parcels — post staff will receive them",
     "transferHint": "Received orders are added to a new batch to send to HQ — <batches>Batches</batches>",
     "clearSelection": "Clear selection",
+    "selectFound": "Select found",
+    "clearFound": "Clear found",
+    "hiddenSelectedHint": "Applies only to the orders found. Also selected outside the search: {{value}} — they stay on the list",
     "printMenuTitle": "Labels: {{value}} · 100×60 mm",
     "printMenuLabel": "Print method",
     "tableLabel": "New orders",
@@ -866,7 +869,7 @@
     "detailMarket": "Market",
     "detailOrders": "Orders",
     "detailTotal": "Total amount",
-    "unselectedNote": "Unselected orders ({{value}}: {{ids}}) stay on the list.",
+    "unselectedNote": "The remaining orders ({{value}}: {{ids}}) stay on the list.",
     "deleteConfirm": "Delete",
     "deleting": "Deleting…",
     "camera": {

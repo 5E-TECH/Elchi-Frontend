@@ -380,7 +380,7 @@ describe("Market yangi buyurtmalari — kamera maqsadi", () => {
     renderPage();
     await screen.findByRole("heading", { level: 1, name: "Ipak Yo'li Savdo" });
 
-    await user.click(screen.getByRole("checkbox", { name: "№o1 ni tanlash" }));
+    await user.click(screen.getByRole("checkbox", { name: "№o2 ni tanlash" }));
     await user.click(screen.getByRole("button", { name: "Qabul qilish — 1 ta buyurtma" }));
     const dialog = await screen.findByRole("alertdialog", { name: "Qo'lda qabul qilish" });
     // Qayta so'rov javobi — qabul qilingan buyurtmasiz.
@@ -583,7 +583,7 @@ describe("Market yangi buyurtmalari — kamera maqsadi", () => {
     renderPage();
     await screen.findByRole("heading", { level: 1, name: "Ipak Yo'li Savdo" });
 
-    await user.click(screen.getByRole("checkbox", { name: "№o1 ni tanlash" }));
+    await user.click(screen.getByRole("checkbox", { name: "№o2 ni tanlash" }));
     await user.click(screen.getByRole("button", { name: "Qabul qilish — 1 ta buyurtma" }));
     const dialog = await screen.findByRole("alertdialog", { name: "Qo'lda qabul qilish" });
     await user.click(within(dialog).getByRole("button", { name: "Tasdiqlash" }));
