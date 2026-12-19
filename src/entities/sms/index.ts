@@ -215,6 +215,50 @@ export interface SmsAccount {
   is_active: boolean;
 }
 
+/** (2026-12-19 BE-10) Nega yetmadi — backend `last_error` dan barqaror kod. */
+export type SmsUndeliveredReason =
+  | "cancelled"
+  | "no_consent"
+  | "otp_expired"
+  | "maybe_delivered"
+  | "not_delivered"
+  | "provider_error";
+
+export type SmsNotRetryableReason = "security" | "reason" | "too_old" | "already_retried";
+
+export interface SmsUndeliveredItem {
+  id: string;
+  to: string;
+  message_class: SmsMessageClass;
+  template_code: string | null;
+  /** `security` (tasdiq kodi, parol) — har doim `null`: matn hech qachon ko'rsatilmaydi. */
+  text: string | null;
+  reason: SmsUndeliveredReason;
+  attempts: number;
+  created_at: string;
+  sent_at: string | null;
+  campaign_id: string | null;
+  notification_id: string | null;
+  /** Qayta yuborilgan bo'lsa — yangi SMS id'si. */
+  retried_id: string | null;
+  retryable: boolean;
+  not_retryable_reason: SmsNotRetryableReason | null;
+}
+
+export interface SmsUndeliveredParams {
+  from: string;
+  to: string;
+  search?: string;
+  message_class?: SmsMessageClass;
+  page: number;
+  limit: number;
+}
+
+export interface SmsUndeliveredPage {
+  items: SmsUndeliveredItem[];
+  meta: { page: number; limit: number; total: number; totalPages: number };
+}
+
 /** Javob `{ data }` konvertida yoki to'g'ridan-to'g'ri keladi. */
 const unwrap = <T,>(payload: unknown): T => {
   const record = payload as { data?: unknown } | null;
@@ -231,6 +275,7 @@ export const SMS_KEYS = {
   audience: (segmentKey: string) => ["sms", "campaign-audience", segmentKey] as const,
   accounts: ["sms", "accounts"] as const,
   report: (from: string, to: string) => ["sms", "report", from, to] as const,
+  undelivered: (params: SmsUndeliveredParams) => ["sms", "undelivered", params] as const,
 };
 
 export const useSmsStatus = (options?: SilentErrorOption) =>
@@ -429,5 +474,40 @@ export const useRevokeSmsConsent = () => {
   return useMutation({
     mutationFn: async (phone: string) => (await api.post(API_ENDPOINTS.NOTIFICATIONS.SMS_CONSENTS_REVOKE, { phone })).data,
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["sms", "campaign-audience"] }),
+  });
+};
+
+/**
+ * (2026-12-19 BE-10) Yetkazilmagan SMS'lar — `GET …/sms/undelivered` (sabab, raqam bo'yicha qidiruv, sahifa).
+ * Sahifa yoki filtr almashganda oldingi natija qoladi (jadval «sakramaydi»).
+ */
+export const useSmsUndelivered = (params: SmsUndeliveredParams, options?: SilentErrorOption) =>
+  useQuery({
+    queryKey: SMS_KEYS.undelivered(params),
+    queryFn: async () => {
+      const page = unwrap<Partial<SmsUndeliveredPage>>(
+        (await api.get(API_ENDPOINTS.NOTIFICATIONS.SMS_UNDELIVERED, { params })).data,
+      );
+      return {
+        items: Array.isArray(page?.items) ? page.items : [],
+        meta: page?.meta ?? { page: params.page, limit: params.limit, total: 0, totalPages: 1 },
+      } satisfies SmsUndeliveredPage;
+    },
+    placeholderData: keepPreviousData,
+    ...silentErrorMeta(options),
+  });
+
+/**
+ * (BE-10) Bitta yiqilgan SMS'ni qayta yuborish — `POST …/undelivered/:id/retry`. Bir SMS — bir marta; mumkin
+ * bo'lmasa 409, kvota tugagan / SMS o'chiq — 400. Natijadan qat'i nazar ro'yxat va bugungi sarf yangilanadi.
+ */
+export const useRetrySmsUndelivered = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) =>
+      unwrap<{ id: string; retried_from: string; scheduled_at: string | null; cost: number | null }>(
+        (await api.post(API_ENDPOINTS.NOTIFICATIONS.SMS_UNDELIVERED_RETRY(id))).data,
+      ),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: SMS_KEYS.all }),
   });
 };

@@ -1,11 +1,12 @@
 {
-  "pageDescription": "Campaigns, templates, spending and provider settings",
+  "pageDescription": "Campaigns, templates, spending, undelivered and provider settings",
   "open": "SMS",
   "tabsLabel": "SMS sections",
   "tabs": {
     "campaign": "Campaign",
     "templates": "Templates",
     "report": "Spending",
+    "undelivered": "Undelivered",
     "settings": "Settings"
   },
   "count": "{{value}}",
@@ -370,5 +371,51 @@
     "veb-forma": "Web form",
     "buyurtma": "Order",
     "operator": "Operator"
+  },
+  "undelivered": {
+    "title": "Undelivered SMS",
+    "range": "Period",
+    "search": "Search by number",
+    "searchPlaceholder": "Number, e.g. 90 123 45",
+    "class": "Type",
+    "classAll": "All types",
+    "hint": "Only SMS that did not arrive. Verification code and password text is never shown or resent.",
+    "loading": "Loading undelivered SMS",
+    "loadError": "Couldn't load undelivered SMS",
+    "empty": "No undelivered SMS",
+    "emptyHint": "Every SMS in this period was delivered or is still queued.",
+    "emptyFiltered": "Nothing matches the filter",
+    "emptyFilteredHint": "Try another number or type.",
+    "clearFilters": "Clear filter",
+    "colTime": "Time",
+    "colPhone": "Number",
+    "colClass": "Type",
+    "colText": "Text",
+    "colReason": "Reason",
+    "colAction": "Action",
+    "secretText": "Hidden (code or password)",
+    "reason": {
+      "cancelled": "Campaign cancelled",
+      "no_consent": "No consent for promotions",
+      "otp_expired": "Code expired",
+      "maybe_delivered": "No response — may have arrived",
+      "not_delivered": "Carrier did not deliver",
+      "provider_error": "Provider error"
+    },
+    "notRetryable": {
+      "security": "Codes are not resent",
+      "reason": "Can't be resent",
+      "too_old": "Older than 3 days",
+      "already_retried": "Resent"
+    },
+    "retry": "Resend",
+    "retryFor": "Resend to {{phone}}",
+    "retrying": "Sending…",
+    "retryTitle": "Resend this SMS?",
+    "retryDescription": "The same text will be sent to {{phone}} again.",
+    "retryNote": "Counts toward today's SMS limit. Each SMS can be resent only once.",
+    "retryPromoNote": "Promotional SMS — counts toward today's promo limit and the customer's consent is checked again. Resent once only.",
+    "retried": "SMS queued",
+    "pagination": "{{from}}–{{to}} of {{total}} SMS"
   }
 }

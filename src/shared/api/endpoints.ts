@@ -695,6 +695,9 @@ export const API_ENDPOINTS = {
     SMS_TEMPLATE_BY_ID: (id: string | number) => `notifications/sms/templates/${id}`,
     SMS_TEMPLATE_APPROVE: (id: string | number) => `notifications/sms/templates/${id}/approve`,
     SMS_CAMPAIGNS: "notifications/sms/campaigns", // GET history / POST send (Idempotency-Key)
+    // (2026-12-19 BE-10) Yetkazilmagan SMS'lar — ro'yxat (sabab, qidiruv) va bittasini qayta yuborish.
+    SMS_UNDELIVERED: "notifications/sms/undelivered",
+    SMS_UNDELIVERED_RETRY: (id: string) => `notifications/sms/undelivered/${id}/retry`,
     SMS_CAMPAIGN_PREVIEW: "notifications/sms/campaigns/preview",
     SMS_CAMPAIGN_CANCEL: (id: string | number) => `notifications/sms/campaigns/${id}/cancel`, // POST — faqat `scheduled` (KM-6)
     SMS_CONSENTS: "notifications/sms/consents",

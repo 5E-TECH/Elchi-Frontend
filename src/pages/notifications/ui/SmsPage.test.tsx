@@ -24,7 +24,7 @@ describe("SmsPage — tablar URL'da", () => {
     api.get.mockReset().mockResolvedValue({ data: { data: [] } });
   });
 
-  it("sarlavha va 4 tab; noma'lum ?tab= — «Kampaniya»", async () => {
+  it("sarlavha va 5 tab (BE-10 «Yetkazilmagan»); noma'lum ?tab= — «Kampaniya»", async () => {
     renderWithProviders(<SmsPage />, {
       route: "/notifications/sms?tab=xyz",
       preloadedState: { role: { id: "1", role: "superadmin", region: null, name: "SA" } } as never,
@@ -36,12 +36,13 @@ describe("SmsPage — tablar URL'da", () => {
       within(screen.getByRole("navigation", { name: "Xabar yuborish bo'limlari" })).getByRole("link", { name: "SMS" }),
     ).toHaveAttribute("aria-current", "page");
     expect(
-      screen.getByText("Kampaniyalar, shablonlar, xarajat va provayder sozlamalari"),
+      screen.getByText("Kampaniyalar, shablonlar, xarajat, yetkazilmaganlar va provayder sozlamalari"),
     ).toBeInTheDocument();
     expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
       "Kampaniya",
       "Shablonlar",
       "Xarajat",
+      "Yetkazilmagan",
       "Sozlamalar",
     ]);
     expect(screen.getByRole("tab", { name: "Kampaniya" })).toHaveAttribute("aria-selected", "true");
