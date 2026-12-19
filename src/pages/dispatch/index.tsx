@@ -42,11 +42,14 @@ import { DispatchOrdersTable } from "./ui/DispatchOrdersTable";
 import { DispatchStats } from "./ui/DispatchStats";
 import { FULL_LIST_LIMIT } from "../../shared/config/listLimits";
 
-/** Savatdan chiqarilganlar izohi — raqam va sabablarni o'qishga ulguradigan muddat. */
-const STALE_NOTICE_MS = 10_000;
-
 /** Skan xabari: takror — ogohlantirish, qolganlari — xato (maket «Sahifa holatlari»). */
-type ScanNotice = { tone: "warning" | "danger"; text: string };
+type ScanNotice = {
+  tone: "warning" | "danger";
+  text: string;
+  title?: string;
+  /** Savatdan chiqarilganlar izohi: kuryer oynasi ochiq bo'lsa — oynaning o'zida, yopilsa — sahifada. */
+  dropped?: boolean;
+};
 
 /** Kamera ro'yxatidagi rad etilgan kod (maket `manager-dispatch-camera-dialog`: «Paket P-0418 · Rad etildi»). */
 type RejectedScan = { key: string; title: string; reason: string; at: number };
@@ -94,6 +97,7 @@ const CARRIER_LINK_ROLES: ReadonlySet<string> = new Set(["superadmin", "admin", 
  * ESKIRGAN SAVAT (2026-12-19): savatda turgan buyurtma shu orada sotilgan / yopilgan bo'lsa, server biriktirishni rad
  * etadi va yaroqsizlarning hammasini aytadi (`orders_not_assignable`). Ular savatdan o'zi chiqariladi va sababi
  * ko'rsatiladi; qolganlari savatda va tanlovda qoladi — foydalanuvchi tugmani yana bosadi (o'zi yuborilmaydi).
+ * Izoh — toast EMAS: u oynaning «Biriktirish» tugmasini yopib, kursor ostida qotib qolardi (staging, 2026-12-19).
  *
  * SKAN JIM YO'QOLMAYDI (skan auditi #31, #63): ilgari sahifa darvozasi (150 / 2600 ms) va natijadan keyingi
  * pauzalar (`blockScans` 250 / 600 ms) skanni ovozsiz, xabarsiz tashlardi — xato bergan kodni qayta skanerlash
@@ -360,14 +364,16 @@ const DispatchPage = () => {
         const remaining = assignedCount - stale.length;
         removeFromBasket(stale.map((order) => order.id));
         if (remaining === 0) setIsCourierDialogOpen(false);
-        notify.warning(t("assign.droppedTitle", { count: stale.length }), {
-          description: [
+        setScanNotice({
+          tone: "warning",
+          title: t("assign.droppedTitle", { count: stale.length }),
+          text: [
             t("assign.droppedReason", { orders: describeStaleDispatchOrders(t, stale) }),
             remaining > 0 ? t("assign.droppedRemaining", { count: remaining }) : "",
           ]
             .filter(Boolean)
             .join(" "),
-          duration: STALE_NOTICE_MS,
+          dropped: true,
         });
         return;
       }
@@ -381,6 +387,8 @@ const DispatchPage = () => {
       void handleComplete(couriers[0]);
       return;
     }
+    // Oldingi urinishning izohi yangi oynaga o'tmasin (undagi «qolgan N ta» eskirgan bo'lishi mumkin).
+    setScanNotice((notice) => (notice?.dropped ? null : notice));
     setCourierDialogKey((key) => key + 1);
     setIsCourierDialogOpen(true);
   };
@@ -391,7 +399,8 @@ const DispatchPage = () => {
   const assignLabel = t("page.assign", { count: selectedOrders.length });
   const hasOrders = pendingOrders.length > 0;
   const allSelected = hasOrders && selectedOrders.length === pendingOrders.length;
-  const visibleNotice = scanNotice;
+  const dialogNotice = isCourierDialogOpen && scanNotice?.dropped ? scanNotice : null;
+  const visibleNotice = dialogNotice ? null : scanNotice;
 
   // Telefonda «Kuryerga biriktirish» pastki panelda (bitta element; jsdom/desktopda — sarlavhada).
   const assignButton = (
@@ -454,7 +463,11 @@ const DispatchPage = () => {
                 {isLookupSlow ? t("lookup.slow") : null}
               </DispatchAlert>
             ) : null}
-            {visibleNotice ? <DispatchAlert tone={visibleNotice.tone}>{visibleNotice.text}</DispatchAlert> : null}
+            {visibleNotice ? (
+              <DispatchAlert tone={visibleNotice.tone} title={visibleNotice.title}>
+                {visibleNotice.text}
+              </DispatchAlert>
+            ) : null}
           </div>
         ) : null}
 
@@ -556,6 +569,7 @@ const DispatchPage = () => {
         count={selectedOrders.length}
         branchName={branchName}
         pending={assignCourier.isPending}
+        notice={dialogNotice}
         onClose={() => setIsCourierDialogOpen(false)}
         onAssign={(courier) => void handleComplete(courier)}
       />
