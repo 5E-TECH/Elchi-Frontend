@@ -10,7 +10,7 @@ import { BATCH_STATUS_TONE, useBatches, type Batch } from "../../../entities/bat
 import { useBranches } from "../../../entities/branch";
 import { formatDateTimeLocalized } from "../../../shared/lib/formatDateTime";
 import { formatMoneyLocalized, formatNumberLocalized } from "../../../shared/lib/formatMoney";
-import { usePagination } from "../../../shared/lib/usePagination";
+import { useLastPageFallback, usePagination } from "../../../shared/lib/usePagination";
 import {
   Badge,
   Card,
@@ -100,6 +100,8 @@ const BatchesPage = () => {
   const params = useMemo(() => ({ ...BATCH_TAB_PARAMS[activeTab], page, limit }), [activeTab, limit, page]);
   const batchesQuery = useBatches(params);
   const { data, isLoading, isError, error, refetch } = batchesQuery;
+  // Oxirgi sahifadagi yozuv bajarilib qaytilsa — bo'sh sahifa emas, mavjud oxirgi sahifa.
+  useLastPageFallback({ data: data && { items: data.data, total: data.meta.total }, page, limit, setPage });
 
   // Tab sonlari: faol tabniki asosiy so'rovdan, qolganlari — `limit=1` (faqat `meta.total` kerak).
   const newCount = useBatches({ ...BATCH_TAB_PARAMS.new, page: 1, limit: 1 }, { enabled: activeTab !== "new" });

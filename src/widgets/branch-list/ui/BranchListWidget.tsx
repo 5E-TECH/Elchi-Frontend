@@ -7,7 +7,7 @@ import { useBranches, type Branch, type BranchParams } from "../../../entities/b
 import { useDeleteBranchAction } from "../../../features/branch-delete";
 import { formatNumberLocalized } from "../../../shared/lib/formatMoney";
 import { useUrlSearch, useUrlState, useUrlWriter } from "../../../shared/lib/urlState";
-import { usePagination } from "../../../shared/lib/usePagination";
+import { useLastPageFallback, usePagination } from "../../../shared/lib/usePagination";
 import {
   Button,
   Card,
@@ -96,6 +96,8 @@ const BranchListWidget = ({ viewMode, onViewModeChange, onEdit, createAction }: 
   // Xato ro'yxat kartasida (`ErrorState`) — global xabar takrorlanmaydi.
   const { data, isLoading, isError, error, refetch } = useBranches(queryParams, true, { silentError: true });
   const total = data?.total;
+  // Oxirgi sahifadagi yozuv bajarilib qaytilsa — bo'sh sahifa emas, mavjud oxirgi sahifa.
+  useLastPageFallback({ data: data && { items: data.data, total: data.total }, page, limit, setPage });
   const hasFilters = Boolean(search) || Boolean(status);
 
   const writeUrl = useUrlWriter();

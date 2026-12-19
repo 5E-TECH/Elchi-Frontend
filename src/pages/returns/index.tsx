@@ -16,7 +16,7 @@ import type { ISODateRange } from "../../shared/lib/dateRange";
 import { formatDateTimeLocalized } from "../../shared/lib/formatDateTime";
 import { formatMoneyLocalized, formatNumberLocalized } from "../../shared/lib/formatMoney";
 import { useUrlSort } from "../../shared/lib/urlState";
-import { usePagination } from "../../shared/lib/usePagination";
+import { useLastPageFallback, usePagination } from "../../shared/lib/usePagination";
 import {
   Badge,
   Button,
@@ -120,6 +120,8 @@ const ReturnsPage = () => {
     placeholderData: (previous) => previous,
   });
   const { data, isLoading, isError, error, refetch } = returnsQuery;
+  // Oxirgi sahifadagi yozuv bajarilib qaytilsa — bo'sh sahifa emas, mavjud oxirgi sahifa.
+  useLastPageFallback({ data: data && { items: data.data, total: data.meta.total }, page, limit, setPage });
 
   const rows = useMemo(() => (data ? sortReturnBatches(data.data, sort) : undefined), [data, sort]);
 

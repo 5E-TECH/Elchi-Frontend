@@ -53,3 +53,17 @@ test("qidiruv natijasi kutilayotganda bosilgan «Keyingi sahifa» yo'qolmaydi", 
   await expect(pages.locator("[aria-current=page]")).toHaveText("2");
   await expect(page).toHaveURL(/[?&]search=ombor&page=2\b/);
 });
+
+for (const path of ["/warehouses", "/all-users"]) {
+  test(`${path}: ro'yxat qisqarib, saqlangan sahifa endi yo'q bo'lsa — bo'sh sahifa emas, oxirgisi ochiladi`, async ({ page }) => {
+    await openListState(page);
+    await page.goto(`${path}?page=99`);
+
+    const pages = page.getByRole("navigation", { name: "Sahifalar" });
+    await expect(pages.getByRole("button", { name: "Keyingi sahifa" })).toBeDisabled({ timeout: 60_000 });
+    await expect(page).not.toHaveURL(/page=99/);
+    const last = await pages.locator("[aria-current=page]").textContent();
+    await expect(page).toHaveURL(new RegExp(`[?&]page=${last}\\b`));
+    await expect(page.locator("[data-shell-slot=content] tbody tr").first()).toBeVisible();
+  });
+}
