@@ -108,6 +108,8 @@
     "priority": "Priority",
     "link": "Link (optional)",
     "linkPlaceholder": "/orders",
+    "resendFilled": "The previous message is filled in — check it and send again.",
+    "resendFilledPickRecipients": "The previous message is filled in — choose the recipients again and send.",
     "counter": "{{count}} / {{max}}",
     "send": "Send",
     "newMessage": "New message",

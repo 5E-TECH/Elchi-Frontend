@@ -108,6 +108,8 @@
     "priority": "Muhimlik",
     "link": "Havola (ixtiyoriy)",
     "linkPlaceholder": "/orders",
+    "resendFilled": "Avvalgi xabar to'ldirildi — tekshirib, qayta yuboring.",
+    "resendFilledPickRecipients": "Avvalgi xabar to'ldirildi — qabul qiluvchilarni qayta tanlang va yuboring.",
     "counter": "{{count}} / {{max}}",
     "send": "Yuborish",
     "newMessage": "Yangi xabar",

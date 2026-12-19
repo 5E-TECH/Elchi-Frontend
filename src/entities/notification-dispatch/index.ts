@@ -55,3 +55,5 @@ export { SENT_DETAIL_PAGE_SIZE, SentDetailDialog } from "./ui/SentDetailDialog";
 export type { SentDetailDialogProps } from "./ui/SentDetailDialog";
 export { UndeliveredList } from "./ui/UndeliveredList";
 export type { UndeliveredListProps } from "./ui/UndeliveredList";
+export type { ResendDraft } from "./model/resendDraft";
+export { RESEND_STATE_KEY, readResendDraft, toResendDraft } from "./model/resendDraft";

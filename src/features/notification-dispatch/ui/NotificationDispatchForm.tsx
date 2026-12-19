@@ -4,6 +4,7 @@ import { yupResolver } from "@hookform/resolvers/yup";
 import { CalendarClock, Clock, Lock, MessageSquareText, Send, TriangleAlert, Users, X } from "lucide-react";
 import { Controller, useForm, useWatch, type Resolver } from "react-hook-form";
 import { Trans, useTranslation } from "react-i18next";
+import { useLocation } from "react-router-dom";
 import {
   NOTIFICATION_CATEGORIES,
   NOTIFICATION_PRIORITIES,
@@ -42,8 +43,10 @@ import { minutesToHhmm } from "../../../entities/sms";
 import { NoticeAlert } from "../../../entities/notification";
 import {
   SentDetailDialog,
+  readResendDraft,
   resolveDispatchStatus,
   type DispatchHistoryStatus,
+  type ResendDraft,
 } from "../../../entities/notification-dispatch";
 import { cx } from "../../../shared/lib/cx";
 import { getErrorStatus } from "../../../shared/lib/errorKind";
@@ -295,8 +298,27 @@ type NotificationDispatchFormProps = {
  * «Javob kelmadi» va «Qayta urinish» AYNI kalit bilan; 400 — preview limitlaridan tushunarli matn. Natija —
  * `CampaignProgressCard` (har 3 s, «Bekor qilish»). Rejalashtirish va tarix — KM-3.
  */
+/** (FE-11) «Qayta yuborish» qoralamasi → forma qiymatlari (guruh kaliti — yangi). */
+const valuesFromResend = (draft: ResendDraft): DispatchFormValues => {
+  const defaults = createDefaultValues();
+  const category = NOTIFICATION_CATEGORIES.find((item) => item === draft.category);
+  const priority = NOTIFICATION_PRIORITIES.find((item) => item === draft.priority);
+  return {
+    ...defaults,
+    ...(draft.recipient ? { mode: "single" as const, recipient_id: draft.recipient.id } : {}),
+    ...draft.channels,
+    title: draft.title,
+    body: draft.body,
+    link: draft.link,
+    category: category ?? defaults.category,
+    priority: priority ?? defaults.priority,
+  };
+};
+
 const NotificationDispatchForm = ({ renderPreview }: NotificationDispatchFormProps) => {
   const { t, i18n } = useTranslation("notifications");
+  const location = useLocation();
+  const [resendDraft] = useState(() => readResendDraft(location.state));
   const { t: tUsers } = useTranslation("users");
   const language = i18n.resolvedLanguage ?? i18n.language;
   const schema = useMemo(() => createDispatchSchema(t), [t]);
@@ -306,7 +328,7 @@ const NotificationDispatchForm = ({ renderPreview }: NotificationDispatchFormPro
     reset,
     formState: { errors },
   } = useForm<DispatchFormValues>({
-    defaultValues: createDefaultValues(),
+    defaultValues: resendDraft ? valuesFromResend(resendDraft) : createDefaultValues(),
     resolver: yupResolver(schema) as unknown as Resolver<DispatchFormValues>,
   });
   const values = useWatch({ control }) as DispatchFormValues;
@@ -314,7 +336,18 @@ const NotificationDispatchForm = ({ renderPreview }: NotificationDispatchFormPro
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const updateSearch = useDebounce((value: string) => setDebouncedSearch(value.trim()), 350);
   /** Tanlangan foydalanuvchilar nomi — qidiruv o'zgarsa ham tanlov yorlig'i yo'qolmasin. */
-  const [selectedUsers, setSelectedUsers] = useState<Record<string, RecipientUser>>({});
+  const [selectedUsers, setSelectedUsers] = useState<Record<string, RecipientUser>>(() =>
+    resendDraft?.recipient
+      ? {
+          [resendDraft.recipient.id]: {
+            id: resendDraft.recipient.id,
+            name: resendDraft.recipient.name,
+            role: resendDraft.recipient.role ?? undefined,
+          },
+        }
+      : {},
+  );
+  const [showResendNotice, setShowResendNotice] = useState(Boolean(resendDraft));
 
   const needsUserSearch = values.mode === "single" || values.mode === "list";
   const recipientsQuery = useRecipientSearch(debouncedSearch, needsUserSearch);
@@ -772,6 +805,7 @@ const NotificationDispatchForm = ({ renderPreview }: NotificationDispatchFormPro
     setRetryError(null);
     setDetailId(null);
     setSelectedUsers({});
+    setShowResendNotice(false);
     setDebouncedSearch("");
     setConfirmPayload(null);
     setConfirmCampaign(null);
@@ -979,6 +1013,11 @@ const NotificationDispatchForm = ({ renderPreview }: NotificationDispatchFormPro
         className="flex min-w-0 flex-wrap items-start gap-6 max-md:gap-4"
       >
         <div className="flex min-w-0 flex-[1_1_600px] flex-col gap-6 max-md:gap-4">
+          {showResendNotice && !outcome ? (
+            <NoticeAlert tone="neutral" icon={Send} data-testid="resend-notice">
+              {resendDraft?.recipient ? t("dispatch.resendFilled") : t("dispatch.resendFilledPickRecipients")}
+            </NoticeAlert>
+          ) : null}
           <Card title={t("dispatch.sectionRecipients")} bodyClassName="flex flex-col gap-4">
             <Controller
               control={control}
