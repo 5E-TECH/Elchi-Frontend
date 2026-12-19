@@ -5,9 +5,10 @@ import { useSelector } from "react-redux";
 import type { RootState } from "../../app/config/store";
 import { getBackendReason } from "../../shared/lib/backendReason";
 import { getCurrentBranchId } from "../../shared/lib/currentBranch";
-import { getErrorStatus, isNetworkKindError } from "../../shared/lib/errorKind";
+import { getErrorStatus } from "../../shared/lib/errorKind";
 import { silentErrorMeta, type SilentErrorOption } from "../../shared/lib/queryErrorEvents";
-import { refreshAfterAction } from "../../shared/lib/unknownOutcome";
+import { readOrderIssues, type OrderIssue } from "../../shared/lib/orderIssues";
+import { isOutcomeUnknown, refreshAfterAction } from "../../shared/lib/unknownOutcome";
 import type { PostOrderMembership } from "./lib/postHistory";
 
 export {
@@ -766,6 +767,10 @@ export interface DispatchPostToBranchResponse {
     moved_orders_count?: number;
     destination_post_ids?: string[];
     destination_posts?: DispatchedPostReceipt[];
+    /** Shu filialga avval yo'lga chiqqanlari (qayta bosish) — xato emas. */
+    already_sent_order_ids?: string[];
+    /** Jo'natilmay qolganlar — pochtada turibdi (`shared/lib/orderIssues`). */
+    failed?: unknown;
   } | null;
 }
 
@@ -812,6 +817,8 @@ export interface DispatchPostToCourierResult {
   moved_order_ids: string[];
   moved_orders_count: number;
   skipped_order_ids: string[];
+  /** Berilmay qolganlar — pochtada turibdi (`shared/lib/orderIssues`). */
+  failed?: unknown;
   post_deleted: boolean;
 }
 
@@ -873,6 +880,15 @@ const STALE_POST_REASONS = new Set(["order_not_in_post", "post_not_sendable"]);
 export const useDispatchPostToCourier = () => {
   const queryClient = useQueryClient();
 
+  const invalidateDispatched = (postId: string) => {
+    queryClient.invalidateQueries({
+      queryKey: [MAILS_KEY, "detail", postId],
+    });
+    queryClient.invalidateQueries({ queryKey: [MAILS_KEY, "new"] });
+    queryClient.invalidateQueries({ queryKey: [MAILS_KEY, "old"] });
+    queryClient.invalidateQueries({ queryKey: ["orders"] });
+  };
+
   return useMutation({
     mutationFn: ({ postId, payload }: { postId: string; payload: DispatchPostToCourierPayload }) =>
       api
@@ -882,15 +898,13 @@ export const useDispatchPostToCourier = () => {
           { timeout: BATCH_REQUEST_TIMEOUT_MS },
         )
         .then((res) => res.data as { statusCode?: number; message?: string; data?: DispatchPostToCourierResult }),
-    onSuccess: (_data, { postId }) => {
-      queryClient.invalidateQueries({
-        queryKey: [MAILS_KEY, "detail", postId],
-      });
-      queryClient.invalidateQueries({ queryKey: [MAILS_KEY, "new"] });
-      queryClient.invalidateQueries({ queryKey: [MAILS_KEY, "old"] });
-      queryClient.invalidateQueries({ queryKey: ["orders"] });
-    },
+    onSuccess: (_data, { postId }) => invalidateDispatched(postId),
     onError: (error, { postId }) => {
+      // Javob kelmadi yoki gateway kutishni to'xtatdi (504) — buyurtmalar kuryerga o'tgan bo'lishi mumkin.
+      if (isOutcomeUnknown(error)) {
+        refreshAfterAction(error, () => invalidateDispatched(postId));
+        return;
+      }
       const reason = getBackendReason(error);
       if (reason && STALE_POST_REASONS.has(reason)) {
         queryClient.invalidateQueries({ queryKey: [MAILS_KEY, "detail", postId] });
@@ -906,7 +920,7 @@ export const useDispatchPostToCourier = () => {
  * auditi reg-18 (2026-12-12): sukutdagi 20 s da katta pochta «Pochtani jo'natishda xatolik» berardi, holbuki
  * buyurtmalar filialga ketgan bo'lardi; qayta bosish 404 / 409 olardi.
  *
- * Javobsiz xato (vaqt tugadi / tarmoq) — natija noma'lum: jo'natish bajarilgan bo'lishi mumkin, shuning uchun
+ * Javobsiz xato (vaqt tugadi / tarmoq / gateway 504) — natija noma'lum: jo'natish bajarilgan bo'lishi mumkin, shuning uchun
  * muvaffaqiyatdagi kalitlar ham eskiradi (pochta va buyurtmalar serverdagi holatni ko'rsatadi). 404 (pochta
  * yo'q) yoki eskirgan tanlov (409 `order_not_in_post` / 400 `post_not_sendable`) — pochta tafsiloti qayta o'qiladi.
  */
@@ -944,8 +958,8 @@ export const useDispatchPostToBranch = () => {
         .then((res) => res.data),
     onSuccess: (_data, { postId }) => invalidateDispatched(postId),
     onError: (error, { postId }) => {
-      if (isNetworkKindError(error)) {
-        invalidateDispatched(postId);
+      if (isOutcomeUnknown(error)) {
+        refreshAfterAction(error, () => invalidateDispatched(postId));
         return;
       }
       const reason = getBackendReason(error);
@@ -1025,6 +1039,12 @@ export interface ReceivePostResponse {
   /** Qayta bosilgan: hammasi avval qabul qilingan (xato emas). */
   already_received?: boolean;
 }
+
+/**
+ * Butun pochtani qabul qilish / qaytarish so'rovi: uzun kutish (gateway 60 s) va javob kelmasa global «Server javob
+ * bermadi»siz — sahifaning o'zi «Javob kechikdi — natija tekshirilmoqda» deydi (`pages/mails/detail`).
+ */
+const receiveRequest = () => ({ timeout: LONG_REQUEST_TIMEOUT_MS, silentNetworkError: true });
 
 /**
  * Skan-qabul navbatlari (kalit — `scope`): so'rovlar ketma-ket, sahifa yashirin bo'lsa ham va sahifadan chiqilsa ham
@@ -1116,7 +1136,7 @@ export const useReceivePost = (options?: {
       // Skan — bitta buyurtma, sukut vaqt; tanlab qabul — butun pochta (gateway 60 s kutadi).
       const send = () =>
         api
-          .patch(API_ENDPOINTS.POSTS.RECEIVE(postId), payload, scope ? undefined : { timeout: LONG_REQUEST_TIMEOUT_MS })
+          .patch(API_ENDPOINTS.POSTS.RECEIVE(postId), payload, ...(scope ? [] : [receiveRequest()]))
           .then((res) => res.data as ReceivePostResponse);
       return scope ? enqueueReceive(scope, send) : send();
     },
@@ -1222,7 +1242,7 @@ export type CanceledPostStatus = "canceled" | "canceled_received";
  *  - `requeuedPostIds` — qaytarish pochtalari (HQ qabulida endi doim bo'sh — hech narsa o'zi qaytmaydi);
  *  - `branchId` — qabul joyi (qabul), `returnBranchId` — buyurtmalar qaytgan filial (qaytarish);
  *  - `alreadyReceivedOrderIds` — avval qabul qilinganlar (qayta bosish), `returnedOrderIds` — kuryerga qaytganlar,
- *    `failedOrderIds` — yozilmay qolganlar (2026-12-19; eski backend — bo'sh).
+ *    `failed` — bajarilmay qolganlar sababi bilan (2026-12-19; eski backend — bo'sh).
  */
 export interface CanceledPostActionResult {
   orderIds: string[];
@@ -1235,7 +1255,7 @@ export interface CanceledPostActionResult {
   returnBranchId: string | null;
   alreadyReceivedOrderIds: string[];
   returnedOrderIds: string[];
-  failedOrderIds: string[];
+  failed: OrderIssue[];
 }
 
 const toIdList = (value: unknown): string[] =>
@@ -1266,7 +1286,7 @@ export const toCanceledPostActionResult = (payload: unknown): CanceledPostAction
     returnBranchId: toText(data.return_branch_id) || null,
     alreadyReceivedOrderIds: toIdList(data.already_received_order_ids),
     returnedOrderIds: toIdList(data.returned_order_ids),
-    failedOrderIds: Array.isArray(data.failed) ? toIdList(data.failed.map((item) => asRecord(item)?.order_id)) : [],
+    failed: readOrderIssues(data.failed),
   };
 };
 
@@ -1301,7 +1321,7 @@ export const useReceiveCanceledPost = () => {
       payload: CanceledPostPayload;
     }) =>
       api
-        .post(API_ENDPOINTS.POSTS.CANCEL_RECEIVE(postId), payload, { timeout: LONG_REQUEST_TIMEOUT_MS })
+        .post(API_ENDPOINTS.POSTS.CANCEL_RECEIVE(postId), payload, receiveRequest())
         .then((res) => toCanceledPostActionResult(res.data)),
     // Xatoda ham (409 — boshqa xodim shu orada qabul qilgan / qaytargan) qatorlar yangilansin.
     onSettled: (_data, error, { postId }) =>
@@ -1396,7 +1416,7 @@ export const useReturnCanceledOrders = () => {
   return useMutation({
     mutationFn: ({ postId, payload }: { postId: string; payload: CanceledPostPayload }) =>
       api
-        .post(API_ENDPOINTS.POSTS.CANCEL_RETURN(postId), payload, { timeout: LONG_REQUEST_TIMEOUT_MS })
+        .post(API_ENDPOINTS.POSTS.CANCEL_RETURN(postId), payload, receiveRequest())
         .then((res) => toCanceledPostActionResult(res.data)),
     // Xatoda ham (409 — boshqa xodim shu orada qabul qilgan / qaytargan) qatorlar yangilansin.
     onSettled: (_data, error, { postId }) =>

@@ -28,6 +28,8 @@ vi.mock("../../shared/api/api", () => ({
 }));
 /** Ko'p buyurtmali amallar — uzun kutish (gateway 60 s). */
 const LONG = { timeout: 120_000 };
+/** Qabul: natijasi noma'lum bo'lsa xabarni sahifaning o'zi beradi (global tarmoq xabari yo'q). */
+const RECEIVE = { timeout: 120_000, silentNetworkError: true };
 
 const LIST_URL = "post/return-requests/list";
 const APPROVE_URL = "post/return-requests/approve";
@@ -540,12 +542,12 @@ describe("useReceiveCanceledPost — bekor pochta qabuli", () => {
     await act(async () => {
       response = await result.current.mutateAsync({ postId: "9", payload });
     });
-    expect(apiMock.post).toHaveBeenCalledWith("post/cancel/receive/9", payload, LONG);
+    expect(apiMock.post).toHaveBeenCalledWith("post/cancel/receive/9", payload, RECEIVE);
     expect(response).toMatchObject({
       orderIds: ["1"],
       alreadyReceivedOrderIds: ["2"],
       returnedOrderIds: ["3"],
-      failedOrderIds: ["4"],
+      failed: [{ orderId: "4" }],
       remainingOrderIds: ["4", "5"],
       postClosed: false,
     });
@@ -555,7 +557,7 @@ describe("useReceiveCanceledPost — bekor pochta qabuli", () => {
     expect(toCanceledPostActionResult({ data: { order_ids: ["1"] } })).toMatchObject({
       alreadyReceivedOrderIds: [],
       returnedOrderIds: [],
-      failedOrderIds: [],
+      failed: [],
       remainingOrderIds: null,
     });
   });
@@ -583,7 +585,7 @@ describe("useReceivePost — «Bugungi» ro'yxati yangilanadi", () => {
       await result.current.mutateAsync({ postId: "99", payload: { order_ids: ["3101", "3102"] } });
     });
 
-    expect(apiMock.patch.mock.calls).toEqual([["post/receive/99", { order_ids: ["3101", "3102"] }, LONG]]);
+    expect(apiMock.patch.mock.calls).toEqual([["post/receive/99", { order_ids: ["3101", "3102"] }, RECEIVE]]);
     expect(invalidate.mock.calls.map(([filters]) => (filters as { queryKey: unknown[] }).queryKey)).toEqual([
       ["mails", "detail", "99"],
       ["mails", "new"],

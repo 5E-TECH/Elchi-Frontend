@@ -168,6 +168,17 @@ export const runForeignManagerReadOnly = async (
   expect(leaked).toEqual([]);
 };
 
+/** Kirish animatsiyasi tugasin (skrinshotda oyna yoki xabar yarim ko'rinmasin). */
+const animationsDone = (page: Page) =>
+  page.evaluate(() =>
+    Promise.allSettled(
+      document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+        .map((animation) => animation.finished),
+    ),
+  );
+
 /** Manzil filial menejeri: qabul tugmasi bor; server baribir rad etsa (#621) — lokal xabar, sahifa joyida. */
 export const runDestinationManagerRejected = async (page: Page, { theme, label }: { theme: "light" | "dark"; label: string }) => {
   const { receives, leaked } = await mockMailReceiveDestination(page, { viewer: "destination", theme });
@@ -183,19 +194,19 @@ export const runDestinationManagerRejected = async (page: Page, { theme, label }
   await page.getByRole("checkbox", { name: "№10312 ni tanlash" }).locator("visible=true").first().check();
   await receive(1).click();
 
+  // Qolgan 2 tasi belgilanmagan — oyna so'raydi, sukut «Qolgani keyin» (2026-12-19).
+  const dialog = page.getByRole("dialog", { name: "2 ta buyurtma belgilanmagan" });
+  await expect(dialog.getByRole("radio", { name: "Qolgani keyin" })).toBeChecked();
+  await animationsDone(page);
+  await shot(page, `mail-receive-rest-${label}-${theme}`);
+  expect(receives).toEqual([]);
+  await dialog.getByRole("button", { name: "Qabul qilish — 1 ta" }).click();
+
   const toast = page.getByRole("alert").filter({ hasText: "Pochta qabul qilinmadi" });
   await expect(toast).toBeVisible();
   await expect(toast).toContainText("Bu pochtani faqat manzil filial menejeri qabul qila oladi.");
-  // Xabar kirish animatsiyasi tugasin (skrinshotda yarim ko'rinmasin).
-  await page.evaluate(() =>
-    Promise.allSettled(
-      document
-        .getAnimations()
-        .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
-        .map((animation) => animation.finished),
-    ),
-  );
+  await animationsDone(page);
   await shot(page, `mail-receive-${label}-${theme}`);
-  expect(receives).toEqual([{ order_ids: ["10312"] }]);
+  expect(receives).toEqual([{ order_ids: ["10312"], not_arrived_order_ids: [] }]);
   expect(leaked).toEqual([]);
 };

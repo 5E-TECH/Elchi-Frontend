@@ -714,7 +714,6 @@ describe("ScanPage — «Pochtani jo'natish», «Rad etilgan pochta», «Marketg
         fromTab: "today",
         fallbackRegionId: "14",
         fallbackRegionName: "Samarqand",
-        expectedOrderCount: 6,
         openScanner: { targetId: "mail:2486:send" },
       },
     });
@@ -743,7 +742,6 @@ describe("ScanPage — «Pochtani jo'natish», «Rad etilgan pochta», «Marketg
         state: {
           fromTab: "today",
           fallbackRegionId: "14",
-          expectedOrderCount: 6,
           openScanner: { targetId: "mail:2486:send" },
         },
       }),
@@ -826,7 +824,6 @@ describe("ScanPage — «Pochtani jo'natish», «Rad etilgan pochta», «Marketg
         type: "refused",
         fallbackRegionId: "14",
         fallbackRegionName: "Samarqand",
-        expectedOrderCount: 3,
         openScanner: { targetId: "mail:2476:refused" },
       },
     });

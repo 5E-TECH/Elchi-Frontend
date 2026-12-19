@@ -1,8 +1,18 @@
 // dizayn-v2: superadmin-mails-detail, superadmin-mails-detail-duplicates, superadmin-mails-detail-search, superadmin-mails-detail-search-empty, admin-mails-detail-duplicates, admin-mails-detail-search, admin-mails-detail-search-empty, registrator-mails-detail-duplicates, registrator-mails-detail-search, registrator-mails-detail-search-empty, manager-mails-detail-receive-duplicates, manager-mails-detail-receive-search, manager-mails-detail-receive-search-empty, superadmin-mails-detail-send-dialog, superadmin-mails-detail-refused, superadmin-mails-detail-old, admin-mails-detail, admin-mails-send-branch-dialog, admin-mails-refused-detail, admin-mails-old-detail, manager-mails-detail-receive, manager-mails-detail-refused-receive, manager-mails-detail-old, registrator-mails-detail, registrator-mails-detail-send-dialog, registrator-mails-detail-refused, registrator-mails-detail-old, courier-mails-detail-receive, courier-mails-detail-refused, courier-mails-detail-old, courier-mails-detail-print-menu
 import { Fragment, memo, useDeferredValue, useEffect, useMemo, useCallback, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { useIsMutating, useMutationState, useQuery } from "@tanstack/react-query";
-import { ArrowRightLeft, CircleX, Info, Lock, RotateCcw, Trash2, TriangleAlert } from "lucide-react";
+import { useIsMutating, useMutationState } from "@tanstack/react-query";
+import {
+  ArrowLeft,
+  ArrowRightLeft,
+  CircleX,
+  Info,
+  Lock,
+  PackageOpen,
+  RotateCcw,
+  Trash2,
+  TriangleAlert,
+} from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 import {
@@ -22,8 +32,7 @@ import {
 } from "../../../entities/mails";
 import { isInPostNow } from "../../../entities/mails/lib/postHistory";
 import type { RootState } from "../../../app/config/store";
-import { useAppNotification } from "../../../app/providers/notification/NotificationProvider";
-import { canDispatchPostToBranch, canReassignPostToBranch } from "../../../app/lib/access";
+import { canDispatchPostToBranch, canReassignPostToBranch, canSendCancelledToHq } from "../../../app/lib/access";
 import { getDispatchDestinations, type Branch } from "../../../entities/branch";
 import { readBackendRejection } from "../../../shared/lib/backendReason";
 import { coverageErrorLine, coverageRejectionText, readQrScopeText } from "../../../shared/lib/coverageReasons";
@@ -37,17 +46,17 @@ import {
 import { isCourierHeldNotFoundRequest } from "../../../features/order-return";
 import { getUserBranchType } from "../../../widgets/Sidebar/model/menuConfig";
 import PrintModeSelect from "../../../shared/components/PrintModeSelect";
-import { api } from "../../../shared/api/api";
-import { API_ENDPOINTS } from "../../../shared/api";
 import { formatDateTimeLocalized } from "../../../shared/lib/formatDateTime";
 import { formatMoneyLocalized, formatNumberLocalized } from "../../../shared/lib/formatMoney";
 import { useReturnNavigate } from "../../../shared/lib/navigationHistory";
 import { notify } from "../../../shared/lib/notify";
+import { isOutcomeUnknown } from "../../../shared/lib/unknownOutcome";
 import { useOrderQrScanner } from "../../../shared/lib/useOrderQrScanner";
 import { useIsLeavingPage } from "../../../shared/lib/useSearchParams";
 import {
   Badge,
   Button,
+  EmptyState,
   ErrorState,
   PageHeader,
   Skeleton,
@@ -75,6 +84,7 @@ import SendPostModal, { type SendKind } from "./ui/SendPostModal";
 import TransferPostBranchModal from "./ui/TransferPostBranchModal";
 import DeleteFromPostDialog from "./ui/DeleteFromPostDialog";
 import { DuplicatePhonesAlert } from "./ui/DuplicatePhonesAlert";
+import { ReceiveRestDialog } from "./ui/ReceiveRestDialog";
 import { useMailPrintOptions } from "./ui/printOptions";
 import { getPostStatusBadge } from "./lib/postStatus";
 import {
@@ -86,7 +96,6 @@ import {
 } from "./lib/printMode";
 import { resolveDispatchRegionId } from "./lib/dispatchRegion";
 import {
-  extractNotReceivedOrderIds,
   hasOnTheRoadOrders,
   isScanReceivableStatus,
   readScanReceiveOutcome,
@@ -103,8 +112,6 @@ import {
 } from "./lib/mailSearch";
 import {
   REFUSED_MAIL_ORDER_STATUSES,
-  TODAY_MAIL_ORDER_STATUSES,
-  extractOrderItems,
   toText,
   unwrapScannedOrder,
 } from "./lib/scanMatch";
@@ -117,6 +124,7 @@ import {
 // ─── Model ────────────────────────────────────────────────────────────────────
 import { useMailDetailState } from "./model/useMailDetailState";
 import { resolveReceiveAccess } from "./model/receiveAccess";
+import { useReceiveFlow } from "./model/useReceiveFlow";
 
 /**
  * POCHTA TAFSILOTI — `/mails/:id` (dizayn v2, sahifa shell ichida).
@@ -125,12 +133,15 @@ import { resolveReceiveAccess } from "./model/receiveAccess";
  *  - jo'natish (superadmin/admin/HQ registratori) — «Pochtani jo'natish — n ta» → «Manzilni tanlang» oynasi
  *    (filial yoki HQ kuryeri, ega qarori 2026-11-15);
  *  - qabul (kuryer, filial menejeri) — faqat yo'ldagi buyurtmalar, «Pochtani qabul qilish — n ta»;
- *    kuryer telefonida tugma pastki menyu ustidagi panelda;
+ *    telefonda (kuryer va xodim) tugma pastki menyu ustidagi panelda;
  *  - rad etilgan pochtani qabul qilish — info ogohlantirish, `POST post/cancel/receive/:id`;
  *    HQ qabul qiluvchisi (admin, superadmin, HQ menejeri / registratori): faqat tanlanganlar qabul qilinadi,
  *    qolganlari shu pochtada qoladi (hech narsa o'zi qaytmaydi); pochtani filial jo'natgan bo'lsa — ikkinchi amal
  *    «Filialga qaytarish» (tasdiq oynasi, `POST post/cancel/return/:id`). Pochtada buyurtma qolmasa — yopiladi,
- *    sahifa kelingan ro'yxatga qaytadi. Filial menejeri (kuryer pochtasini qabul qilish) — avvalgidek;
+ *    sahifa kelingan ro'yxatga qaytadi. Filial menejeri (kuryer pochtasi) — belgilanmaganlar uchun oyna: «pochtada
+ *    tursin» yoki «kuryerga qaytarish»; pochta yopilsa ro'yxatga qaytiladi va «Bosh ofisga jo'natish» taklif qilinadi;
+ *  - filial Bosh ofisga jo'natgan bekor pochta (`direction: "outgoing"`) — jo'natgan filialga faqat o'qish;
+ *  - qabul (hammasi): belgilanmagani bo'lsa nima qilinishi aniq so'raladi (`model/useReceiveFlow.ts`, 2026-12-19);
  *  - kuryerning jo'natilgan (`sent`) pochtasi — har yo'ldagi qatorda «Kelmagan — qaytarish» (telefonda kartaning
  *    ostida «Bu buyurtma kelmagan — qaytarish so'rovi», BeePost kabi; ega qarori 2026-11-03): tasdiq oynasi →
  *    `POST post/:id/orders/:orderId/return-request`, qator ro'yxatdan chiqadi, so'rov «Qaytarish»ga tushadi;
@@ -151,7 +162,7 @@ import { resolveReceiveAccess } from "./model/receiveAccess";
  * sahifadan chiqilsa ham yuboriladi); navbat bo'sh bo'lmaguncha «Pochtani qabul qilish», «Kelmagan — qaytarish» va
  * avtomatik orqaga qaytish o'chiq. Faqat aniq moslik (id / QR token / skan javobidagi id) — «o'xshash» moslik yo'q.
  * Pochta to'liq qabul qilinsa — «Pochta to'liq qabul qilindi» va ~1.5 s dan keyin kelingan ro'yxatga. Qo'lda belgilash
- * va tugma (tanlanmaganlar qaytarishga) qoladi. Jo'natish, rad etilgan pochta, begona pochta — skan avvalgidek tanlaydi.
+ * va tugma qoladi. Jo'natish, rad etilgan pochta, begona pochta — skan avvalgidek tanlaydi.
  *
  * POCHTA TARIXI (backend #618, vaICniE4): `GET post/orders/:id` qabul qilingan pochtaga (`received`,
  * `canceled_received`) sukut bo'yicha `view=all` beradi — pochtaga har qachon kirgan buyurtmalar (`in_post_now`).
@@ -310,6 +321,7 @@ const MailDetailPage = () => {
   // qaytaradi, shuning uchun ularga "jo'natish" tugmasi ko'rsatilmaydi.
   const canDispatchToBranch = useSelector(canDispatchPostToBranch);
   const canReassignPost = useSelector(canReassignPostToBranch);
+  const canSendToHq = useSelector(canSendCancelledToHq);
   /** Ko'ruvchining filiali — menejer o'tkazma pochtasining manzili o'zimi (`post.branch_id`) shundan. */
   const viewerBranchId = useSelector(getCurrentBranchId);
   const navState = location.state as {
@@ -319,7 +331,10 @@ const MailDetailPage = () => {
     fromSearch?: string;
     fallbackRegionId?: string;
     fallbackRegionName?: string;
-    expectedOrderCount?: number;
+    /** `outgoing` — filialim Bosh ofisga jo'natgan bekor pochta (ro'yxatdagi «Bosh ofisga jo'natilgan»): faqat ko'rish. */
+    direction?: string;
+    /** Bosh ofis qaytargan bekor pochta: kuryeri yo'q — «Kuryerga qaytarish» taklif qilinmaydi. */
+    returnedByHq?: boolean;
   } | null;
 
   const search = location.search ? new URLSearchParams(location.search) : null;
@@ -333,8 +348,6 @@ const MailDetailPage = () => {
   const isRefusedDetail = typeRaw === "refused";
   const isAllBatchesDetail = viewRaw === "old-all-batches";
   const isOldMailView = viewRaw === "old";
-  const isReadOnlyRefusedCourier = isCourier && isRefusedDetail;
-  const canReceiveRefusedPost = isCourierLikeReceiver || isHqRefusedReceiver;
   const fromTab = fromTabRaw;
   const { useGetRefusedMailsCourierByPostId } = useMails();
   // #618: eski pochta (tarix) — server sukuti (qabul qilinganda sobiq a'zolar ham); qolgan har rejim — `current`.
@@ -362,8 +375,6 @@ const MailDetailPage = () => {
     view: "current",
     silentError: true,
   });
-  const { apiRequest } = useAppNotification();
-
   // URL ni tozalash: /mails/:id?from=...&q=... -> /mails/:id?q=... (rejim state orqali saqlanadi; qidiruv URL'da qoladi)
   useEffect(() => {
     if (!location.search) return;
@@ -377,7 +388,8 @@ const MailDetailPage = () => {
         view: viewRaw,
         fallbackRegionId: navState?.fallbackRegionId,
         fallbackRegionName: navState?.fallbackRegionName,
-        expectedOrderCount: navState?.expectedOrderCount,
+        direction: navState?.direction,
+        returnedByHq: navState?.returnedByHq,
       },
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -512,6 +524,19 @@ const MailDetailPage = () => {
   /** Jo'natilgan o'tkazma, ko'ruvchi — manzil filial menejeri emas: faqat o'qish («Faqat o'qish» + izoh). */
   const isForeignTransferPost = !isOldByState && !isEffectiveRefusedDetail && isReadOnlyForeignTransfer;
   const isOldDetail = isOldByState || isForeignReceivedPost || isForeignTransferPost;
+  /**
+   * Filial Bosh ofisga jo'natgan bekor pochta (2026-12-19): jo'natgan filial xodimi ochadi, lekin qabulni Bosh ofis
+   * qiladi. Holatsiz havolada — qabul joyi (`post.branch_id`) o'z filiali emasligidan.
+   */
+  const isOutgoingRefused =
+    isEffectiveRefusedDetail &&
+    !isCourier &&
+    !isHqRefusedReceiver &&
+    (navState?.direction === "outgoing" ||
+      (postBranchId !== "" && viewerBranchId !== "" && postBranchId !== viewerBranchId));
+  /** Bekor pochtani jo'natgan odam ko'ryapti (kuryer yoki jo'natgan filial) — faqat o'qish. */
+  const isReadOnlyRefused = (isCourier && isRefusedDetail) || isOutgoingRefused;
+  const canReceiveRefusedPost = (isCourierLikeReceiver || isHqRefusedReceiver) && !isOutgoingRefused;
   const shouldReceiveCurrentPost = isEffectiveRefusedDetail ? canReceiveRefusedPost : receiveAccess.canReceive;
   /**
    * Filial menejeri: o'z filialiga jo'natilgan o'tkazma pochtasi (kuryersiz, `post.branch_id` — menejer filiali).
@@ -550,94 +575,15 @@ const MailDetailPage = () => {
   const canShowActionButton = shouldReceiveCurrentPost || isEffectiveRefusedDetail || canDispatchToBranch;
   const fallbackRegionId = toText(navState?.fallbackRegionId);
   const fallbackRegionName = toText(navState?.fallbackRegionName);
-  const shouldLoadRegionFallback =
-    !isAllBatchesDetail &&
-    !isEffectiveRefusedDetail &&
-    !isOldDetail &&
-    !regularLoading &&
-    regularOrdersFromPost.length === 0 &&
-    Boolean(fallbackRegionId);
-  const { data: regionFallbackResponse, isLoading: regionFallbackLoading } = useQuery({
-    queryKey: ["mails", "detail-region-fallback", fallbackRegionId, postId],
-    queryFn: () =>
-      api
-        .get(API_ENDPOINTS.ORDERS.BASE, {
-          params: {
-            page: 1,
-            limit: Math.max(100, Number(navState?.expectedOrderCount ?? 0) || 0),
-            region_id: fallbackRegionId,
-          },
-        })
-        .then((res) => res.data),
-    enabled: shouldLoadRegionFallback,
-    staleTime: 10_000,
-  });
   /**
-   * Shu sahifada amal bajarildi (qabul / qaytarish): pochta bo'shasa ham viloyat zaxirasi ochilmaydi — aks holda
-   * yopilgan pochtada viloyatning boshqa rad etilgan buyurtmalari «shu pochtaniki» bo'lib chiqardi.
+   * Faqat SHU pochtaning buyurtmalari. Ilgari pochta bo'sh bo'lsa viloyatning boshqa buyurtmalari «shu pochtaniki» deb
+   * chiqarilardi (viloyat zaxirasi): ular qabulga tanlanar, server esa rad etardi (2026-12-19) — endi bo'sh holat.
    */
-  const hasLocalPostAction = sentOrderIds.size > 0;
-  const shouldLoadRefusedRegionFallback =
-    !isAllBatchesDetail &&
-    isEffectiveRefusedDetail &&
-    !isOldDetail &&
-    !hasLocalPostAction &&
-    !refusedLoading &&
-    refusedOrdersFromPost.length === 0 &&
-    Boolean(fallbackRegionId);
-  const { data: refusedRegionFallbackResponse, isLoading: refusedRegionFallbackLoading } = useQuery({
-    queryKey: ["mails", "detail-refused-region-fallback", fallbackRegionId, postId],
-    queryFn: () =>
-      api
-        .get(API_ENDPOINTS.ORDERS.BASE, {
-          params: {
-            page: 1,
-            limit: Math.max(100, Number(navState?.expectedOrderCount ?? 0) || 0),
-            region_id: fallbackRegionId,
-          },
-        })
-        .then((res) => res.data),
-    enabled: shouldLoadRefusedRegionFallback,
-    staleTime: 10_000,
-  });
-  const regionFallbackOrders = useMemo(
-    () =>
-      extractOrderItems(regionFallbackResponse).filter((order) =>
-        TODAY_MAIL_ORDER_STATUSES.has(order.status),
-      ),
-    [regionFallbackResponse],
-  );
-  const refusedRegionFallbackOrders = useMemo(
-    () =>
-      extractOrderItems(refusedRegionFallbackResponse).filter((order) =>
-        REFUSED_MAIL_ORDER_STATUSES.has(order.status),
-      ),
-    [refusedRegionFallbackResponse],
-  );
   const rawOrders = useMemo<PostOrder[]>(() => {
     // «Hamma batchlar» dan ochilgan tarix — pochta emas, ro'yxat bo'sh (v1 dagidek).
-    if (isAllBatchesDetail) {
-      return [];
-    }
-
-    if (isRefusedDetail) {
-      return refusedOrdersFromPost.length > 0 || hasLocalPostAction
-        ? refusedOrdersFromPost
-        : refusedRegionFallbackOrders;
-    }
-
-    return regularOrdersFromPost.length > 0
-      ? regularOrdersFromPost
-      : regionFallbackOrders;
-  }, [
-    isAllBatchesDetail,
-    isRefusedDetail,
-    hasLocalPostAction,
-    refusedOrdersFromPost,
-    refusedRegionFallbackOrders,
-    regularOrdersFromPost,
-    regionFallbackOrders,
-  ]);
+    if (isAllBatchesDetail) return [];
+    return isRefusedDetail ? refusedOrdersFromPost : regularOrdersFromPost;
+  }, [isAllBatchesDetail, isRefusedDetail, refusedOrdersFromPost, regularOrdersFromPost]);
   const orders = useMemo(
     () =>
       rawOrders.filter((order) => {
@@ -886,7 +832,7 @@ const MailDetailPage = () => {
   const hasRefusedOrders = orders.some((order) => REFUSED_MAIL_ORDER_STATUSES.has(order.status));
   const canManualSelectRefusedOrder =
     !isOldDetail &&
-    !isReadOnlyRefusedCourier &&
+    !isReadOnlyRefused &&
     canReceiveRefusedPost &&
     (isEffectiveRefusedDetail || hasRefusedOrders);
 
@@ -1122,8 +1068,9 @@ const MailDetailPage = () => {
 
   // Ro'yxatdan kelingan bo'lsa — uning oxirgi holatiga (filtr, sahifa, skroll), aks holda tab manziliga.
   const handleBack = useCallback(() => {
-    returnTo(`${getMailTabPath(normalizeMailTab(fromTab))}${fromSearch}`);
-  }, [fromSearch, fromTab, returnTo]);
+    const search = fromSearch || (navState?.direction === "outgoing" ? "?view=sent" : "");
+    returnTo(`${getMailTabPath(normalizeMailTab(fromTab))}${search}`);
+  }, [fromSearch, fromTab, navState?.direction, returnTo]);
 
   const count = useCallback((value: number) => formatNumberLocalized(value, { language }), [language]);
 
@@ -1360,9 +1307,9 @@ const MailDetailPage = () => {
   );
 
   const scannerEnabled =
-    (isScanReceive ? scanReceiveIndex.length > 0 : orders.length > 0) && !isOldDetail && !isReadOnlyRefusedCourier;
+    (isScanReceive ? scanReceiveIndex.length > 0 : orders.length > 0) && !isOldDetail && !isReadOnlyRefused;
   // Kamera — faqat amal bor rejimda (jo'natish, qabul, rad etilganni qabul): aks holda markaziy tugma `/scan`.
-  const cameraEnabled = !isOldDetail && !isReadOnlyRefusedCourier && canShowActionButton;
+  const cameraEnabled = !isOldDetail && !isReadOnlyRefused && canShowActionButton;
   const cameraMode = isEffectiveRefusedDetail ? "refused" : shouldReceiveCurrentPost ? "receive" : "send";
   /** Skan-qabul hisoblagichi: kutilmoqdadagilar + shu sahifada skanerlab qabulga yuborilganlar (optimistik). */
   const scanReceivedCount = useMemo(() => {
@@ -1426,7 +1373,7 @@ const MailDetailPage = () => {
     .join(" · ");
   useOrderQrScanner({
     orders: isScanReceive ? scanReceiveIndex : scanOrders,
-    enabled: !isOldDetail && !isReadOnlyRefusedCourier,
+    enabled: !isOldDetail && !isReadOnlyRefused,
     onMatch: (order, _rawValue, source) => {
       if (isScanReceive) receiveScannedOrder(order, source);
       else selectScannedOrder(order);
@@ -1471,129 +1418,44 @@ const MailDetailPage = () => {
   }, []);
 
   // ─── Pochtani qabul qilish (kuryer, menejer, rad etilgan pochta) ─────────
-  const handleReceive = useCallback(() => {
-    if (selectedIds.size === 0 || !postId) return;
-    const receivedIds = Array.from(selectedIds);
-
-    if (isEffectiveRefusedDetail) {
-      if (isRefusedActionBusy) return;
-      // Oddiy tafsilot faqat holatsiz havolada yoqilgan: rad etilgan rejimda u bo'sh id'li o'chiq so'rov
-      // (`refetch` uni baribir `post/orders/` ga yuborardi) — u yerda qatorlarni invalidatsiya yangilaydi.
-      const refreshRegularDetail = () => {
-        if (!isRefusedDetail) void refetchRegularDetail();
-      };
-      if (!isHqRefusedReceiver) {
-        // Filial menejeri (kuryer pochtasi) — avvalgidek.
-        apiRequest({
-          request: () =>
-            receiveCanceledPost.mutateAsync({
-              postId,
-              payload: { order_ids: receivedIds },
-            }),
-          successMessage: t("receiveRefusedSuccess"),
-          errorMessage: t("receiveRefusedError"),
-          onSuccess: () => {
-            hideHandledOrders(receivedIds);
-            clearSelection();
-            refreshRegularDetail();
-          },
-        });
-        return;
-      }
-      // HQ: faqat tanlanganlar qabul qilinadi, qolganlari shu pochtada qoladi (hech narsa o'zi qaytmaydi).
-      // Pochtada buyurtma qolmasa — pochta yopildi, kelingan ro'yxatga qaytiladi. Sonlar — javobdan.
-      apiRequest<CanceledPostActionResult>({
-        request: () =>
-          receiveCanceledPost.mutateAsync({
-            postId,
-            payload: { order_ids: receivedIds },
-          }),
-        successMessage: (result) => {
-          const value = count(result.orderIds.length || receivedIds.length);
-          if (result.postClosed === true) return t("receiveRefusedClosed", { value });
-          if (result.postClosed === false) {
-            const remaining = result.remainingOrderIds?.length ?? Math.max(0, orders.length - receivedIds.length);
-            return t("receiveRefusedPartial", { value, remaining: count(remaining) });
-          }
-          // Eski backend (`post_closed` / `post_status` yo'q) — avvalgi matn.
-          return t("receiveRefusedSuccess");
-        },
-        errorMessage: t("receiveRefusedError"),
-        onSuccess: (result) => {
-          hideHandledOrders(result.orderIds.length > 0 ? result.orderIds : receivedIds);
-          clearSelection();
-          refreshRegularDetail();
-          if (result.postClosed === true) handleBack();
-        },
-      });
-      return;
-    }
-
-    // Skan-qabul navbati bo'sh emas — qo'lda qabul (tanlanmaganlar qaytarishga) kutadi (tugma ham o'chiq).
-    if (isScanQueueBusyRef.current) return;
-
-    /**
-     * fix3b LC-11: backend tanlangan, lekin WAITING ga o'tmagan buyurtmalarni
-     * `not_received_order_ids` da qaytaradi. Ular "qabul qilindi" deb
-     * yashirilmaydi — ro'yxatda qoladi va ogohlantirishda sanab o'tiladi.
-     */
-    void receivePost
-      .mutateAsync({ postId, payload: { order_ids: receivedIds } })
-      .then((response) => {
-        const notReceivedIds = extractNotReceivedOrderIds(response);
-        const notReceivedSet = new Set(notReceivedIds);
-        const acceptedIds = receivedIds.filter((id) => !notReceivedSet.has(id));
-
-        if (acceptedIds.length > 0) {
-          notify.success(t("common:success"), {
-            description: notReceivedIds.length
-              ? t("receivePartialSuccess", { count: acceptedIds.length })
-              : t("receiveSuccess"),
-          });
-        }
-        if (notReceivedIds.length > 0) {
-          notify.warning(t("receiveNotReceivedTitle", { count: notReceivedIds.length }), {
-            description: t("receiveNotReceivedDescription", {
-              ids: notReceivedIds.map((id) => `#${id}`).join(", "),
-            }),
-            duration: 10000,
-          });
-        }
-
-        hideHandledOrders(acceptedIds);
-        clearSelection();
-        void refetchRegularDetail();
-      })
-      .catch((error: unknown) => {
-        // anKpzwxk (#621): o'tkazmani faqat manzil filial menejeri qabul qiladi — lokal matn (backend matniga
-        // tarmoqlanmaymiz), sahifa yangilanadi. `details.branch_id` o'qilmaydi.
-        const rejection = readBackendRejection(error);
-        if (rejection.reason === "post_receive_manager_only") {
-          const text = coverageRejectionText(t, rejection, { context: "receive", fallbackTitle: t("common:error") });
-          notify.error(text.title, { description: text.description });
-          void refetchRegularDetail();
-          return;
-        }
-        notify.error(t("common:error"), { description: getBackendErrorMessage(error) ?? t("receiveError") });
-      });
-  }, [
-    selectedIds,
+  // Oddiy tafsilot faqat holatsiz havolada yoqilgan: rad etilgan rejimda u bo'sh id'li o'chiq so'rov (`refetch` uni
+  // baribir `post/orders/` ga yuborardi) — u yerda qatorlarni invalidatsiya yangilaydi.
+  const refreshRegularDetail = useCallback(() => {
+    if (!isRefusedDetail) void refetchRegularDetail();
+  }, [isRefusedDetail, refetchRegularDetail]);
+  const handleReceived = useCallback(
+    (ids: string[]) => {
+      hideHandledOrders(ids);
+      clearSelection();
+      refreshRegularDetail();
+    },
+    [clearSelection, hideHandledOrders, refreshRegularDetail],
+  );
+  const orderIds = useMemo(() => orders.map((order) => order.id), [orders]);
+  const returnedByHq = navState?.returnedByHq === true;
+  const {
+    start: startReceive,
+    rest: receiveRest,
+    closeRest: closeReceiveRest,
+    submitRest: submitReceiveRest,
+  } = useReceiveFlow({
     postId,
-    hideHandledOrders,
-    isEffectiveRefusedDetail,
-    isRefusedActionBusy,
-    isRefusedDetail,
-    isHqRefusedReceiver,
-    receiveCanceledPost,
+    mode: !isEffectiveRefusedDetail ? "post" : isHqRefusedReceiver ? "refusedHq" : "refusedBranch",
+    orderIds,
+    selectedIds,
+    canReturnToCourier: !returnedByHq,
+    offerHqSend: canSendToHq,
     receivePost,
-    apiRequest,
-    clearSelection,
-    refetchRegularDetail,
-    count,
-    orders.length,
-    handleBack,
-    t,
-  ]);
+    receiveCanceledPost,
+    onHandled: handleReceived,
+    onClosed: handleBack,
+    onRejected: refreshRegularDetail,
+  });
+  const handleReceive = useCallback(() => {
+    // Skan-qabul navbati bo'sh emas — qo'lda qabul kutadi; rad etilgan pochtada ikki amal birga yurmaydi (tugma ham o'chiq).
+    if (isEffectiveRefusedDetail ? isRefusedActionBusy : isScanQueueBusyRef.current || receivePost.isPending) return;
+    startReceive();
+  }, [isEffectiveRefusedDetail, isRefusedActionBusy, receivePost.isPending, startReceive]);
 
   // ─── HQ: tanlanganlarni jo'natgan filialga qaytarish (tasdiq bilan) ───────
   const confirm = useConfirm();
@@ -1603,7 +1465,7 @@ const MailDetailPage = () => {
     const value = count(returnIds.length);
     const left = Math.max(0, orders.length - returnIds.length);
     // `confirm()` faqat `true/false` qaytaradi — javob shu yerga yoziladi (xato bo'lsa oyna ichida ko'rinadi).
-    const outcome: { result?: CanceledPostActionResult } = {};
+    const outcome: { result?: CanceledPostActionResult; late?: boolean } = {};
     const confirmed = await confirm({
       tone: "primary",
       icon: RotateCcw,
@@ -1628,9 +1490,22 @@ const MailDetailPage = () => {
       loadingLabel: t("detailPage.returnDialog.loading"),
       errorMessage: (error) => getBackendErrorMessage(error) ?? t("detailPage.returnDialog.error"),
       onConfirm: async () => {
-        outcome.result = await returnCanceledOrders.mutateAsync({ postId, payload: { order_ids: returnIds } });
+        try {
+          outcome.result = await returnCanceledOrders.mutateAsync({ postId, payload: { order_ids: returnIds } });
+        } catch (error) {
+          // Javob kechikdi — server davom etayotgan bo'lishi mumkin: oyna yopiladi, ro'yxat o'zi yangilanadi.
+          if (!isOutcomeUnknown(error)) throw error;
+          outcome.late = true;
+        }
       },
     });
+    if (outcome.late) {
+      notify.warning(t("detailPage.receiveResult.lateTitle"), {
+        description: t("detailPage.receiveResult.lateText"),
+        duration: 12_000,
+      });
+      return;
+    }
     const result = outcome.result;
     if (!confirmed || !result) return;
 
@@ -1792,7 +1667,8 @@ const MailDetailPage = () => {
       sentIds.forEach((id) => next.add(id));
       return next;
     });
-    clearSelection();
+    // Jo'natilmay qolganlari (qisman natija) tanlangan turadi — qayta jo'natiladi.
+    setManySelected(sentIds, false);
     const refreshed = await refetchRegularDetail();
     const remainingOrders =
       refreshed.data?.data?.allOrdersByPostId?.filter(
@@ -1802,7 +1678,7 @@ const MailDetailPage = () => {
     if (remainingOrders === 0) {
       returnTo(getMailTabPath("today"));
     }
-  }, [clearSelection, refetchRegularDetail, returnTo, selectedIds]);
+  }, [refetchRegularDetail, returnTo, selectedIds, setManySelected]);
 
   // ─── «Manzilni tanlang» oynasini ochish (jo'natish) ──────────────────────
   // Manzil filiallar (faol REGIONAL/HYBRID, menejeri bilan) bitta so'rovda. Avvalgi GET /branches +
@@ -2089,8 +1965,7 @@ const MailDetailPage = () => {
   );
 
   // ─── Yuklanish ────────────────────────────────────────────────────────────
-  if (regularLoading || refusedLoading || regionFallbackLoading || refusedRegionFallbackLoading)
-    return <MailDetailSkeleton />;
+  if (regularLoading || refusedLoading) return <MailDetailSkeleton />;
 
   // ─── Xato ─────────────────────────────────────────────────────────────────
   // Butun sahifa xatosi — faqat ko'rsatadigan ma'lumot YO'Q bo'lsa (birinchi yuklanish). Fon yangilanishi yiqilsa
@@ -2158,18 +2033,20 @@ const MailDetailPage = () => {
       : [mailNumber, ordersCountText]
   ).filter((part): part is string => Boolean(part));
   const showStatusBadge = !isCourier && headerStatus !== null;
-  const showReadOnlyBadge = !isCourier && isOldDetail;
+  const showReadOnlyBadge = !isCourier && (isOldDetail || isOutgoingRefused);
 
   // ─── Rejimlar (maket) ─────────────────────────────────────────────────────
   const isManager = role === "manager";
-  const isCourierHistory = isCourier && (isOldDetail || isReadOnlyRefusedCourier);
-  const showPrimaryAction = orders.length > 0 && !isOldDetail && !isReadOnlyRefusedCourier && canShowActionButton;
+  const isCourierHistory = isCourier && (isOldDetail || isReadOnlyRefused);
+  const showPrimaryAction = orders.length > 0 && !isOldDetail && !isReadOnlyRefused && canShowActionButton;
   const primaryIsReceive = shouldReceiveCurrentPost || isEffectiveRefusedDetail;
   const selectedCount = selectedIds.size;
   const selectedValue = count(selectedCount);
   const totalSum = orders.reduce((sum, order) => sum + (Number(order.total_price) || 0), 0);
   const selectedSum = selectedOrders.reduce((sum, order) => sum + (Number(order.total_price) || 0), 0);
 
+  /** Telefonda qabul tugmasi doim ko'rinib turadi — pastki menyu ustidagi panelda (xodimda ham, 2026-12-19). */
+  const phoneReceivePanel = isPhone && showPrimaryAction && (isCourier || primaryIsReceive);
   const primaryButton = showPrimaryAction ? (
     <SendButton
       selectedCount={selectedCount}
@@ -2183,7 +2060,7 @@ const MailDetailPage = () => {
         isScanQueueBusy
       }
       isBusy={primaryIsReceive ? isReceiving : isCheckingCouriers}
-      block={isCourier && isPhone}
+      block={phoneReceivePanel}
     />
   ) : null;
   // HQ, filial jo'natgan rad etilgan pochta: ikkinchi (secondary) amal — faqat tanlanganlarni qaytarish.
@@ -2273,7 +2150,7 @@ const MailDetailPage = () => {
           </Button>
         )
       : null
-    : isReadOnlyRefusedCourier
+    : isReadOnlyRefused
       ? isPhone || orders.length === 0
         ? null
         : printAll
@@ -2283,7 +2160,7 @@ const MailDetailPage = () => {
             <div className="flex flex-wrap items-center gap-2 max-md:w-full max-md:flex-col max-md:items-stretch">
               {renderPrintSelected("max-md:w-full")}
               {returnButton}
-              {primaryButton}
+              {phoneReceivePanel ? null : primaryButton}
             </div>
           );
 
@@ -2310,12 +2187,16 @@ const MailDetailPage = () => {
       : undefined;
   // HQ rad etilgan pochtasi: tanlanmaganlar pochtada qoladi (qaytarish tugmasi bo'lsa — u ham faqat tanlanganlarga).
   const refusedSelectionHintKey = !isHqRefusedFlow
-    ? "detailPage.selectionHintRefused"
+    ? returnedByHq
+      ? "detailPage.selectionHintRefusedHq"
+      : "detailPage.selectionHintRefused"
     : canReturnToSender
       ? "detailPage.selectionHintRefusedHqReturn"
       : "detailPage.selectionHintRefusedHq";
   const refusedAlertTextKey = !isHqRefusedFlow
-    ? "detailPage.refusedAlertText"
+    ? returnedByHq
+      ? "detailPage.refusedAlertTextHq"
+      : "detailPage.refusedAlertText"
     : canReturnToSender
       ? "detailPage.refusedAlertTextHqReturn"
       : "detailPage.refusedAlertTextHq";
@@ -2407,11 +2288,20 @@ const MailDetailPage = () => {
           title={
             refusedFromBranch
               ? t("detailPage.refusedAlertTitleBranch", { branch: senderBranchName })
-              : t("detailPage.refusedAlertTitle")
+              : t(returnedByHq ? "detailPage.refusedAlertTitleHqReturned" : "detailPage.refusedAlertTitle")
           }
           titleBlock
         >
           {t(refusedAlertTextKey)}
+        </DetailAlert>
+      ) : null}
+
+      {showPrimaryAction && isEffectiveRefusedDetail && !canReceiveRefusedPost ? (
+        // Filial registratori (va qabul huquqi yo'q boshqa xodim): tugma o'chiq turadi — sababi yozuvda.
+        <DetailAlert tone="warning" icon={Lock} role="note" titleBlock title={t("detailPage.refusedNoAccessTitle")}>
+          <span data-testid="mail-refused-no-access" className="text-[13px]">
+            {t("detailPage.refusedNoAccessText")}
+          </span>
         </DetailAlert>
       ) : null}
 
@@ -2432,7 +2322,7 @@ const MailDetailPage = () => {
         selectedCount={selectedCount}
         homeStats={homeStats}
         centerStats={centerStats}
-        showSelectionCard={!isOldDetail && !isReadOnlyRefusedCourier}
+        showSelectionCard={!isOldDetail && !isReadOnlyRefused}
         layout={isCourier ? "courier" : "staff"}
         leadCard={
           isScanReceive
@@ -2440,7 +2330,7 @@ const MailDetailPage = () => {
             : isCourier
               ? isOldDetail
                 ? "total"
-                : isReadOnlyRefusedCourier
+                : isReadOnlyRefused
                   ? "refused"
                   : "selected"
               : undefined
@@ -2467,7 +2357,7 @@ const MailDetailPage = () => {
         // superadmin va jo'natilmagan (NEW) pochtada — backend bilan bir xil.
         canDelete={canDeleteFromPost}
         variant={isOldDetail ? "history" : "default"}
-        readOnly={isOldDetail || isReadOnlyRefusedCourier}
+        readOnly={isOldDetail || isReadOnlyRefused}
         title={ordersTitle}
         ariaLabel={ordersAria}
         headerExtra={readOnlyBadge}
@@ -2489,10 +2379,12 @@ const MailDetailPage = () => {
                 {t("detailPage.receiveDestinationOnly")}
               </span>
             </>
-          ) : isReadOnlyRefusedCourier ? (
+          ) : isReadOnlyRefused ? (
             <>
               <Info aria-hidden="true" size={16} className="shrink-0 text-text-subtle" />
-              <span className="min-w-0">{t("detailPage.courierRefusedNote")}</span>
+              <span className="min-w-0">
+                {t(isOutgoingRefused ? "detailPage.outgoingRefusedNote" : "detailPage.courierRefusedNote")}
+              </span>
             </>
           ) : requestedOrders.length > 0 ? (
             <>
@@ -2509,7 +2401,7 @@ const MailDetailPage = () => {
         onRequestReturn={canRequestReturn ? (order) => void handleRequestReturn(order) : undefined}
         requestingOrderId={requestOrderReturn.isPending ? (requestOrderReturn.variables?.orderId ?? null) : null}
         requestReturnDisabled={receivePost.isPending || requestOrderReturn.isPending || isScanQueueBusy}
-        phoneHeaderAction={isReadOnlyRefusedCourier && isPhone && orders.length > 0 ? printAll : undefined}
+        phoneHeaderAction={isReadOnlyRefused && isPhone && orders.length > 0 ? printAll : undefined}
         phoneSelectionAction={isCourier && isPhone ? renderPrintSelected("shrink-0", true) : undefined}
         printLabel={isCourier ? (order) => t("detailPage.printRowLabel", { id: order.id }) : undefined}
         search={
@@ -2537,6 +2429,20 @@ const MailDetailPage = () => {
           ) : undefined
         }
         duplicateNote={duplicatesMode && duplicateGroups.length > 0 ? duplicateNote : undefined}
+        empty={
+          isAllBatchesDetail ? undefined : (
+            <EmptyState
+              icon={PackageOpen}
+              title={t("detailPage.emptyPostTitle")}
+              description={t("detailPage.emptyPostText")}
+              action={
+                <Button variant="secondary" leftIcon={ArrowLeft} onClick={handleBack}>
+                  {t("detailPage.emptyPostBack")}
+                </Button>
+              }
+            />
+          )
+        }
       />
 
       {/* Tanlanganlarni pochtadan o'chirish (superadmin, NEW pochta). */}
@@ -2560,8 +2466,11 @@ const MailDetailPage = () => {
         </div>
       ) : null}
 
-      {/* Kuryer telefoni: «Pochtani qabul qilish — n ta» pastki menyu ustidagi panelda (maket `courier-mails-detail-receive`). */}
-      {isCourier && isPhone && primaryButton ? (
+      {/*
+        Telefon: «Pochtani qabul qilish — n ta» pastki menyu ustidagi panelda (maket `courier-mails-detail-receive`).
+        Xodimda ham: tugma sarlavhada qolsa, uzun ro'yxatni belgilagach tepaga qaytish kerak edi.
+      */}
+      {phoneReceivePanel ? (
         <>
           <div aria-hidden="true" className="h-[72px] shrink-0" />
           <div className="fixed inset-x-0 bottom-[var(--shell-bottomnav-h)] z-30 border-t border-border bg-surface px-4 py-3">
@@ -2604,6 +2513,13 @@ const MailDetailPage = () => {
           }}
         />
       ) : null}
+
+      <ReceiveRestDialog
+        value={receiveRest}
+        busy={receivePost.isPending || receiveCanceledPost.isPending}
+        onClose={closeReceiveRest}
+        onSubmit={(choice) => void submitReceiveRest(choice)}
+      />
 
       <DeleteFromPostDialog
         open={isDeleteConfirmOpen}

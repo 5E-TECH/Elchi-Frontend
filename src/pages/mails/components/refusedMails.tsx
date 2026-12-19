@@ -44,7 +44,7 @@ const VIEW_PARAM = "view";
  *
  * Tepada — «N ta bekor hali jo'natilmagan» eslatmasi (`UnsentCancelledNote`: kuryer va jo'nata oladigan menejer).
  * Ochish: `/mails/:id` + `{ fromTab: "refused", type: "refused", fallbackRegionId, fallbackRegionName }`; jo'natilgani —
- * `direction: "outgoing"` bilan (sahifa faqat ko'rish uchun ochiladi).
+ * `direction: "outgoing"` bilan (sahifa faqat ko'rish uchun ochiladi), qabul qilingani — tarixi (`view: "old"`).
  */
 const RefusedMails = ({ layout }: MailsTabBodyProps) => {
   const { t, i18n } = useTranslation(["mailsShell", "mails"]);
@@ -98,10 +98,12 @@ const RefusedMails = ({ layout }: MailsTabBodyProps) => {
       to: `/mails/${row.id}`,
       state: {
         fromTab: "refused",
-        type: "refused",
+        // Qabul qilingan pochtada ochiq buyurtma qolmaydi — tarixi («Eski» dagidek) ochiladi.
+        ...(row.closed ? { view: "old" } : { type: "refused" }),
         fallbackRegionId: row.regionId,
         fallbackRegionName: row.regionName,
         ...(isSentView ? { direction: "outgoing" } : {}),
+        ...(row.returnedByHq ? { returnedByHq: true } : {}),
       },
     }),
     [isSentView],

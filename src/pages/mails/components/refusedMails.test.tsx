@@ -415,6 +415,17 @@ describe("RefusedMails — filial menejeri: «Qabul qilish kerak | Bosh ofisga j
     });
   });
 
+  it("qabul qilingan pochta — tarixi ochiladi (ochiq bekorlar ro'yxati u yerda bo'sh)", async () => {
+    const user = userEvent.setup();
+    getOutgoingMock.mockReturnValue(loaded(SENT));
+    renderRefused("card", "manager", managerState("REGIONAL"));
+    await user.click(screen.getByRole("radio", { name: "Bosh ofisga jo'natilgan · 1" }));
+    await user.click(within(screen.getByRole("list", { name: "Rad etilgan pochtalar" })).getAllByRole("link")[1]);
+    const state = JSON.parse(screen.getByTestId("location-state").textContent ?? "null");
+    expect(state).toMatchObject({ fromTab: "refused", view: "old", direction: "outgoing" });
+    expect(state).not.toHaveProperty("type");
+  });
+
   it("jo'natilgani yo'q — nima ko'rinishi aytiladi; Bosh ofis xodimida guruh ham, so'rov ham yo'q", async () => {
     const user = userEvent.setup();
     getRefusedMailsMock.mockReturnValue(loaded(MAILS));

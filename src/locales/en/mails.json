@@ -402,6 +402,60 @@
       "error": "Could not move the post",
       "noOtherBranch": "There is no other active branch in this region."
     },
+    "outgoingRefusedNote": "Sent to HQ — HQ receives it, you can only view it.",
+    "refusedAlertTitleHqReturned": "Scan the QR codes of the orders returned by HQ.",
+    "refusedNoAccessTitle": "You can't receive this mail",
+    "refusedNoAccessText": "Refused mail is received by the branch manager. If the parcels have arrived, give the manager this mail number.",
+    "emptyPostTitle": "No orders left in this mail",
+    "emptyPostText": "The orders were received, returned or moved to another mail.",
+    "emptyPostBack": "Back to the list",
+    "sendPartial": {
+      "title": "Sent: {{done}}, not sent: {{failed}}",
+      "text": "{{orders}}. They are still in this mail — send them again.",
+      "already": "These orders were already sent to this branch"
+    },
+    "receiveRest": {
+      "title": "Orders not ticked: {{value}}",
+      "description": "The ticked ones ({{value}}) will be received. What should happen to the rest?",
+      "legend": "Unticked orders: {{value}}",
+      "later": {
+        "title": "The rest later",
+        "hint": "They stay in the mail — receive them here when the parcels arrive."
+      },
+      "missing": {
+        "title": "The rest did not arrive",
+        "hint": "They are marked as not arrived and a return request is sent. Choose this only if the parcels really did not come."
+      },
+      "stay": {
+        "title": "Keep the rest in this mail",
+        "hint": "If the courier has not handed them over yet, receive them later from this mail."
+      },
+      "courier": {
+        "title": "Return to the courier",
+        "hint": "They go back to the courier's “Refused” section marked “Branch did not accept”."
+      },
+      "submit": "Receive — {{value}}",
+      "loading": "Receiving…"
+    },
+    "receiveResult": {
+      "title": "Orders received: {{value}}",
+      "already": "These orders were already received",
+      "all": "All orders in the mail were received.",
+      "later": "Still in the mail: {{value}} — receive them later.",
+      "missing": "Marked as not arrived: {{value}}.",
+      "stay": "Still in this mail: {{value}}.",
+      "courier": "Returned to the courier: {{value}}.",
+      "failedTitle": "Orders not received: {{value}}",
+      "failedText": "{{orders}}. The list will refresh — if they remain, select them again.",
+      "failedMixedTitle": "Orders not processed: {{value}}",
+      "lateTitle": "The reply is late — checking the result",
+      "offlineTitle": "Connection lost — result unknown",
+      "lateText": "The action may still be running on the server. The list refreshes by itself — if an order remains, press again.",
+      "busyTitle": "Another employee is receiving this mail right now",
+      "busyText": "Please wait a moment — the list refreshes by itself.",
+      "sendToHq": "Send to HQ",
+      "sendToHqText": "Now send them to HQ."
+    },
     "returnDialog": {
       "title": "Return orders to the branch",
       "description": "The selected orders ({{value}}) will go back to the branch that sent this mail.",

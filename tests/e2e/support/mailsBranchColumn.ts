@@ -49,7 +49,15 @@ const OLD = [
   mail("100", "received", "1", "Sherzod Alimov", ["1", "Toshkent shahri"]),
   mail("99", "sent", "40", null, ["12", "Jizzax"]),
 ];
-const REFUSED = [mail("98", "canceled", "16", "Bekzod Normurodov", ["8", "Samarqand"])];
+/** Bosh ofisga kelgan bekor pochta: qabul joyi — Bosh ofis, jo'natgan filial va odam — `sender` (2026-12-19). */
+const REFUSED = [
+  {
+    ...mail("98", "canceled", "1", null, ["8", "Samarqand"]),
+    sender: { id: "51", name: "Bekzod Normurodov", role: "manager", branch: { id: "16", name: "Urgut filiali" } },
+    destination_branch: { id: "1", name: "HQ Toshkent" },
+    returned_from_post_id: null,
+  },
+];
 
 export const mockMailsBranchColumn = async (
   page: Page,
@@ -151,7 +159,10 @@ const noHorizontalScroll = async (page: Page) =>
     true,
   );
 
-/** 1440 / 768: superadmin «Eski» va «Rad etilgan» — «Filial» ustuni (planshetda viloyat ostida), «Kuryer» yo'q. */
+/**
+ * 1440 / 768: superadmin «Eski» — «Filial» ustuni (planshetda viloyat ostida), «Kuryer» yo'q; «Rad etilgan» — «Kimdan»
+ * (jo'natgan filial va odam): qabul joyi u yerda doim Bosh ofis edi.
+ */
 export const runBranchColumnTable = async (
   page: Page,
   theme: "light" | "dark",
@@ -186,10 +197,12 @@ export const runBranchColumnTable = async (
   await expect(refused.getByRole("link", { name: "№98", exact: true })).toBeVisible({
     timeout: 30_000,
   });
-  if (width === 1440)
-    await expect(refused.getByRole("columnheader", { name: "Filial" })).toBeVisible();
+  if (width === 1440) {
+    await expect(refused.getByRole("columnheader", { name: "Kimdan" })).toBeVisible();
+    await expect(refused.getByRole("columnheader", { name: "Filial" })).toHaveCount(0);
+  }
   await expect(refused.getByText("Urgut filiali").locator("visible=true")).toHaveCount(1);
-  await expect(refused.getByText("Bekzod Normurodov")).toHaveCount(0);
+  await expect(refused.getByText("Bekzod Normurodov").locator("visible=true")).toHaveCount(1);
   await shot(page, `mails-branch-refused-${width}-${theme}`);
 
   expect(branchRequests.length).toBeGreaterThan(0);

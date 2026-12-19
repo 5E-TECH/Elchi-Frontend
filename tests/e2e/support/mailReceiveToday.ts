@@ -198,7 +198,7 @@ export const runReceiveRemovesTodayMail = async (page: Page, role: "manager" | "
     .first()
     .click();
 
-  await expect.poll(() => receives).toEqual([{ order_ids: ["3101", "3102"] }]);
+  await expect.poll(() => receives).toEqual([{ order_ids: ["3101", "3102"], not_arrived_order_ids: [] }]);
   await expect(page.getByText("Aliyev Vali").locator("visible=true")).toHaveCount(0);
 
   await page

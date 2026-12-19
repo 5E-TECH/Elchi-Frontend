@@ -402,6 +402,60 @@
       "error": "Pochtani o'tkazib bo'lmadi",
       "noOtherBranch": "Bu viloyatda boshqa faol filial yo'q."
     },
+    "outgoingRefusedNote": "Bosh ofisga jo'natilgan — uni Bosh ofis qabul qiladi, sizda faqat ko'rish.",
+    "refusedAlertTitleHqReturned": "Bosh ofis qaytargan buyurtmalarning QR kodini skanerlang.",
+    "refusedNoAccessTitle": "Bu pochtani siz qabul qila olmaysiz",
+    "refusedNoAccessText": "Bekor pochtani filial menejeri qabul qiladi. Posilkalar kelgan bo'lsa, menejerga shu pochta raqamini ayting.",
+    "emptyPostTitle": "Bu pochtada buyurtma qolmagan",
+    "emptyPostText": "Buyurtmalar qabul qilingan, qaytarilgan yoki boshqa pochtaga o'tgan.",
+    "emptyPostBack": "Ro'yxatga qaytish",
+    "sendPartial": {
+      "title": "{{done}} ta buyurtma jo'natildi, {{failed}} tasi jo'natilmadi",
+      "text": "{{orders}}. Ular shu pochtada qoldi — qayta jo'nating.",
+      "already": "Bu buyurtmalar shu filialga avval jo'natilgan"
+    },
+    "receiveRest": {
+      "title": "{{value}} ta buyurtma belgilanmagan",
+      "description": "Belgilangan {{value}} tasi qabul qilinadi. Qolganlari bilan nima qilamiz?",
+      "legend": "Belgilanmagan {{value}} ta buyurtma",
+      "later": {
+        "title": "Qolgani keyin",
+        "hint": "Pochtada turadi — posilkalar kelganda shu yerdan qabul qilasiz."
+      },
+      "missing": {
+        "title": "Qolgani kelmagan",
+        "hint": "«Kelmagan» deb belgilanadi va qaytarish so'rovi yuboriladi. Posilka chindan kelmagan bo'lsagina tanlang."
+      },
+      "stay": {
+        "title": "Qolgani pochtada tursin",
+        "hint": "Kuryer ularni hali topshirmagan bo'lsa — keyin shu pochtadan qabul qilasiz."
+      },
+      "courier": {
+        "title": "Kuryerga qaytarish",
+        "hint": "Kuryerning «Rad etilgan» bo'limiga «Filial qabul qilmadi» belgisi bilan qaytadi."
+      },
+      "submit": "Qabul qilish — {{value}} ta",
+      "loading": "Qabul qilinmoqda…"
+    },
+    "receiveResult": {
+      "title": "{{value}} ta buyurtma qabul qilindi",
+      "already": "Bu buyurtmalar avval qabul qilingan",
+      "all": "Pochtadagi hamma buyurtma qabul qilindi.",
+      "later": "{{value}} tasi pochtada qoldi — keyin qabul qilasiz.",
+      "missing": "{{value}} tasi «kelmagan» deb belgilandi.",
+      "stay": "{{value}} tasi shu pochtada qoldi.",
+      "courier": "{{value}} tasi kuryerga qaytarildi.",
+      "failedTitle": "{{value}} ta buyurtma qabul qilinmadi",
+      "failedText": "{{orders}}. Ro'yxat yangilanadi — qolgan bo'lsa, qayta belgilang.",
+      "failedMixedTitle": "{{value}} ta buyurtma bajarilmadi",
+      "lateTitle": "Javob kechikdi — natija tekshirilmoqda",
+      "offlineTitle": "Aloqa uzildi — natija noma'lum",
+      "lateText": "Amal serverda davom etayotgan bo'lishi mumkin. Ro'yxat o'zi yangilanadi — buyurtma qolsa, qayta bosing.",
+      "busyTitle": "Bu pochtani hozir boshqa xodim qabul qilyapti",
+      "busyText": "Biroz kuting — ro'yxat o'zi yangilanadi.",
+      "sendToHq": "Bosh ofisga jo'natish",
+      "sendToHqText": "Endi ularni Bosh ofisga jo'nating."
+    },
     "returnDialog": {
       "title": "Buyurtmalarni filialga qaytarish",
       "description": "Tanlangan {{value}} ta buyurtma pochtani jo'natgan filialga qaytariladi.",

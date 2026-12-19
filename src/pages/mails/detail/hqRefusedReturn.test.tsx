@@ -101,6 +101,9 @@ const result = (overrides: Partial<CanceledPostActionResult>): CanceledPostActio
   postClosed: false,
   branchId: HQ_BRANCH_ID,
   returnBranchId: null,
+  alreadyReceivedOrderIds: [],
+  returnedOrderIds: [],
+  failed: [],
   ...overrides,
 });
 
@@ -346,31 +349,6 @@ describe("MailDetailPage — HQ: «Filialga qaytarish»", () => {
     expect(returnButton()).toBeNull();
   });
 
-  it("filial (REGIONAL) menejeri: qaytarish yo'q, qabul — avvalgi matn bilan, sahifada qoladi", async () => {
-    const user = userEvent.setup();
-    setup(["101", "102"]);
-    mocks.receive.mockResolvedValue(
-      result({ orderIds: ["101"], postStatus: "canceled_received", postClosed: true }),
-    );
-    renderPage("manager", "REGIONAL");
-
-    // Filial menejeriga yordamchi so'rov yuborilmaydi.
-    expect(mocks.useMailDetail.mock.calls.every(([postId]) => postId === "")).toBe(true);
-    expect(returnButton()).toBeNull();
-    expect(screen.getByRole("note")).toHaveTextContent(
-      "Mos buyurtmalar ro'yxatda avtomatik tanlanadi, so'ng «Pochtani qabul qilish» tugmasini bosing.",
-    );
-    expect(screen.getByRole("note")).not.toHaveTextContent("shu pochtada qoladi");
-
-    await selectRow(user, "101");
-    await user.click(screen.getByRole("button", { name: "Pochtani qabul qilish — 1 ta" }));
-
-    expect(
-      await screen.findByText("Rad etilgan pochta muvaffaqiyatli qabul qilindi."),
-    ).toBeInTheDocument();
-    expect(screen.getByTestId("location")).toHaveTextContent(`/mails/${POST_ID}`);
-  });
-
   it("tasdiq oynasi: HQ → filial, oqibatlar; faqat tanlangan `order_ids` yuboriladi, qaytarilganlar yashiriladi", async () => {
     const user = userEvent.setup();
     setup(["101", "102", "103"]);
@@ -481,6 +459,131 @@ describe("MailDetailPage — HQ: «Filialga qaytarish»", () => {
 });
 
 /** Ega qarori 2026-11-09: rad etilgan pochtada ham qidiruv (takroriy telefonlar bannerisiz); kuryerda yo'q. */
+/** Filial menejeri kuryer qaytargan pochtani qabul qiladi (2026-12-19). */
+describe("MailDetailPage — filial: kuryerning bekor pochtasi", () => {
+  beforeEach(() => {
+    mocks.receive.mockReset();
+    mocks.returnOrders.mockReset();
+    mocks.refetchDetail.mockReset();
+    mocks.apiGet.mockReset();
+  });
+
+  const restDialog = () => screen.findByRole("dialog", { name: "1 ta buyurtma belgilanmagan" });
+
+  it("⭐ belgilanmagani bor — oyna so'raydi; sukut «pochtada tursin»: aniq bo'sh `return_order_ids`, sahifada qoladi", async () => {
+    const user = userEvent.setup();
+    setup(["101", "102"]);
+    mocks.receive.mockResolvedValue(result({ orderIds: ["101"], remainingOrderIds: ["102"] }));
+    renderPage("manager", "REGIONAL");
+
+    // Filial menejeriga yordamchi so'rov yuborilmaydi, «Filialga qaytarish» ham yo'q.
+    expect(mocks.useMailDetail.mock.calls.every(([postId]) => postId === "")).toBe(true);
+    expect(returnButton()).toBeNull();
+
+    await selectRow(user, "101");
+    await user.click(screen.getByRole("button", { name: "Pochtani qabul qilish — 1 ta" }));
+    const dialog = await restDialog();
+    expect(mocks.receive).not.toHaveBeenCalled();
+    expect(within(dialog).getByRole("radio", { name: "Qolgani pochtada tursin" })).toBeChecked();
+    await user.click(within(dialog).getByRole("button", { name: "Qabul qilish — 1 ta" }));
+
+    await waitFor(() =>
+      expect(mocks.receive).toHaveBeenCalledWith({
+        postId: POST_ID,
+        payload: { order_ids: ["101"], return_order_ids: [] },
+      }),
+    );
+    expect(await screen.findByText("1 ta buyurtma qabul qilindi")).toBeInTheDocument();
+    expect(screen.getByText(/1 tasi shu pochtada qoldi\./)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Bosh ofisga jo'natish" })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("checkbox", { name: "№101 ni tanlash" })).toBeNull());
+    expect(screen.getByRole("checkbox", { name: "№102 ni tanlash" })).toBeInTheDocument();
+    expect(screen.getByTestId("location")).toHaveTextContent(`/mails/${POST_ID}`);
+  });
+
+  it("«Kuryerga qaytarish» — belgilanmaganlar aniq yuboriladi; pochta yopilsa ro'yxatga qaytiladi", async () => {
+    const user = userEvent.setup();
+    setup(["101", "102"]);
+    mocks.receive.mockResolvedValue(
+      result({ orderIds: ["101"], returnedOrderIds: ["102"], postStatus: "canceled_received", postClosed: true }),
+    );
+    renderPage("manager", "REGIONAL");
+
+    await selectRow(user, "101");
+    await user.click(screen.getByRole("button", { name: "Pochtani qabul qilish — 1 ta" }));
+    const dialog = await restDialog();
+    await user.click(within(dialog).getByRole("radio", { name: "Kuryerga qaytarish" }));
+    await user.click(within(dialog).getByRole("button", { name: "Qabul qilish — 1 ta" }));
+
+    expect(await screen.findByTestId("refused-list")).toBeInTheDocument();
+    expect(mocks.receive).toHaveBeenCalledWith({
+      postId: POST_ID,
+      payload: { order_ids: ["101"], return_order_ids: ["102"] },
+    });
+    expect(screen.getByText(/1 tasi kuryerga qaytarildi\./)).toBeInTheDocument();
+  });
+
+  it("bajarilmay qolgani — ro'yxatda turadi, sababi bilan aytiladi", async () => {
+    const user = userEvent.setup();
+    setup(["101", "102"]);
+    mocks.receive.mockResolvedValue(
+      result({
+        orderIds: ["101"],
+        remainingOrderIds: ["102"],
+        failed: [{ orderId: "102", reason: "changed", message: "x" }],
+      }),
+    );
+    renderPage("manager", "REGIONAL");
+
+    await user.click(screen.getByRole("checkbox", { name: "Barcha buyurtmalarni tanlash" }));
+    await user.click(screen.getByRole("button", { name: "Pochtani qabul qilish — 2 ta" }));
+
+    expect(await screen.findByText("1 ta buyurtma qabul qilinmadi")).toBeInTheDocument();
+    expect(screen.getByText(/№102 — shu orada boshqa xodim o'zgartirdi\./)).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "№102 ni tanlash" })).toBeInTheDocument();
+  });
+
+  it("Bosh ofis qaytargan pochta: kuryer yo'q — oynasiz qabul, qolgani pochtada", async () => {
+    const user = userEvent.setup();
+    setup(["101", "102"]);
+    mocks.receive.mockResolvedValue(result({ orderIds: ["101"], remainingOrderIds: ["102"] }));
+    renderPage("manager", "REGIONAL", { returnedByHq: true });
+
+    expect(screen.getByText("Bosh ofis qaytargan buyurtmalarning QR kodini skanerlang.")).toBeInTheDocument();
+    await selectRow(user, "101");
+    await user.click(screen.getByRole("button", { name: "Pochtani qabul qilish — 1 ta" }));
+    await waitFor(() =>
+      expect(mocks.receive).toHaveBeenCalledWith({
+        postId: POST_ID,
+        payload: { order_ids: ["101"], return_order_ids: [] },
+      }),
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("Bosh ofisga jo'natilgani (`direction: outgoing`) — faqat ko'rish: qabul yo'q, qayerdaligi aytiladi", () => {
+    setup(["101", "102"]);
+    renderPage("manager", "REGIONAL", { direction: "outgoing" });
+
+    expect(screen.queryByRole("button", { name: /Pochtani qabul qilish/ })).toBeNull();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(
+      screen.getByText("Bosh ofisga jo'natilgan — uni Bosh ofis qabul qiladi, sizda faqat ko'rish."),
+    ).toBeInTheDocument();
+  });
+
+  it("⭐ bo'sh pochta — begona buyurtmalar emas, sababi va «Ro'yxatga qaytish»", async () => {
+    const user = userEvent.setup();
+    setup([]);
+    renderPage("manager", "REGIONAL", { fallbackRegionId: "14", fallbackRegionName: "Samarqand" });
+
+    expect(screen.getByText("Bu pochtada buyurtma qolmagan")).toBeInTheDocument();
+    expect(mocks.apiGet).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Ro'yxatga qaytish" }));
+    expect(await screen.findByTestId("refused-list")).toBeInTheDocument();
+  });
+});
+
 describe("MailDetailPage — rad etilgan pochtada qidiruv", () => {
   const searchbox = () => screen.getByRole("searchbox", { name: "Pochtadagi buyurtmalarni qidirish" });
   const rowIds = () =>

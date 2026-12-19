@@ -16,8 +16,32 @@ import { cx } from "../../../../shared/lib/cx";
 import { formatNumberLocalized } from "../../../../shared/lib/formatMoney";
 import { formatPhone } from "../../../../shared/lib/formatPhone";
 import { notify } from "../../../../shared/lib/notify";
+import { describeOrderIssues, readFailedOrders } from "../../../../shared/lib/orderIssues";
 import { Badge, Button, Dialog, EmptyState, ErrorState, SegmentedControl } from "../../../../shared/ui/primitives";
 import { DetailAlert } from "../../../new_orders/components/detail/DetailAlert";
+
+const idList = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);
+
+const movedAndSent = (response: unknown) => {
+  const data = (response as { data?: { moved_order_ids?: unknown; already_sent_order_ids?: unknown } | null } | undefined)
+    ?.data;
+  return { moved: idList(data?.moved_order_ids), already: idList(data?.already_sent_order_ids) };
+};
+
+/** Endi bu pochtada yo'qlari: hozir va avval ketganlari. Javobda ro'yxat bo'lmasa (eski backend) — ketmaganlardan boshqasi. */
+const sentIdsOf = (response: unknown, orderIds: readonly string[]): string[] => {
+  const { moved, already } = movedAndSent(response);
+  const sent = [...new Set([...moved, ...already])];
+  if (sent.length > 0) return sent;
+  const failed = new Set(readFailedOrders(response).map((issue) => issue.orderId));
+  return orderIds.filter((id) => !failed.has(id));
+};
+
+/** Hammasi shu filialga avval jo'natilgan (qayta bosish). */
+const isAlreadySent = (response: unknown): boolean => {
+  const { moved, already } = movedAndSent(response);
+  return already.length > 0 && moved.length === 0 && readFailedOrders(response).length === 0;
+};
 
 /** Jo'natish manzili turi: filial (menejer qabul qiladi) yoki HQ kuryeri (to'g'ridan-to'g'ri, qaytarilmaydi). */
 export type SendKind = "branch" | "courier";
@@ -197,6 +221,19 @@ const SendPostModal = memo(
     const selectedCourier = courierList.find((item) => item.courier_user_id === courierId) ?? null;
     const courierName = (courier: CourierDestination) => courier.name || courier.courier_user_id;
 
+    /** Bir qismi ketmadi: «27 ta jo'natildi, 2 tasi jo'natilmadi» va sababi — ular pochtada (va tanlovda) qoladi. */
+    const partialWarning = (data: unknown) => {
+      const failed = readFailedOrders(data);
+      if (failed.length === 0) return null;
+      return {
+        title: t("detailPage.sendPartial.title", {
+          done: formatNumberLocalized(sentIdsOf(data, orderIds).length, { language }),
+          failed: formatNumberLocalized(failed.length, { language }),
+        }),
+        description: t("detailPage.sendPartial.text", { orders: describeOrderIssues(t, failed) }),
+      };
+    };
+
     const submitBranch = () => {
       if (!branchId || isPending) return;
 
@@ -212,13 +249,18 @@ const SendPostModal = memo(
             postId,
             payload: { destinationBranchId: branchId, orderIds },
           }),
-        successMessage: t("sendBranchSuccess", { name: branch.name ?? "" }),
+        successMessage: (data) =>
+          isAlreadySent(data)
+            ? t("detailPage.sendPartial.already")
+            : t("sendBranchSuccess", { name: branch.name ?? "" }),
+        partialWarning,
         errorMessage: t("sendError"),
         onSuccess: (data) => {
           const destinationPosts = data?.data?.destination_posts;
           reset();
-          onBranchDispatched?.(Array.isArray(destinationPosts) ? destinationPosts : undefined);
-          onSuccess(orderIds);
+          // Hozir hech narsa ketmagan (hammasi avval jo'natilgan) — chiqariladigan yangi chek yo'q.
+          if (!isAlreadySent(data)) onBranchDispatched?.(Array.isArray(destinationPosts) ? destinationPosts : undefined);
+          onSuccess(sentIdsOf(data, orderIds));
           onClose();
         },
       });
@@ -238,11 +280,11 @@ const SendPostModal = memo(
           const moved = data?.data?.moved_orders_count ?? orderCount;
           return t("sendCourierSuccess", { value: formatNumberLocalized(moved, { language }), count: moved, name });
         },
+        partialWarning,
         errorMessage: t("sendError"),
         onSuccess: (data) => {
-          const moved = data?.data?.moved_order_ids;
           reset();
-          onSuccess(Array.isArray(moved) && moved.length > 0 ? moved.map(String) : orderIds);
+          onSuccess(sentIdsOf(data, orderIds));
           onClose();
         },
       });

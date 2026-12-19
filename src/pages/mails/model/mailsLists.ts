@@ -42,6 +42,8 @@ export type MailsTableRow = {
   destination?: string | null;
   /** Ish tugagan (qabul qilingan) — ochiqlaridan keyin turadi. */
   closed?: boolean;
+  /** Bosh ofis filialga qaytargan bekor pochta — kuryeri yo'q. */
+  returnedByHq?: boolean;
 };
 
 /** Pochta qatori: jadval ustunlari + tafsilotga o'tishdagi zaxira viloyat (`fix3` dispatch). */

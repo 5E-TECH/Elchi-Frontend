@@ -351,6 +351,9 @@ describe("MailDetailPage — bekor qilingan pochta (o'zgarmagan)", () => {
       postClosed: true,
       branchId: "1",
       returnBranchId: null,
+      alreadyReceivedOrderIds: [],
+      returnedOrderIds: [],
+      failed: [],
     });
   });
 
@@ -381,6 +384,8 @@ describe("MailDetailPage — bekor qilingan pochta (o'zgarmagan)", () => {
     await user.click(await screen.findByRole("button", { name: "test-select-all" }));
 
     expect(screen.getByRole("button", { name: /Pochtani qabul qilish/ })).toBeDisabled();
+    // Sababi yozuvda (2026-12-19) — ilgari tugma tushuntirishsiz o'chiq turardi.
+    expect(screen.getByTestId("mail-refused-no-access")).toHaveTextContent("Bekor pochtani filial menejeri qabul qiladi");
   });
 
   it("MD-1: rad etilgan pochtada ham qidiruv (ega qarori 2026-11-09); URL tozalanganda `q` qoladi", async () => {

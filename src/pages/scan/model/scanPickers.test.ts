@@ -25,11 +25,10 @@ describe("skan maqsadlari — kelinadigan sahifalar ro'yxatdan o'tkazadigan id'l
   });
 
   it("pochtaga o'tish holati — ro'yxat havolasi bilan bir xil + kamera bayrog'i", () => {
-    expect(mailArrivalState({ id: "2486", regionId: "14", regionName: "Samarqand", orders: 6 }, "send")).toEqual({
+    expect(mailArrivalState({ id: "2486", regionId: "14", regionName: "Samarqand" }, "send")).toEqual({
       fromTab: "today",
       fallbackRegionId: "14",
       fallbackRegionName: "Samarqand",
-      expectedOrderCount: 6,
       openScanner: { targetId: "mail:2486:send" },
     });
     expect(mailArrivalState({ id: "2476" }, "refused")).toEqual({

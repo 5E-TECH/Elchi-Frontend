@@ -21,13 +21,17 @@ export const getWaitingDays = (createdAt: string, now = Date.now()): number | nu
 /** 1 kun — oddiy, 2–3 kun — ogohlantirish, 4 kundan — qizil. */
 export const waitingTone = (days: number): Tone => (days >= 4 ? "danger" : days >= 2 ? "warning" : "neutral");
 
+/** Menga kelgan va jo'natuvchisi kuryer emas, qaytgan — Bosh ofis filialga qaytargan pochta. */
+const isReturnedByHq = (mail: MailItem, audience: RefusedAudience): boolean =>
+  audience !== "courier" && Boolean(mail.returned_from_post_id) && mail.sender?.role !== "courier";
+
 /** Qabul qiluvchi olmagan, jo'natuvchiga qaytgan buyurtmalar pochtasi — kimga ko'rinsa, o'shaga mos izoh. */
 const returnedKey = (mail: MailItem, audience: RefusedAudience): string =>
   audience === "courier"
     ? "refused.marks.returnedToYou"
-    : mail.sender?.role === "courier"
-      ? "refused.marks.returnedToCourier"
-      : "refused.marks.returnedByHq";
+    : isReturnedByHq(mail, audience)
+      ? "refused.marks.returnedByHq"
+      : "refused.marks.returnedToCourier";
 
 const statusOf = (
   mail: MailItem,
@@ -75,5 +79,6 @@ export const toRefusedRow = (
     sender: sender.branch || sender.name ? sender : null,
     destination: audience === "courier" ? mail.destination_branch?.name?.trim() || null : null,
     closed,
+    returnedByHq: audience === "incoming" && isReturnedByHq(mail, audience),
   };
 };

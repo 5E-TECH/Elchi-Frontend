@@ -60,10 +60,10 @@ export const toScanCancelledMarketRows = (payload: unknown) => extractCancelledM
 
 /**
  * `/mails/:id` ga o'tish holati — pochta ro'yxatidagi havola bilan bir xil (`todaysMails` / `refusedMails`:
- * `fromTab`, rad etilganda `type: "refused"`, viloyat zaxirasi, kutilgan son) + «kelganda kamerani och» bayrog'i.
+ * `fromTab`, rad etilganda `type: "refused"`, viloyat nomi va id'si) + «kelganda kamerani och» bayrog'i.
  */
 export const mailArrivalState = (
-  mail: Pick<ScanMailRow, "id"> & Partial<Pick<ScanMailRow, "regionId" | "regionName" | "orders">>,
+  mail: Pick<ScanMailRow, "id"> & Partial<Pick<ScanMailRow, "regionId" | "regionName">>,
   kind: ScanMailKind,
   pendingScan?: { raw: string; source: ScanSource },
 ) => ({
@@ -71,7 +71,6 @@ export const mailArrivalState = (
   ...(kind === "refused" ? { type: "refused" } : {}),
   ...(mail.regionId ? { fallbackRegionId: mail.regionId } : {}),
   ...(mail.regionName ? { fallbackRegionName: mail.regionName } : {}),
-  ...(mail.orders ? { expectedOrderCount: mail.orders } : {}),
   ...scannerArrivalState({ targetId: mailScanTargetId(mail.id, kind), pendingScan }),
 });
 
