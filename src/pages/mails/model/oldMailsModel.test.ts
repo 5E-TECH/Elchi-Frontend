@@ -102,7 +102,7 @@ describe("oldMailsModel — holat", () => {
     expect(getOldMailStatusBadge("canceled_received")).toEqual({
       kind: "returned",
       tone: "neutral",
-      labelKey: "statusReturned",
+      labelKey: "statusCanceledReceived",
     });
   });
 

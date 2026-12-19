@@ -78,7 +78,11 @@
     "droppedRemaining": "Qolgan {{count}} ta buyurtma hali biriktirilmadi — «Biriktirish»ni yana bosing.",
     "droppedDeleted": "topilmadi",
     "droppedOtherBranch": "boshqa filialda",
-    "droppedMore": "yana {{count}} ta"
+    "droppedMore": "yana {{count}} ta",
+    "failedTitle": "{{count}} ta buyurtma biriktirilmadi",
+    "failedText": "Savatda qoldi: {{orders}} — «Biriktirish»ni yana bosing",
+    "lateTitle": "Javob kechikdi — natija noma'lum",
+    "lateText": "Biriktirish serverda davom etayotgan bo'lishi mumkin. Biroz kutib, yana bosing — ikki marta biriktirilmaydi."
   },
   "courierDialog": {
     "title": "Kuryerni tanlang",

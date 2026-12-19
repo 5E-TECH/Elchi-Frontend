@@ -1,5 +1,6 @@
 import type { MailItem, ReturnRequestActionPayload } from "../../../entities/mails";
 import { getErrorKind, getErrorStatus } from "../../../shared/lib/errorKind";
+import { isOutcomeUnknown } from "../../../shared/lib/unknownOutcome";
 
 /**
  * «Pochta → Qaytarish» — sof yordamchilar: guruhlash, so'rov tanasi, amal javobi va xato turi.
@@ -105,6 +106,8 @@ export type ReturnActionResult = {
   done: number;
   /** Shu orada ko'rib chiqilgan yoki holati o'zgargani uchun o'tkazib yuborilgan buyurtma id lari. */
   skippedOrderIds: string[];
+  /** Hammasi avval ko'rib chiqilgan (qayta bosish, boshqa xodim) — xato emas, qiladigan ish qolmagan. */
+  alreadyProcessed?: boolean;
 };
 
 const asRecord = (value: unknown): Record<string, unknown> =>
@@ -137,22 +140,23 @@ export const parseReturnActionResult = (
       : Array.isArray(data.order_ids)
         ? data.order_ids.length
         : Math.max(requestedOrderIds.length - skippedOrderIds.length, 0);
-  return { done, skippedOrderIds };
+  const alreadyProcessed = done === 0 && (data.already_processed === true || root.already_processed === true);
+  return { done, skippedOrderIds, ...(alreadyProcessed ? { alreadyProcessed } : {}) };
 };
 
-export type ReturnActionErrorKey = "forbidden" | "stale" | "server" | "generic";
+export type ReturnActionErrorKey = "forbidden" | "stale" | "late" | "server" | "generic";
 
 /**
  * Xato → oynadagi matn kaliti (xom backend matni ko'rsatilmaydi — u faqat o'zbekcha):
  * 403 — boshqa filial kuryeri; 409 — tanlangan barcha so'rov shu orada ko'rib chiqilgan («tanlov eskirgan», backend
- * «… sahifani yangilang»); 404 — eski backendning o'sha holati; 5xx / vaqt chegarasi / oflayn — bir qismi yozilgan
- * bo'lishi mumkin (backend atomik emas).
+ * «… sahifani yangilang»); 404 — eski backendning o'sha holati; javob kelmadi yoki kechikdi (502 / 504) — natija
+ * noma'lum; boshqa 5xx — bir qismi yozilgan bo'lishi mumkin (backend atomik emas).
  */
 export const returnActionErrorKey = (error: unknown): ReturnActionErrorKey => {
   const status = getErrorStatus(error);
   if (status === 403) return "forbidden";
   if (status === 409 || status === 404) return "stale";
-  const kind = getErrorKind(error);
-  if (kind === "server" || kind === "timeout" || kind === "offline") return "server";
+  if (isOutcomeUnknown(error)) return "late";
+  if (getErrorKind(error) === "server") return "server";
   return "generic";
 };

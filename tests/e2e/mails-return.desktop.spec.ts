@@ -27,7 +27,7 @@ test.describe("Pochta → Qaytarish — 1440px", () => {
     await expect(page.getByText("2 ta buyurtma qaytarish so'rovi")).toBeVisible();
     await expect(page.getByText("Aliyev Vali")).toBeVisible();
     await expect(page.getByText("Karimova Nodira")).toBeVisible();
-    await expect(page.getByText("Hozircha kurierlardan qaytarish so'rovi kelmagan")).toHaveCount(0);
+    await expect(page.getByText("Hozircha kuryerlardan qaytarish so'rovi kelmagan")).toHaveCount(0);
     expect(leaked).toEqual([]);
   });
 
@@ -70,7 +70,7 @@ test.describe("Pochta → Qaytarish — 1440px", () => {
     const dialog = await openActionDialog(page, "approve");
     await dialog.getByRole("button", { name: "2 tasini tasdiqlash" }).click();
 
-    await expect(page.getByText("Hozircha kurierlardan qaytarish so'rovi kelmagan")).toBeVisible();
+    await expect(page.getByText("Hozircha kuryerlardan qaytarish so'rovi kelmagan")).toBeVisible();
     expect(actions.map((action) => [action.type, (action.body as { order_ids: string[] }).order_ids.sort()])).toEqual([
       ["approve", ["1251170", "1251171"]],
     ]);
@@ -159,7 +159,7 @@ test.describe("Pochta → Qaytarish — 1440px", () => {
     await dialog.getByRole("button", { name: "2 tasini rad etish" }).click();
     await expect(page.getByRole("alertdialog", { name: REJECT_DIALOG })).toHaveCount(0);
     await expectToast(page, "2 ta so'rov rad etildi", { tone: "success" });
-    await expect(page.getByText("Hozircha kurierlardan qaytarish so'rovi kelmagan")).toBeVisible();
+    await expect(page.getByText("Hozircha kuryerlardan qaytarish so'rovi kelmagan")).toBeVisible();
     expect(actions).toEqual([{ type: "reject", body: { order_ids: ["1251170", "1251171"] }, status: 201 }]);
     expect(leaked).toEqual([]);
   });

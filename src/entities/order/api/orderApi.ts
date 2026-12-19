@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "../../../shared/api/api";
+import { api, LONG_REQUEST_TIMEOUT_MS } from "../../../shared/api/api";
 import { API_ENDPOINTS } from "../../../shared/api";
+import { refreshAfterAction } from "../../../shared/lib/unknownOutcome";
 import type {
     CreateOrderRequest,
     ExternalOrdersParams,
@@ -105,14 +106,17 @@ export const useOrders = () => {
 
     const assignCourier = useMutation({
         mutationFn: (data: AssignCourierRequest) =>
-            api.post(API_ENDPOINTS.ORDERS.ASSIGN_COURIER, data).then((res) => res.data),
-        onSuccess: () =>
-            Promise.all([
-                client.invalidateQueries({ queryKey: [ORDER_KEY], refetchType: "active" }),
-                client.invalidateQueries({ queryKey: ["dashboard"] }),
+            api
+                .post(API_ENDPOINTS.ORDERS.ASSIGN_COURIER, data, { timeout: LONG_REQUEST_TIMEOUT_MS })
+                .then((res) => res.data),
+        // Xatoda ham: ko'p buyurtmada javob kechiksa ham biriktirish serverda tugaydi — ro'yxat eski holatda qolmasin.
+        onSettled: (_data, error) =>
+            refreshAfterAction(error, () => {
+                void client.invalidateQueries({ queryKey: [ORDER_KEY], refetchType: "active" });
+                void client.invalidateQueries({ queryKey: ["dashboard"] });
                 // `/scan/:token` → «Kuryerga biriktirish» → orqaga: skan natijasi eski holat bilan qolmasin.
-                client.invalidateQueries({ queryKey: ["scan-detail"], refetchType: "none" }),
-            ]),
+                void client.invalidateQueries({ queryKey: ["scan-detail"], refetchType: "none" });
+            }),
     });
 
     return { createOrder, useGetOrders, useGetExternalOrders, assignCourier };

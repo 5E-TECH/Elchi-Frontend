@@ -59,7 +59,12 @@ import { getCurrentBranchId } from "../../shared/lib/currentBranch";
 import { useFilterChangeEffect } from "../../shared/lib/urlState";
 import { useQueryParams } from "../../shared/lib/useQueryParams";
 import type { RootState } from "../../app/config/store";
-import { canCreateOrders, canViewCancelReasons, canViewReplacementReturns } from "../../app/lib/access";
+import {
+  canCreateOrders,
+  canSendCancelledToHq as canSendCancelledToHqPredicate,
+  canViewCancelReasons,
+  canViewReplacementReturns,
+} from "../../app/lib/access";
 import CourierOrders from "./list/courier/index";
 import { scrollShellContentToTop, usePagination } from "../../shared/lib/usePagination";
 import { api, LONG_REQUEST_TIMEOUT_MS } from "../../shared/api/api";
@@ -134,7 +139,6 @@ const ORDER_SORT_BY_FIELD: Record<string, NonNullable<OrderListParams["sort_by"]
 };
 const MANAGER_TABLE_ACTION_BRANCH_TYPES = new Set(["HYBRID", "REGIONAL"]);
 // Bekor qilinganlarni HQ'ga yuborish (tanlov + QR skaner) — eski menejer tablari bo'lgan filiallar.
-const MANAGER_BULK_SEND_BRANCH_TYPES = new Set(["HYBRID", "REGIONAL"]);
 const TABLE_ACTION_STATUSES = new Set(["waiting", "on the road", "new", "received"]);
 const TABLE_ROLLBACK_STATUSES = new Set(["sold", "cancelled"]);
 const CANCELLED_STATUSES = new Set(["cancelled", "cancelled (sent)"]);
@@ -268,8 +272,7 @@ const Orders = () => {
     role === "manager" &&
     Boolean(branchType && MANAGER_TABLE_ACTION_BRANCH_TYPES.has(branchType)) &&
     canSellCancelEnabled;
-  const canUseManagerBulkSend =
-    role === "manager" && Boolean(branchType && MANAGER_BULK_SEND_BRANCH_TYPES.has(branchType));
+  const canUseManagerBulkSend = useSelector(canSendCancelledToHqPredicate);
 
   // `?limit=5000` kabi backend qabul qilmaydigan qiymat e'tiborsiz (D-08) — aks holda 400 va o'tmaydigan xato.
   const { page, limit, setPage, setLimit } = usePagination({

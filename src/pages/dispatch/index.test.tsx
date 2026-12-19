@@ -616,6 +616,30 @@ describe("DispatchPage — skanerlash va biriktirish", () => {
     expect(screen.getByText("№10285")).toBeInTheDocument();
   });
 
+  it("qisman biriktirildi: yozilmay qolgani savatda qoladi; javob kechiksa — xato emas, savat turadi", async () => {
+    mocks.useGetCouriers.mockReturnValue(couriersResponse([{ id: "263", name: "Jasur Tursunov" }]));
+    mocks.fetchScanDetail
+      .mockResolvedValueOnce(orderDetail("10285", "Zarina Mirzayeva"))
+      .mockResolvedValueOnce(orderDetail("588", "Ali Valiyev"));
+    mocks.assign
+      .mockRejectedValueOnce({ response: { status: 504, data: { message: "upstream" } } })
+      .mockResolvedValueOnce({ data: { assigned_order_ids: ["10285"], failed: [{ order_id: "588", message: "x" }] } });
+    const user = userEvent.setup();
+    renderWithProviders(<DispatchPage />, { preloadedState: hqRegistrator });
+
+    await scan("tok-10285");
+    await scan("tok-588");
+    await user.click(await screen.findByRole("button", { name: "Kuryerga biriktirish — 2 ta" }));
+    expect(await screen.findByText("Javob kechikdi — natija noma'lum")).toBeInTheDocument();
+    expect(screen.getByText("№10285")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Kuryerga biriktirish — 2 ta" }));
+    expect(await screen.findByText("1 ta buyurtma biriktirilmadi")).toBeInTheDocument();
+    expect(screen.getByText(/Savatda qoldi: №588/)).toBeInTheDocument();
+    expect(screen.queryByText("№10285")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Kuryerga biriktirish — 1 ta" })).toBeInTheDocument();
+  });
+
   it("⭐ savatda qolib ketgan sotilgan buyurtma — o'zi chiqariladi, sababi aytiladi; qolgani savatda va qayta biriktiriladi", async () => {
     mocks.useGetCouriers.mockReturnValue(
       couriersResponse([

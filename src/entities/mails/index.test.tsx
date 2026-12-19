@@ -5,10 +5,12 @@ import { Provider } from "react-redux";
 import { vi } from "vitest";
 import { createTestStore } from "../../test/test-utils";
 import {
+  toCanceledPostActionResult,
   toRequestOrderReturnResult,
   toReturnRequestsMailResponse,
   useMailDetail,
   useMails,
+  useReceiveCanceledPost,
   useReceivePost,
   useRequestOrderReturn,
 } from "./index";
@@ -19,7 +21,13 @@ const apiMock = vi.hoisted(() => ({
   patch: vi.fn(),
 }));
 
-vi.mock("../../shared/api/api", () => ({ api: apiMock }));
+vi.mock("../../shared/api/api", () => ({
+  api: apiMock,
+  LONG_REQUEST_TIMEOUT_MS: 120_000,
+  BATCH_REQUEST_TIMEOUT_MS: 125_000,
+}));
+/** Ko'p buyurtmali amallar — uzun kutish (gateway 60 s). */
+const LONG = { timeout: 120_000 };
 
 const LIST_URL = "post/return-requests/list";
 const APPROVE_URL = "post/return-requests/approve";
@@ -119,8 +127,8 @@ describe("useMails — Pochta → Qaytarish", () => {
     await act(() => result.current.approveReturnRequests.mutateAsync({ order_ids: ["101"] }));
     await act(() => result.current.rejectReturnRequests.mutateAsync({ order_ids: ["102", "103"] }));
 
-    expect(apiMock.post).toHaveBeenCalledWith(APPROVE_URL, { order_ids: ["101"] });
-    expect(apiMock.post).toHaveBeenCalledWith(REJECT_URL, { order_ids: ["102", "103"] });
+    expect(apiMock.post).toHaveBeenCalledWith(APPROVE_URL, { order_ids: ["101"] }, LONG);
+    expect(apiMock.post).toHaveBeenCalledWith(REJECT_URL, { order_ids: ["102", "103"] }, LONG);
     apiMock.post.mock.calls.forEach(([, body]) => {
       expect(Object.keys(body as object)).toEqual(["order_ids"]);
     });
@@ -286,6 +294,16 @@ describe("useMails — «Bugungi» (menejer: barcha ochiq pochtalar)", () => {
       params: { page: 1, limit: 100, status: "sent", branch_id: "15" },
     });
     expect(client.getQueryCache().getAll().map((query) => query.queryKey)).toEqual([["mails", "new", "manager", "15"]]);
+  });
+
+  it("bekor pochtalar: kuryer — qabul qilinganlari bilan, jo'natilganlari — `direction=outgoing`", async () => {
+    const { result } = renderHook(
+      () => ({ courier: useMails().useGetRefusedMailsCourier(), sent: useMails().useGetOutgoingRefusedMails() }),
+      { wrapper: createWrapper("manager") },
+    );
+    await waitFor(() => expect(result.current.courier.isSuccess && result.current.sent.isSuccess).toBe(true));
+    expect(apiMock.get).toHaveBeenCalledWith("post/courier/rejected", { params: { with_received: true } });
+    expect(apiMock.get).toHaveBeenCalledWith("post/rejected", { params: { direction: "outgoing" } });
   });
 
   it("other roles keep GET post/new", async () => {
@@ -501,6 +519,48 @@ describe("useRequestOrderReturn — kuryer qaytarish so'rovi", () => {
   });
 });
 
+describe("useReceiveCanceledPost — bekor pochta qabuli", () => {
+  it("tanani aynan yuboradi (uzun kutish), javobdagi hamma sonni o'qiydi", async () => {
+    apiMock.post.mockResolvedValue({
+      data: {
+        data: {
+          order_ids: ["1"],
+          already_received_order_ids: ["2"],
+          returned_order_ids: ["3"],
+          failed: [{ order_id: "4", reason: "update_failed", message: "x" }],
+          remaining_order_ids: ["4", "5"],
+          post_status: "canceled",
+          post_closed: false,
+        },
+      },
+    });
+    const { result } = renderHook(() => useReceiveCanceledPost(), { wrapper: createWrapper("manager") });
+    const payload = { order_ids: ["1", "2", "4"], return_order_ids: ["3"] };
+    let response: Awaited<ReturnType<typeof result.current.mutateAsync>> | undefined;
+    await act(async () => {
+      response = await result.current.mutateAsync({ postId: "9", payload });
+    });
+    expect(apiMock.post).toHaveBeenCalledWith("post/cancel/receive/9", payload, LONG);
+    expect(response).toMatchObject({
+      orderIds: ["1"],
+      alreadyReceivedOrderIds: ["2"],
+      returnedOrderIds: ["3"],
+      failedOrderIds: ["4"],
+      remainingOrderIds: ["4", "5"],
+      postClosed: false,
+    });
+  });
+
+  it("eski backend javobi — yangi maydonlar bo'sh", () => {
+    expect(toCanceledPostActionResult({ data: { order_ids: ["1"] } })).toMatchObject({
+      alreadyReceivedOrderIds: [],
+      returnedOrderIds: [],
+      failedOrderIds: [],
+      remainingOrderIds: null,
+    });
+  });
+});
+
 /**
  * Pochtani qabul qilish (`PATCH post/receive/:id`) — kuryer va filial menejeri. Qabul qilingan pochta «Bugungi»dan
  * chiqib «Eski»ga o'tadi: orqaga qaytganda eski kesh ko'rinmasligi uchun shu ro'yxatlar ham yangilanadi (2026-11-04).
@@ -523,7 +583,7 @@ describe("useReceivePost — «Bugungi» ro'yxati yangilanadi", () => {
       await result.current.mutateAsync({ postId: "99", payload: { order_ids: ["3101", "3102"] } });
     });
 
-    expect(apiMock.patch.mock.calls).toEqual([["post/receive/99", { order_ids: ["3101", "3102"] }]]);
+    expect(apiMock.patch.mock.calls).toEqual([["post/receive/99", { order_ids: ["3101", "3102"] }, LONG]]);
     expect(invalidate.mock.calls.map(([filters]) => (filters as { queryKey: unknown[] }).queryKey)).toEqual([
       ["mails", "detail", "99"],
       ["mails", "new"],
@@ -573,8 +633,12 @@ describe("useReceivePost — «Bugungi» ro'yxati yangilanadi", () => {
     }
   });
 
-  it("xato bo'lsa ro'yxatlar yangilanmaydi (qabul bo'lmadi)", async () => {
-    apiMock.patch.mockRejectedValue({ response: { status: 400, data: { message: "Cannot receive post with this status" } } });
+  it.each([
+    ["400 — natija aniq, bir marta", 400, 1],
+    ["504 — server davom etayotgan bo'lishi mumkin, 10 s dan keyin yana", 504, 2],
+  ])("xatoda ham yangilanadi: %s", async (_name, status, times) => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    apiMock.patch.mockRejectedValue({ response: { status, data: { message: "x" } } });
     const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
     const invalidate = vi.spyOn(client, "invalidateQueries");
     const Wrapper = ({ children }: { children: ReactNode }) => (
@@ -586,6 +650,12 @@ describe("useReceivePost — «Bugungi» ro'yxati yangilanadi", () => {
       await result.current.mutateAsync({ postId: "99", payload: { order_ids: ["3101"] } }).catch(() => undefined);
     });
 
-    expect(invalidate).not.toHaveBeenCalled();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+    vi.useRealTimers();
+    const keys = invalidate.mock.calls.map(([filters]) => JSON.stringify((filters as { queryKey: unknown[] }).queryKey));
+    expect(keys.filter((key) => key === JSON.stringify(["mails", "detail", "99"]))).toHaveLength(times);
+    expect(keys.filter((key) => key === JSON.stringify(["orders"]))).toHaveLength(times);
   });
 });

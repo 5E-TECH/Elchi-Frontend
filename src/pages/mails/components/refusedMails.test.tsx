@@ -7,32 +7,29 @@ import { formatDateTimeLocalized } from "../../../shared/lib/formatDateTime";
 
 const getRefusedMailsMock = vi.fn();
 const getRefusedMailsCourierMock = vi.fn();
+const getOutgoingMock = vi.fn();
+/** Jo'natilmagan bekorlar soni: kuryer — tab sonlari, menejer — filialda turganlari. */
+const unsentMocks = vi.hoisted(() => ({ courier: 0, branch: null as number | null }));
+
+vi.mock("../../../entities/orders", () => ({
+  useOrders: () => ({
+    useGetCourierOrderCounts: ({ enabled }: { enabled: boolean }) => ({
+      data: enabled ? { waiting: 0, all: 0, cancelled: unsentMocks.courier } : undefined,
+    }),
+  }),
+}));
+vi.mock("../../../entities/order/api/unsentCancelledCount", () => ({
+  useUnsentCancelledCount: ({ enabled }: { enabled: boolean }) => (enabled ? unsentMocks.branch : null),
+}));
 
 vi.mock("../../../entities/mails", () => ({
   useMails: () => ({
+    useGetOutgoingRefusedMails: getOutgoingMock,
     useGetRefusedMails: getRefusedMailsMock,
     useGetRefusedMailsCourier: getRefusedMailsCourierMock,
   }),
   // CY4FfGex «Universal qabul» (ichki tab) — so'rov shu faylda tekshirilmaydi (`quickReceive/*.test.tsx`).
   useHqQuickReceiveCancelled: () => ({ mutateAsync: vi.fn() }),
-}));
-
-/** «Filial» ustuni nomlari — `GET branches` (superadmin, admin; `model/mailBranchNames.ts`). */
-const branchesMock = vi.hoisted(() =>
-  vi.fn(() => ({
-    data: {
-      data: [
-        { id: "1", name: "HQ Toshkent" },
-        { id: "16", name: "Urgut filiali" },
-      ],
-    },
-  })),
-);
-vi.mock("../../../entities/branch", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../../entities/branch")>()),
-  useBranches: branchesMock,
-  // HQ registratori «Filial» ustuni (`GET branches/dispatch-destinations`) — CY4FfGex ichki tablar testida.
-  useDispatchBranchNames: () => new Map([["16", "Urgut filiali"]]),
 }));
 
 const roleState = (role: string) => ({ role: { id: "1", role, region: null, name: role } });
@@ -77,8 +74,10 @@ const REFUSED_STATE_2459 = {
   type: "refused",
   fallbackRegionId: "3",
   fallbackRegionName: "Andijon",
-  expectedOrderCount: 4,
 };
+
+/** «N kundan beri kutmoqda» vaqtga bog'liq — soat 2026-10-09 10:00 (UTC) da qotirilgan. */
+const NOW = new Date("2026-10-09T10:00:00.000Z");
 
 const MAILS = [
   {
@@ -94,6 +93,9 @@ const MAILS = [
     region: { id: "21", name: "Surxondaryo", sato_code: "" },
     status: "canceled",
     courier: { id: "5", name: "Sherzod Komilov" },
+    sender: { id: "5", name: "Sherzod Komilov", role: "courier", branch: { id: "16", name: "Urgut filiali" } },
+    destination_branch: { id: "1", name: "Bosh ofis (Toshkent)" },
+    returned_from_post_id: null,
   },
   {
     id: "2459",
@@ -114,13 +116,22 @@ const MAILS = [
 const loaded = (data: unknown[]) => ({ data: { data }, isLoading: false, isError: false, error: null, refetch: vi.fn() });
 const idle = { data: undefined, isLoading: false, isError: false, refetch: vi.fn() };
 
-describe("RefusedMails", () => {
-  beforeEach(() => {
-    getRefusedMailsMock.mockReturnValue(idle);
-    getRefusedMailsCourierMock.mockReturnValue(idle);
-  });
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: NOW });
+  unsentMocks.courier = 0;
+  unsentMocks.branch = null;
+  getRefusedMailsMock.mockReturnValue(idle);
+  getRefusedMailsCourierMock.mockReturnValue(idle);
+  getOutgoingMock.mockReturnValue(idle);
+});
 
-  it("staff: hint, summary, «Filial» column (instead of «Kuryer») and the «Rad etilgan» badge", () => {
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("RefusedMails", () => {
+
+  it("Bosh ofis: «Kimdan» ustuni (jo'natgan filial va odam), «N kundan beri kutmoqda» va «Rad etilgan» belgisi", () => {
     getRefusedMailsMock.mockReturnValue(loaded(MAILS));
 
     renderRefused("card", "superadmin");
@@ -128,17 +139,22 @@ describe("RefusedMails", () => {
     expect(getRefusedMailsMock).toHaveBeenCalledWith({ enabled: true });
     expect(getRefusedMailsCourierMock).toHaveBeenCalledWith({ enabled: false });
     expect(
-      screen.getByText("Kuryer qaytargan pochtalar. Pochtani oching va buyurtmalarni skanerlab qabul qiling."),
+      screen.getByText(
+        "Filiallar va kuryerlar jo'natgan bekor buyurtmalar. Pochtani oching va buyurtmalarni skanerlab qabul qiling.",
+      ),
     ).toBeInTheDocument();
     expect(screen.getByText((_, node) => node?.tagName === "P" && node.textContent === "2 ta viloyat · 13 ta buyurtma · jami 2 673 000 so'm")).toBeInTheDocument();
 
     const table = screen.getByRole("table", { name: "Rad etilgan pochtalar" });
-    expect(within(table).getByRole("columnheader", { name: "Filial" })).toBeInTheDocument();
-    expect(within(table).queryByRole("columnheader", { name: "Kuryer" })).not.toBeInTheDocument();
-    expect(within(table).getAllByText("Urgut filiali").length).toBeGreaterThan(0);
-    // Nomi topilmagan filial — «Filial #40» (viloyatdagi «Viloyat #12» kabi).
-    expect(within(table).getAllByText("Filial #40").length).toBeGreaterThan(0);
-    expect(within(table).queryByText("Sherzod Komilov")).not.toBeInTheDocument();
+    expect(within(table).getByRole("columnheader", { name: "Kimdan" })).toBeInTheDocument();
+    // Har qatorda bir xil «Bosh ofis» chiqaradigan «Filial» ustuni yo'q.
+    expect(within(table).queryByRole("columnheader", { name: "Filial" })).not.toBeInTheDocument();
+    expect(within(table).getByText("Urgut filiali")).toBeInTheDocument();
+    expect(within(table).getByText("Sherzod Komilov")).toBeInTheDocument();
+    // Jo'natuvchi noma'lum (eski pochta) — kuryer nomi.
+    expect(within(table).getAllByText("Jasur Tursunov").length).toBeGreaterThan(0);
+    expect(within(table).getByText("1 kundan beri kutmoqda")).toBeInTheDocument();
+    expect(within(table).getByText("3 kundan beri kutmoqda")).toBeInTheDocument();
     expect(within(table).getAllByText("Rad etilgan")).toHaveLength(2);
     expect(within(table).getByRole("link", { name: "№2471 rad etilgan pochtani ochish" })).toBeInTheDocument();
     // «Viloyat» filtri (ega qarori 2026-11-09) — qidiruvli, bo'sh holatda «Barchasi».
@@ -167,9 +183,7 @@ describe("RefusedMails", () => {
     expect(within(table).queryByRole("link", { name: "№2471 rad etilgan pochtani ochish" })).not.toBeInTheDocument();
     expect(screen.getByText((_, node) => node?.tagName === "P" && node.textContent === "1 ta viloyat · 4 ta buyurtma · jami 813 000 so'm")).toBeInTheDocument();
     // Izoh joyida qoladi.
-    expect(
-      screen.getByText("Kuryer qaytargan pochtalar. Pochtani oching va buyurtmalarni skanerlab qabul qiling."),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/^Filiallar va kuryerlar jo'natgan bekor buyurtmalar\./)).toBeInTheDocument();
 
     // Mos yo'q — «Topilmadi», filtr o'zgarmaydi.
     await user.click(screen.getByRole("combobox", { name: "Viloyat" }));
@@ -208,9 +222,8 @@ describe("RefusedMails", () => {
 
     renderRefused("card", "manager", managerState("HQ"));
     expect(screen.queryByRole("list", { name: "Rad etilgan pochtalar" })).not.toBeInTheDocument();
-    // Menejerda «Kuryer» qoladi (o'z filiali — filial hamma qatorda bir xil).
     const table = screen.getByRole("table", { name: "Rad etilgan pochtalar" });
-    expect(within(table).getByRole("columnheader", { name: "Kuryer" })).toBeInTheDocument();
+    expect(within(table).getByRole("columnheader", { name: "Kimdan" })).toBeInTheDocument();
     expect(within(table).queryByRole("columnheader", { name: "Filial" })).not.toBeInTheDocument();
     expect(within(table).getAllByText("Sherzod Komilov").length).toBeGreaterThan(0);
     await user.click(within(screen.getByRole("table", { name: "Rad etilgan pochtalar" })).getByRole("link", { name: "№2459" }));
@@ -235,7 +248,7 @@ describe("RefusedMails", () => {
     const links = within(list).getAllByRole("link");
     expect(links.map((link) => link.getAttribute("href"))).toEqual(["/mails/2471", "/mails/2459"]);
     expect(links[1]).toHaveAccessibleName(
-      `Pochta №2459, ${dateOf(MAILS[1].createdAt)}, Rad etilgan, Andijon, 4 ta buyurtma, 813 000 so'm — ochish`,
+      `Rad etilgan pochta №2459, Andijon, Rad etilgan, 3 kundan beri kutmoqda, ${dateOf(MAILS[1].createdAt)}, 4 ta buyurtma, 813 000 so'm — ochish`,
     );
     expect(within(links[1]).getByText("Kuryer: Jasur Tursunov")).toBeInTheDocument();
     expect(within(links[1]).getByText("Rad etilgan")).toBeInTheDocument();
@@ -273,7 +286,7 @@ describe("RefusedMails", () => {
 
     expect(getRefusedMailsCourierMock).toHaveBeenCalledWith({ enabled: true });
     expect(screen.getByRole("note")).toHaveTextContent(
-      "Bekor qilingan buyurtmalaringiz pochtalari. Ularni filial qabul qiladi — siz faqat ko'rishingiz mumkin.",
+      "Filialga jo'natgan bekor buyurtmalaringiz. Filial qabul qilganlari 14 kun shu yerda turadi, keyin «Eski» bo'limiga o'tadi.",
     );
     expect(screen.getByRole("heading", { name: "Rad etilgan pochtalar" })).toBeInTheDocument();
     expect(screen.getByText("Faqat ko'rish uchun — qabulni filial bajaradi")).toBeInTheDocument();
@@ -282,10 +295,11 @@ describe("RefusedMails", () => {
 
     const list = screen.getByRole("list", { name: "Rad etilgan pochtalar" });
     const card = within(list).getByRole("link", {
-      name: `Rad etilgan pochta №2471, Surxondaryo, ${dateOf(MAILS[0].createdAt)}, 9 ta buyurtma, 1 860 000 so'm — ochish`,
+      name: `Rad etilgan pochta №2471, Surxondaryo, Rad etilgan, 1 kundan beri kutmoqda, ${dateOf(MAILS[0].createdAt)}, 9 ta buyurtma, 1 860 000 so'm — ochish`,
     });
     expect(within(card).getByText(dateOf(MAILS[0].createdAt))).toBeInTheDocument();
     expect(within(card).getByText("Pochta №2471")).toBeInTheDocument();
+    expect(within(card).getByText("Qayerga: Bosh ofis (Toshkent)")).toBeInTheDocument();
     expect(within(list).queryByText(/Kuryer:/)).not.toBeInTheDocument();
 
     await user.click(card);
@@ -293,8 +307,40 @@ describe("RefusedMails", () => {
     expect(JSON.parse(screen.getByTestId("location-state").textContent ?? "null")).toMatchObject({
       fromTab: "refused",
       type: "refused",
-      expectedOrderCount: 9,
     });
+  });
+
+  it("kuryer: ochiqlari tepada, filial qabul qilgani pastda belgisi bilan; filial olmagani «sizda»; xulosa faqat ochiqlardan", () => {
+    getRefusedMailsCourierMock.mockReturnValue(
+      loaded([
+        { ...MAILS[0], id: "2480", status: "canceled_received", createdAt: "2026-10-09T08:00:00.000Z" },
+        { ...MAILS[1], returned_from_post_id: "2440" },
+      ]),
+    );
+
+    renderRefused("page", "courier");
+
+    const links = within(screen.getByRole("list", { name: "Rad etilgan pochtalar" })).getAllByRole("link");
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/mails/2459", "/mails/2480"]);
+    expect(within(links[0]).getByText("Filial qabul qilmadi — sizda")).toBeInTheDocument();
+    expect(within(links[0]).getByText("3 kundan beri kutmoqda")).toBeInTheDocument();
+    expect(within(links[1]).getByText("Filial qabul qildi")).toBeInTheDocument();
+    expect(within(links[1]).queryByText(/kutmoqda/)).not.toBeInTheDocument();
+    // «Qabul kutayotgan pochtalar» — 1 ta, buyurtmalar — 4 ta (qabul qilingani qo'shilmaydi).
+    expect(screen.getByText("Qabul kutayotgan pochtalar")).toBeInTheDocument();
+    expect(screen.getAllByText("813 000").length).toBeGreaterThan(0);
+  });
+
+  it("kuryer, bo'sh ro'yxat: buyurtmalar qayerdaligi aytiladi, jo'natilmagani — soni va havolasi bilan", () => {
+    unsentMocks.courier = 12;
+    getRefusedMailsCourierMock.mockReturnValue(loaded([]));
+
+    renderRefused("page", "courier");
+
+    expect(screen.getByText("Rad etilgan pochta yo'q")).toBeInTheDocument();
+    expect(screen.getByText(/^Bekor buyurtmalarni filialga jo'natsangiz, pochtasi shu yerda ko'rinadi\./)).toBeInTheDocument();
+    expect(screen.getByText("Sizda 12 ta bekor buyurtma turibdi — hali filialga jo'natilmagan.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Jo'natishga o'tish" })).toHaveAttribute("href", "/orders?status=cancelled");
   });
 
   it("courier phone: date cards named «Rad etilgan pochta №X, …» (maket `courier-mails-refused`)", () => {
@@ -325,6 +371,64 @@ describe("RefusedMails", () => {
     expect(card).toHaveTextContent("9 ta buyurtma");
     expect(card).toHaveTextContent("Rad etilgan");
     vi.restoreAllMocks();
+  });
+});
+
+describe("RefusedMails — filial menejeri: «Qabul qilish kerak | Bosh ofisga jo'natilgan»", () => {
+  const SENT = [
+    { ...MAILS[0], id: "2490", sender: { id: "m-1", name: "Dilshod Rahimov", role: "manager", branch: { id: "16", name: "Urgut filiali" } }, courier: null },
+    { ...MAILS[1], id: "2485", status: "canceled_received", sender: null, courier: null },
+  ];
+
+  it("ikki guruh ochiqlari soni bilan; jo'natilgani — faqat ko'rish, holati bilan ochiladi", async () => {
+    const user = userEvent.setup();
+    getRefusedMailsMock.mockReturnValue(loaded([{ ...MAILS[1], returned_from_post_id: "2400" }]));
+    getOutgoingMock.mockReturnValue(loaded(SENT));
+    unsentMocks.branch = 27;
+
+    renderRefused("card", "manager", managerState("REGIONAL"));
+
+    expect(getOutgoingMock).toHaveBeenCalledWith({ enabled: true });
+    expect(screen.getByRole("radio", { name: "Qabul qilish kerak · 1" })).toBeChecked();
+    // Kelgan, jo'natuvchisi kuryer emas, qaytgan — Bosh ofis qaytargan.
+    expect(screen.getByText("Bosh ofis qaytargan")).toBeInTheDocument();
+    expect(
+      screen.getByText("Filialingizda 27 ta bekor buyurtma turibdi — hali Bosh ofisga jo'natilmagan."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Jo'natishga o'tish" })).toHaveAttribute(
+      "href",
+      "/orders?status=cancelled%2Ccancelled%20(sent)",
+    );
+
+    await user.click(screen.getByRole("radio", { name: "Bosh ofisga jo'natilgan · 1" }));
+    expect(screen.getByTestId("location-search")).toHaveTextContent("?view=sent");
+    const links = within(screen.getByRole("list", { name: "Rad etilgan pochtalar" })).getAllByRole("link");
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/mails/2490", "/mails/2485"]);
+    expect(within(links[0]).getByText("Qabul kutilmoqda")).toBeInTheDocument();
+    expect(within(links[0]).getByText("Jo'natgan: Dilshod Rahimov")).toBeInTheDocument();
+    expect(within(links[1]).getByText("Bosh ofis qabul qildi")).toBeInTheDocument();
+
+    await user.click(links[0]);
+    expect(JSON.parse(screen.getByTestId("location-state").textContent ?? "null")).toMatchObject({
+      type: "refused",
+      direction: "outgoing",
+    });
+  });
+
+  it("jo'natilgani yo'q — nima ko'rinishi aytiladi; Bosh ofis xodimida guruh ham, so'rov ham yo'q", async () => {
+    const user = userEvent.setup();
+    getRefusedMailsMock.mockReturnValue(loaded(MAILS));
+    getOutgoingMock.mockReturnValue(loaded([]));
+
+    const { unmount } = renderRefused("card", "manager", managerState("REGIONAL"));
+    await user.click(screen.getByRole("radio", { name: "Bosh ofisga jo'natilgan · 0" }));
+    expect(screen.getByText("Bosh ofisga jo'natilgan pochta yo'q")).toBeInTheDocument();
+    unmount();
+
+    getOutgoingMock.mockClear();
+    renderRefused("card", "manager", managerState("HQ"));
+    expect(getOutgoingMock).toHaveBeenCalledWith({ enabled: false });
+    expect(screen.queryByRole("radio", { name: /Bosh ofisga jo'natilgan/ })).not.toBeInTheDocument();
   });
 });
 
@@ -372,13 +476,13 @@ describe("RefusedMails — ichki tablar «Pochtalar | Universal qabul» (CY4FfGe
     ["kuryer", "page" as const, roleState("courier")],
     ["viloyat filiali menejeri", "card" as const, hqState("manager", "REGIONAL")],
     ["viloyat registratori", "card" as const, hqState("registrator", "REGIONAL")],
-  ])("%s: ichki tablar yo'q, ?view=quick e'tiborsiz", (_label, layout, state) => {
+  ])("%s: «Universal qabul» yo'q, ?view=quick e'tiborsiz", (_label, layout, state) => {
     if (layout === "page") getRefusedMailsCourierMock.mockReturnValue(loaded(MAILS));
     renderWithProviders(<RefusedMails layout={layout} />, {
       route: "/mails/refused?view=quick",
       preloadedState: state as never,
     });
-    expect(screen.queryByRole("radiogroup", { name: "Rad etilganlar bo'limi" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: "Universal qabul" })).not.toBeInTheDocument();
     expect(screen.queryByRole("textbox", { name: "Buyurtma raqami yoki QR kod" })).not.toBeInTheDocument();
   });
 });

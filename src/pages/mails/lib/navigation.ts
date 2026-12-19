@@ -10,3 +10,10 @@ export const normalizeMailTab = (value: string | null | undefined): MailTab =>
 
 export const getMailTabPath = (tab: string | null | undefined) =>
   `/mails/${normalizeMailTab(tab)}`;
+
+/**
+ * «Buyurtmalar → Bekor qilingan» tabi: jo'natilmagan bekorlar va «Hammasini jo'natish» shu yerda. Xodim tabi ikki holatli
+ * (`ORDER_STATUS_TABS`), kuryerniki — bitta: boshqacha yozilsa tab tanlanmaydi.
+ */
+export const COURIER_CANCELLED_ORDERS_PATH = "/orders?status=cancelled";
+export const BRANCH_CANCELLED_ORDERS_PATH = `/orders?status=${encodeURIComponent("cancelled,cancelled (sent)")}`;

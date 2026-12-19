@@ -10,61 +10,67 @@ import { cx } from "../../../shared/lib/cx";
 import { formatDateTimeLocalized } from "../../../shared/lib/formatDateTime";
 import { formatMoneyLocalized, formatNumberLocalized } from "../../../shared/lib/formatMoney";
 import { useUrlState } from "../../../shared/lib/urlState";
-import { getPostStatusBadge } from "../detail/lib/postStatus";
-import { hasMailBranch, selectMailsBranchColumn, useMailBranchName } from "../model/mailBranchNames";
 import { useMailsCardView } from "../model/mailsCardView";
 import type { MailsTabBodyProps } from "../model/mailsLayout";
-import { toMailListRow, useRefusedMails, type MailListRow } from "../model/mailsLists";
+import { useOutgoingRefusedMails, useRefusedMails, type MailListRow } from "../model/mailsLists";
+import { toRefusedRow } from "../model/refusedRows";
 import { buildRegionFilterOptions, regionSearchFilter } from "./lib/regionFilterOptions";
 import MailsListBody from "./MailsListBody";
 import CancelledQuickReceive from "./quickReceive/CancelledQuickReceive";
+import { UnsentCancelledNote } from "./UnsentCancelledNote";
 
-/** Ichki tablar (CY4FfGex): «Pochtalar» — avvalgi ro'yxat, «Universal qabul» — skan bilan HQ qabuli. */
-type RefusedView = "mails" | "quick";
-/** URL: `/mails/refused?view=quick` — yangilansa yoki havola ulashilsa ham o'sha tab. */
+/**
+ * Ichki tablar: «Pochtalar» — menga kelganlar; `quick` — HQ «Universal qabul» (CY4FfGex); `sent` — filial menejeri Bosh
+ * ofisga jo'natganlari (2026-12-19).
+ */
+type RefusedView = "mails" | "quick" | "sent";
+/** URL: `/mails/refused?view=quick|sent` — yangilansa yoki havola ulashilsa ham o'sha tab. */
 const VIEW_PARAM = "view";
 
 /**
  * «RAD ETILGAN POCHTALAR» — `/mails/refused` (dizayn v2).
  *
- * Ma'lumot — `useRefusedMails()` (kuryer: `post/courier/rejected`; qolganlar: `post/rejected`, backend
- * kuryer nomini ham beradi). «Viloyat» filtri — mijoz tomonida, qidiruvli (ega qarori 2026-11-09, «Bugungi» bilan
- * bir xil: `Select searchable`, yozilganda «Barchasi» chiqmaydi — `regionSearchFilter`).
+ * Ma'lumot — `useRefusedMails()` (kuryer: `post/courier/rejected`; qolganlar: `post/rejected`). «Viloyat» filtri —
+ * mijoz tomonida, qidiruvli (ega qarori 2026-11-09, «Bugungi» bilan bir xil: `Select searchable`, yozilganda «Barchasi»
+ * chiqmaydi — `regionSearchFilter`). Qator belgilari (holat, «3 kundan beri kutmoqda», «qaytgan») — `model/refusedRows.ts`.
  *
- *  - xodim (`card`, maketlar `superadmin-mails-refused`, `admin-`/`manager-mails-refused`): «Viloyat: Barchasi»,
- *    izoh «Kuryer qaytargan pochtalar…» + xulosa, jadval (Kuryer ustuni bilan; superadmin, admin va registratorda uning o'rnida
- *    «Filial» — `model/mailBranchNames.ts`), holat «Rad etilgan» (danger);
- *  - kuryer (`page`, `courier-mails-refused`): «faqat ko'rish» izohi, 3 ta `StatCard`, «Rad etilgan pochtalar»
- *    kartasi, saralanadigan jadval. Qabulni filial bajaradi — kuryer tafsilotda faqat o'qiydi.
- *  - ega qarori 2026-11-03: kuryer va HQ bo'lmagan filial menejerida jadval o'rnida pochtalar kartalari
- *    (`MailCardsGrid`, `useMailsCardView`; menejer kartasida kuryer nomi); HQ menejeri — jadval.
+ *  - Bosh ofis xodimi (`card`, jadval): «Kimdan» ustuni — jo'natgan filial va odam. Ilgari «Filial» turardi va hamma
+ *    qatorda bir xil «Bosh ofis» edi (2026-12-19). Ichki tab «Universal qabul» (`canQuickReceiveCancelled`, ega
+ *    2026-12-03) — filialda turgan bekorni skanerlab darhol qabul qilish (`CancelledQuickReceive`);
+ *  - filial menejeri (`card`, kartalar — ega qarori 2026-11-03): ikki guruh «Qabul qilish kerak» (kuryerlar jo'natgani)
+ *    va «Bosh ofisga jo'natilgan» (o'zi jo'natgani, faqat ko'rish). Ilgari jo'natgan pochtasini ko'ra olmasdi;
+ *  - kuryer (`page`, kartalar): ochiqlari tepada, filial oxirgi 14 kunda qabul qilganlari pastda. Faqat ko'rish — qabulni
+ *    filial bajaradi; filial olmagani «Filial qabul qilmadi — sizda» deb turadi.
  *
- * Ochish: `/mails/:id` + `{ fromTab: "refused", type: "refused", fallbackRegionId, fallbackRegionName,
- * expectedOrderCount }` (v1 dagidek).
- *
- * Ichki tablar (CY4FfGex, ega 2026-12-03) — faqat HQ xodimida (`canQuickReceiveCancelled`: superadmin, admin, HQ
- * menejeri / registratori): «Pochtalar» (yuqoridagi ro'yxat, o'zgarishsiz) va «Universal qabul» — bekor qilingan,
- * filialda turgan buyurtmani skanerlash bilan HQ darhol qabul qiladi (viloyat va qaytish pochtasidan qat'i nazar,
- * `CancelledQuickReceive`). Boshqa rollarda tablar yo'q, sahifa avvalgidek.
+ * Tepada — «N ta bekor hali jo'natilmagan» eslatmasi (`UnsentCancelledNote`: kuryer va jo'nata oladigan menejer).
+ * Ochish: `/mails/:id` + `{ fromTab: "refused", type: "refused", fallbackRegionId, fallbackRegionName }`; jo'natilgani —
+ * `direction: "outgoing"` bilan (sahifa faqat ko'rish uchun ochiladi).
  */
 const RefusedMails = ({ layout }: MailsTabBodyProps) => {
   const { t, i18n } = useTranslation(["mailsShell", "mails"]);
   const language = i18n.resolvedLanguage ?? i18n.language;
-  const { isCourier, mails, query } = useRefusedMails();
+  const incoming = useRefusedMails();
+  const { isCourier } = incoming;
   const cardView = useMailsCardView();
-  const branchColumn = useSelector(selectMailsBranchColumn);
-  const branchName = useMailBranchName(branchColumn && hasMailBranch(mails));
-  const [regionId, setRegionId] = useUrlState("region", "");
   const canQuick = useSelector(canQuickReceiveCancelled);
+  const hasSentView = cardView && !isCourier;
+  const outgoing = useOutgoingRefusedMails(hasSentView);
+  const [regionId, setRegionId] = useUrlState("region", "");
   const [searchParams, setSearchParams] = useSearchParams();
-  const view: RefusedView = canQuick && searchParams.get(VIEW_PARAM) === "quick" ? "quick" : "mails";
+  const viewParam = searchParams.get(VIEW_PARAM);
+  const view: RefusedView =
+    canQuick && viewParam === "quick" ? "quick" : hasSentView && viewParam === "sent" ? "sent" : "mails";
+  const isSentView = view === "sent";
+  const { mails, query } = isSentView ? outgoing : incoming;
   const setView = useCallback(
     (next: RefusedView) => {
       setSearchParams(
         (previous) => {
           const params = new URLSearchParams(previous);
-          if (next === "quick") params.set(VIEW_PARAM, "quick");
-          else params.delete(VIEW_PARAM);
+          if (next === "mails") params.delete(VIEW_PARAM);
+          else params.set(VIEW_PARAM, next);
+          // Viloyat ro'yxati har guruhda o'ziniki — eski tanlov bo'sh ro'yxat ko'rsatib qo'ymasin.
+          params.delete("region");
           return params;
         },
         { replace: true },
@@ -82,21 +88,10 @@ const RefusedMails = ({ layout }: MailsTabBodyProps) => {
     [mails, regionId],
   );
 
-  const status = useMemo(() => {
-    const badge = getPostStatusBadge("canceled");
-    return badge ? { tone: badge.tone, label: t(`mails:${badge.labelKey}`) } : null;
-  }, [t]);
-  const rows = useMemo(
-    () =>
-      filteredMails.map((mail) =>
-        toMailListRow(mail, {
-          status,
-          regionFallback: (id) => t("mails:regionFallback", { id }),
-          branchName: branchColumn ? branchName : undefined,
-        }),
-      ),
-    [branchColumn, branchName, filteredMails, status, t],
-  );
+  const rows = useMemo(() => {
+    const audience = isCourier ? "courier" : isSentView ? "outgoing" : "incoming";
+    return filteredMails.map((mail) => toRefusedRow(mail, { audience, t, language }));
+  }, [filteredMails, isCourier, isSentView, language, t]);
 
   const linkOf = useCallback(
     (row: MailListRow) => ({
@@ -106,23 +101,24 @@ const RefusedMails = ({ layout }: MailsTabBodyProps) => {
         type: "refused",
         fallbackRegionId: row.regionId,
         fallbackRegionName: row.regionName,
-        expectedOrderCount: row.orders,
+        ...(isSentView ? { direction: "outgoing" } : {}),
       },
     }),
-    [],
+    [isSentView],
   );
   const openLabel = useCallback(
     (row: MailListRow) => t(isCourier ? "openCourierMail" : "refused.open", { id: row.displayId }),
     [isCourier, t],
   );
 
-  // Kuryer telefon kartasi nomi (maket `courier-mails-refused`): «Rad etilgan pochta №2476, viloyat, sana,
-  // N ta buyurtma, summa — ochish». Xodim kartasida nom kartaning o'z matnidan olinadi.
-  const courierCardLabel = useCallback(
+  // Karta havolasi nomi: «Rad etilgan pochta №2476, viloyat, holat, belgilar, sana, N ta buyurtma, summa — ochish».
+  const refusedCardLabel = useCallback(
     (row: MailListRow) =>
       t("refused.cardLabel", {
         id: row.displayId,
-        region: row.regionName,
+        region: [row.regionName, row.status?.label, ...(row.marks ?? []).map((mark) => mark.label)]
+          .filter(Boolean)
+          .join(", "),
         date: formatDateTimeLocalized(row.createdAt, { language }),
         orders: t("table.ordersSub", { count: row.orders, value: formatNumberLocalized(row.orders, { language }) }),
         amount: formatMoneyLocalized(row.amount, { language }),
@@ -152,7 +148,23 @@ const RefusedMails = ({ layout }: MailsTabBodyProps) => {
     </div>
   );
 
-  const viewSwitch = canQuick ? (
+  /** «Qabul qilish kerak · 3» — son faqat hali qabul qilinmaganlari. */
+  const groupLabel = (label: string, list: { isLoaded: boolean; openCount: number }) =>
+    list.isLoaded ? `${label} · ${formatNumberLocalized(list.openCount, { language })}` : label;
+
+  const viewOptions: { value: RefusedView; label: string }[] | null = canQuick
+    ? [
+        { value: "mails", label: t("refused.views.mails") },
+        { value: "quick", label: t("refused.views.quick") },
+      ]
+    : hasSentView
+      ? [
+          { value: "mails", label: groupLabel(t("refused.views.incoming"), incoming) },
+          { value: "sent", label: groupLabel(t("refused.views.sent"), outgoing) },
+        ]
+      : null;
+
+  const viewSwitch = viewOptions ? (
     <div className="px-5 pt-4 max-md:px-4">
       <SegmentedControl<RefusedView>
         ariaLabel={t("refused.views.label")}
@@ -160,22 +172,10 @@ const RefusedMails = ({ layout }: MailsTabBodyProps) => {
         fullWidth
         value={view}
         onValueChange={setView}
-        options={[
-          { value: "mails", label: t("refused.views.mails") },
-          { value: "quick", label: t("refused.views.quick") },
-        ]}
+        options={viewOptions}
       />
     </div>
   ) : null;
-
-  if (view === "quick") {
-    return (
-      <>
-        {viewSwitch}
-        <CancelledQuickReceive />
-      </>
-    );
-  }
 
   const list = (
     <MailsListBody
@@ -185,16 +185,24 @@ const RefusedMails = ({ layout }: MailsTabBodyProps) => {
       onClearFilter={regionId ? () => setRegionId("") : undefined}
       ariaLabel={t("tabs.refused.title")}
       loadingLabel={t("refused.loading")}
-      empty={{ icon: TriangleAlert, title: t("mails:emptyRefused") }}
+      empty={{
+        icon: TriangleAlert,
+        title: t(isSentView ? "refused.empty.sentTitle" : "mails:emptyRefused"),
+        description: t(
+          `refused.empty.${isCourier ? "courier" : isSentView ? "sent" : canQuick ? "hq" : "incoming"}`,
+        ),
+      }}
       filterEmptyTitle={t("mails:refusedRegionFilterEmpty")}
       summaryUnit="regions"
       toolbarStart={
         <>
           <div className="min-w-0 flex-[0_1_260px] max-md:basis-full">{regionSelect("w-full")}</div>
-          <p className="min-w-0 flex-[1_1_320px] text-[13px] text-text-muted">{t("refused.hint")}</p>
+          <p className="min-w-0 flex-[1_1_320px] text-[13px] text-text-muted">
+            {t(isSentView ? "refused.hintSent" : canQuick ? "refused.hintHq" : "refused.hint")}
+          </p>
         </>
       }
-      statsLabel={t("tabs.refused.title")}
+      statsLabel={t("refused.openStats")}
       courierHead={{
         title: t("tabs.refused.title"),
         description: t("refused.courierDescription"),
@@ -204,25 +212,27 @@ const RefusedMails = ({ layout }: MailsTabBodyProps) => {
       note={note}
       table={{
         idHeader: t("table.mail"),
-        showCourier: !isCourier && !branchColumn,
-        showBranch: branchColumn,
+        showCourier: false,
+        showSender: !isCourier,
         courierCards: isCourier,
         sortable: isCourier,
         linkOf,
         openLabel,
-        ...(isCourier ? { cardLabel: courierCardLabel } : {}),
       }}
-      cards={cardView ? { showCourier: !isCourier, ...(isCourier ? { cardLabel: courierCardLabel } : {}) } : undefined}
+      cards={
+        cardView
+          ? { showCourier: !isCourier && !isSentView, showSender: isSentView, cardLabel: refusedCardLabel }
+          : undefined
+      }
     />
   );
 
-  return viewSwitch ? (
+  return (
     <>
+      <UnsentCancelledNote className={isCourier ? undefined : "mx-5 mt-4 max-md:mx-4"} />
       {viewSwitch}
-      {list}
+      {view === "quick" ? <CancelledQuickReceive /> : list}
     </>
-  ) : (
-    list
   );
 };
 

@@ -51,7 +51,8 @@
         "forbidden": "Some orders are with another branch's courier — that branch reviews them. The list has been refreshed — close this window and select again.",
         "stale": "The selection is out of date: the selected requests have already been reviewed or their status has changed. The list has been refreshed — close this window and select again.",
         "server": "Something went wrong while approving. Some orders may already be back in the warehouse — the list has been refreshed, check it and try again.",
-        "generic": "Could not approve the requests. Try again a bit later."
+        "generic": "Could not approve the requests. Try again a bit later.",
+        "late": "The reply is late — the action may still be running on the server. The list is refreshing: close this window and check; if anything is left, select it again."
       },
       "result": {
         "successTitle": "{{value}} approved",
@@ -69,7 +70,8 @@
         "forbidden": "Some orders are with another branch's courier — that branch reviews them. The list has been refreshed — close this window and select again.",
         "stale": "The selection is out of date: the selected requests have already been reviewed or their status has changed. The list has been refreshed — close this window and select again.",
         "server": "Something went wrong while rejecting. Some requests may already be rejected — the list has been refreshed, check it and try again.",
-        "generic": "Could not reject the requests. Try again a bit later."
+        "generic": "Could not reject the requests. Try again a bit later.",
+        "late": "The reply is late — the action may still be running on the server. The list is refreshing: close this window and check; if anything is left, select it again."
       },
       "result": {
         "successTitle": "{{value}} rejected",
@@ -80,7 +82,9 @@
     "result": {
       "skippedReason": "{{orders}}: another employee reviewed it meanwhile or its status changed.",
       "skippedReasonMany": "{{orders}}: another employee reviewed them meanwhile or their status changed.",
-      "skippedReasonMore": "{{list}} and {{value}} more: another employee reviewed them meanwhile or their status changed."
+      "skippedReasonMore": "{{list}} and {{value}} more: another employee reviewed them meanwhile or their status changed.",
+      "alreadyTitle": "These requests have already been reviewed",
+      "alreadyText": "The list has been refreshed — nothing else to do."
     }
   },
   "old": {

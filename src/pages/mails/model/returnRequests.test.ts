@@ -98,6 +98,16 @@ describe("returnRequests — amal javobi", () => {
     ).toEqual({ done: 1, skippedOrderIds: ["2"] });
   });
 
+  it("hammasi avval ko'rib chiqilgan (qayta bosish) — `alreadyProcessed`", () => {
+    expect(
+      parseReturnActionResult(
+        { data: { approved: 0, skipped_order_ids: ["1"], already_processed: true } },
+        "approve",
+        ["1"],
+      ),
+    ).toEqual({ done: 0, skippedOrderIds: ["1"], alreadyProcessed: true });
+  });
+
   it("son bo'lmasa — order_ids soni, u ham bo'lmasa — yuborilganlar minus o'tkazilganlar", () => {
     expect(parseReturnActionResult({ data: { order_ids: ["1"] } }, "approve", ["1", "2"])).toEqual({
       done: 1,
@@ -121,15 +131,16 @@ describe("returnRequests — xato turi", () => {
     [409, "stale"],
     [404, "stale"],
     [500, "server"],
-    [502, "server"],
+    [502, "late"],
+    [504, "late"],
     [400, "generic"],
   ] as const)("%s → %s", (status, key) => {
     expect(returnActionErrorKey(mockRejection(status))).toBe(key);
   });
 
-  it("vaqt chegarasi — server (bir qismi yozilgan bo'lishi mumkin)", () => {
+  it("vaqt chegarasi — natija noma'lum (server davom etayotgan bo'lishi mumkin)", () => {
     expect(returnActionErrorKey({ isAxiosError: true, code: "ECONNABORTED", message: "timeout of 20000ms exceeded" })).toBe(
-      "server",
+      "late",
     );
   });
 });

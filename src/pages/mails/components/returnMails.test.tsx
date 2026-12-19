@@ -180,7 +180,7 @@ describe("ReturnMails (Pochta → Qaytarish)", () => {
     renderWithProviders(<ReturnMails layout="card" />);
 
     expect(screen.getByText("Qaytarish so'rovlari yo'q")).toBeInTheDocument();
-    expect(screen.getByText("Hozircha kurierlardan qaytarish so'rovi kelmagan")).toBeInTheDocument();
+    expect(screen.getByText("Hozircha kuryerlardan qaytarish so'rovi kelmagan")).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Tanlangan so'rovlar" })).not.toBeInTheDocument();
   });
 
@@ -196,7 +196,7 @@ describe("ReturnMails (Pochta → Qaytarish)", () => {
     });
     renderWithProviders(<ReturnMails layout="card" />);
 
-    expect(screen.queryByText("Hozircha kurierlardan qaytarish so'rovi kelmagan")).not.toBeInTheDocument();
+    expect(screen.queryByText("Hozircha kuryerlardan qaytarish so'rovi kelmagan")).not.toBeInTheDocument();
     expect(screen.getByText("Qaytarish so'rovlarini yuklab bo'lmadi")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Qayta urinish" }));
     expect(refetch).toHaveBeenCalled();
@@ -459,14 +459,16 @@ describe("ReturnMails — tasdiq oynasi va natija (u5HTJtqK)", () => {
     expect(mocks.approveMutateAsync).toHaveBeenCalledTimes(2);
   });
 
-  it("vaqt chegarasi (timeout) — 5xx kabi matn, xom xato matni yo'q", async () => {
+  it("vaqt chegarasi (timeout) — natija noma'lum, xom xato matni yo'q", async () => {
     const user = userEvent.setup();
     mocks.approveMutateAsync.mockRejectedValueOnce({ isAxiosError: true, code: "ECONNABORTED", message: "timeout of 20000ms exceeded" });
     renderWithProviders(<ReturnMails layout="card" />);
     const dialog = await openDialog(user);
 
     await user.click(within(dialog).getByRole("button", { name: "7 tasini tasdiqlash" }));
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent(/^Tasdiqlashda xato yuz berdi\./);
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      /^Javob kechikdi — amal serverda davom etayotgan bo'lishi mumkin\./,
+    );
     expect(screen.queryByText(/timeout of/)).not.toBeInTheDocument();
   });
 
@@ -530,9 +532,22 @@ describe("ReturnMails — tasdiq oynasi va natija (u5HTJtqK)", () => {
     ).toBeInTheDocument();
   });
 
+  it("hammasi avval ko'rib chiqilgan (qayta bosish) — xato emas, izoh", async () => {
+    const user = userEvent.setup();
+    mocks.approveMutateAsync.mockResolvedValueOnce({
+      statusCode: 200,
+      data: { approved: 0, order_ids: [], already_processed: true },
+    });
+    renderWithProviders(<ReturnMails layout="card" />);
+    const dialog = await openDialog(user);
+
+    await user.click(within(dialog).getByRole("button", { name: "7 tasini tasdiqlash" }));
+    expect(await screen.findByText("Bu so'rovlar avval ko'rib chiqilgan")).toBeInTheDocument();
+  });
+
   it("rad etish 409 va 5xx — oynada i18n matn", async () => {
     const user = userEvent.setup();
-    mocks.rejectMutateAsync.mockRejectedValueOnce(mockRejection(409)).mockRejectedValueOnce(mockRejection(502));
+    mocks.rejectMutateAsync.mockRejectedValueOnce(mockRejection(409)).mockRejectedValueOnce(mockRejection(500));
     renderWithProviders(<ReturnMails layout="card" />);
     const dialog = await openDialog(user, "reject");
 

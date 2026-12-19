@@ -147,7 +147,7 @@ const TodaysMails = ({ layout }: MailsTabBodyProps) => {
       ariaLabel={t("tabs.today.title")}
       loadingLabel={t("today.loading")}
       empty={{ icon: Inbox, title: t("mails:emptyToday") }}
-      filterEmptyTitle={t("mails:oldRegionFilterEmpty")}
+      filterEmptyTitle={t("mails:todayRegionFilterEmpty")}
       summaryUnit={isManager ? "mails" : "regions"}
       toolbarStart={<div className="min-w-0 flex-[1_1_260px]">{regionSelect("w-full")}</div>}
       summaryGrow

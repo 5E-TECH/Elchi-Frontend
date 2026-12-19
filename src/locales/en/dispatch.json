@@ -84,7 +84,12 @@
     "droppedRemaining_other": "The remaining {{count}} orders are not assigned yet — press “Assign” again.",
     "droppedDeleted": "not found",
     "droppedOtherBranch": "in another branch",
-    "droppedMore": "{{count}} more"
+    "droppedMore": "{{count}} more",
+    "failedTitle_one": "{{count}} order not assigned",
+    "failedTitle_other": "{{count}} orders not assigned",
+    "failedText": "Still in the basket: {{orders}} — press “Assign” again",
+    "lateTitle": "The reply is late — the result is unknown",
+    "lateText": "The assignment may still be running on the server. Wait a little and press again — nothing is assigned twice."
   },
   "courierDialog": {
     "title": "Select a courier",

@@ -1,6 +1,6 @@
 // dizayn-v2: (maket yo'q) courier-mails-today, manager-mails-today, superadmin-branches-list-table
 import { useMemo, type ReactNode } from "react";
-import { Calendar, MapPin, Truck } from "lucide-react";
+import { Building2, Calendar, MapPin, Truck, UserRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { cx } from "../../../shared/lib/cx";
@@ -21,7 +21,11 @@ import { sortMailsRows, type MailsTableRow } from "../model/mailsLists";
  * (qalin). Butun karta — `<Link to state>` (jadval qatoridagi AYNAN o'sha `to` va router holati). Amal (eski
  * pochtalarda «Chekni qayta chiqarish») havoladan TASHQARIDA, kartaning pastki qatorida — havola ichida tugma yo'q.
  *
- * Tartib: yangilari tepada (`createdAt` kamayish; eski pochtalarda — joriy server sahifasi ichida).
+ * Bekor pochtalarda (2026-12-19) qo'shimcha: kim jo'natgani (`showSender`), qayerga (`row.destination`) va belgilar
+ * (`row.marks`: «3 kundan beri kutmoqda», «Filial qabul qilmadi — sizda»).
+ *
+ * Tartib: yangilari tepada (`createdAt` kamayish; eski pochtalarda — joriy server sahifasi ichida); qabul qilinganlari
+ * (`row.closed`) — ochiqlaridan keyin.
  * To'r: ustun ≥ 240 px (`auto-fill` — bitta karta butun enga cho'zilmaydi), telefonda bitta ustun.
  */
 export type MailCardsGridProps<R extends MailsTableRow> = {
@@ -34,6 +38,8 @@ export type MailCardsGridProps<R extends MailsTableRow> = {
   cardLabel?: (row: R) => string;
   /** Kuryer nomi kartada (kuryerning o'z ro'yxatida — yo'q, u o'zi). */
   showCourier?: boolean;
+  /** «Jo'natgan: …» (`row.sender.name`) — filial jo'natgan pochtalar. */
+  showSender?: boolean;
   /** Kartaning pastki qatoridagi amal (havoladan tashqarida). `null` — qator chizilmaydi. */
   cardActions?: (row: R) => ReactNode;
   /** Fonda yangilanmoqda — ro'yxat xiralashadi. */
@@ -62,6 +68,7 @@ export const MailCardsGrid = <R extends MailsTableRow>({
   linkOf,
   cardLabel,
   showCourier = false,
+  showSender = false,
   cardActions,
   busy = false,
   className,
@@ -69,7 +76,10 @@ export const MailCardsGrid = <R extends MailsTableRow>({
   const { t, i18n } = useTranslation(["mailsShell", "mails"]);
   const language = i18n.resolvedLanguage ?? i18n.language;
 
-  const sortedRows = useMemo(() => sortMailsRows(rows, NEWEST_FIRST, language), [language, rows]);
+  const sortedRows = useMemo(() => {
+    const newest = sortMailsRows(rows, NEWEST_FIRST, language);
+    return [...newest.filter((row) => !row.closed), ...newest.filter((row) => row.closed)];
+  }, [language, rows]);
 
   const ordersText = (value: number) =>
     t("table.ordersSub", { count: value, value: formatNumberLocalized(value, { language }) });
@@ -108,6 +118,27 @@ export const MailCardsGrid = <R extends MailsTableRow>({
           <span className={META}>
             <Truck aria-hidden="true" size={16} strokeWidth={2} className={ICON} />
             <span className="min-w-0 truncate">{t("mails:oldCourierLabel", { name: row.courierName })}</span>
+          </span>
+        ) : null}
+        {showSender && row.sender?.name ? (
+          <span className={META}>
+            <UserRound aria-hidden="true" size={16} strokeWidth={2} className={ICON} />
+            <span className="min-w-0 truncate">{t("cards.sender", { name: row.sender.name })}</span>
+          </span>
+        ) : null}
+        {row.destination ? (
+          <span className={META}>
+            <Building2 aria-hidden="true" size={16} strokeWidth={2} className={ICON} />
+            <span className="min-w-0 truncate">{t("cards.destination", { name: row.destination })}</span>
+          </span>
+        ) : null}
+        {row.marks?.length ? (
+          <span className="mt-1 flex min-w-0 flex-wrap gap-1.5">
+            {row.marks.map((mark) => (
+              <Badge key={mark.label} tone={mark.tone}>
+                {mark.label}
+              </Badge>
+            ))}
           </span>
         ) : null}
       </span>
