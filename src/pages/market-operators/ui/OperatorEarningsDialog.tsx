@@ -183,7 +183,6 @@ export const OperatorEarningsDialog = memo(({ operator, onClose }: Props) => {
             pageSize={OPERATOR_EARNINGS_PAGE_SIZE}
             total={total}
             onPageChange={setPage}
-            disabled={earnings.isFetching}
             summary={(range) => t("payments.earnings.pagination", range)}
           />
         ) : null}

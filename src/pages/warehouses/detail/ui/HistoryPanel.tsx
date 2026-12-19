@@ -27,7 +27,7 @@ import {
   type Tone,
 } from "../../../../shared/ui/primitives";
 import { cx } from "../../../../shared/lib/cx";
-import { usePagination } from "../../../../shared/lib/usePagination";
+import { useLastPageFallback, usePagination } from "../../../../shared/lib/usePagination";
 import { PANEL_FOOT } from "../../model/classes";
 import { HistorySummary } from "./HistorySummary";
 import { MOVEMENT_ICON, useWarehouseText } from "../../model/useWarehouseText";
@@ -96,6 +96,7 @@ export const HistoryPanel = ({ warehouseId, filters, onFiltersChange }: HistoryP
   });
   const query = useWarehouseMovements(warehouseId, historyRequestParams(filters, page, limit));
   const { data, isFetching, isPlaceholderData } = query;
+  useLastPageFallback({ data, page, limit, setPage });
 
   const apply = (patch: Partial<HistoryFilters>) => onFiltersChange({ ...filters, ...patch });
 
@@ -421,13 +422,12 @@ export const HistoryPanel = ({ warehouseId, filters, onFiltersChange }: HistoryP
         <div className={PANEL_FOOT}>
           {total > limit ? (
             <Pagination
-              page={data.page || page}
+              page={page}
               pageSize={limit}
               total={total}
               onPageChange={setPage}
               onPageSizeChange={setLimit}
               pageSizeOptions={PAGE_SIZES}
-              disabled={isFetching}
               summary={(range) => t("detail.movements.pagination", range)}
             />
           ) : (

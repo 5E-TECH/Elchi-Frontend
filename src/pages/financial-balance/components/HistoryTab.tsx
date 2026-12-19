@@ -359,7 +359,7 @@ const HistoryTab = ({ generalBalance = null }: { generalBalance?: number | null 
         footer={
           rows && total > 0 ? (
             <Pagination
-              page={pagination.page}
+              page={page}
               pageSize={pagination.limit}
               total={total}
               onPageChange={handlePageChange}

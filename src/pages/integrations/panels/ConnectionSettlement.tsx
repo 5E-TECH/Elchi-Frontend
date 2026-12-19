@@ -50,7 +50,7 @@ import PayResultDialog, { type PayResultContext } from "./settlement/PayResultDi
 import RemittancesSection from "./settlement/RemittancesSection";
 import { settleRemittanceKey, takeRemittanceKey } from "./settlement/remittanceKey";
 import { focusRemittancesSection } from "./settlement/remittancesAnchor";
-import { usePagination } from "../../../shared/lib/usePagination";
+import { useLastPageFallback, usePagination } from "../../../shared/lib/usePagination";
 import { useUrlState } from "../../../shared/lib/urlState";
 
 const RESETS_PAGE = ["page"] as const;
@@ -145,6 +145,8 @@ const CarrierSettlement = ({ connection }: { connection: Connection }) => {
 
   const rows = list.data?.items ?? [];
   const total = list.data?.pagination.total ?? rows.length;
+  // Oxirgi sahifadagi yozuv bajarilib qaytilsa — bo'sh sahifa emas, mavjud oxirgi sahifa.
+  useLastPageFallback({ data: list.data && { items: rows, total }, page, limit: PAGE_SIZE, setPage });
   const summary = resolveBalance(balance.data);
   const pageSum = rows.reduce((acc, r) => acc + toAmount(r.amount), 0);
 
@@ -316,7 +318,7 @@ const CarrierSettlement = ({ connection }: { connection: Connection }) => {
       {total > 0 ? (
         <div className="border-t border-border px-5 py-3 max-md:px-4">
           <Pagination
-            page={list.data?.pagination.page ?? page}
+            page={page}
             pageSize={list.data?.pagination.limit ?? PAGE_SIZE}
             total={total}
             onPageChange={setPage}
