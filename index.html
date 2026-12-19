@@ -123,8 +123,8 @@
         } catch {
           // Saqlangan til o'qilmasa — "uz"; i18n ishga tushgach baribir to'g'rilaydi (`src/i18n.ts`).
         }
-        // `/login` birinchi kadri (#login-shell) — faqat shu yo'lda ko'rinadi.
-        if (/^\/login\/?$/i.test(location.pathname)) document.documentElement.classList.add("login-first-paint");
+        // Birinchi kadr: `/login` da #login-shell, boshqa yo'llarda #app-shell.
+        document.documentElement.classList.add(/^\/login\/?$/i.test(location.pathname) ? "login-first-paint" : "app-first-paint");
       })();
     </script>
 
@@ -301,6 +301,56 @@
         }
       }
     </style>
+    <!-- ═══════════════════ Ilova birinchi kadri (sekin internet, 7-qadam) ═══════════════════ -->
+    <!--
+      Kirgan foydalanuvchi ilovani sekin tarmoqda ochsa, JS kelguncha (400 kbit/s da ~10 s) oq bo'sh ekran turardi. Endi
+      darhol yuklanish ekrani: `shared/ui/PageLoader.tsx` bilan bir xil joyda logotip va chiziq (React kelganda sakramaydi).
+      Matn yo'q: til hali noma'lum, o'rni bo'sh (20 px). Tuzilishi o'zgarsa — ikkalasi birga
+      (`login-first-paint.preview.spec.ts` farqni ushlaydi).
+    -->
+    <style>
+      #app-shell {
+        display: none;
+      }
+      .app-first-paint #app-shell {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: var(--color-nav, #1f2853);
+      }
+      #app-shell img {
+        display: block;
+        width: auto;
+        height: 48px;
+      }
+      .app-shell__bar {
+        width: 160px;
+        height: 4px;
+        margin: 24px 0 32px;
+        overflow: hidden;
+        border-radius: 999px;
+        background: var(--color-nav-active, rgba(255, 255, 255, 0.14));
+      }
+      .app-shell__bar span {
+        display: block;
+        width: 40%;
+        height: 100%;
+        border-radius: 999px;
+        background: var(--color-nav-text, rgba(255, 255, 255, 0.8));
+        animation: pageLoaderProgress 1.35s ease-in-out infinite;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .app-shell__bar span {
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body>
     <div id="root">
@@ -309,6 +359,10 @@
           <img src="/src/shared/assets/brand/elchi-logo-white.png" alt="" width="145" height="48" />
         </div>
         <div class="login-shell__rest"></div>
+      </div>
+      <div id="app-shell" aria-hidden="true">
+        <img src="/src/shared/assets/brand/elchi-logo-white.png" alt="" width="145" height="48" />
+        <div class="app-shell__bar"><span></span></div>
       </div>
     </div>
     <div id="legacy-fallback" class="elchi-fallback" role="alert">

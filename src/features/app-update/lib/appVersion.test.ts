@@ -12,7 +12,7 @@ const indexHtml = (entry: string, css = "/assets/index-DIVlrNnH.css") => `<!doct
 <html lang="uz">
   <head>
     <meta charset="UTF-8" />
-    <script>(()=>{const f={"login":[],"app":["/assets/uzRest-Cq1.js"]};})()</script>
+    <script>(()=>{const f={"login":[],"app":["/assets/dashboardLayout-Cq1.js"]};})()</script>
     <link rel="preload" as="font" type="font/woff2" href="/assets/Manrope-wght-latin-B6Sd7_ZV.woff2" crossorigin />
     <script type="module" crossorigin src="${entry}"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-Bwwh13xQ.js">

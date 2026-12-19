@@ -1,7 +1,7 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fillInlineScriptHashes, inlineScriptHashes } from "./scripts/csp-headers.mjs";
 import {
@@ -12,6 +12,7 @@ import {
   stagingManifest,
   stagingServiceWorker,
 } from "./scripts/staging-build.mjs";
+import { findSections } from "./scripts/uz-sections.mjs";
 
 const usePolling = process.env.VITE_USE_POLLING !== "false";
 
@@ -19,8 +20,7 @@ const usePolling = process.env.VITE_USE_POLLING !== "false";
  * Birinchi chizish uchun kerak bo'ladigan lazy chunklar entry bilan PARALLEL yuklansin (rzzxMItN): aks holda ular
  * entry yuklanib bajarilgandan KEYIN so'raladi — sekin mobil tarmoqda +0,5 s.
  *   - `/login` — kirish sahifasi chunklari (`src/features/auth`);
- *   - boshqa yo'llar — o'zbekcha tarjimalarning qolgan qismi (`src/locales/uzRest.ts`; `src/i18n.ts` chizishdan oldin
- *     kutadi, `/login` da esa kutmaydi).
+ *   - boshqa yo'llar — menyu va yuqori panel (`widgets/layout/dashboardLayout`) o'z matnlari bilan.
  * Fayl nomlari xeshli — build oxirida bundle'dan olinadi; entry'ning o'zi yuklaydigan chunklar takrorlanmaydi.
  * Skript `<meta charset>` dan keyin, stylesheet'lardan OLDIN turadi: ichki skript oldingi CSS yuklanishini kutardi.
  */
@@ -47,14 +47,14 @@ const firstPaintPreload = (): Plugin => {
         const entry = chunks.find((chunk) => chunk.isEntry);
         const chunkOf = (source: string) => chunks.find((chunk) => chunk.facadeModuleId?.endsWith(source));
         const login = chunkOf("/src/features/auth/index.tsx");
-        const locales = chunkOf("/src/locales/uzRest.ts");
-        if (!entry || !login || !locales) {
-          throw new Error("elchi-first-paint-preload: entry, login yoki uzRest chunki topilmadi");
+        const shell = chunkOf("/src/widgets/layout/dashboardLayout.tsx");
+        if (!entry || !login || !shell) {
+          throw new Error("elchi-first-paint-preload: entry, login yoki dashboardLayout chunki topilmadi");
         }
         const eager = graph(entry.fileName);
         const extra = (chunk: { fileName: string }) =>
           [...graph(chunk.fileName)].filter((name) => !eager.has(name)).map((name) => `${base}${name}`);
-        const files = JSON.stringify({ login: extra(login), app: extra(locales) });
+        const files = JSON.stringify({ login: extra(login), app: extra(shell) });
         const script =
           `<script>(()=>{const f=${files};for(const href of /^\\/login\\/?$/i.test(location.pathname)?f.login:f.app){` +
           `const l=document.createElement("link");l.rel="modulepreload";l.crossOrigin="";l.href=href;document.head.appendChild(l)}})()</script>`;
@@ -62,6 +62,49 @@ const firstPaintPreload = (): Plugin => {
         if (!charset.test(html)) throw new Error("elchi-first-paint-preload: index.html da <meta charset> topilmadi");
         return html.replace(charset, (tag) => `${tag}\n    ${script}`);
       },
+    },
+  };
+};
+
+/**
+ * O'ZBEKCHA MATNLAR BO'LIM BILAN BIRGA (sekin internet, 7-qadam). Ilgari hamma bo'limning matnlari bitta faylda (177 KB)
+ * kelardi va birinchi chizish shu faylni kutardi. Endi har manba moduliga u ishlatadigan bo'limlar import qilib qo'shiladi:
+ * Rollup matnni shu kod bilan birga yuklaydi, boshqa bo'limlarniki kelmaydi. Yadro (`common`, `ui`, `auth`,
+ * `notifications`) — entry ichida (`src/i18n.ts`). Vitest'da plagin yo'q: hamma matn oldindan qo'shiladi.
+ * `enforce` yo'q — kod esbuild'dan o'tib keladi: izohlardagi misollar (`t("orders:…")`) ortiqcha matn tortmaydi.
+ */
+const CORE_SECTIONS = ["common", "ui", "auth", "notifications"];
+const uzSections = (): Plugin => {
+  const PREFIX = "virtual:uz-section/";
+  let root = "";
+  let known: ReadonlySet<string> = new Set();
+  return {
+    name: "elchi-uz-sections",
+    configResolved(config) {
+      root = config.root;
+      known = new Set(
+        readdirSync(resolve(root, "src/locales/uz"))
+          .map((file) => file.replace(/\.json$/, ""))
+          .filter((name) => !CORE_SECTIONS.includes(name)),
+      );
+    },
+    resolveId: (id) => (id.startsWith(PREFIX) ? `\0${id}` : null),
+    load(id) {
+      if (!id.startsWith(`\0${PREFIX}`)) return null;
+      const name = id.slice(PREFIX.length + 1);
+      return (
+        `import { registerSection } from ${JSON.stringify(resolve(root, "src/locales/registerSection.ts"))};\n` +
+        `import texts from ${JSON.stringify(resolve(root, `src/locales/uz/${name}.json`))};\n` +
+        `registerSection(${JSON.stringify(name)}, texts);\n`
+      );
+    },
+    transform(code, id) {
+      const file = id.split("?")[0];
+      if (!file.startsWith(resolve(root, "src")) || !/\.tsx?$/.test(file) || file === resolve(root, "src/i18n.ts")) return null;
+      const sections = findSections(code, known);
+      if (sections.length === 0) return null;
+      // Birinchi satr boshiga qo'shiladi — satr raqamlari (source map) o'zgarmaydi.
+      return { code: sections.map((name) => `import "${PREFIX}${name}";`).join("") + code, map: null };
     },
   };
 };
@@ -176,7 +219,7 @@ const stagingBuild = (): Plugin => {
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss(), firstPaintPreload(), chunkWarmup(), cspInlineScriptHashes(), stagingBuild()],
+  plugins: [uzSections(), react(), tailwindcss(), firstPaintPreload(), chunkWarmup(), cspInlineScriptHashes(), stagingBuild()],
   server: {
     watch: {
       ignored: [
@@ -211,6 +254,11 @@ export default defineConfig({
     assetsInlineLimit: (file) => (file.endsWith(".woff2") ? false : undefined),
     rollupOptions: {
       output: {
+        // Faqat tarjima bo'lgan chunk — `uz-orders-….js` (`scripts/check-bundle.mjs` va tarmoq panelida ajralib tursin).
+        chunkFileNames: ({ moduleIds }) =>
+          moduleIds.length > 0 && moduleIds.every((id) => /uz-section\/|\/src\/locales\/uz\//.test(id))
+            ? "assets/uz-[name]-[hash].js"
+            : "assets/[name]-[hash].js",
         manualChunks(id) {
           // Har til (ru / en) — bitta chunk: til almashganda 30 ta mayda so'rov emas.
           // uz bundle ichida qoladi (i18n.ts — eager).
