@@ -1,4 +1,4 @@
-import { lazy, memo, type ReactNode } from "react";
+import { memo, type ReactNode } from "react";
 import { Navigate, Outlet, useLocation, useParams, useRoutes } from "react-router-dom";
 import { useSelector } from "react-redux";
 import ProtectedRoute from "../../features/auth/ui/ProtectedRoute";
@@ -54,6 +54,7 @@ import {
 import { FINANCE_OPERATORS_MOVED_TO, opsTabPath, SHIFT_SETTINGS_TAB } from "../../pages/ops/tabs";
 // ✅ Login page: `lazy` + to'g'ridan-to'g'ri `/login` da oldindan yuklash.
 import Login from "./loginPage";
+import { lazy } from "../../shared/lib/lazy";
 
 // ✅ Auth component (Protected route):
 const Auth = lazy(() => import("../../features/auth/page"));

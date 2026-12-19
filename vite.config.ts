@@ -67,6 +67,38 @@ const firstPaintPreload = (): Plugin => {
 };
 
 /**
+ * Bo'lim fayllarini jim qayta urinish bilan yuklash (`src/shared/lib/chunkWarmup.ts`): Vite'ning dinamik import
+ * yordamchisi `import()` dan OLDIN fayllarni `fetch` bilan keshga oladi. Brauzer yiqilgan `import()` ni eslab qoladi —
+ * xatodan keyin qayta urinish kech. Yordamchining shakli o'zgarsa (Vite yangilansa) build yiqiladi, jim o'tib ketmaydi.
+ */
+const chunkWarmup = (): Plugin => {
+  let warmupModule = "";
+  return {
+    name: "elchi-chunk-warmup",
+    apply: "build",
+    configResolved(config) {
+      warmupModule = resolve(config.root, "src/shared/lib/chunkWarmup.ts");
+    },
+    transform(code, id) {
+      if (id !== "\0vite/preload-helper.js") return null;
+      const marker = "export const __vitePreload = ";
+      if (!code.includes(marker) || !code.includes("const assetsURL = ")) {
+        throw new Error("elchi-chunk-warmup: Vite dinamik import yordamchisi o'zgargan (vite.config.ts)");
+      }
+      return {
+        code:
+          `import { ownChunkUrls, warmChunks } from ${JSON.stringify(warmupModule)};\n` +
+          code.replace(marker, "const vitePreload = ") +
+          `\nexport const __vitePreload = (baseModule, deps, importerUrl) =>\n` +
+          `  warmChunks(deps && deps.length > 0 ? deps.map((dep) => assetsURL(dep, importerUrl)) : ownChunkUrls(baseModule, import.meta.url))\n` +
+          `    .then(() => vitePreload(baseModule, deps, importerUrl));\n`,
+        map: null,
+      };
+    },
+  };
+};
+
+/**
  * TEST muhit (staging) build'i — faqat `npm run build:staging` (`vite build --mode staging`, `.env.staging` →
  * `VITE_APP_ENV=staging`): test API hosti (https, production emas — aks holda build yiqiladi) va bir domenli API
  * belgisi (`VITE_BASE_URL=/api/` → `sameOrigin`, Worker proksi — `worker/index.ts`). Boshqa rejimlarda (production,
@@ -144,7 +176,7 @@ const stagingBuild = (): Plugin => {
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss(), firstPaintPreload(), cspInlineScriptHashes(), stagingBuild()],
+  plugins: [react(), tailwindcss(), firstPaintPreload(), chunkWarmup(), cspInlineScriptHashes(), stagingBuild()],
   server: {
     watch: {
       ignored: [

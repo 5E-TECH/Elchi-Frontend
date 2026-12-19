@@ -922,6 +922,12 @@
         "descriptionNoStatus": "Birozdan keyin qayta urinib ko'ring."
       }
     },
+    "chunk": {
+      "title": "Bo'lim yuklanmadi",
+      "description": "Internet sekin yoki uzilib qoldi. Birozdan keyin qayta urinib ko'ring.",
+      "overlayTitle": "Oyna ochilmadi",
+      "overlayDescription": "Internet sekin yoki uzilib qoldi. Sahifa joyida — birozdan keyin qayta bosib ko'ring."
+    },
     "page": {
       "home": "Bosh sahifaga qaytish",
       "back": "Orqaga",

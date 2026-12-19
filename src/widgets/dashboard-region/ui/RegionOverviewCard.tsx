@@ -1,6 +1,6 @@
 // dizayn-v2: superadmin-dashboard-main, admin-dashboard-main, registrator-dashboard-main
 import { ChevronDown, ChevronUp, MapPinned } from "lucide-react";
-import { lazy, memo, Suspense, useCallback, useMemo, useState } from "react";
+import { memo, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useRegionStats } from "../../../entities/region";
 import { cx } from "../../../shared/lib/cx";
@@ -31,6 +31,8 @@ import {
   type RegionRow,
 } from "../lib/regionModel";
 import RegionTiles from "./RegionTiles";
+import { lazy } from "../../../shared/lib/lazy";
+import LazyOverlay from "../../../shared/ui/LazyOverlay";
 
 export interface RegionOverviewCardProps {
   /** Bo'sh — bugun (hozirgi xulq). */
@@ -341,7 +343,7 @@ const RegionOverviewCard = ({ startDate, endDate, periodText, periodLabel, varia
         }}
       </QueryBoundary>
       {selected ? (
-        <Suspense fallback={null}>
+        <LazyOverlay open={dialogOpen} onFail={() => setDialogOpen(false)}>
           <RegionDetailDialog
             open={dialogOpen}
             onClose={() => setDialogOpen(false)}
@@ -353,7 +355,7 @@ const RegionOverviewCard = ({ startDate, endDate, periodText, periodLabel, varia
             company={company ?? undefined}
             showRevenue={!isRegistrator}
           />
-        </Suspense>
+        </LazyOverlay>
       ) : null}
     </Card>
   );

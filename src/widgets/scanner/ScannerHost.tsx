@@ -1,5 +1,5 @@
 // dizayn-v2: shell
-import { lazy, memo, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   closeScanner,
@@ -15,6 +15,8 @@ import {
 } from "../../shared/lib/scanner/scannerHost";
 import { useActiveScanTarget, type ScanTarget } from "../../shared/lib/scanner/scanTargets";
 import { loadScannerCamera } from "../../shared/ui/camera/loadScannerCamera";
+import { lazy } from "../../shared/lib/lazy";
+import LazyOverlay from "../../shared/ui/LazyOverlay";
 
 const ScannerCamera = lazy(loadScannerCamera);
 
@@ -106,9 +108,9 @@ const ScannerHost = () => {
   if (!open || !shown) return null;
 
   return (
-    <Suspense fallback={null}>
+    <LazyOverlay onFail={closeScanner}>
       <ScannerCamera presentation="overlay" target={shown} suspended={!target} onClose={closeScanner} />
-    </Suspense>
+    </LazyOverlay>
   );
 };
 

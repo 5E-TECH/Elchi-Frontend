@@ -8,12 +8,15 @@ import { unsubscribePushOnLogout } from "./features/push-notifications/lib/pushC
 import { captureInstallPrompt } from "./features/pwa-install/lib/installPrompt";
 import { preloadLoginPage } from "./app/lib/loginPagePreload";
 import { i18nReady, startsOnLogin } from "./i18n";
+import { recordChunkOutage } from "./shared/api/outageLog";
 import { reloadForNewVersion } from "./shared/lib/chunkError";
+import { setChunkOutageReporter } from "./shared/lib/chunkWarmup";
 import { installBrowserTranslateGuard } from "./shared/lib/browserTranslateGuard";
 
 // Zaxira bloklari (index.html, js9ndYwA): ilova kodi ishga tushdi — «Brauzeringiz eskirgan» ham, «Ilovani yuklab
 // bo'lmadi» ham kerak emas. Chizishni (tarjimalar) KUTMASDAN olib tashlanadi; blok yo'qolgach index.html dagi yuklanish
 // xatosi kuzatuvchisi ham hech narsa qilmaydi (keyingi xatolar — ErrorBoundary, `shared/lib/chunkError.ts`).
+const bootFallback = document.getElementById("boot-fallback");
 for (const id of ["legacy-fallback", "boot-fallback"]) document.getElementById(id)?.remove();
 
 // Chrome tarjimasi matn tugunlarini almashtiradi — React yangilanishida `NotFoundError` va «Kutilmagan xato» bo'lmasin
@@ -24,11 +27,10 @@ installBrowserTranslateGuard();
 // chizishni KUTMASDAN ushlanadi (aks holda hodisa o'tib ketadi va «O'rnatish» tugmasi chiqmaydi).
 captureInstallPrompt();
 
-// Yangi versiya chiqqach ochiq tab eski bo'lim faylini topa olmaydi (`vite:preloadError`) — «Ilova xatosi» o'rniga
-// sahifa bir marta qayta yuklanadi (G6F68ti6, 6-band; oflaynda yo'q — `shared/lib/chunkError.ts`).
-window.addEventListener("vite:preloadError", (event) => {
-  if (reloadForNewVersion()) event.preventDefault();
-});
+// Bo'lim fayli yuklanmasa sahifa bu yerdan qayta YUKLANMAYDI (sekin internet, 6-qadam): menyuga tegish bilan fonda
+// yuklanayotgan fayl uzilsa ham ochiq forma yo'qolardi. Jim qayta urinish — `shared/lib/chunkWarmup.ts`, yangi versiya
+// va «Qayta urinish» — `shared/ui/ErrorBoundary.tsx`. Uzilishlar tarmoq jurnaliga yoziladi.
+setChunkOutageReporter(recordChunkOutage);
 
 // «Sessiyalar» (Elchi Pochta #3): aniq qurilma nomi (Client Hints — model, OT va brauzer versiyasi) fonda bir marta
 // hisoblanib saqlanadi; kirish va refresh so'rovlari uni kutmaydi (`auth/deviceName.ts`).
@@ -45,7 +47,20 @@ const render = () =>
 // To'g'ridan-to'g'ri `/login`: kirish sahifasi moduli ham tarjimalar bilan parallel — birinchi chizishda forma
 // (`app/lib/loginPage.tsx`). Yuklanmasa — oddiy `lazy` yo'li.
 const firstScreen = startsOnLogin() ? preloadLoginPage().catch(() => undefined) : undefined;
-void Promise.all([i18nReady, firstScreen]).then(render, render);
+// Tarjimalar kelmadi (hali hech narsa chizilmagan, yo'qoladigan forma yo'q): sahifa bir marta qayta yuklanadi, bo'lmasa —
+// index.html dagi «Ilovani yuklab bo'lmadi» bloki (tarjimasiz kalitlar ko'rinmasin); aloqa qaytsa o'zi qayta yuklanadi.
+const showBootFailure = (error: unknown) => {
+  console.error("Ilova yuklanmadi:", error);
+  if (reloadForNewVersion()) return;
+  if (!bootFallback) {
+    render();
+    return;
+  }
+  document.body.prepend(bootFallback);
+  document.documentElement.classList.add("elchi-boot-failed");
+  window.addEventListener("online", () => window.location.reload());
+};
+void Promise.all([i18nReady, firstScreen]).then(render, showBootFailure);
 
 // Web Push uchun Service Worker (QgqO0CdZ). Faqat PROD: dev'da HMR bilan
 // urushmasin. Sahifa to'liq yuklangach — birinchi chizishni sekinlashtirmasin.
