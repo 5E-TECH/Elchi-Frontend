@@ -1,9 +1,11 @@
 // dizayn-v2: courier-orders-pending, courier-orders-all, courier-orders-cancelled, courier-orders-action-approval-pending
 import { memo, useMemo, useState, type ReactNode } from "react";
-import { Clock, Copy, Phone, RotateCcw } from "lucide-react";
+import { Clock, Copy, RotateCcw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import {
+  CallCustomerButton,
+  customerCallPhones,
   formatOrderRef,
   orderNumberOf,
   orderSearchPhone,
@@ -92,7 +94,10 @@ export type CourierOrdersTableProps = {
 
 const DEFAULT_SORT: DataTableSort = { key: "createdAt", direction: "desc" };
 
-/** `.el-iconbtn.el-iconbtn-lg` — `<a href="tel:">` uchun (IconButton faqat `<button>`). */
+/**
+ * `.el-iconbtn.el-iconbtn-lg` — kartadagi qo'ng'iroq: raqam bitta — `<a href="tel:">`, ikkita — raqam tanlash menyusi
+ * tugmasi (`CallCustomerButton`, ega 2026-12-19).
+ */
 const CALL_LINK =
   "absolute right-4 top-3 inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-action-fg " +
   "transition-[background-color,color] duration-150 motion-reduce:transition-none";
@@ -423,7 +428,6 @@ const CourierOrdersTable = ({
     // ko'rinmaydi); qo'shimcha raqam bo'lsa — yorlig'i bilan, qo'ng'iroq ham shunga (2026-12-19).
     const matched = orderSearchPhone(order, searchQuery);
     const phone = matched.phone;
-    const href = toTelHref(phone);
     const showMatchedPhone = Boolean(phone && digitsContain(phone, searchQuery));
     const actions = withActions ? cardActions(order) : null;
     const selected = selection ? isSelectableCancelledOrder(order) && isSelected(order) : false;
@@ -468,15 +472,13 @@ const CourierOrdersTable = ({
             </span>
           </span>
         </Link>
-        {href ? (
-          <a
-            href={href}
-            aria-label={t("courierList.call", { name, phone: formatPhone(phone) })}
-            className={cx(CALL_LINK, selected ? "bg-surface" : "bg-action-soft")}
-          >
-            <Phone aria-hidden="true" size={20} strokeWidth={2} />
-          </a>
-        ) : null}
+        <CallCustomerButton
+          phones={customerCallPhones(order)}
+          name={name}
+          query={searchQuery}
+          singleLabel={(text) => t("courierList.call", { name, phone: text })}
+          className={cx(CALL_LINK, selected ? "bg-surface" : "bg-action-soft")}
+        />
         {actions}
       </>
     );

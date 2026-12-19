@@ -15,7 +15,6 @@ import {
   MapPin,
   MessageSquare,
   Package,
-  Phone,
   Store,
   Tag,
   TriangleAlert,
@@ -36,7 +35,13 @@ import {
   normalizeDispatchOrder,
   useDispatchBasketScope,
 } from "../../../features/dispatch-basket";
-import { isWaitingWithCourier, orderDisplayStatus, OrderStatusBadge, ReplacementTag } from "../../../entities/order";
+import {
+  CallCustomerButton,
+  isWaitingWithCourier,
+  orderDisplayStatus,
+  OrderStatusBadge,
+  ReplacementTag,
+} from "../../../entities/order";
 import { ExtraCostRequestTag } from "../../../entities/orders/ui/ExtraCostRequestTag";
 import { copyToClipboard } from "../../../shared/lib/clipboard";
 import { cx } from "../../../shared/lib/cx";
@@ -47,7 +52,7 @@ import {
   formatNumberLocalized,
   resolveMoneyLanguage,
 } from "../../../shared/lib/formatMoney";
-import { formatPhone, toTelHref } from "../../../shared/lib/formatPhone";
+import { formatPhone } from "../../../shared/lib/formatPhone";
 import { notify } from "../../../shared/lib/notify";
 import {
   Badge,
@@ -295,8 +300,6 @@ const CustomerCard = ({ view }: { view: ScanOrderView }) => {
   const isPhone = useIsBelowMd();
   const name = view.customerName || "—";
   const phone = formatPhone(view.customerPhone);
-  const telHref = toTelHref(view.customerPhone);
-  const callLabel = t("order.call", { name, phone });
 
   return (
     <Card
@@ -318,17 +321,26 @@ const CustomerCard = ({ view }: { view: ScanOrderView }) => {
               {name}
             </div>
             <div className="whitespace-nowrap text-[13px] text-text-muted">{phone}</div>
+            {view.customerPhones
+              .filter((item) => item.extra)
+              .map((item) => (
+                <div
+                  key={item.phone}
+                  className="whitespace-nowrap text-[13px] text-text-muted"
+                  data-testid="scan-customer-extra-phone"
+                >
+                  <span className="text-text-subtle">{t("callMenu.extra", { ns: "ui" })}: </span>
+                  {formatPhone(item.phone)}
+                </div>
+              ))}
           </div>
-          {telHref ? (
-            <a
-              href={telHref}
-              aria-label={callLabel}
-              title={callLabel}
-              className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-action-soft text-action-fg transition-[background-color,color] duration-150 hover:bg-action hover:text-on-solid motion-reduce:transition-none"
-            >
-              <Phone size={20} aria-hidden="true" />
-            </a>
-          ) : null}
+          {/* Raqam ikkita bo'lsa — «Qaysi raqamga?» menyusi (ega 2026-12-19). */}
+          <CallCustomerButton
+            phones={view.customerPhones}
+            name={name}
+            singleLabel={(text) => t("order.call", { name, phone: text })}
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-action-soft text-action-fg transition-[background-color,color] duration-150 hover:bg-action hover:text-on-solid motion-reduce:transition-none"
+          />
         </li>
         <li className={cx(LIST_ITEM, "items-start")}>
           <span className={STAT_ICON}>

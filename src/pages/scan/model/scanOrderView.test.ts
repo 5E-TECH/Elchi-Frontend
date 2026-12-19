@@ -88,6 +88,21 @@ describe("buildScanOrderView", () => {
     expect(view.courierName).toBe("Bekzod Normurodov");
   });
 
+  it("lists the call numbers: main, then the order's and the customer's extra numbers (owner 2026-12-19)", () => {
+    const view = buildScanOrderView(
+      order({
+        id: "380",
+        status: "waiting",
+        extra_number: "+998907771104",
+        customer: { id: "c1", name: "Ali", phone_number: "+998907771103", extra_number: "90 777 11 04" },
+      }),
+    );
+    expect(view.customerPhones).toEqual([
+      { phone: "+998907771103", extra: false },
+      { phone: "+998907771104", extra: true },
+    ]);
+  });
+
   it("keeps empty fields empty (no invented text)", () => {
     const view = buildScanOrderView(order({ id: "2", status: "new" }));
     expect(view.place).toBeNull();
@@ -95,6 +110,7 @@ describe("buildScanOrderView", () => {
     expect(view.marketName).toBeNull();
     expect(view.customerName).toBe("");
     expect(view.initials).toBe("—");
+    expect(view.customerPhones).toEqual([]);
   });
 });
 

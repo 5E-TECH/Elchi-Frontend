@@ -1,9 +1,10 @@
 // dizayn-v2: courier-orders-detail
 import { useId } from "react";
-import { Calendar, Lock, MapPin, Phone, Store } from "lucide-react";
+import { Calendar, Lock, MapPin, Store } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { formatMoneyLocalized, CURRENCY_LABEL, resolveMoneyLanguage } from "../../../../shared/lib/formatMoney";
-import { formatPhone, toTelHref } from "../../../../shared/lib/formatPhone";
+import { CallCustomerButton, customerCallPhones } from "../../../../entities/order";
+import { formatPhone } from "../../../../shared/lib/formatPhone";
 import { formatDateTimeLocalized } from "../../../../shared/lib/formatDateTime";
 import { ProductThumb } from "../../../../entities/product/ui/ProductThumb";
 import { getOrderItemName } from "../../../../shared/lib/orderItemName";
@@ -130,7 +131,9 @@ export const CourierContactCard = ({
   const titleId = useId();
   const name = order.customer.name.trim() || "—";
   const phone = formatPhone(order.customer.phone_number);
-  const telHref = toTelHref(order.customer.phone_number);
+  // Asosiy + qo'shimcha raqamlar: ikkita bo'lsa tugma «Qaysi raqamga?» menyusini ochadi (ega 2026-12-19).
+  const phones = customerCallPhones(order);
+  const extraPhones = phones.filter((item) => item.extra);
   const place = [getDistrictName(order), getRegionName(order)].filter(Boolean).join(", ");
 
   return (
@@ -146,17 +149,19 @@ export const CourierContactCard = ({
         <div className="min-w-0 flex-1">
           <div className="font-semibold text-text">{name}</div>
           <div className="text-[13px] text-text-muted">{phone}</div>
+          {extraPhones.map((item) => (
+            <div key={item.phone} className="text-[13px] text-text-muted" data-testid="courier-contact-extra-phone">
+              <span className="text-text-subtle">{t("callMenu.extra", { ns: "ui" })}: </span>
+              {formatPhone(item.phone)}
+            </div>
+          ))}
         </div>
-        {telHref ? (
-          <a
-            href={telHref}
-            aria-label={t("courierList.call", { name, phone })}
-            title={t("courierList.call", { name, phone })}
-            className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-action-soft text-action-fg transition-[background-color,color] duration-150 hover:bg-action hover:text-on-solid motion-reduce:transition-none"
-          >
-            <Phone size={20} aria-hidden="true" />
-          </a>
-        ) : null}
+        <CallCustomerButton
+          phones={phones}
+          name={name}
+          singleLabel={(text) => t("courierList.call", { name, phone: text })}
+          className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-action-soft text-action-fg transition-[background-color,color] duration-150 hover:bg-action hover:text-on-solid motion-reduce:transition-none"
+        />
       </div>
       <div className="flex min-h-14 items-start gap-3 px-5 py-3 text-sm">
         <span
