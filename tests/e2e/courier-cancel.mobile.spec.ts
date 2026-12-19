@@ -94,6 +94,23 @@ test.describe("Kuryer bekor qilish oynasi — 390px", () => {
     expect(leaked).toEqual([]);
   });
 
+  test("5 ta fayl: yuklanayotgan qator foizi va «To'xtatish» bilan ekranda ko'rinadi", async ({ page }) => {
+    const { uploads } = await mockCourierCancelApi(page);
+    uploads.chunkDelayMs = 1_000;
+    const dialog = await openCancelDialog(page);
+    await chooseCancelReason(page, dialog, "Mijoz rad etdi");
+    await dialog.locator('input[type="file"]').setInputFiles([
+      ...[1, 2, 3, 4].map((n) => ({
+        name: `rasm-${n}.png`, mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgo=", "base64"),
+      })),
+      { name: "topshirish.mp4", mimeType: "video/mp4", buffer: Buffer.alloc(3.5 * 1024 * 1024) },
+    ]);
+    await dialog.getByRole("button", { name: "Bekor qilish", exact: true }).click();
+    await expect(dialog.getByRole("progressbar", { name: "topshirish.mp4" })).toBeInViewport({ ratio: 1 });
+    await expect(dialog.getByRole("button", { name: "topshirish.mp4 — yuklashni to'xtatish" })).toBeInViewport({ ratio: 1 });
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+  });
+
   test("bir bo'lakda aloqa uzilsa o'zi davom etadi — kuryer qayta bosmaydi", async ({ page }) => {
     const { uploads, cancels } = await mockCourierCancelApi(page);
     uploads.dropChunk = 1;

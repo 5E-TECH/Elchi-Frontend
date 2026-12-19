@@ -1,5 +1,5 @@
 // dizayn-v2: courier-orders-sell-dialog, courier-orders-sell-partial-dialog, courier-orders-sell-extra-cost-dialog, courier-orders-cancel-dialog, courier-orders-action-approval-pending, courier-orders-rollback-confirm, manager-orders-sell-dialog, manager-orders-cancel-dialog, manager-orders-rollback-dialog
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { TFunction } from "i18next";
 import { Camera, CircleCheck, Info, Plus, User, Video, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -280,11 +280,16 @@ const ProofFileRow = ({ file, busy, onRemove }: { file: File; busy: boolean; onR
   const { t, i18n } = useTranslation("orders");
   const percent = useProofUploadProgress(file);
   const uploading = percent !== null && percent < 100;
+  const rowRef = useRef<HTMLLIElement>(null);
+  // Telefonda ro'yxat oynaning pastida: surilmasa kuryer foizni ko'rmay, ilova qotdi deb o'ylaydi.
+  useEffect(() => {
+    if (uploading) rowRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [uploading]);
   const isVideo = file.type.startsWith("video/");
   const size = formatNumberLocalized(Math.max(0.1, file.size / (1024 * 1024)), { language: i18n.language, fractionDigits: 1 });
 
   return (
-    <li className="flex flex-col gap-2 rounded-xl border border-border-strong bg-input px-3 py-2">
+    <li ref={rowRef} className="flex flex-col gap-2 rounded-xl border border-border-strong bg-input px-3 py-2">
       <div className="flex min-w-0 items-center gap-3">
         <span
           aria-hidden="true"
