@@ -307,7 +307,8 @@ export interface UserDetailViewProps {
  * o'zi to'laydi va yozadi (F2qp6FtE). Maket yo'q — eng yaqini `market_operator-earnings`, `superadmin-users-detail`.
  * Ega 2026-12-07: maoshli xodimda (adminlar ham) «Maosh hisobi» bo'limi (`SalaryAccountSection`: qoldiq, yozuvlar,
  * maosh shartlari o'zgarishi; superadmin — «Tuzatish», «Qaytarish»), «Profil ma'lumotlari»da «Ishga kirgan sana».
- * Bot kassir yordamchisi (ega 2026-12-07): admin/superadmin tafsilotida FAQAT superadmin uchun «Ruxsatlar» da
+ * Bot kassir yordamchisi (ega 2026-12-07; 2026-12-19 dan adminniki «AI yordamchi → Kirish huquqi» oynasida, AI
+ * yordamchi bilan bitta kalit): superadmin tafsilotida FAQAT superadmin uchun «Ruxsatlar» da
  * «Telegram kassir yordamchisi» kaliti (`bot_cashier_enabled`, darhol saqlanadi); xodim Telegram'i ulanmagan bo'lsa
  * (`telegram_linked: false`) kalit ostida eslatma. Maket yo'q — eng yaqini `superadmin-users-detail` («Ruxsatlar»).
  */
@@ -339,8 +340,9 @@ export const UserDetailView = memo(({ user, back = "/all-users" }: UserDetailVie
   // Per-menejer sotish/bekor qilish ruxsati — faqat menejer rolida ko'rsatiladi.
   const canReceiveSellCancelPermission = user.role === "manager";
   // Bot kassir yordamchisi (ega 2026-12-07): backend `PATCH /users/:id` → `bot_cashier_enabled` ni faqat SUPERADMIN
-  // o'zgartiradi (boshqasi — 403) va faqat admin/superadmin nishonga (boshqa rol — 400). Kalit ham faqat shunda.
-  const showBotCashier = currentRole === "superadmin" && (user.role === "admin" || user.role === "superadmin");
+  // o'zgartiradi (boshqasi — 403). Adminning kaliti bu yerda EMAS (ega 2026-12-19): «AI yordamchi → Kirish huquqi»
+  // dagi bitta kalit sayt va botni birga boshqaradi. Superadmin u oynada yo'q («Doim kiradi») — o'zi uchun shu yerda.
+  const showBotCashier = currentRole === "superadmin" && user.role === "superadmin";
   // Admin filial sahifalarini ocha olmaydi — kuryerni o'tkazishning uning uchun yagona kirish joyi shu sahifa.
   const canTransferCourier = isCourier && canManagePrivilegedToggles;
   const isSelfView = String(viewerId ?? "") === String(user.id);

@@ -52,6 +52,8 @@ describe("filter / sum / sort", () => {
     expect(filterTodayMarkets(rows, "+99893604").map((r) => r.market_id)).toEqual(["1"]);
     expect(filterTodayMarkets(rows, "  ")).toHaveLength(3);
     expect(filterTodayMarkets(rows, "yo'q market")).toEqual([]);
+    // Nomdagi raqam telefonlardan qidirilmaydi.
+    expect(filterTodayMarkets(rows, "Baraka 2")).toEqual([]);
   });
 
   it("xulosa: marketlar, buyurtmalar va summa (satr sonlar ham)", () => {

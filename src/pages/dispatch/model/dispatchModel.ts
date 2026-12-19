@@ -5,6 +5,7 @@ import {
   type DispatchOrder,
 } from "../../../features/dispatch-basket";
 import { readBackendRejection } from "../../../shared/lib/backendReason";
+import { digitsContain } from "../../../shared/lib/searchMatch";
 import { getBackendErrorMessage } from "../../scan/lib/scanResource";
 
 /**
@@ -111,11 +112,6 @@ export const getDispatchStats = (
     { total: 0, selected: 0, selectedAmount: 0, home: 0, homeAmount: 0, center: 0, centerAmount: 0 },
   );
 
-const digits = (value: string) => value.replace(/\D/g, "");
-
-/** Faqat telefon belgilaridan iborat so'rov: «90 412», «+998 (90) 412-18-55». */
-const PHONE_QUERY = /^[\d\s()+.-]+$/;
-
 /**
  * Kuryer qidiruvi (yuklangan ≤ 100 ta ichida): ism yoki telefon (raqamlar bo'yicha ham). Telefon raqamlari
  * faqat so'rovning o'zi raqam bo'lsa solishtiriladi: aks holda «Kuryer 2» dagi «2» deyarli hamma telefonga
@@ -124,12 +120,11 @@ const PHONE_QUERY = /^[\d\s()+.-]+$/;
 export const filterCouriers = (couriers: readonly DispatchCourier[], query: string): DispatchCourier[] => {
   const needle = query.trim().toLocaleLowerCase();
   if (!needle) return [...couriers];
-  const needleDigits = PHONE_QUERY.test(needle) ? digits(needle) : "";
   return couriers.filter((courier) => {
     if (courier.name.toLocaleLowerCase().includes(needle)) return true;
     if (!courier.phone) return false;
     if (courier.phone.toLocaleLowerCase().includes(needle)) return true;
-    return needleDigits.length > 0 && digits(courier.phone).includes(needleDigits);
+    return digitsContain(courier.phone, needle, 1);
   });
 };
 

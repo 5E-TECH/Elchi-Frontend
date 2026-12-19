@@ -2,6 +2,7 @@ import { readOrderReplacement } from "../../../entities/order/model/orderReplace
 import type { OrderListItem } from "../../../entities/order/types/order";
 import { isProofRequiredByConditions, toKnownAmount } from "../../../entities/orders/proofRequirement";
 import { isCourierHeldOrder } from "../../../entities/orders/custody";
+import { digitsContain } from "../../../shared/lib/searchMatch";
 
 export type CourierBulkAction = "sold" | "cancel" | "tomorrow";
 
@@ -375,13 +376,12 @@ export const getCourierBulkUnmarkedCount = (
 /** «Natija» filtri: barchasi · sotiladi · bekor · ertaga · belgilanmagan (mijoz tomonida). */
 export type CourierBulkResultFilter = "all" | CourierBulkAction | "unmarked";
 
-const digitsOf = (value: string) => value.replace(/\D/g, "");
-
 /**
  * Qidiruv (ism, telefon yoki buyurtma raqami) va «Natija» filtri — faqat mijoz tomonida, yangi API parametrisiz.
- * Telefon raqamlar bo'yicha ham solishtiriladi («90 214» → `+998902146631`). Bu yerdan sotilmaydigani («sotildi»
- * belgisi bilan) «Sotiladi» ga kirmaydi — kartalardagi sonlar bilan bir xil. «Sotiladi» — belgilanmaganlar ham
- * (sukut); «Belgilanmagan» — hech qanday belgi qo'yilmaganlar (ular ham sotiladi).
+ * Telefon raqamlar bo'yicha ham solishtiriladi («90 214» → `+998902146631`), faqat so'rovning o'zi raqam bo'lsa:
+ * «Ali 2» dagi «2» telefonlardan qidirilmaydi. Bu yerdan sotilmaydigani («sotildi» belgisi bilan) «Sotiladi» ga
+ * kirmaydi — kartalardagi sonlar bilan bir xil. «Sotiladi» — belgilanmaganlar ham (sukut); «Belgilanmagan» — hech
+ * qanday belgi qo'yilmaganlar (ular ham sotiladi).
  */
 export const filterCourierBulkOrders = <T extends CourierBulkOrder>(
   orders: T[],
@@ -389,7 +389,6 @@ export const filterCourierBulkOrders = <T extends CourierBulkOrder>(
   { query, result }: { query: string; result: CourierBulkResultFilter },
 ): T[] => {
   const needle = query.trim().toLocaleLowerCase();
-  const needleDigits = digitsOf(needle);
 
   return orders.filter((order) => {
     if (
@@ -411,7 +410,7 @@ export const filterCourierBulkOrders = <T extends CourierBulkOrder>(
     if (name.includes(needle) || id.includes(needle.replace(/^№/, "")) || phone.toLocaleLowerCase().includes(needle)) {
       return true;
     }
-    return needleDigits.length > 0 && digitsOf(phone).includes(needleDigits);
+    return digitsContain(phone, needle, 1);
   });
 };
 

@@ -929,9 +929,16 @@ describe("UserDetailView — «Telegram kassir yordamchisi» (`bot_cashier_enabl
     Object.values(mocks).forEach((fn) => fn.mockReset().mockResolvedValue({ statusCode: 200 }));
   });
 
-  it("superadmin → admin: «Ruxsatlar» da kalit, izoh bilan; maydon kelmasa o'chiq; bosilsa `true` saqlanadi", async () => {
+  it("⭐ superadmin → admin: kalit bu yerda yo'q («AI yordamchi → Kirish huquqi» dagi bitta kalit, ega 2026-12-19)", () => {
+    renderView(makeUser("admin", { bot_cashier_enabled: true, telegram_linked: false }), "superadmin");
+    expect(screen.queryByRole("switch", { name: SWITCH })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Ruxsatlar" })).not.toBeInTheDocument();
+    expect(screen.queryByText(NOTE)).not.toBeInTheDocument();
+  });
+
+  it("superadmin → superadmin: «Ruxsatlar» da kalit, izoh bilan; maydon kelmasa o'chiq; bosilsa `true` saqlanadi", async () => {
     const user = userEvent.setup();
-    renderView(makeUser("admin", { name: "Aziz Admin" }), "superadmin");
+    renderView(makeUser("superadmin", { name: "Aziz Admin" }), "superadmin");
 
     const permissions = screen.getByRole("region", { name: "Ruxsatlar" });
     const toggle = within(permissions).getByRole("switch", { name: SWITCH });
@@ -963,28 +970,28 @@ describe("UserDetailView — «Telegram kassir yordamchisi» (`bot_cashier_enabl
     expect(await screen.findByText("Telegram kassir yordamchisi o'chirildi")).toBeInTheDocument();
   });
 
-  it.each(["admin", "manager", "registrator"])("%s ko'ruvchi admin tafsilotida kalitni ko'rmaydi (faqat superadmin)", (role) => {
-    renderView(makeUser("admin", { bot_cashier_enabled: true }), role);
+  it.each(["admin", "manager", "registrator"])("%s ko'ruvchi superadmin tafsilotida kalitni ko'rmaydi (faqat superadmin)", (role) => {
+    renderView(makeUser("superadmin", { bot_cashier_enabled: true }), role);
     expect(screen.queryByRole("switch", { name: SWITCH })).not.toBeInTheDocument();
   });
 
   it.each<UserRole>(["manager", "courier", "market", "registrator", "logist", "market_operator", "customer"])(
-    "superadmin %s tafsilotida kalitni ko'rmaydi (faqat admin/superadmin xodim)",
+    "superadmin %s tafsilotida kalitni ko'rmaydi (faqat superadmin xodim)",
     (role) => {
       renderView(makeUser(role), "superadmin");
       expect(screen.queryByRole("switch", { name: SWITCH })).not.toBeInTheDocument();
     },
   );
 
-  it("admin xodimda boshqa kalitlar yo'q — «Ruxsatlar» da faqat shu kalit", () => {
-    renderView(makeUser("admin"), "superadmin");
+  it("superadminda boshqa kalitlar yo'q — «Ruxsatlar» da faqat shu kalit", () => {
+    renderView(makeUser("superadmin"), "superadmin");
     const permissions = screen.getByRole("region", { name: "Ruxsatlar" });
     expect(within(permissions).getAllByRole("switch")).toHaveLength(1);
   });
 
   it("Telegram ulanmagan (`telegram_linked: false`) — kalit ostida eslatma, kalit ishlayveradi", async () => {
     const user = userEvent.setup();
-    renderView(makeUser("admin", { telegram_linked: false }), "superadmin");
+    renderView(makeUser("superadmin", { telegram_linked: false }), "superadmin");
 
     const note = screen.getByRole("note");
     expect(note).toHaveTextContent(NOTE);
@@ -1003,7 +1010,7 @@ describe("UserDetailView — «Telegram kassir yordamchisi» (`bot_cashier_enabl
     ["ulangan", { telegram_linked: true }],
     ["maydon kelmagan", {}],
   ] as const)("Telegram %s — eslatma yo'q", (_label, overrides) => {
-    renderView(makeUser("admin", overrides), "superadmin");
+    renderView(makeUser("superadmin", overrides), "superadmin");
     expect(screen.getByRole("switch", { name: SWITCH })).toBeInTheDocument();
     expect(screen.queryByText(NOTE)).not.toBeInTheDocument();
   });
@@ -1014,7 +1021,7 @@ describe("UserDetailView — «Telegram kassir yordamchisi» (`bot_cashier_enabl
   ])("%i — tushunarli xato xabari, kalit holati o'zgarmaydi", async (status, backendMessage, shown) => {
     mocks.updateUser.mockRejectedValue({ response: { status, data: { message: backendMessage } } });
     const user = userEvent.setup();
-    renderView(makeUser("admin"), "superadmin");
+    renderView(makeUser("superadmin"), "superadmin");
 
     const toggle = screen.getByRole("switch", { name: SWITCH });
     await user.click(toggle);
@@ -1027,7 +1034,7 @@ describe("UserDetailView — «Telegram kassir yordamchisi» (`bot_cashier_enabl
   it("boshqa xato — backend matni (odatiy tartib)", async () => {
     mocks.updateUser.mockRejectedValue({ response: { status: 500, data: { message: "Server band" } } });
     const user = userEvent.setup();
-    renderView(makeUser("admin"), "superadmin");
+    renderView(makeUser("superadmin"), "superadmin");
 
     await user.click(screen.getByRole("switch", { name: SWITCH }));
 
@@ -1040,7 +1047,7 @@ describe("UserDetailView — «Telegram kassir yordamchisi» (`bot_cashier_enabl
   ])("%s: kalit va eslatma tarjima qilingan", async (language, label, note) => {
     await i18n.changeLanguage(language);
     try {
-      renderView(makeUser("admin", { telegram_linked: false }), "superadmin");
+      renderView(makeUser("superadmin", { telegram_linked: false }), "superadmin");
       expect(screen.getByRole("switch", { name: label })).toBeInTheDocument();
       expect(screen.getByRole("note")).toHaveTextContent(note);
     } finally {

@@ -145,6 +145,22 @@ describe("cardLedgerRowView", () => {
     });
   });
 
+  it("salary: the employee is the title, «Maosh» goes under it; without a name only «Maosh»", () => {
+    // Backend 2026-12-19: maosh qatori `source_party: user` — gateway xodim ismini `source_user` ga qo'yadi.
+    expect(
+      cardLedgerRowView(
+        row({ source_type: "salary", source_id: "9", source_user: { id: "9", name: "TEST Claude registrator" } }),
+        t,
+        viewer,
+      ),
+    ).toMatchObject({ icon: "expense", title: "TEST Claude registrator", typeLabel: "Maosh" });
+    // `source_id` — xodim id si, buyurtma emas: «Buyurtma №9» chiqmaydi.
+    expect(cardLedgerRowView(row({ source_type: "salary", source_id: "9" }), t, viewer)).toMatchObject({
+      title: "Maosh",
+      typeLabel: null,
+    });
+  });
+
   it("history row without a source type falls back to the kind label", () => {
     expect(cardLedgerRowView(row({ kind: "income", source_type: null }), t, viewer)).toMatchObject({
       icon: "expense",

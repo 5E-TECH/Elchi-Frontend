@@ -4,6 +4,7 @@ import { Store } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cx } from "../../../../shared/lib/cx";
 import { formatPhone } from "../../../../shared/lib/formatPhone";
+import { digitsContain } from "../../../../shared/lib/searchMatch";
 import { Button, Dialog, ErrorState, Skeleton, TextInput } from "../../../../shared/ui/primitives";
 import type { ProductMarket } from "../../model/productView";
 
@@ -13,15 +14,16 @@ const ROW =
   "transition-[background-color] duration-150 motion-reduce:transition-none";
 
 const normalize = (value: string) => value.trim().toLocaleLowerCase();
-const digitsOf = (value: string) => value.replace(/\D/g, "");
 
-/** Nom yoki telefon bo'yicha (telefonda faqat raqamlar solishtiriladi: «90 315» → «+998903152241»). */
+/**
+ * Nom yoki telefon bo'yicha (telefonda faqat raqamlar solishtiriladi: «90 315» → «+998903152241»). Telefon — faqat
+ * so'rovning o'zi raqam bo'lsa: «Market 2» dagi «2» telefonlardan qidirilmaydi.
+ */
 const matches = (market: ProductMarket, query: string) => {
   const text = normalize(query);
   if (!text) return true;
   if (normalize(market.name).includes(text)) return true;
-  const digits = digitsOf(text);
-  return digits.length > 0 && digitsOf(market.phone).includes(digits);
+  return digitsContain(market.phone, text, 1);
 };
 
 export type SelectMarketDialogProps = {

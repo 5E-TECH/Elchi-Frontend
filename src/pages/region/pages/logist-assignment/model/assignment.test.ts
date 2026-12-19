@@ -111,6 +111,8 @@ describe("qidiruv, bosh harflar, tanlov", () => {
     expect(matchesLogist(item, "aziz")).toBe(true);
     expect(matchesLogist(item, "90 123")).toBe(true);
     expect(matchesLogist(item, "Dilnoza")).toBe(false);
+    // Ismdagi raqam telefondan qidirilmaydi.
+    expect(matchesLogist(item, "Logist 2")).toBe(false);
     expect(matchesLogist(item, "  ")).toBe(true);
   });
 
