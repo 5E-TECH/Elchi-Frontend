@@ -113,11 +113,18 @@ export const getDispatchStats = (
 
 const digits = (value: string) => value.replace(/\D/g, "");
 
-/** Kuryer qidiruvi (yuklangan ≤ 100 ta ichida): ism yoki telefon (raqamlar bo'yicha ham). */
+/** Faqat telefon belgilaridan iborat so'rov: «90 412», «+998 (90) 412-18-55». */
+const PHONE_QUERY = /^[\d\s()+.-]+$/;
+
+/**
+ * Kuryer qidiruvi (yuklangan ≤ 100 ta ichida): ism yoki telefon (raqamlar bo'yicha ham). Telefon raqamlari
+ * faqat so'rovning o'zi raqam bo'lsa solishtiriladi: aks holda «Kuryer 2» dagi «2» deyarli hamma telefonga
+ * to'g'ri kelib, ro'yxat toraymasdi.
+ */
 export const filterCouriers = (couriers: readonly DispatchCourier[], query: string): DispatchCourier[] => {
   const needle = query.trim().toLocaleLowerCase();
   if (!needle) return [...couriers];
-  const needleDigits = digits(needle);
+  const needleDigits = PHONE_QUERY.test(needle) ? digits(needle) : "";
   return couriers.filter((courier) => {
     if (courier.name.toLocaleLowerCase().includes(needle)) return true;
     if (!courier.phone) return false;

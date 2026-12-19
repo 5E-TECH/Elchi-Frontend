@@ -116,6 +116,19 @@ describe("dispatchModel", () => {
     expect(filterCouriers(couriers, "Ali")).toEqual([]);
   });
 
+  it("kuryer qidiruvi: ismdagi raqam telefonlardan qidirilmaydi", () => {
+    const couriers = [
+      { id: "1", name: "HQ kuryer 1", phone: "+998903100021", region: null },
+      { id: "2", name: "HQ kuryer 2", phone: "+998903100022", region: null },
+      { id: "3", name: "Jasur Tursunov", phone: "+998904121855", region: null },
+    ];
+
+    expect(filterCouriers(couriers, "HQ kuryer 2").map((c) => c.id)).toEqual(["2"]);
+    expect(filterCouriers(couriers, "jasur 2")).toEqual([]);
+    expect(filterCouriers(couriers, "+998 (90) 412-18-55").map((c) => c.id)).toEqual(["3"]);
+    expect(filterCouriers(couriers, "22").map((c) => c.id)).toEqual(["2"]);
+  });
+
   it("filial nomi: oxiridagi «filiali» olib tashlanadi", () => {
     expect(getBranchStem("Urgut filiali")).toBe("Urgut");
     expect(getBranchStem("Toshkent HQ")).toBe("Toshkent HQ");
