@@ -91,7 +91,7 @@ export const useDispatchNotification = () => {
         // «Yuborilganlar» ro'yxati keshda 30 s yangi turadi — yangi yuborish darhol ko'rinsin.
         queryClient.invalidateQueries({ queryKey: queryKeys.notificationsSent.all }),
         // (FE-16) SMS kanali bo'lsa — kunlik sarf va xarajat ko'rsatkichlari eskirib qolmasin.
-        queryClient.invalidateQueries({ queryKey: queryKeys.smsAll }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.sms.all }),
       ]);
     },
   });

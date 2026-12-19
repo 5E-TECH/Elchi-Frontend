@@ -145,7 +145,7 @@ describe("NotificationsPage — Telegram guruhlari", () => {
     renderWithProviders(<NotificationsPage />);
     const table = await screen.findByRole("table", { name: "Ulangan Telegram guruhlari" });
     expect(await within(table).findByText("Nur Elektronika")).toBeInTheDocument();
-    await user.click(screen.getByRole("combobox", { name: "Market" }));
+    await user.click(screen.getByRole("combobox", { name: "Filtr: market" }));
     expect(await screen.findByRole("option", { name: /Bahor Kiyim/ })).toBeInTheDocument();
     expect(screen.queryByRole("option", { name: /Nur Elektronika/ })).not.toBeInTheDocument();
   });
@@ -167,7 +167,7 @@ describe("NotificationsPage — Telegram guruhlari", () => {
       }),
     );
 
-    await user.click(screen.getByRole("combobox", { name: "Market" }));
+    await user.click(screen.getByRole("combobox", { name: "Filtr: market" }));
     await user.click(await screen.findByRole("option", { name: /Nur Elektronika/ }));
     await waitFor(() =>
       expect(api.get).toHaveBeenCalledWith("notifications", {

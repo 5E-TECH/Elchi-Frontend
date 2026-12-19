@@ -222,7 +222,7 @@ const unwrap = <T,>(payload: unknown): T => {
 };
 
 export const SMS_KEYS = {
-  /** Prefiks — `queryKeys.smsAll` bilan bir xil. */
+  /** Prefiks — `queryKeys.sms.all` bilan bir xil. */
   all: ["sms"] as const,
   status: ["sms", "status"] as const,
   tariffs: ["sms", "tariffs"] as const,

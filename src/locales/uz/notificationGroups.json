@@ -13,7 +13,7 @@
     "pagination": "{{from}}–{{to}} / {{total}} ta guruh"
   },
   "filters": {
-    "market": "Market",
+    "market": "Filtr: market",
     "marketAll": "Barcha marketlar",
     "status": "Holat",
     "statusAll": "Barchasi",

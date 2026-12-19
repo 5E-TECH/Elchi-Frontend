@@ -20,7 +20,7 @@ export const queryKeys = {
    * SMS keshining umumiy prefiksi (`entities/sms` `SMS_KEYS` hammasi shu bilan boshlanadi). (2026-12-19 FE-16)
    * Xabar yoki kampaniya SMS bilan yuborilsa — kunlik sarf, xarajat va SMS kampaniyalari yangilansin.
    */
-  smsAll: ["sms"] as const,
+  sms: { all: ["sms"] as const },
   /** Qo'lda yuborilgan xabarlar tarixi (`/notifications/sent`). */
   notificationsSent: {
     all: ["notifications-sent"] as const,

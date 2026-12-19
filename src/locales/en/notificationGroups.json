@@ -14,7 +14,7 @@
     "pagination_other": "{{from}}–{{to}} of {{total}} groups"
   },
   "filters": {
-    "market": "Market",
+    "market": "Filter by market",
     "marketAll": "All markets",
     "status": "Status",
     "statusAll": "All",

@@ -16,7 +16,7 @@
     "pagination_other": "{{from}}–{{to}} из {{total}} групп"
   },
   "filters": {
-    "market": "Магазин",
+    "market": "Фильтр по магазину",
     "marketAll": "Все магазины",
     "status": "Статус",
     "statusAll": "Все",

@@ -161,7 +161,7 @@ export const useCreateCampaign = () => {
         // Yuboruvchi o'zi ham auditoriyada bo'lishi mumkin.
         queryClient.invalidateQueries({ queryKey: queryKeys.notificationsInbox.all }),
         // (FE-16) SMS kampaniyasi — kunlik sarf, xarajat va SMS tarixi yangilansin.
-        queryClient.invalidateQueries({ queryKey: queryKeys.smsAll }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.sms.all }),
       ]);
     },
   });
