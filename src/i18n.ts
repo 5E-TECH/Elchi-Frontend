@@ -14,10 +14,9 @@ type SupportedLanguage = StoredLanguage;
 /**
  * ⚠️ BUNDLE ICHIDA FAQAT O'ZBEKCHA YADRO (NIFAnCvf, rzzxMItN): `common`, `ui`, `auth`, `notifications` — kirish
  * sahifasi, yuklanish ekrani, xato sahifalari va har doim chiziladigan global qatlam (xabarlar, jonli kanal, push).
- * Qolgan uz nomlar fazosi — bitta chunk (`locales/uzRest.ts`, `loadAppLocales`), ilova chizilishidan OLDIN keladi
- * (`i18nReady`); faqat to'g'ridan-to'g'ri `/login` da kirish so'rovigacha kechiktiriladi — sekin tarmoqda login
- * ~64 KB gzip kam yuklaydi. ru / en — `lazyLocaleBackend` orqali faqat kerak bo'lganda (har til bitta
- * `locale-<til>` chunk, vite.config.ts).
+ * Qolgan uz nomlar fazosi bo'lim kodi bilan birga keladi: build har modulga o'zi ishlatadigan matnlarni import qilib
+ * qo'shadi (`vite.config.ts` → `elchi-uz-sections`). ru / en — `lazyLocaleBackend` orqali faqat kerak bo'lganda (har til
+ * bitta `locale-<til>` chunk, vite.config.ts).
  */
 const localeModules = import.meta.glob<{ default: Record<string, string | object> }>(
   "./locales/uz/{common,ui,auth,notifications}.json",
@@ -35,14 +34,10 @@ const lazyLocaleBackend: BackendModule = {
   type: "backend",
   init: () => undefined,
   read: (language, namespace, callback) => {
-    if (language === DEFAULT_LANGUAGE) {
-      loadAppLocales().then(
-        () => callback(null, i18n.getResourceBundle(language, namespace) ?? {}),
-        (error: unknown) => callback(error as Error, null),
-      );
-      return;
-    }
-    const load = lazyLocaleModules[`./locales/${language}/${namespace}.json`];
+    const load =
+      language === DEFAULT_LANGUAGE
+        ? sectionLoaders[`./locales/uz/${namespace}.json`]
+        : lazyLocaleModules[`./locales/${language}/${namespace}.json`];
     if (!load) {
       callback(null, {});
       return;
@@ -105,31 +100,46 @@ const getInitialLanguage = () => {
   return DEFAULT_LANGUAGE;
 };
 
-let appLocales: Promise<void> | null = null;
+/** Yadrodan tashqari bo'limlar (o'zbekcha, har biri alohida fayl) — odatda sahifa kodi bilan birga keladi. */
+const sectionLoaders = import.meta.glob<{ default: Record<string, string | object> }>([
+  "./locales/uz/*.json",
+  "!./locales/uz/{common,ui,auth,notifications}.json",
+]);
+const SECTIONS = Object.keys(sectionLoaders).map((path) => path.replace(/^\.\/locales\/uz\/|\.json$/g, ""));
 
-/**
- * O'zbekcha tarjimalarning yadrodan tashqari qismi (bir marta, bitta chunk). Modul darajasida `i18n.t("ns:…")`
- * chaqiradigan kod bor (yup sxemalari) — sahifa kodi yuklanishidan OLDIN tugashi kerak. `loadNamespaces` — tanlangan
- * til (ru/en) ham shu nomlar fazosi bilan birga keladi (`changeLanguage` ularni ham yuklaydi). Xato bo'lsa — keyingi
- * chaqiruv qayta urinadi.
- */
-const loadAppLocales = (): Promise<void> => {
-  appLocales ??= import("./locales/uzRest").then(
-    async ({ default: bundles }) => {
-      for (const [namespace, bundle] of Object.entries(bundles)) {
-        i18n.addResourceBundle(DEFAULT_LANGUAGE, namespace, bundle, true, false);
-      }
-      await i18n.loadNamespaces(Object.keys(bundles));
-    },
-    (error: unknown) => {
-      appLocales = null;
-      throw error;
-    },
-  );
-  return appLocales;
+/** Testlarda `elchi-uz-sections` plagini yo'q — barcha bo'limlar test fayli yuklanishidan oldin qo'shiladi (`test/setup.ts`). */
+const loadAllSectionsForTests = async () => {
+  const { default: bundles } = await import("./locales/uzRest");
+  for (const [namespace, bundle] of Object.entries(bundles)) {
+    i18n.addResourceBundle(DEFAULT_LANGUAGE, namespace, bundle, true, false);
+  }
+  await i18n.loadNamespaces(Object.keys(bundles));
 };
 
-/** To'g'ridan-to'g'ri `/login` ochildi — tarjimalarning qolgani kirish so'rovigacha kutadi (`authService.login`). */
+let appLocales: { language: string; ready: Promise<void> } | null = null;
+
+/**
+ * Tanlangan tilda sahifa kodi yuklanishidan OLDIN kerak bo'ladigan matnlar (modul darajasida `i18n.t("ns:…")`
+ * chaqiradigan kod bor — yup sxemalari):
+ *   - o'zbekcha — hech narsa: har bo'lim matni shu bo'lim kodiga import qilingan (`vite.config.ts`), birga keladi;
+ *   - ruscha / inglizcha — shu tilning hamma bo'limlari (til — bitta chunk, u allaqachon kelgan; zaxira o'zbekcha matn
+ *     sahifa bilan keladi).
+ */
+const loadAppLocales = (language: string = normalizeLanguage(i18n.language)): Promise<void> => {
+  if (appLocales?.language === language) return appLocales.ready;
+  const load = async () => {
+    if (import.meta.env.MODE === "test") await loadAllSectionsForTests();
+    else if (language !== DEFAULT_LANGUAGE) await i18n.reloadResources([language], SECTIONS);
+  };
+  const ready = load().catch((error: unknown) => {
+    appLocales = null;
+    throw error;
+  });
+  appLocales = { language, ready };
+  return ready;
+};
+
+/** To'g'ridan-to'g'ri `/login` ochildi — ru / en ning qolgan bo'limlari kirish so'rovigacha kutadi (`authService.login`). */
 const startsOnLogin = () =>
   typeof window !== "undefined" && /^\/login\/?$/i.test(window.location.pathname);
 
@@ -143,7 +153,7 @@ const syncDocumentLanguage = (language?: string) => {
 };
 i18n.on("languageChanged", syncDocumentLanguage);
 
-/** Boshlang'ich til (ru/en bo'lsa — uning fayllari) va (`/login` dan boshqa joyda) barcha uz tarjimalar yuklangach. */
+/** Boshlang'ich til tayyor (ru/en bo'lsa — uning fayli kelgach; `/login` da faqat yadro bo'limlari). */
 const i18nReady = i18n.use(lazyLocaleBackend).use(initReactI18next).init({
   resources,
   // `resources` faqat uz — qolgan tillar backend'dan olinadi.
@@ -161,9 +171,11 @@ const i18nReady = i18n.use(lazyLocaleBackend).use(initReactI18next).init({
   },
 }).then((t) => (startsOnLogin() ? t : loadAppLocales().then(() => t)));
 
-const changeAppLanguage = (language: string) => {
+const changeAppLanguage = async (language: string) => {
   const normalizedLanguage = normalizeLanguage(language);
   writeStoredLanguage(normalizedLanguage);
+  // Yangi til bo'limlari almashtirishdan OLDIN — sahifa bir lahza o'zbekcha yoki yuklanish holatida chaqnamasin.
+  await loadAppLocales(normalizedLanguage).catch(() => undefined);
   return i18n.changeLanguage(normalizedLanguage);
 };
 

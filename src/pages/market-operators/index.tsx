@@ -3,7 +3,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CircleCheck, SearchX, UserPlus, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams } from "../../shared/lib/useSearchParams";
 import type { RootState } from "../../app/config/store";
 import {
   useMarketOperators,
@@ -11,6 +11,8 @@ import {
   type MarketOperatorStatus,
 } from "../../entities/market-operator";
 import { formatNumberLocalized } from "../../shared/lib/formatMoney";
+import { useUrlFlag, useUrlSearch, useUrlState } from "../../shared/lib/urlState";
+import { useLastPageFallback, usePagination } from "../../shared/lib/usePagination";
 import {
   Button,
   Card,
@@ -38,7 +40,7 @@ import { usePaymentDialogs } from "./ui/usePaymentDialogs";
 
 /** Backend `limit` ≤ 100 (`normalizeQuery`). */
 const PAGE_SIZES = [20, 50, 100] as const;
-const SEARCH_DEBOUNCE_MS = 400;
+const RESETS_PAGE = ["page"] as const;
 const STATUS_VALUES: readonly MarketOperatorStatus[] = ["active", "inactive"];
 
 /**
@@ -76,12 +78,22 @@ const OperatorsListView = ({ marketName }: { marketName: string | null }) => {
   const { t, i18n } = useTranslation("marketOperators");
   const language = i18n.resolvedLanguage ?? i18n.language;
 
-  const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState<number>(PAGE_SIZES[0]);
-  const [searchText, setSearchText] = useState("");
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<MarketOperatorStatus | "">("");
-  const [onlyUnset, setOnlyUnset] = useState(false);
+  const { page, limit, setPage, setLimit } = usePagination({
+    key: "marketOperators",
+    defaultLimit: PAGE_SIZES[0],
+    allowedLimits: PAGE_SIZES,
+  });
+  const {
+    text: searchText,
+    value: search,
+    setText: setSearchText,
+    commit: commitSearch,
+  } = useUrlSearch({ resets: RESETS_PAGE });
+  const [status, setStatus] = useUrlState<MarketOperatorStatus | "">("status", "", {
+    allowed: STATUS_VALUES,
+    resets: RESETS_PAGE,
+  });
+  const [unsetFlag, setOnlyUnset] = useUrlFlag("unset");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [commissionOperator, setCommissionOperator] = useState<MarketOperator | null>(null);
   // 2026-11-20: «O'tgan sotuvlarga hisoblash» oynasi.
@@ -90,23 +102,6 @@ const OperatorsListView = ({ marketName }: { marketName: string | null }) => {
   const { openRecord, dialogs: paymentDialogs } = usePaymentDialogs();
   /** Sarlavhadagi yoki bo'sh holatdagi «Operator qo'shish» (bir vaqtda bittasi chiziladi). */
   const addButtonRef = useRef<HTMLButtonElement>(null);
-
-  const searchTimer = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(searchTimer.current), []);
-
-  const commitSearch = (value: string) => {
-    window.clearTimeout(searchTimer.current);
-    const next = value.trim();
-    if (next !== search) {
-      setSearch(next);
-      setPage(1);
-    }
-  };
-  const handleSearchInput = (value: string) => {
-    setSearchText(value);
-    window.clearTimeout(searchTimer.current);
-    searchTimer.current = window.setTimeout(() => commitSearch(value), SEARCH_DEBOUNCE_MS);
-  };
 
   const query = useMarketOperators({
     page,
@@ -120,15 +115,15 @@ const OperatorsListView = ({ marketName }: { marketName: string | null }) => {
   /** Umuman operator yo'q (filtrsiz) — maket `-empty`: sarlavhada tugma, ogohlantirish va filtrlar yo'q. */
   const noOperators = !filtersActive && data !== undefined && !isPlaceholderData && data.total === 0;
 
-  // Oxirgi sahifadagi yagona operator o'chirilsa sahifa bo'shaydi — mavjud oxirgi sahifaga qaytiladi (render paytida).
-  if (data && data.items.length === 0 && data.total > 0 && page > 1) {
-    const lastPage = Math.max(1, Math.ceil(data.total / limit));
-    if (lastPage < page) setPage(lastPage);
-  }
+  useLastPageFallback({ data, page, limit, setPage });
 
   const unset = useMemo(() => operatorsWithoutCommission(items), [items]);
-  // «Faqat ularni ko'rsatish» faqat 2+ operatorda ma'noli; komissiya belgilangach o'zi o'chadi.
-  if (onlyUnset && unset.length < 2) setOnlyUnset(false);
+  // «Faqat ularni ko'rsatish» faqat 2+ operatorda ma'noli; komissiya belgilangach o'zi o'chadi (ro'yxat yuklangach).
+  const onlyUnset = unsetFlag && unset.length >= 2;
+  const unsetFlagStale = unsetFlag && !onlyUnset && data !== undefined && !isPlaceholderData;
+  useEffect(() => {
+    if (unsetFlagStale) setOnlyUnset(false);
+  }, [setOnlyUnset, unsetFlagStale]);
   const rows = onlyUnset ? unset : items;
 
   const statusOptions = useMemo<SelectOption[]>(
@@ -140,11 +135,8 @@ const OperatorsListView = ({ marketName }: { marketName: string | null }) => {
   );
 
   const clearFilters = () => {
-    window.clearTimeout(searchTimer.current);
-    setSearchText("");
-    setSearch("");
+    commitSearch("");
     setStatus("");
-    setPage(1);
   };
 
   const openCreate = useCallback(() => setIsCreateOpen(true), []);
@@ -167,11 +159,6 @@ const OperatorsListView = ({ marketName }: { marketName: string | null }) => {
     if (lostEmptyState && (!active || active === document.body)) addButtonRef.current?.focus({ preventScroll: true });
   }, [noOperators]);
 
-  const changeLimit = (next: number) => {
-    setLimit(next);
-    setPage(1);
-  };
-
   const total = data?.total ?? 0;
   const footer =
     data && total > 0 && !noOperators ? (
@@ -181,7 +168,7 @@ const OperatorsListView = ({ marketName }: { marketName: string | null }) => {
           pageSize={data.limit || limit}
           total={total}
           onPageChange={setPage}
-          onPageSizeChange={changeLimit}
+          onPageSizeChange={setLimit}
           pageSizeOptions={PAGE_SIZES}
           disabled={isFetching}
           summary={(range) => t("list.pagination", range)}
@@ -218,7 +205,7 @@ const OperatorsListView = ({ marketName }: { marketName: string | null }) => {
           operators={unset}
           onSet={openCommission}
           onlyUnset={onlyUnset}
-          onToggleOnlyUnset={() => setOnlyUnset((value) => !value)}
+          onToggleOnlyUnset={() => setOnlyUnset(!onlyUnset)}
         />
       )}
 
@@ -236,7 +223,7 @@ const OperatorsListView = ({ marketName }: { marketName: string | null }) => {
             <TextInput
               mode="search"
               value={searchText}
-              onValueChange={handleSearchInput}
+              onValueChange={setSearchText}
               onClear={() => commitSearch("")}
               onSearch={commitSearch}
               placeholder={t("list.searchPlaceholder")}
@@ -252,10 +239,7 @@ const OperatorsListView = ({ marketName }: { marketName: string | null }) => {
               <Select
                 options={statusOptions}
                 value={status || null}
-                onChange={(next) => {
-                  setStatus((next ?? "") as MarketOperatorStatus | "");
-                  setPage(1);
-                }}
+                onChange={(next) => setStatus((next ?? "") as MarketOperatorStatus | "")}
                 placeholder={t("list.statusAll")}
                 inlineLabel={t("list.statusFilter")}
                 icon={CircleCheck}

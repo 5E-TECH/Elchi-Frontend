@@ -1,13 +1,14 @@
 // dizayn-v2: common-inbox, superadmin-notifications-inbox, courier-inbox-list, superadmin-notifications-push-explain-dialog, courier-inbox-push-explain-dialog, courier-inbox-pwa-install, courier-inbox-pwa-ios-dialog
 import { Bell, BellOff, BellRing, CheckCheck, Settings } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 import {
   NOTIFICATION_CATEGORIES,
   useInboxCounts,
   useUnreadCount,
   type NotificationCategory,
 } from "../../../entities/notification-inbox";
+import { useSearchParams } from "../../../shared/lib/useSearchParams";
 import { useMarkAllInboxRead } from "../../../features/notification-inbox";
 import {
   PushExplainDialog,

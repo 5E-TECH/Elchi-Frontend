@@ -2,6 +2,9 @@ import { formatMoneyLocalized } from "../../../shared/lib/formatMoney";
 
 // Tarix tabining barcha URL parametrlari shu prefiks bilan boshlanadi.
 export const HISTORY_PARAM_PREFIX = "financialBalanceHistory";
+/** «Tahlil» va «AI xarajat» davri, tahlil ro'yxatining sahifasi — tablar bitta URL'ni bo'lishadi, kalitlar alohida. */
+export const ANALYSIS_PARAMS = { from: "analysis_from", to: "analysis_to", page: "analysis_page" } as const;
+export const AI_COST_PARAMS = { from: "ai_from", to: "ai_to" } as const;
 
 export interface FinancialBalanceData {
   currentSituation: number;

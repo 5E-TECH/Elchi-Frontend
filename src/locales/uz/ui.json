@@ -29,6 +29,11 @@
   "header": {
     "label": "Yuqori panel",
     "openMenu": "Menyuni ochish",
+    "history": {
+      "label": "Sahifalar tarixi",
+      "back": "Orqaga",
+      "forward": "Oldinga"
+    },
     "scan": "Skanerlash",
     "search": {
       "label": "Global qidiruv",
@@ -921,6 +926,12 @@
         "description": "So'rov bajarilmadi ({{status}}).",
         "descriptionNoStatus": "Birozdan keyin qayta urinib ko'ring."
       }
+    },
+    "chunk": {
+      "title": "Bo'lim yuklanmadi",
+      "description": "Internet sekin yoki uzilib qoldi. Birozdan keyin qayta urinib ko'ring.",
+      "overlayTitle": "Oyna ochilmadi",
+      "overlayDescription": "Internet sekin yoki uzilib qoldi. Sahifa joyida — birozdan keyin qayta bosib ko'ring."
     },
     "page": {
       "home": "Bosh sahifaga qaytish",

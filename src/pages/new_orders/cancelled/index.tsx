@@ -2,12 +2,13 @@
 import { memo, useCallback, useMemo, type ReactNode } from "react";
 import { RotateCcw } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams } from "../../../shared/lib/useSearchParams";
 import { useOrders } from "../../../entities/orders";
 import { useCancelledHandovers } from "../../../entities/orders/cancelledHandovers";
 import { cx } from "../../../shared/lib/cx";
 import { formatMoneyLocalized, formatNumberLocalized } from "../../../shared/lib/formatMoney";
 import { formatPhone } from "../../../shared/lib/formatPhone";
+import { useUrlWriter } from "../../../shared/lib/urlState";
 import { EmptyState, SegmentedControl } from "../../../shared/ui/primitives";
 import type { TodayMarketsTotals } from "../model/todayMarkets";
 import { SourceListCard, type SourceListRow } from "../ui/SourceListCard";
@@ -38,23 +39,19 @@ const CancelledMarkets = () => {
   const language = i18n.resolvedLanguage ?? i18n.language;
   const { useCancelledMarkets } = useOrders();
   const query = useCancelledMarkets();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
+  const writeUrl = useUrlWriter();
   const tab = readCancelledTab(searchParams);
   const handedFilters = useHandedFilters();
   const handedQuery = useCancelledHandovers(handedFilters.params);
 
   const setTab = useCallback(
     (next: CancelledTab) =>
-      setSearchParams(
-        (prev) => {
-          const params = new URLSearchParams(prev);
-          if (next === "handed") params.set(CANCELLED_TAB_PARAM, "handed");
-          else params.delete(CANCELLED_TAB_PARAM);
-          return params;
-        },
-        { replace: true },
-      ),
-    [setSearchParams],
+      writeUrl((params) => {
+        if (next === "handed") params.set(CANCELLED_TAB_PARAM, "handed");
+        else params.delete(CANCELLED_TAB_PARAM);
+      }),
+    [writeUrl],
   );
 
   const rows = useMemo<SourceListRow[]>(

@@ -6,7 +6,7 @@ import { expect, test, type Page } from "@playwright/test";
  *   - logotip React sahifasidagi bilan bir joyda — almashganda sakramaydi;
  *   - tasma rangi — o'sha token (kunduzgi va tungi);
  *   - shell va forma bitta kadrda almashadi: oq bo'sh kadr yo'q;
- *   - boshqa yo'llarda shell ko'rinmaydi.
+ *   - boshqa yo'llarda shell ko'rinmaydi, o'rnida — ilovaning yuklanish ekrani (`#app-shell` = `PageLoader`).
  */
 const MAIN_JS = /\/assets\/index-[^/]+\.js$/;
 
@@ -109,7 +109,7 @@ test("⭐ shell va forma bitta kadrda almashadi — oq bo'sh kadr yo'q", async (
   expect(blank).toBe(0);
 });
 
-// «/» — bu qurilmada avval kirilgan (sessiya belgisi `elchi_had_session` bor) holat: ilova yo'li, shell yo'q.
+// «/» — bu qurilmada avval kirilgan (sessiya belgisi `elchi_had_session` bor) holat: ilova yo'li, kirish kadri yo'q.
 // Belgisiz «/» (qidiruvdan kelgan yangi tashrifchi) `/login` ga almashadi — pastdagi alohida test.
 const markHadSession = (page: Page) =>
   page.addInitScript(() => window.localStorage.setItem("elchi_had_session", "1"));
@@ -124,6 +124,57 @@ for (const path of ["/", "/orders", "/login-eski"]) {
     const shell = page.locator("#login-shell");
     await expect(shell).toBeAttached({ timeout: 60_000 });
     await expect(shell).toBeHidden();
+    await expect(page.locator("#app-shell img")).toBeVisible();
+  });
+}
+
+for (const { width, height, theme } of [
+  { width: 390, height: 664, theme: "light" },
+  { width: 1440, height: 900, theme: "dark" },
+]) {
+  test(`⭐ /orders ${width}×${height} ${theme}: yuklanish ekrani JS'siz, \`PageLoader\` ga sakramasdan, bo'sh kadrsiz almashadi`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    // Javobsiz API — `PageLoader` ekranda qoladi.
+    await page.context().route(/api\.elchipochta\.uz|:3004\//, () => undefined);
+    await markHadSession(page);
+    await page.addInitScript((value) => {
+      window.localStorage.setItem("theme-version", "2");
+      window.localStorage.setItem("theme", value);
+      const state = { blank: 0 };
+      (window as unknown as { __shell: typeof state }).__shell = state;
+      new MutationObserver(() => {
+        const root = document.getElementById("root");
+        // `<div id="root">` ochilgan, ichi hali o'qilmagan lahza — hisobga olinmaydi (hujjat yuklanmoqda).
+        if (document.readyState !== "loading" && root && !root.querySelector("#app-shell, [role=status]")) state.blank++;
+      }).observe(document, { childList: true, subtree: true });
+    }, theme);
+    const release = await holdMainJs(page);
+    await page.goto("/orders", { waitUntil: "commit" });
+
+    const shell = page.locator("#app-shell");
+    await expect(shell.locator("img")).toBeVisible({ timeout: 60_000 });
+    await expect.poll(() => shell.locator("img").evaluate((node: HTMLImageElement) => node.naturalWidth)).toBeGreaterThan(0);
+    const before = {
+      logo: await roundedBox(shell.locator("img")),
+      bar: await roundedBox(shell.locator(".app-shell__bar")),
+      color: await background(shell),
+      barColor: await background(shell.locator(".app-shell__bar")),
+    };
+
+    release();
+    const loader = page.getByRole("status").filter({ has: page.locator("img") });
+    await expect(loader).toContainText("Yuklanmoqda", { timeout: 60_000 });
+    await expect(shell).toHaveCount(0);
+    const bar = loader.locator("[aria-hidden=true]");
+    expect(before).toEqual({
+      logo: await roundedBox(loader.locator("img")),
+      bar: await roundedBox(bar),
+      color: await background(loader),
+      barColor: await background(bar),
+    });
+    expect(await page.evaluate(() => (window as unknown as { __shell: { blank: number } }).__shell.blank)).toBe(0);
   });
 }
 

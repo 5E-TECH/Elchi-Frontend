@@ -40,6 +40,7 @@ import { NeverSentCard } from "./NeverSentCard";
 import type { SiteSyncTabFilter } from "./siteLinks";
 import { eventOf } from "./siteStatus";
 import { EventBadge, Mono } from "./siteUi";
+import { usePagination } from "../../../shared/lib/usePagination";
 
 /**
  * SAYT SAHIFASI → «Status yuborish» (maket `*-integrations-site-sync`, Beepost «Sync Monitor» bitta sayt uchun).
@@ -77,7 +78,7 @@ export const SiteSyncEvents = ({ site, filter, onFilter, syncOn, onOpenSettings 
   const confirm = useConfirm();
   const isPhone = useIsPhone();
 
-  const [page, setPage] = useState(1);
+  const { page, setPage } = usePagination({ key: "integrations", defaultLimit: PAGE_SIZE });
   const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
   const query = useSiteSyncEvents(
     site.id,
@@ -99,7 +100,7 @@ export const SiteSyncEvents = ({ site, filter, onFilter, syncOn, onOpenSettings 
   const selectedIds = items.filter((row) => isFailed(row) && selected.has(row.id)).map((row) => row.id);
 
   const changeFilter = (next: SiteSyncTabFilter) => {
-    setPage(1);
+    // Sahifa filtr bilan birga URL'dan tozalanadi (`SitePage` `setTab`).
     setSelected(new Set());
     onFilter(next);
   };

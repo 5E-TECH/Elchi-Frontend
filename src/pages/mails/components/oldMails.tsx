@@ -3,8 +3,9 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode
 import { useQuery } from "@tanstack/react-query";
 import { CircleCheck, Download, Inbox, ListFilter, MapPin, Package, Printer, User, X } from "lucide-react";
 import { useSelector } from "react-redux";
-import { useLocation, useSearchParams } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { Trans, useTranslation } from "react-i18next";
+import { useSearchParams } from "../../../shared/lib/useSearchParams";
 import type { RootState } from "../../../app/config/store";
 import { useMails, type MailDetailData, type PostOrder } from "../../../entities/mails";
 import {

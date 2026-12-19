@@ -21,6 +21,8 @@ import { OrderStatusBadge } from "../../../entities/order";
 import { cx } from "../../../shared/lib/cx";
 import { getThisMonthRange, getThisWeekRange, getTodayRange, toISODate, type ISODateRange } from "../../../shared/lib/dateRange";
 import { formatDateTimeLocalized } from "../../../shared/lib/formatDateTime";
+import { useUrlDateRange } from "../../../shared/lib/urlState";
+import { AI_COST_PARAMS } from "../lib/financialBalance";
 import {
   CURRENCY_LABEL,
   formatCompactMoneyLocalized,
@@ -106,7 +108,7 @@ const KNOWN_FEATURES = new Set(["order_extract_multi", "order_extract_image", "o
 const AiCostTab = () => {
   const { t, i18n } = useTranslation("aiUsage");
   const language = i18n.resolvedLanguage ?? i18n.language;
-  const [range, setRange] = useState<ISODateRange>(getLast30DaysRange);
+  const [range, setRange] = useUrlDateRange(getLast30DaysRange(), AI_COST_PARAMS);
   const [preset, setPreset] = useState<Preset | null>("last30");
   const [trendView, setTrendView] = useState<ChartView>("chart");
   const isPhone = useIsPhone();

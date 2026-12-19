@@ -1,9 +1,10 @@
 // dizayn-v2: superadmin-integrations-catalog, admin-integrations-catalog
 import { Fragment, createElement, useMemo } from "react";
 import { useSelector } from "react-redux";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Check, ChevronRight, CreditCard, Download, Handshake, Inbox, PackageCheck, Store, Truck, type LucideIcon } from "lucide-react";
+import { useSearchParams } from "../../shared/lib/useSearchParams";
 import { canManageCarrierAccounts } from "../../app/lib/access";
 import { useHqBranch } from "../../entities/branch";
 import { CATEGORY_LABEL, ROLE_META, type IntegrationRole } from "../../entities/integrations";

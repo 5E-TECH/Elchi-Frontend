@@ -1,5 +1,5 @@
 // dizayn-v2: superadmin-regions-map, admin-regions-map, manager-regions-scoped, courier-regions-scoped, logist-regions-detail
-import { memo, useEffect, useMemo, useState } from "react";
+import { memo, useMemo } from "react";
 import { ArrowLeftRight, Headset, Map as MapIcon, Truck } from "lucide-react";
 import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
@@ -11,8 +11,7 @@ import {
   customRangeLabel,
   parseRegionPeriod,
   regionDateParams,
-  type RegionCustomRange,
-  type RegionPeriod,
+  type RegionQuickPeriod,
 } from "./model/regionPeriod";
 import RegionPeriodControls from "./ui/RegionPeriodControls";
 import LogistRegionView from "./ui/LogistRegionView";
@@ -42,11 +41,14 @@ const RegionPage = () => {
   const { getParam, setMultipleParams } = useQueryParams();
   const role = useSelector((state: RootState) => state.role.role);
 
-  const [initial] = useState(() =>
-    parseRegionPeriod(getParam("period"), getParam("startDate"), getParam("endDate")),
+  const rawPeriod = getParam("period");
+  const rawStart = getParam("startDate");
+  const rawEnd = getParam("endDate");
+  const { period, range: customRange } = useMemo(
+    () => parseRegionPeriod(rawPeriod, rawStart, rawEnd),
+    [rawEnd, rawPeriod, rawStart],
   );
-  const [period, setPeriod] = useState<RegionPeriod>(initial.period);
-  const [customRange, setCustomRange] = useState<RegionCustomRange | null>(initial.range);
+  const setPeriod = (next: RegionQuickPeriod) => setMultipleParams({ period: next, startDate: "", endDate: "" });
 
   const isSuperadmin = role === "superadmin";
   const isAdmin = role === "admin";
@@ -56,22 +58,6 @@ const RegionPage = () => {
   const isChildRoute = CHILD_ROUTES.some((route) => pathname.includes(route));
 
   const dateParams = useMemo(() => regionDateParams(period, customRange), [period, customRange]);
-
-  useEffect(() => {
-    // Ichki sahifada (masalan, admin /regions/districts dan /regions ga yo'naltirilganda) eski
-    // manzilga ?period yozib, redirectni qaytarmasin.
-    if (isChildRoute || !(canViewStats || canViewScopedStats || isLogist)) return;
-    if (period === "custom" && customRange?.start && customRange?.end) {
-      setMultipleParams({
-        period: "custom",
-        startDate: customRange.start,
-        endDate: customRange.end,
-      });
-      return;
-    }
-    // Bitta yangilash: ketma-ket `setSearchParams` chaqiruvlari eski URL ustidan yozib, davrni yo'qotardi.
-    setMultipleParams({ period, startDate: "", endDate: "" });
-  }, [period, customRange, setMultipleParams, isChildRoute, canViewStats, canViewScopedStats, isLogist]);
 
   if (isChildRoute) {
     return <Outlet />;
@@ -92,18 +78,9 @@ const RegionPage = () => {
     <RegionPeriodControls
       period={period}
       customRange={customRange}
-      onQuick={(next) => {
-        setPeriod(next);
-        setCustomRange(null);
-      }}
-      onRange={(range) => {
-        setPeriod("custom");
-        setCustomRange(range);
-      }}
-      onClear={() => {
-        setCustomRange(null);
-        setPeriod("all");
-      }}
+      onQuick={setPeriod}
+      onRange={(range) => setMultipleParams({ period: "custom", startDate: range.start, endDate: range.end })}
+      onClear={() => setPeriod("all")}
     />
   );
 

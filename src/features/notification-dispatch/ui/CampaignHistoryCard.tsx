@@ -21,6 +21,8 @@ import {
 } from "../../../entities/notification-campaign";
 import { cx } from "../../../shared/lib/cx";
 import { formatNumberLocalized } from "../../../shared/lib/formatMoney";
+import { useUrlState } from "../../../shared/lib/urlState";
+import { useLastPageFallback, usePagination } from "../../../shared/lib/usePagination";
 import {
   Button,
   Card,
@@ -43,6 +45,9 @@ export const CAMPAIGN_HISTORY_PAGE_SIZE = 10;
 
 type HistoryFilter = "all" | CampaignDisplayStatus;
 const FILTERS: readonly HistoryFilter[] = ["all", ...CAMPAIGN_DISPLAY_STATUSES];
+/** Sahifada yuborish formasi ham bor — tarix holati o'z kalitlarida (`?history=`, `?history_page=`). */
+const PAGE_PARAM = "history_page";
+const RESETS_PAGE = [PAGE_PARAM] as const;
 
 const SUB = "text-[13px] text-text-muted";
 
@@ -92,8 +97,12 @@ export const CampaignHistoryCard = () => {
   // Nisbiy kun («Bugun» / «Ertaga») Toshkent yarim tunida o'zi almashadi — render toza, soat bitta.
   const now = useClock();
   const askCancel = useCampaignCancel();
-  const [filter, setFilter] = useState<HistoryFilter>("all");
-  const [page, setPage] = useState(1);
+  const [filter, setFilter] = useUrlState<HistoryFilter>("history", "all", { allowed: FILTERS, resets: RESETS_PAGE });
+  const { page, setPage } = usePagination({
+    key: "notifications",
+    defaultLimit: CAMPAIGN_HISTORY_PAGE_SIZE,
+    pageParam: PAGE_PARAM,
+  });
   const [reportOf, setReportOf] = useState<Campaign | null>(null);
 
   const listQuery = useCampaigns({
@@ -105,9 +114,12 @@ export const CampaignHistoryCard = () => {
 
   // Oxirgi sahifadan tashqarida (bekor qilingandan keyin qatorlar kamaydi) — mavjud oxirgi sahifaga.
   const outOfRange = Boolean(data && !data.items.length && data.meta.total > 0 && page > data.meta.totalPages);
-  const lastPage = data?.meta.totalPages ?? 1;
-  // Render paytida tuzatiladi (oldingi javobdan kelib chiqqan holat — React tavsiya qilgan naqsh, effektsiz).
-  if (outOfRange && page !== lastPage) setPage(lastPage);
+  useLastPageFallback({
+    data: data && { items: data.items, total: data.meta.total },
+    page,
+    limit: CAMPAIGN_HISTORY_PAGE_SIZE,
+    setPage,
+  });
   const settling = listQuery.isPlaceholderData && !data?.items.length;
   const pending = outOfRange || settling;
 
@@ -375,10 +387,7 @@ export const CampaignHistoryCard = () => {
             label: value === "all" ? t("campaign.history.all") : t(`campaign.status.${value}`),
           }))}
           value={filter}
-          onValueChange={(next) => {
-            setFilter(next);
-            setPage(1);
-          }}
+          onValueChange={setFilter}
           ariaLabel={t("campaign.history.filterLabel")}
           listClassName="px-3"
         />
@@ -427,10 +436,7 @@ export const CampaignHistoryCard = () => {
                   <Button
                     variant="secondary"
                     leftIcon={ListX}
-                    onClick={() => {
-                      setFilter("all");
-                      setPage(1);
-                    }}
+                    onClick={() => setFilter("all")}
                   >
                     {t("campaign.history.showAll")}
                   </Button>

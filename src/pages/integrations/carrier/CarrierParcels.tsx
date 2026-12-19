@@ -1,5 +1,4 @@
 // dizayn-v2: (maket yo'q) superadmin-integrations-deliver-detail
-import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Package } from "lucide-react";
@@ -26,6 +25,10 @@ import {
   type DataTableColumn,
 } from "../../../shared/ui/primitives";
 import { useIsPhone } from "../../../shared/ui/primitives/date/useIsPhone";
+import { usePagination } from "../../../shared/lib/usePagination";
+import { useUrlState } from "../../../shared/lib/urlState";
+
+const RESETS_PAGE = ["page"] as const;
 
 /**
  * 1-XIL YETKAZUVCHI → «POSILKALAR» TABI (maket `*-carrier1-detail` — tab soni bilan; tabning o'z maketi yo'q, eng
@@ -55,17 +58,13 @@ export const CarrierParcels = ({ accountId, summary }: { accountId: string; summ
   const num = (value: number) => formatNumberLocalized(value, { language });
   const money = (value: number) => formatMoneyLocalized(value, { language });
   const isPhone = useIsPhone();
-  const [filter, setFilter] = useState<ParcelFilter>("all");
-  const [page, setPage] = useState(1);
+  const [filter, changeFilter] = useUrlState<ParcelFilter>("status", "all", { allowed: FILTERS, resets: RESETS_PAGE });
+  const { page, setPage } = usePagination({ key: "integrations", defaultLimit: PAGE_SIZE });
   const query = useCarrierParcels(accountId, { page, limit: PAGE_SIZE, status: filter === "all" ? undefined : filter });
   const data = query.data;
   const items = data?.items ?? [];
   const totals = data?.summary ?? summary;
 
-  const changeFilter = (next: ParcelFilter) => {
-    setFilter(next);
-    setPage(1);
-  };
   const filterLabel = (value: ParcelFilter) =>
     value === "all" ? t("carriers.parcels.filterAll") : t(STATUS_KEY[value], { ns: "status" });
 

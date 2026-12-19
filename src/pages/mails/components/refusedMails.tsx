@@ -1,14 +1,15 @@
 // dizayn-v2: superadmin-mails-refused, admin-mails-refused, manager-mails-refused, registrator-mails-refused, courier-mails-refused, courier-mails-tab-switcher-open
-import { memo, useCallback, useMemo, useState } from "react";
+import { memo, useCallback, useMemo } from "react";
 import { Info, Map as MapIcon, MapPin, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams } from "../../../shared/lib/useSearchParams";
 import { canQuickReceiveCancelled } from "../../../app/lib/access";
 import { SegmentedControl, Select, TONE_SOFT, type SelectOption } from "../../../shared/ui/primitives";
 import { cx } from "../../../shared/lib/cx";
 import { formatDateTimeLocalized } from "../../../shared/lib/formatDateTime";
 import { formatMoneyLocalized, formatNumberLocalized } from "../../../shared/lib/formatMoney";
+import { useUrlState } from "../../../shared/lib/urlState";
 import { getPostStatusBadge } from "../detail/lib/postStatus";
 import { hasMailBranch, selectMailsBranchColumn, useMailBranchName } from "../model/mailBranchNames";
 import { useMailsCardView } from "../model/mailsCardView";
@@ -53,7 +54,7 @@ const RefusedMails = ({ layout }: MailsTabBodyProps) => {
   const cardView = useMailsCardView();
   const branchColumn = useSelector(selectMailsBranchColumn);
   const branchName = useMailBranchName(branchColumn && hasMailBranch(mails));
-  const [regionId, setRegionId] = useState("");
+  const [regionId, setRegionId] = useUrlState("region", "");
   const canQuick = useSelector(canQuickReceiveCancelled);
   const [searchParams, setSearchParams] = useSearchParams();
   const view: RefusedView = canQuick && searchParams.get(VIEW_PARAM) === "quick" ? "quick" : "mails";

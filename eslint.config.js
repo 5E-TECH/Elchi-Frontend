@@ -58,6 +58,16 @@ export default defineConfig([
         {
           paths: [
             {
+              name: 'react',
+              importNames: ['lazy'],
+              message: "`React.lazy` yiqilgan importni abadiy eslab qoladi — o'rniga `lazy` (src/shared/lib/lazy.ts), sahifa ustidagi oyna uchun `LazyOverlay` (src/shared/ui/LazyOverlay.tsx).",
+            },
+            {
+              name: 'react-router-dom',
+              importNames: ['useSearchParams'],
+              message: "Chiqib ketilayotgan sahifaning kechikkan yozuvi menyu o'tishini bekor qiladi — o'rniga `useSearchParams` (src/shared/lib/useSearchParams.ts).",
+            },
+            {
               name: 'antd',
               importNames: ['message', 'notification'],
               message: "Dizayn v2: antd `message` / `notification` o'rniga `notify.success|info|warning|error()` (src/shared/lib/notify.ts).",

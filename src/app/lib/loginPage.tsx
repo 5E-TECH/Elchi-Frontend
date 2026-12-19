@@ -1,5 +1,6 @@
-import { lazy, useState } from "react";
+import { useState } from "react";
 import { getPreloadedLoginPage, preloadLoginPage } from "./loginPagePreload";
+import { lazy } from "../../shared/lib/lazy";
 
 const LazyLoginPage = lazy(preloadLoginPage);
 

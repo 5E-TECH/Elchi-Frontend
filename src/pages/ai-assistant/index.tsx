@@ -1,9 +1,9 @@
 // dizayn-v2: superadmin-ai-assistant, superadmin-ai-assistant-access-dialog, superadmin-ai-assistant-empty, superadmin-ai-assistant-answering, superadmin-ai-assistant-limit-reached, superadmin-ai-assistant-unavailable, superadmin-ai-assistant-offline, superadmin-ai-assistant-tab-select, superadmin-ai-assistant-alerts, superadmin-ai-assistant-alerts-filters-mobile, superadmin-ai-assistant-alert-dialog, superadmin-ai-assistant-alert-dialog-receipt, superadmin-ai-assistant-alert-dialog-courier-debt, superadmin-ai-assistant-alert-dialog-expense, superadmin-ai-assistant-alert-dialog-market-payout, superadmin-ai-assistant-alert-dialog-hq-transfer, superadmin-ai-assistant-alert-dialog-loss, superadmin-ai-assistant-alert-dialog-corrections, superadmin-ai-assistant-alert-resolve-confirm, superadmin-ai-assistant-settings-rules-dialog, superadmin-ai-assistant-settings-confirm, superadmin-ai-assistant-conversations-sheet, superadmin-ai-assistant-daily-cap
-import { lazy, Suspense, useCallback, useState } from "react";
+import { Suspense, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
-import { useSearchParams } from "react-router-dom";
 import { KeyRound, MessageSquarePlus, Settings } from "lucide-react";
+import { useSearchParams } from "../../shared/lib/useSearchParams";
 import type { RootState } from "../../app/config/store";
 import { useAdvisorAvailability, useAdvisorSettings } from "../../entities/ai-advisor";
 import { Button, Card, PageHeader, SkeletonLines } from "../../shared/ui/primitives";
@@ -12,6 +12,8 @@ import { ALERT_ID_PARAM } from "./model/alertFilters";
 import { readTab, tabPanelProps, tabSearch, type AiTab } from "./model/tabs";
 import { AssistantTabs } from "./ui/AssistantTabs";
 import { ChatPanel, type NewChatAction } from "./ui/ChatPanel";
+import { lazy } from "../../shared/lib/lazy";
+import LazyOverlay from "../../shared/ui/LazyOverlay";
 
 /** Faqat maslahatchi backend'i bor muhitda va «Ogohlantirishlar» ochilganda yuklanadi (faqat suhbatli prod — yo'q). */
 const AlertsPanel = lazy(() => import("./ui/alerts/AlertsPanel"));
@@ -157,21 +159,21 @@ const AiAssistantPage = () => {
       ) : null}
 
       {available && alertDialogMounted ? (
-        <Suspense fallback={null}>
+        <LazyOverlay open={tab === "alerts"}>
           <AlertDialog active={tab === "alerts"} />
-        </Suspense>
+        </LazyOverlay>
       ) : null}
 
       {settingsAvailable && settingsMounted ? (
-        <Suspense fallback={null}>
+        <LazyOverlay open={settingsOpen} onFail={() => setSettingsOpen(false)}>
           <RulesSettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
-        </Suspense>
+        </LazyOverlay>
       ) : null}
 
       {isSuperadmin && accessMounted ? (
-        <Suspense fallback={null}>
+        <LazyOverlay open={accessOpen} onFail={() => setAccessOpen(false)}>
           <AccessDialog open={accessOpen} onClose={() => setAccessOpen(false)} />
-        </Suspense>
+        </LazyOverlay>
       ) : null}
     </div>
   );

@@ -1,5 +1,5 @@
 // dizayn-v2: superadmin-branches-list-table
-import { memo, useCallback, useMemo, useState } from "react";
+import { memo, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import type { Branch } from "../../../entities/branch";
@@ -13,6 +13,7 @@ import {
 import { cx } from "../../../shared/lib/cx";
 import { formatDateLocalized } from "../../../shared/lib/formatDateTime";
 import { formatNumberLocalized } from "../../../shared/lib/formatMoney";
+import { useUrlSort } from "../../../shared/lib/urlState";
 import { Badge, DataTable, type DataTableColumn, type DataTableSort } from "../../../shared/ui/primitives";
 import { BranchRowMenu } from "./BranchRowMenu";
 import { BranchSummaryCard } from "./BranchSummaryCard";
@@ -34,6 +35,7 @@ const SORT_VALUE: Record<SortKey, (branch: Branch) => string | number> = {
   created: (branch) => new Date(branch.created_at ?? 0).getTime() || 0,
 };
 
+const SORT_KEYS = Object.keys(SORT_VALUE);
 const isSortKey = (value: string): value is SortKey => value in SORT_VALUE;
 
 /**
@@ -61,7 +63,7 @@ const BranchTable = ({ data, onEdit, onDelete, onOpen, busy = false }: BranchTab
   const { t, i18n } = useTranslation("branches");
   const language = i18n.resolvedLanguage ?? i18n.language;
   const navigate = useNavigate();
-  const [sort, setSort] = useState<DataTableSort | null>(null);
+  const [sort, setSort] = useUrlSort("sort", null, SORT_KEYS);
   const rows = useMemo(() => sortBranches(data, sort), [data, sort]);
   const count = useCallback((value: number) => formatNumberLocalized(value, { language }), [language]);
 

@@ -1,5 +1,5 @@
 // dizayn-v2: (maket yo'q) market_operator-earnings, superadmin-users-detail
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useMemo, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ChevronRight, Landmark, ReceiptText, ShoppingBag, Store } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -13,6 +13,7 @@ import {
 } from "../../../entities/operator-payment";
 import { cx } from "../../../shared/lib/cx";
 import { formatDateLocalized, formatDateTimeLocalized } from "../../../shared/lib/formatDateTime";
+import { useLastPageFallback, usePagination } from "../../../shared/lib/usePagination";
 import {
   formatMoneyLocalized,
   formatNumberLocalized,
@@ -39,12 +40,8 @@ const useMoneyLanguage = () => {
   return resolveMoneyLanguage(i18n.resolvedLanguage ?? i18n.language);
 };
 
-/** Sahifa yozuvsiz qolsa (jami kamaygan) — mavjud oxirgi sahifa; o'zgarish kerak bo'lmasa `null`. */
-const clampedPage = (data: { items: readonly unknown[]; total: number } | undefined, page: number): number | null => {
-  if (!data || data.items.length > 0 || data.total === 0 || page === 1) return null;
-  const lastPage = Math.max(1, Math.ceil(data.total / OPERATOR_ACCOUNT_PAGE_SIZE));
-  return lastPage < page ? lastPage : null;
-};
+/** Bitta sahifada to'rtta jadval bo'lishi mumkin — har birining sahifasi URL'da o'z kalitida. */
+const PAGE_PARAMS = { payments: "operator_payments_page", earnings: "operator_earnings_page" } as const;
 
 /** Karta osti: ko'p bo'lsa — sahifalash, aks holda «N ta …» + «Jami: …» (maket `.el-card-foot`). */
 const ListFooter = ({
@@ -96,14 +93,17 @@ const LIST_LOADING = (
 export const OperatorAccountPaymentsCard = ({ operatorId }: { operatorId: string }) => {
   const { t } = useTranslation("users");
   const language = useMoneyLanguage();
-  const [page, setPage] = useState(1);
+  const { page, setPage } = usePagination({
+    key: "userAccounts",
+    defaultLimit: OPERATOR_ACCOUNT_PAGE_SIZE,
+    pageParam: PAGE_PARAMS.payments,
+  });
   const payments = useOperatorAccountPayments(operatorId, {
     limit: OPERATOR_ACCOUNT_PAGE_SIZE,
     offset: (page - 1) * OPERATOR_ACCOUNT_PAGE_SIZE,
   });
   const balance = useOperatorAccountBalance(operatorId);
-  const lastPage = clampedPage(payments.data, page);
-  if (lastPage !== null) setPage(lastPage);
+  useLastPageFallback({ data: payments.data, page, limit: OPERATOR_ACCOUNT_PAGE_SIZE, setPage });
   const total = payments.data?.total ?? 0;
 
   const amount = useCallback(
@@ -300,14 +300,17 @@ export const OperatorAccountEarningsCard = ({ operatorId }: { operatorId: string
   const { t } = useTranslation("users");
   const language = useMoneyLanguage();
   const navigate = useNavigate();
-  const [page, setPage] = useState(1);
+  const { page, setPage } = usePagination({
+    key: "userAccounts",
+    defaultLimit: OPERATOR_ACCOUNT_PAGE_SIZE,
+    pageParam: PAGE_PARAMS.earnings,
+  });
   const earnings = useOperatorAccountEarnings(operatorId, {
     limit: OPERATOR_ACCOUNT_PAGE_SIZE,
     offset: (page - 1) * OPERATOR_ACCOUNT_PAGE_SIZE,
   });
   const balance = useOperatorAccountBalance(operatorId);
-  const lastPage = clampedPage(earnings.data, page);
-  if (lastPage !== null) setPage(lastPage);
+  useLastPageFallback({ data: earnings.data, page, limit: OPERATOR_ACCOUNT_PAGE_SIZE, setPage });
   const total = earnings.data?.total ?? 0;
 
   const money = useCallback((value: number | null) => (value === null ? "—" : formatMoneyLocalized(value, { language })), [language]);

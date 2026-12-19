@@ -39,10 +39,13 @@ import {
   formatSignedMoneyLocalized,
   resolveMoneyLanguage,
 } from "../../../shared/lib/formatMoney";
+import { useGoBack } from "../../../shared/lib/navigationHistory";
 import { notify } from "../../../shared/lib/notify";
 import { isSettledQuery } from "../../../shared/lib/invalidateWait";
 import { getApiErrorMessage } from "../../../shared/lib/apiError";
-import { scrollShellContentToTop } from "../../../shared/lib/usePagination";
+import { useUrlDateRange } from "../../../shared/lib/urlState";
+import { scrollShellContentToTop, usePagination } from "../../../shared/lib/usePagination";
+import { HISTORY_PAGE_PARAM, RESETS_HISTORY_PAGE } from "./historyUrl";
 import {
   Badge,
   Button,
@@ -378,6 +381,7 @@ const MainCashbox = () => {
   const language = i18n.resolvedLanguage ?? i18n.language;
   const currency = CURRENCY_LABEL[resolveMoneyLanguage(language)];
   const navigate = useNavigate();
+  const goBack = useGoBack("/payments");
   const balanceTitleId = useId();
   const actionsLockedId = useId();
 
@@ -392,10 +396,22 @@ const MainCashbox = () => {
   // Yopilayotgan smena ID si — "Smenani yopish" bosilgan paytdagi ochiq smena
   // (oyna ochiq turganda fon so'rovi uni almashtirib yubormasin).
   const [closingShiftId, setClosingShiftId] = useState<string | null>(null);
-  const [draftHistoryFrom, setDraftHistoryFrom] = useState("");
-  const [draftHistoryTo, setDraftHistoryTo] = useState("");
-  const [historyPage, setHistoryPage] = useState(1);
-  const [historyPageSize, setHistoryPageSize] = useState<number>(HISTORY_PAGE_SIZES[0]);
+  // Tarix filtri va sahifasi URL'da — ichiga kirib qaytilganda joyida (ega 2026-12-19).
+  const [{ from: draftHistoryFrom, to: draftHistoryTo }, setHistoryDates] = useUrlDateRange(undefined, {
+    resets: RESETS_HISTORY_PAGE,
+  });
+  const {
+    page: historyPage,
+    limit: historyPageSize,
+    setPage: setHistoryPage,
+    setLimit: setHistoryPageSize,
+  } = usePagination({
+    key: "cashbox",
+    defaultLimit: HISTORY_PAGE_SIZES[0],
+    allowedLimits: HISTORY_PAGE_SIZES,
+    pageParam: HISTORY_PAGE_PARAM,
+    limitParam: "history_limit",
+  });
   const [selectedRow, setSelectedRow] = useState<PaymentRow | null>(null);
   // cards1111: «Karta (Click)» qatori → «Kartalar va hisob raqamlar» oynasi (ro'yxat faqat ochilganda o'qiladi).
   const [cardsOpen, setCardsOpen] = useState(false);
@@ -418,7 +434,7 @@ const MainCashbox = () => {
   // KRN902pg: tarix filtrlari «To'lov usuli» (63HO6cBU qoidasi) va «Karta» (superadmin/admin — asosiy kassa
   // kartalari; menejer filiali kartasiz). URL'da — F5 va havola; o'zgarsa 1-sahifa.
   const showMethodFilter = showsPaymentMethod(isManagerRole ? "branch" : "main", normalizedRole);
-  const resetHistoryPage = useCallback(() => setHistoryPage(1), []);
+  const resetHistoryPage = useCallback(() => setHistoryPage(1), [setHistoryPage]);
   const methodCard = useMethodCardUrlFilters(isStaffRole, resetHistoryPage);
   const cardFilter = useCardFilterOptions(isStaffRole, methodCard.filters.card_id);
   const methodCardQuery = useMemo(
@@ -786,12 +802,7 @@ const MainCashbox = () => {
     [closeShift, closingShiftId, downloadReport, refetchShift, shiftState.openedByName, t],
   );
 
-  const setHistoryRange = useCallback((from: string, to: string) => {
-    setDraftHistoryFrom(from);
-    setDraftHistoryTo(to);
-    setHistoryPage(1);
-  }, []);
-  const clearHistoryRange = useCallback(() => setHistoryRange("", ""), [setHistoryRange]);
+  const clearHistoryRange = useCallback(() => setHistoryDates({ from: "", to: "" }), [setHistoryDates]);
   const hasHistoryFilter = hasDateFilter || methodCard.activeCount > 0;
   const clearHistoryFilters = useCallback(() => {
     clearHistoryRange();
@@ -1557,7 +1568,7 @@ const MainCashbox = () => {
   const dateFilter = (className?: string) => (
     <DateRange
       value={{ from: draftHistoryFrom, to: draftHistoryTo }}
-      onChange={({ from, to }) => setHistoryRange(from, to)}
+      onChange={setHistoryDates}
       aria-label={t("v2MainCashbox.history.dateFilter")}
       className={className}
     />
@@ -1622,7 +1633,6 @@ const MainCashbox = () => {
             }}
             onPageSizeChange={(size) => {
               setHistoryPageSize(size);
-              setHistoryPage(1);
               scrollShellContentToTop(historyCardRef.current);
             }}
             pageSizeOptions={HISTORY_PAGE_SIZES}
@@ -1716,7 +1726,7 @@ const MainCashbox = () => {
   return (
     <div className="flex flex-col gap-6 max-md:gap-4">
       <PageHeader
-        back={() => navigate(-1)}
+        back={goBack}
         backLabel={t("v2MainCashbox.back")}
         title={t("v2MainCashbox.title")}
         description={headerDescription}

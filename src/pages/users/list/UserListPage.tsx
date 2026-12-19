@@ -1,14 +1,16 @@
 // dizayn-v2: superadmin-users-list, admin-users-list, manager-users-list, superadmin-users-list-telegram, admin-users-list-telegram, superadmin-users-list-roles, superadmin-users-list-role-select, superadmin-users-delete-dialog, admin-users-delete-dialog
-import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { memo, useCallback, useEffect, useId, useMemo } from "react";
+import { Link } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { CircleCheck, Plus, Receipt, SearchX, Send, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useSearchParams } from "../../../shared/lib/useSearchParams";
 import type { RootState } from "../../../app/config/store";
 import { useInvestorIdsByUser } from "../../../entities/investors";
 import { useUser, type IUserFilter } from "../../../entities/user/api/userApi";
 import { readViewerBranch } from "../../../features/user/lib/viewerBranch";
 import { cx } from "../../../shared/lib/cx";
+import { useUrlSearch, useUrlWriter } from "../../../shared/lib/urlState";
 import { usePagination } from "../../../shared/lib/usePagination";
 import {
   Button,
@@ -35,6 +37,7 @@ import { EXTERNAL_ROLES, getManagerTabs, STAFF_ROLES, STAFF_TABS } from "./roleT
 
 /** Qidiruv URL'ga yozilishidan oldin kutish (avvalgi `FilterSearch` kabi). */
 const SEARCH_DEBOUNCE_MS = 500;
+const RESETS_PAGE = ["page"] as const;
 const PAGE_SIZES = [10, 25, 50, 100] as const;
 
 /** Tab nomi kaliti: `v2.list.tabs.<kalit>` (`market_operator` → `marketOperator`). */
@@ -104,7 +107,8 @@ const normalizeRole = (value: string) => (value === "marketing" ? "market" : val
  */
 const UserListPage = memo(() => {
   const { t } = useTranslation(["users", "common", "ui"]);
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
+  const writeUrl = useUrlWriter();
   const viewerRole = useSelector((state: RootState) => state.role.role);
   const branchName = useSelector((state: RootState) => readViewerBranch(state.user.user).name);
   const branchType = useSelector((state: RootState) => readViewerBranch(state.user.user).type);
@@ -142,60 +146,33 @@ const UserListPage = memo(() => {
   const hasLegacyKeys = Object.values(LEGACY_KEYS).some((key) => searchParams.has(key));
   useEffect(() => {
     if (!hasLegacyKeys) return;
-    setSearchParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        (Object.keys(LEGACY_KEYS) as Array<keyof typeof LEGACY_KEYS>).forEach((key) => {
-          const legacy = next.get(LEGACY_KEYS[key]);
-          next.delete(LEGACY_KEYS[key]);
-          if (legacy && !next.get(key)) next.set(key, key === "role" ? normalizeRole(legacy) : legacy);
-        });
-        return next;
-      },
-      { replace: true },
-    );
-  }, [hasLegacyKeys, setSearchParams]);
+    writeUrl((params) => {
+      (Object.keys(LEGACY_KEYS) as Array<keyof typeof LEGACY_KEYS>).forEach((key) => {
+        const legacy = params.get(LEGACY_KEYS[key]);
+        params.delete(LEGACY_KEYS[key]);
+        if (legacy && !params.get(key)) params.set(key, key === "role" ? normalizeRole(legacy) : legacy);
+      });
+    });
+  }, [hasLegacyKeys, writeUrl]);
 
   /** Filtrni yozadi va sahifani 1 ga qaytaradi (avvalgi `resetPagination` xulqi). */
   const writeFilter = useCallback(
     (key: "role" | "status" | "search" | "telegram" | "extra_cost", value: string) => {
-      setSearchParams(
-        (prev) => {
-          const next = new URLSearchParams(prev);
-          if (value) next.set(key, value);
-          else next.delete(key);
-          if (key !== "telegram" && key !== "extra_cost") next.delete(LEGACY_KEYS[key]);
-          if (next.has("page")) next.set("page", "1");
-          return next;
-        },
-        { replace: true },
-      );
+      writeUrl((params) => {
+        if (value) params.set(key, value);
+        else params.delete(key);
+        if (key !== "telegram" && key !== "extra_cost") params.delete(LEGACY_KEYS[key]);
+        if (params.has("page")) params.set("page", "1");
+      });
     },
-    [setSearchParams],
+    [writeUrl],
   );
 
   // ─── Qidiruv: maydon darhol, URL — kechikib ─────────────────────────────
-  const [searchText, setSearchText] = useState(search);
-  const [prevSearch, setPrevSearch] = useState(search);
-  if (prevSearch !== search) {
-    // URL tashqaridan o'zgardi (tozalash, orqaga/oldinga) — maydon ham.
-    setPrevSearch(search);
-    setSearchText(search);
-  }
-  const searchTimer = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(searchTimer.current), []);
-  const commitSearch = (value: string) => {
-    window.clearTimeout(searchTimer.current);
-    setSearchText(value);
-    if (value.trim() !== search) writeFilter("search", value.trim());
-  };
-  const handleSearchInput = (value: string) => {
-    setSearchText(value);
-    window.clearTimeout(searchTimer.current);
-    searchTimer.current = window.setTimeout(() => {
-      if (value.trim() !== search) writeFilter("search", value.trim());
-    }, SEARCH_DEBOUNCE_MS);
-  };
+  const { text: searchText, setText: setSearchText, commit: commitSearch } = useUrlSearch({
+    resets: RESETS_PAGE,
+    delay: SEARCH_DEBOUNCE_MS,
+  });
 
   // ─── So'rovlar ─────────────────────────────────────────────────────────────
   const apiParams = useMemo(() => {
@@ -264,19 +241,11 @@ const UserListPage = memo(() => {
 
   const activeFilters = (status ? 1 : 0) + (search ? 1 : 0) + (telegram ? 1 : 0) + (extraCostApproval ? 1 : 0);
   const clearFilters = () => {
-    window.clearTimeout(searchTimer.current);
-    setSearchText("");
-    setSearchParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        ["status", "search", "telegram", "extra_cost", ...Object.values(LEGACY_KEYS)].forEach((key) =>
-          next.delete(key),
-        );
-        if (next.has("page")) next.set("page", "1");
-        return next;
-      },
-      { replace: true },
-    );
+    commitSearch("");
+    writeUrl((params) => {
+      ["status", "telegram", "extra_cost", ...Object.values(LEGACY_KEYS)].forEach((key) => params.delete(key));
+      if (params.has("page")) params.set("page", "1");
+    });
   };
 
   const description = isManager
@@ -375,7 +344,7 @@ const UserListPage = memo(() => {
           <TextInput
             mode="search"
             value={searchText}
-            onValueChange={handleSearchInput}
+            onValueChange={setSearchText}
             onClear={() => commitSearch("")}
             onSearch={commitSearch}
             placeholder={t("v2.list.searchPlaceholder")}

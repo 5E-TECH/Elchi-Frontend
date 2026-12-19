@@ -1,6 +1,6 @@
 // dizayn-v2: superadmin-branches-detail
 import { ChevronRight, CircleCheck, CircleX, Inbox, Trophy, Truck } from "lucide-react";
-import { lazy, memo, Suspense, useState } from "react";
+import { memo, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import type { RankingMeta, TopCourier } from "../../../entities/dashboard";
@@ -20,6 +20,7 @@ import { courierRows, toRankItems } from "../../../widgets/dashboard-top-perform
 import { isLowDataRanking, rankingPeriodLabel } from "../../../widgets/dashboard-top-performers/model/ranking";
 import type { TrendPoint } from "../../../widgets/financial-analysis/ui/FinancialTrendPlot";
 import type { BranchCouriersActivity, DailyRevenuePoint, StatusGroups } from "../model/branchMetrics";
+import { lazy } from "../../../shared/lib/lazy";
 
 /**
  * «Filial ko'rsatkichlari» bo'limining kartalari (maket `superadmin-branches-detail`). Umumiy dashboard

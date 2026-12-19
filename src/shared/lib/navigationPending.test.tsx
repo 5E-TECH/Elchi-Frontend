@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { lazy, Suspense, useLayoutEffect, type ReactElement } from "react";
+import { Suspense, useLayoutEffect, type ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { BrowserRouter, Link, MemoryRouter, Route, Routes } from "react-router-dom";
+import { lazy } from "./lazy";
 import {
   __resetNavigationPendingForTests,
   beginRouteSuspense,

@@ -8,6 +8,7 @@ import {
   MAX_EVENTS,
   MIN_FLUSH_INTERVAL_MS,
   OUTAGE_STORAGE_KEY,
+  recordChunkOutage,
   resetOutageLogForTests,
   routeTemplate,
   withOutageLog,
@@ -221,5 +222,17 @@ describe("yuborish — hajm, chastota, jimlik", () => {
       throw new Error("quota");
     });
     expect(await settle(makeClient(["network", "ok"]).get("orders"))).toBe("ok");
+  });
+});
+
+describe("recordChunkOutage — bo'lim fayli uzilishi", () => {
+  beforeEach(() => window.localStorage.clear());
+
+  it("umumiy `assets` yo'li bilan yoziladi (fayl nomi yo'q), urinishlar soni cheklangan", () => {
+    recordChunkOutage({ kind: "network", result: "failed", attempts: 99, ms: 10_000.4 });
+    const { events } = JSON.parse(window.localStorage.getItem(OUTAGE_STORAGE_KEY) ?? "{}") as { events: unknown[] };
+    expect(events).toEqual([
+      expect.objectContaining({ kind: "network", method: "get", route: "assets", result: "failed", attempts: 50, ms: 10_000 }),
+    ]);
   });
 });

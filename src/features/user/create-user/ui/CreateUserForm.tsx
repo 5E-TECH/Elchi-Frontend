@@ -2,7 +2,7 @@
 import { memo, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { Controller, useForm, useWatch, type Path } from "react-hook-form";
 import { useSelector } from "react-redux";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   Briefcase,
@@ -34,12 +34,14 @@ import type {
   PasswordSms,
   UserRole,
 } from "../../../../entities/user/types/user";
+import { useSearchParams } from "../../../../shared/lib/useSearchParams";
 import { useUser } from "../../../../entities/user/api/userApi";
 import { getUserRoleLabelKey } from "../../../../entities/user/lib/role";
 import { useBranches, type Branch } from "../../../../entities/branch";
 import { useInvestors } from "../../../../entities/investors";
 import type { RootState } from "../../../../app/config/store";
 import { cx } from "../../../../shared/lib/cx";
+import { useGoBack } from "../../../../shared/lib/navigationHistory";
 import { notify } from "../../../../shared/lib/notify";
 import { isPersonNameRole, normalizePersonName } from "../../../../shared/lib/personName";
 import { getUzbekistanPhoneDigits, toUzbekistanPhoneValue } from "../../../../shared/lib/phone";
@@ -330,7 +332,7 @@ const FormSection = ({ title, note, children }: { title: string; note?: ReactNod
  *
  * Xulq AYNAN saqlangan: rollar (`managerAllowedRoles`), filial ro'yxati va HQ cheklovi, maosh/to'lov kuni
  * qoidalari, kuryer tariflari (fix3b FE-USR-11), har rol payload'i, backend maydon xatolari, muvaffaqiyatda
- * `navigate(-1)`. Filiallar so'rovi faqat superadmin/admin uchun (menejerga `GET branches` 403).
+ * ro'yxatga qaytish (`useGoBack`). Filiallar so'rovi faqat superadmin/admin uchun (menejerga `GET branches` 403).
  *
  * Menejer yaratgan market (ega, 2026-11-12: «Qabul va aralash managerlar market yarata olsin va o'zi yaratgan
  * marketlarni foydalanuvchilar ro'yxatida ko'rib tursin»): market yaratish — «Qabul punkti» (PICKUP) va «Aralash»
@@ -341,6 +343,7 @@ const FormSection = ({ title, note, children }: { title: string; note?: ReactNod
 export const CreateUserForm = memo(() => {
   const { t } = useTranslation(["users", "common", "auth"]);
   const navigate = useNavigate();
+  const goBack = useGoBack("/all-users");
   const [searchParams] = useSearchParams();
   const formId = useId();
   const authRole = useSelector((state: RootState) => state.role.role);
@@ -644,7 +647,7 @@ export const CreateUserForm = memo(() => {
     return valid;
   };
 
-  /** aidsxJ2H: SMS rejimida — natija oynasi (xabar o'rniga); qo'lda — avvalgidek xabar va `navigate(-1)`. */
+  /** aidsxJ2H: SMS rejimida — natija oynasi (xabar o'rniga); qo'lda — avvalgidek xabar va orqaga (`useGoBack`). */
   const showCreatedResult = (response: unknown, values: CreateUserFormValues, isLogist = false) => {
     const result = readCreatedUser(response);
     setCreated({
@@ -678,7 +681,7 @@ export const CreateUserForm = memo(() => {
         if (passwordMessage) setError("password", { type: "server", message: passwordMessage });
       },
       onSuccess: (response) =>
-        values.passwordMode === "generate_sms" ? showCreatedResult(response, values) : navigate(-1),
+        values.passwordMode === "generate_sms" ? showCreatedResult(response, values) : goBack(),
       describeError,
     });
 
@@ -1398,7 +1401,7 @@ export const CreateUserForm = memo(() => {
               // Telefonda maketdagidek (`*-users-create`: `el-card-foot el-show-mobile`) ustma-ust, to'liq enli — yonma-yon
               // «Yaratish va SMS yuborish» 360 px da kartadan 22 px chiqib, sahifa yonga surilardi.
               <div className="ml-auto flex gap-2 max-md:w-full max-md:flex-col max-md:items-stretch">
-                <Button variant="secondary" onClick={() => navigate(-1)} disabled={isPending}>
+                <Button variant="secondary" onClick={goBack} disabled={isPending}>
                   {t("cancel")}
                 </Button>
                 <Button
@@ -1738,7 +1741,7 @@ export const CreateUserForm = memo(() => {
             paymentDayManualRef.current = false;
             reset(initialFormFor(role));
           }}
-          onClose={() => navigate(-1)}
+          onClose={goBack}
         />
       ) : null}
     </div>

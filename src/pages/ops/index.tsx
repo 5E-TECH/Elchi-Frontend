@@ -1,11 +1,13 @@
 // dizayn-v2: superadmin-ops-system
-import { Suspense, lazy, useMemo, useState, type ComponentType } from "react";
+import { Suspense, useMemo, useState, type ComponentType } from "react";
 import { useTranslation } from "react-i18next";
-import { Navigate, useSearchParams } from "react-router-dom";
+import { Navigate } from "react-router-dom";
+import { useSearchParams } from "../../shared/lib/useSearchParams";
 import { Card, getPanelId, getTabId, PageHeader, Select, SkeletonLines, Tabs } from "../../shared/ui/primitives";
 import { useIsPhone } from "../../shared/ui/primitives/date/useIsPhone";
 import { DAILY_SCHEDULE_TAB, EXPENSE_CATEGORIES_TAB, MOVED_OPS_TABS, OPS_TABS, SHIFT_SETTINGS_TAB } from "./tabs";
 import { OpsTabBoundary } from "./ui/OpsToolPage";
+import { lazy } from "../../shared/lib/lazy";
 
 /**
  * OPS VOSITALARI — ichki xizmat ekranlari uchun yagona uy (maketlar `superadmin-ops-*`).

@@ -1,6 +1,5 @@
 // dizayn-v2: superadmin-notifications-sms-campaign, superadmin-notifications-sms-campaign-confirm-dialog, superadmin-notifications-sms-templates, superadmin-notifications-sms-report, superadmin-notifications-sms-settings
 import type { ComponentType } from "react";
-import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   getPanelId,
@@ -9,6 +8,7 @@ import {
   Tabs,
   type TabItem,
 } from "../../../shared/ui/primitives";
+import { useSearchParams } from "../../../shared/lib/useSearchParams";
 import { MessagingTabs } from "../../../widgets/messaging-tabs";
 import { useIsPhoneViewport } from "../lib/useIsPhoneViewport";
 import CampaignPage from "./CampaignPage";
@@ -59,9 +59,8 @@ const SmsPage = () => {
         items={items}
         value={active}
         onValueChange={(key) => {
-          const next = new URLSearchParams(params);
-          next.set("tab", key);
-          setParams(next, { replace: true });
+          // Davr, qidiruv va sahifa har tabniki alohida — yangi tab toza ochiladi.
+          setParams({ tab: key }, { replace: true });
         }}
         ariaLabel={t("tabsLabel")}
         idPrefix={TABS_ID}

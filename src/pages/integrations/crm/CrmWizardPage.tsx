@@ -1,6 +1,7 @@
 // dizayn-v2: superadmin-integrations-crm-1, superadmin-integrations-crm-2, superadmin-integrations-crm-3, superadmin-integrations-crm-4, admin-integrations-crm-1, admin-integrations-crm-2, admin-integrations-crm-3, admin-integrations-crm-4
-import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { useSearchParams } from "../../../shared/lib/useSearchParams";
 import { useGetIntegrationById } from "../../../entities/integrations";
 import type { CrmIntegration, CrmProvider } from "../../../entities/integrations/crm";
 import { Card, ErrorState, PageHeader, Skeleton, SkeletonLines } from "../../../shared/ui/primitives";

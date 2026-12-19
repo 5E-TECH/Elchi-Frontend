@@ -3,6 +3,7 @@ import { memo, type FocusEvent, type PointerEvent } from "react";
 import { Link } from "react-router-dom";
 import type { LucideIcon } from "lucide-react";
 import { preloadRoute } from "../../../app/lib/routePreload";
+import { MENU_NAVIGATION } from "../../../shared/lib/navigationHistory";
 import { cx } from "../../../shared/lib/cx";
 import { NAV_ROW, NAV_ROW_ACTIVE, NAV_ROW_COLLAPSED, NAV_ROW_IDLE } from "./navClasses";
 
@@ -71,6 +72,7 @@ const SidebarItem = ({
   return (
     <Link
       to={to}
+      state={MENU_NAVIGATION}
       aria-current={active ? "page" : undefined}
       aria-label={accessibleName}
       data-nav-item={to}

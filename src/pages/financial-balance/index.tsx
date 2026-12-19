@@ -1,8 +1,8 @@
 // dizayn-v2: superadmin-balance-overview, admin-balance-overview, superadmin-balance-history, admin-balance-history, superadmin-balance-analysis, admin-balance-analysis
 import { memo, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Download, Info, Plus, Scale, Store, Truck, Wallet } from "lucide-react";
+import { useSearchParams } from "../../shared/lib/useSearchParams";
 import { useCashBox } from "../../entities/payments";
 import {
   balanceTrend,
@@ -12,10 +12,11 @@ import {
   type BalanceTrend,
 } from "../../entities/payments/financeDaily";
 import { API_ENDPOINTS } from "../../shared/api/endpoints";
-import { getTodayRange, type ISODateRange } from "../../shared/lib/dateRange";
+import { getTodayRange } from "../../shared/lib/dateRange";
 import { downloadXlsx, getExportErrorMessage } from "../../shared/lib/exportFile";
 import { MINUS_SIGN, formatCompactMoneyLocalized } from "../../shared/lib/formatMoney";
 import { notify } from "../../shared/lib/notify";
+import { useUrlDateRange } from "../../shared/lib/urlState";
 import { Sparkline } from "../../shared/ui/charts";
 import {
   Badge,
@@ -37,7 +38,7 @@ import HistoryTab from "./components/HistoryTab";
 import SettlementRanks from "./components/SettlementRanks";
 import Statistics from "./components/Statistics";
 import { splitCompact } from "./lib/balanceFormat";
-import { HISTORY_PARAM_PREFIX, normalizeFinancialBalance } from "./lib/financialBalance";
+import { ANALYSIS_PARAMS, HISTORY_PARAM_PREFIX, normalizeFinancialBalance } from "./lib/financialBalance";
 import { buildHistoryExportParams, buildRangeExportParams, readHistoryFilters } from "./lib/historyFilters";
 
 // «ai» — «AI xarajat» (Celz3rKJ): karta matni bo'yicha «Balans» ichida tab (maketda yo'q — eng yaqini `*-balance-analysis`).
@@ -51,6 +52,8 @@ const TREND_DAYS = 14;
 
 const isFinancialBalanceTab = (value: string | null): value is FinancialBalanceTab =>
   FINANCIAL_BALANCE_TABS.includes(value as FinancialBalanceTab);
+
+const RESETS_ANALYSIS_PAGE = [ANALYSIS_PARAMS.page] as const;
 
 /**
  * BALANS — `/financial-balance` (superadmin, admin), dizayn v2.
@@ -78,7 +81,11 @@ const FinancialBalance = () => {
   const [entryOpen, setEntryOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
   // Tahlil davri sahifada turadi: «Excelga yuklash» Tahlil tabida aynan shu davr bilan yuklaydi.
-  const [analysisRange, setAnalysisRange] = useState<ISODateRange>(getTodayRange);
+  const [analysisRange, setAnalysisRange] = useUrlDateRange(getTodayRange(), {
+    from: ANALYSIS_PARAMS.from,
+    to: ANALYSIS_PARAMS.to,
+    resets: RESETS_ANALYSIS_PAGE,
+  });
   // Bosilgan tez tanlov ham shu yerda: dushanba «Bu hafta» = «Bugun» oralig'i — tab almashib qaytganda tanlov yo'qolmasin.
   const [analysisPreset, setAnalysisPreset] = useState<AnalysisPreset | null>(null);
 
@@ -93,6 +100,7 @@ const FinancialBalance = () => {
         Array.from(next.keys())
           .filter((key) => key.startsWith(HISTORY_PARAM_PREFIX))
           .forEach((key) => next.delete(key));
+        next.delete(ANALYSIS_PARAMS.page);
         return next;
       },
       { replace: true },

@@ -25,6 +25,7 @@ import type { RootState } from "../../../app/config/store";
 import { canViewOrders } from "../../../app/lib/access";
 import { useUnreadCount } from "../../../entities/notification-inbox";
 import { getUserRoleLabelKey, roleHasGlobalSearch } from "../../../entities/user/lib/role";
+import { MENU_NAVIGATION } from "../../../shared/lib/navigationHistory";
 import { cx } from "../../../shared/lib/cx";
 import { useFocusTrap } from "../../../shared/lib/useFocusTrap";
 import { useLogout } from "../../../shared/lib/useLogout";
@@ -338,6 +339,7 @@ const Drawer = ({
       <div className="flex shrink-0 flex-col gap-1 border-t border-nav-line pt-3">
         <Link
           to="/profile"
+          state={MENU_NAVIGATION}
           onClick={onClose}
           aria-current={activeTo === "/profile" ? "page" : undefined}
           aria-label={`${t("openProfile")}: ${persona.name}`}
@@ -420,6 +422,7 @@ const Sheet = ({
 
       <Link
         to="/profile"
+        state={MENU_NAVIGATION}
         onClick={onClose}
         aria-current={activeTo === "/profile" ? "page" : undefined}
         aria-label={`${t("openProfile")}: ${persona.name}`}
@@ -472,6 +475,7 @@ const Sheet = ({
                     <li key={item.to} className="flex min-w-0 flex-col">
                       <Link
                         to={item.to}
+                        state={MENU_NAVIGATION}
                         onClick={onClose}
                         aria-current={active ? "page" : undefined}
                         // Qisqa yorliq ko'rinsa, to'liq nom ekran o'quvchida va maslahatda (WCAG 2.5.3: nom ko'ringan so'zni o'z ichiga oladi).
@@ -508,6 +512,7 @@ const Sheet = ({
             <Link
               key={entry.to}
               to={entry.to}
+              state={MENU_NAVIGATION}
               onClick={onClose}
               aria-current={active ? "page" : undefined}
               aria-label={

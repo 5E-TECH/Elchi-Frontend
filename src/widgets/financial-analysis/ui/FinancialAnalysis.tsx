@@ -1,5 +1,5 @@
 // dizayn-v2: superadmin-dashboard-main, admin-dashboard-main
-import { lazy, memo, Suspense, useEffect, useMemo, useState, type ComponentProps } from "react";
+import { memo, Suspense, useEffect, useMemo, useState, type ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
 import { useDashboard, type RevenueParams, type RevenueResponse } from "../../../entities/dashboard";
 import { clampedAllTimeWindow } from "../../../entities/dashboard/lib/allTime";
@@ -32,6 +32,7 @@ import { calculatePercentChange } from "../lib/periodComparison";
 import { bucketsOf, readProfitValues, readTotalProfit } from "../lib/profitSeries";
 import CashBalanceCard from "./CashBalanceCard";
 import type { TrendPoint } from "./FinancialTrendPlot";
+import { lazy } from "../../../shared/lib/lazy";
 
 /**
  * recharts FAQAT shu plotda va u alohida chunk: plot maydoni ekranga kirgandagina yuklanadi

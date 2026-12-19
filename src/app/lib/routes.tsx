@@ -1,4 +1,4 @@
-import { lazy, memo, type ReactNode } from "react";
+import { memo, type ReactNode } from "react";
 import { Navigate, Outlet, useLocation, useParams, useRoutes } from "react-router-dom";
 import { useSelector } from "react-redux";
 import ProtectedRoute from "../../features/auth/ui/ProtectedRoute";
@@ -43,6 +43,7 @@ import {
   canViewCourierHoldPage,
 } from "./access";
 import { useResetInputsOnPathChange } from "../../shared/lib/useResetInputsOnPathChange";
+import { useNavigationHistoryTracker } from "../../shared/lib/navigationHistory";
 import { RUNTIME_ERROR_PATH } from "../../shared/lib/runtimeError";
 import ErrorBoundary from "../../shared/ui/ErrorBoundary";
 // MO-3: market operatori qobiqda faqat yaratadi — qaysi bola yo'l ochiq (sof funksiya, testlanadi).
@@ -54,6 +55,7 @@ import {
 import { FINANCE_OPERATORS_MOVED_TO, opsTabPath, SHIFT_SETTINGS_TAB } from "../../pages/ops/tabs";
 // ✅ Login page: `lazy` + to'g'ridan-to'g'ri `/login` da oldindan yuklash.
 import Login from "./loginPage";
+import { lazy } from "../../shared/lib/lazy";
 
 // ✅ Auth component (Protected route):
 const Auth = lazy(() => import("../../features/auth/page"));
@@ -441,6 +443,7 @@ const NewOrdersMarketAccessEntry = ({ children }: { children: ReactNode }) => {
 
 const AppRouter = () => {
   useResetInputsOnPathChange();
+  useNavigationHistoryTracker();
   const { pathname } = useLocation();
   const isSignedIn = useSelector((state: RootState) => state.user.isAuthenticated);
   const standaloneErrorPage = standaloneErrorPageFor(pathname);

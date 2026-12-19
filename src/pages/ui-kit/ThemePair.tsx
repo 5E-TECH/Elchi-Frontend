@@ -1,6 +1,5 @@
 import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { useSearchParams } from "react-router-dom";
 import {
   CHART_MUTED,
   CHART_PALETTE,
@@ -8,6 +7,7 @@ import {
   TEXT_MUTED,
   type ThemeName,
 } from "../../shared/config/themeTokens";
+import { useSearchParams } from "../../shared/lib/useSearchParams";
 import { cx } from "../../shared/lib/cx";
 
 /** Panel mavzusi: `current` — `?theme-pair=0` rejimida ilovaning joriy mavzusi. */

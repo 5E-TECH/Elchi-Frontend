@@ -2,7 +2,6 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { BellOff, ListFilter, ListX } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useSearchParams } from "react-router-dom";
 import {
   NOTIFICATION_CATEGORIES,
   useInboxCounts,
@@ -11,6 +10,7 @@ import {
   type InboxListResult,
   type NotificationCategory,
 } from "../../../entities/notification-inbox";
+import { useSearchParams } from "../../../shared/lib/useSearchParams";
 import { cx } from "../../../shared/lib/cx";
 import { formatNumberLocalized } from "../../../shared/lib/formatMoney";
 import {
