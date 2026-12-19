@@ -38,8 +38,15 @@ export interface SmsStatus {
   default_account: boolean;
   otp_account: boolean;
   credential_secret_configured: boolean;
+  /** Umumiy oqim (tranzaksion + reklama); provayderga yetmay yiqilganlar sanalmaydi (BE #1009). */
   used_today: number;
   daily_cap: number;
+  /** (2026-12-19 BE-28) OTP — alohida kvota (eski backend'da yo'q bo'lishi mumkin). */
+  otp_used_today?: number;
+  otp_daily_cap?: number;
+  /** (BE #1009) Reklama — umumiy kvota ichidagi chegara. */
+  promo_used_today?: number;
+  promo_daily_cap?: number;
   max_fanout: number;
   quiet_hours: { start: number; end: number };
   tariffs: SmsTariffs;
@@ -215,6 +222,8 @@ const unwrap = <T,>(payload: unknown): T => {
 };
 
 export const SMS_KEYS = {
+  /** Prefiks — `queryKeys.smsAll` bilan bir xil. */
+  all: ["sms"] as const,
   status: ["sms", "status"] as const,
   tariffs: ["sms", "tariffs"] as const,
   templates: ["sms", "templates"] as const,

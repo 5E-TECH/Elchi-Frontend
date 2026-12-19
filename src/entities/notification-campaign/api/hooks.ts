@@ -160,6 +160,8 @@ export const useCreateCampaign = () => {
         queryClient.invalidateQueries({ queryKey: queryKeys.notificationCampaigns.lists }),
         // Yuboruvchi o'zi ham auditoriyada bo'lishi mumkin.
         queryClient.invalidateQueries({ queryKey: queryKeys.notificationsInbox.all }),
+        // (FE-16) SMS kampaniyasi — kunlik sarf, xarajat va SMS tarixi yangilansin.
+        queryClient.invalidateQueries({ queryKey: queryKeys.smsAll }),
       ]);
     },
   });
