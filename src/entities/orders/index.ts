@@ -11,6 +11,8 @@ import { classifyRollbackError } from "./rollbackError";
 import { parseMarketConfirmResults, type MarketConfirmDecision } from "./marketConfirm";
 import { settleRollbackKey, takeRollbackKey } from "./rollbackIdempotency";
 import { compressProofImage } from "../../shared/lib/compressProofImage";
+import { refreshAfterAction } from "../../shared/lib/unknownOutcome";
+import { toSendToPostResult, type SendToPostTarget } from "./sendToPost";
 import type { RollbackReasonPayload } from "./rollbackReason";
 import {
   courierActionRequest,
@@ -705,14 +707,27 @@ export const useOrders = () => {
     },
   });
 
+  /**
+   * Bekorlarni jo'natish (kuryer → filial, filial menejeri → Bosh ofis): id'lar yoki `{ all: true }` — qo'lidagi hammasi
+   * (`./sendToPost`). 2026-12-19 hodisasi: 50 tadan ko'p buyurtma gateway chegarasidan oshib «xato» berardi, server esa
+   * ishni davom ettirardi, ro'yxat esa faqat muvaffaqiyatda yangilanardi. Endi brauzer gateway'dan (60 s) uzoqroq
+   * kutadi, ro'yxatlar xatoda ham yangilanadi (natija noma'lum bo'lsa — 10 s dan keyin yana). Javobsizlikda umumiy
+   * «Internet aloqasi yo'q» xabari o'rniga sahifa o'zi «natija tekshirilmoqda» deydi (`useSendToPostFlow`).
+   */
   const SendToPost = useMutation({
-    mutationFn: (order_ids: string[]) =>
-      api.post(API_ENDPOINTS.POSTS.CANCEL, { order_ids }).then((res) => res.data),
-    onSuccess: () => {
-      client.invalidateQueries({ queryKey: [orders] });
-      // Rad etilgan (bekor) pochta yaratildi — «Pochta → Rad etilgan» ro'yxati va tab soni.
-      client.invalidateQueries({ queryKey: ["mails"] });
-    },
+    mutationFn: (target: SendToPostTarget) =>
+      api
+        .post(API_ENDPOINTS.POSTS.CANCEL, "all" in target ? { all: true } : { order_ids: target }, {
+          timeout: LONG_REQUEST_TIMEOUT_MS,
+          silentNetworkError: true,
+        })
+        .then((res) => toSendToPostResult(res.data)),
+    onSettled: (_data, error) =>
+      refreshAfterAction(error, () => {
+        void client.invalidateQueries({ queryKey: [orders] });
+        // Rad etilgan (bekor) pochta yaratildi — «Pochta → Rad etilgan» ro'yxati va tab soni.
+        void client.invalidateQueries({ queryKey: ["mails"] });
+      }),
   });
 
   // Ega 2026-12-09: «Tasdiqlanmagan» tabi — bot buyurtmasini tasdiqlash (Elchi qabuliga) yoki bekor qilish.

@@ -534,7 +534,7 @@ describe("Kuryer buyurtmalari — bekor qilinganlarni pochtaga yuborish (v2)", (
     order("2003", "Jo'natilgan", { status: "cancelled", transport_status: "cancelled (sent)" }),
   ];
 
-  it("faqat jo'natilmaganlar; tanlansa panel «2 / 2 ta buyurtma tanlandi», yuborish va tanlovni bekor qilish", async () => {
+  it("faqat jo'natilmaganlar; tanlansa panel «2 ta buyurtma tanlandi», yuborish va tanlovni bekor qilish", async () => {
     const user = userEvent.setup();
     state.rows = cancelledRows();
     renderPage("/orders?status=cancelled");
@@ -544,15 +544,26 @@ describe("Kuryer buyurtmalari — bekor qilinganlarni pochtaga yuborish (v2)", (
 
     await user.click(screen.getByRole("checkbox", { name: "Sahifadagi barcha bekor buyurtmalarni tanlash" }));
     const bar = screen.getByRole("region", { name: "Tanlangan buyurtmalar" });
-    expect(bar).toHaveTextContent("2 / 2 ta buyurtma tanlandi");
+    expect(bar).toHaveTextContent("2 ta buyurtma tanlandi");
     expect(screen.getByRole("checkbox", { name: "№2001 ni tanlash" })).toBeChecked();
 
-    await user.click(within(bar).getByRole("button", { name: "2 ta buyurtmani pochtaga yuborish" }));
+    await user.click(within(bar).getByRole("button", { name: "Tanlanganlarni jo'natish — 2 ta" }));
     expect(sendToPost).toHaveBeenCalledWith(["2001", "2002"], expect.any(Object));
 
     await user.click(within(bar).getByRole("button", { name: "Tanlovni bekor qilish" }));
     expect(screen.queryByRole("region", { name: "Tanlangan buyurtmalar" })).toBeNull();
     expect(screen.getByRole("checkbox", { name: "№2001 ni tanlash" })).not.toBeChecked();
+  });
+
+  it("«Hammasini filialga jo'natish — N ta»: tanlovsiz ham, ko'p sahifada — jami son; tasdiq → `{ all: true }`", async () => {
+    const user = userEvent.setup();
+    state.rows = cancelledRows();
+    renderPage("/orders?status=cancelled");
+
+    await user.click(screen.getByRole("button", { name: "Hammasini filialga jo'natish — 2 ta" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "2 ta buyurtmani filialga jo'natish" });
+    await user.click(within(dialog).getByRole("button", { name: "Hammasini jo'natish" }));
+    await waitFor(() => expect(sendToPost).toHaveBeenCalledWith({ all: true }, expect.any(Object)));
   });
 
   it("kamera (markaziy «Skaner»): «Pochtaga yuborish» maqsadi, skan tanlaydi, ro'yxatda «Bekor qilish»", async () => {
@@ -662,7 +673,7 @@ describe("Kuryer buyurtmalari — bekor qilinganlarni pochtaga yuborish (v2)", (
       });
 
       const bar = await screen.findByRole("region", { name: "Tanlangan buyurtmalar" });
-      expect(bar).toHaveTextContent("1 / 3 ta buyurtma tanlandi");
+      expect(bar).toHaveTextContent("1 ta buyurtma tanlandi");
       expect(screen.getByRole("checkbox", { name: "№2001 ni tanlash" })).not.toBeChecked();
       expect(get).toHaveBeenCalledWith("orders/courier/orders", {
         params: { status: "cancelled", search: "EL-102050", page: 1, limit: 10 },
@@ -670,7 +681,7 @@ describe("Kuryer buyurtmalari — bekor qilinganlarni pochtaga yuborish (v2)", (
       });
       expect(getActiveScanTarget()?.list?.[0]).toMatchObject({ key: "order:2050", title: "№2050 · Malika Yusupova" });
 
-      await user.click(within(bar).getByRole("button", { name: "1 ta buyurtmani pochtaga yuborish" }));
+      await user.click(within(bar).getByRole("button", { name: "Tanlanganlarni jo'natish — 1 ta" }));
       expect(sendToPost).toHaveBeenCalledWith(["2050"], expect.any(Object));
     });
 
@@ -724,13 +735,13 @@ describe("Kuryer buyurtmalari — bekor qilinganlarni pochtaga yuborish (v2)", (
       act(() => {
         void getActiveScanTarget()!.onScan("2001", "camera");
       });
-      expect(screen.getByRole("region", { name: "Tanlangan buyurtmalar" })).toHaveTextContent("1 / 2 ta buyurtma tanlandi");
+      expect(screen.getByRole("region", { name: "Tanlangan buyurtmalar" })).toHaveTextContent("1 ta buyurtma tanlandi");
 
       state.rows = [order("2009", "Yangi Mijoz", { status: "cancelled" }), order("2002", "Bekzod Aliyev", { status: "cancelled" })];
       await user.click(screen.getByRole("button", { name: "Keyingi sahifa" }));
 
       expect(await screen.findByRole("checkbox", { name: "№2009 ni tanlash" })).toBeInTheDocument();
-      expect(screen.getByRole("region", { name: "Tanlangan buyurtmalar" })).toHaveTextContent("1 / 3 ta buyurtma tanlandi");
+      expect(screen.getByRole("region", { name: "Tanlangan buyurtmalar" })).toHaveTextContent("1 ta buyurtma tanlandi");
     });
   });
 
@@ -795,7 +806,7 @@ describe("Kuryer buyurtmalari — telefon (< 768)", () => {
     await user.click(screen.getByRole("checkbox", { name: "Barchasini tanlash" }));
     expect(screen.getByText("2 / 2 ta tanlandi")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "2 ta buyurtmani pochtaga yuborish" }));
+    await user.click(screen.getByRole("button", { name: "Jo'natish — 2 ta" }));
     expect(sendToPost).toHaveBeenCalledWith(["2001", "2002"], expect.any(Object));
   });
 });

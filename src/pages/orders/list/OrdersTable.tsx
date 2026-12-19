@@ -18,6 +18,7 @@ import type { OrderListItem } from "../../../entities/order/types/order";
 import { ExtraCostApprovalTag } from "../../../entities/orders/ui/ExtraCostApprovalTag";
 import { CashHandoverBadge } from "../../../entities/orders/ui/CashHandoverBadge";
 import { ExtraCostRequestTag } from "../../../entities/orders/ui/ExtraCostRequestTag";
+import { hasCancelPost, isCancelledSentOrder } from "../../../entities/orders/rollbackEligibility";
 import type { RootState } from "../../../app/config/store";
 import { copyToClipboard } from "../../../shared/lib/clipboard";
 import { cx } from "../../../shared/lib/cx";
@@ -634,7 +635,14 @@ const OrdersTable = ({
                       onToggleAll: onSelectAll,
                       headerLabel: selectAllLabel ?? t("ordersList.selectPage"),
                       rowLabel: (order: OrderListItem) => t("ordersList.selectOrder", { id: order.id }),
-                      disabledRowLabel: (order: OrderListItem) => t("ordersList.alreadySent", { id: order.id }),
+                      // Jo'natilmagan, lekin tanlab bo'lmaydi — posilka kuryerda yoki boshqa joyda.
+                      disabledRowLabel: (order: OrderListItem) =>
+                          t(
+                              order.status !== "cancelled" || isCancelledSentOrder(order) || hasCancelPost(order)
+                                  ? "ordersList.alreadySent"
+                                  : "ordersList.heldElsewhere",
+                              { id: order.id },
+                          ),
                   }
                 : undefined,
         [hasSelection, isSelectable, onSelectAll, onSelectChange, selectAllLabel, selectedIds, t],
