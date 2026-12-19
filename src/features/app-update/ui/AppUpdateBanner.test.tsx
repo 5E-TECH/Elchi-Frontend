@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../../test/test-utils";
 import i18n from "../../../i18n";
 import tokenStorage from "../../../auth/tokenStorage";
+import { announceMissingChunk } from "../../../shared/lib/chunkError";
 import { setShellBannerSlot } from "../../../shared/lib/shellBannerSlot";
 import { APP_UPDATE_MIN_GAP_MS, APP_UPDATE_POLL_MS } from "../model/useAppUpdateAvailable";
 import AppUpdateBanner from "./AppUpdateBanner";
@@ -113,6 +114,15 @@ describe("AppUpdateBanner (ochiq ilovaga yangi versiya chiqsa)", () => {
     await advance(APP_UPDATE_MIN_GAP_MS);
     await returnToApp();
     expect(banner()).not.toBeNull();
+  });
+
+  it("shows at once, without asking the server, when a section file is missing there (old tab after a release)", () => {
+    const check = vi.fn(async () => false);
+    renderWithProviders(<AppUpdateBanner enabled check={check} />, { route: "/orders" });
+    act(() => announceMissingChunk());
+    expect(banner()).toHaveTextContent("Ilovaning yangi versiyasi chiqdi.");
+    expect(check).not.toHaveBeenCalled();
+    expect(reload).not.toHaveBeenCalled();
   });
 
   it("does nothing when disabled (dev build)", async () => {

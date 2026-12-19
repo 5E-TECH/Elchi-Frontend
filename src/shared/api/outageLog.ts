@@ -182,21 +182,36 @@ const isEnabled = () => !import.meta.env.DEV && typeof window !== "undefined";
 const record = (config: TracedConfig, trace: Trace, result: OutageResult, startedAt: number) => {
   const method = (config.method ?? "get").toLowerCase();
   if (!trace.kind || !METHODS.includes(method)) return;
-  const conn = effectiveType();
-  const queue = readQueue();
-  const now = Date.now();
-  queue.events.push({
+  enqueue({
     kind: trace.kind,
     method,
     route: routeTemplate(config.url),
     result,
-    attempts: Math.min(trace.attempts, 50),
-    ms: Math.max(0, Math.round(now - startedAt)),
+    attempts: trace.attempts,
+    ms: Date.now() - startedAt,
+  });
+};
+
+type OutageFacts = Pick<StoredOutage, "kind" | "method" | "route" | "result" | "attempts" | "ms">;
+
+const enqueue = (facts: OutageFacts) => {
+  const conn = effectiveType();
+  const queue = readQueue();
+  const now = Date.now();
+  queue.events.push({
+    ...facts,
+    attempts: Math.min(facts.attempts, 50),
+    ms: Math.max(0, Math.round(facts.ms)),
     ...(conn ? { conn } : {}),
     ...(document.visibilityState === "hidden" ? { background: true as const } : {}),
     at: now,
   });
   writeQueue(queue);
+};
+
+/** Ilova bo'limining fayli (chunk) yetib kelmadi yoki qayta urinishda keldi — fayl nomi yozilmaydi (`assets`). */
+export const recordChunkOutage = (outage: Pick<StoredOutage, "kind" | "result" | "attempts" | "ms">) => {
+  if (isEnabled()) enqueue({ ...outage, method: "get", route: "assets" });
 };
 
 /** ICHKI qavat (eng asl adapter ustida): har haqiqiy urinishni sanaydi va yiqilgan urinish turini eslab qoladi. */

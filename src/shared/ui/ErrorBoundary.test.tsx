@@ -1,6 +1,7 @@
 import { act, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../test/test-utils";
+import { ChunkLoadError } from "../lib/chunkError";
 import ErrorBoundary from "./ErrorBoundary";
 
 const Thrower = ({ error }: { error: Error }) => {
@@ -23,43 +24,67 @@ describe("ErrorBoundary — bo'lim fayli yuklanmadi (G6F68ti6, 6-band)", () => {
 
   afterEach(() => vi.restoreAllMocks());
 
-  it("onlayn — «Ilova xatosi» ga o'tmaydi, yangi versiya uchun sahifa bir marta qayta yuklanadi", () => {
+  const renderBoundary = (error: Error) =>
     renderWithProviders(
       <ErrorBoundary>
-        <Thrower error={chunkError()} />
+        <Thrower error={error} />
       </ErrorBoundary>,
     );
+
+  it("fayl serverda yo'q (yangi versiya) — «Ilova xatosi» ga o'tmaydi, sahifa bir marta qayta yuklanadi", () => {
+    renderBoundary(new ChunkLoadError("/assets/orders-1a2b.js", { missing: true }));
     expect(reload).toHaveBeenCalledTimes(1);
     expect(replace).not.toHaveBeenCalled();
   });
 
-  it("onlayn, yaqinda qayta yuklangan — odatdagi yo'l (/runtime-error), cheksiz halqa yo'q", () => {
+  it("yangi versiya, yaqinda qayta yuklangan — halqa yo'q: shu joyda xato, «Qayta urinish» qayta yuklaydi", () => {
     window.sessionStorage.setItem("elchi:chunk-reload-at", String(Date.now()));
-    renderWithProviders(
-      <ErrorBoundary>
-        <Thrower error={chunkError()} />
-      </ErrorBoundary>,
-    );
+    renderBoundary(new ChunkLoadError("/assets/orders-1a2b.js", { missing: true }));
     expect(reload).not.toHaveBeenCalled();
-    expect(replace).toHaveBeenCalledWith("/runtime-error");
+    expect(replace).not.toHaveBeenCalled();
+    act(() => screen.getByRole("button", { name: "Qayta urinish" }).click());
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 
-  it("oflayn — «Internet aloqasi yo'q» holati, /runtime-error yo'q; aloqa qaytgach qayta yuklanadi", () => {
+  it("⭐ sekin internet (onlayn, fayl kelmadi) — sahifa QAYTA YUKLANMAYDI, «Bo'lim yuklanmadi» shu joyda", () => {
+    renderBoundary(new ChunkLoadError("/assets/orders-1a2b.js"));
+    expect(screen.getByText("Bo'lim yuklanmadi")).toBeInTheDocument();
+    act(() => screen.getByRole("button", { name: "Qayta urinish" }).click());
+    expect(reload).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
+    expect(window.sessionStorage.getItem("elchi_runtime_error")).toBeNull();
+  });
+
+  it("brauzer importni rad etib eslab qolgan — o'zi qayta yuklanmaydi, faqat «Qayta urinish» bosilganda", () => {
+    renderBoundary(chunkError());
+    expect(screen.getByText("Bo'lim yuklanmadi")).toBeInTheDocument();
+    expect(reload).not.toHaveBeenCalled();
+    act(() => screen.getByRole("button", { name: "Qayta urinish" }).click());
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("oflayn — «Internet aloqasi yo'q», /runtime-error yo'q; aloqa qaytgach shu joyda qayta chiziladi", () => {
     const onLine = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    const broken = { current: true };
+    const Section = () => {
+      if (broken.current) throw new ChunkLoadError("/assets/orders-1a2b.js");
+      return <p>Bo'lim ochildi</p>;
+    };
     renderWithProviders(
       <ErrorBoundary>
-        <Thrower error={chunkError()} />
+        <Section />
       </ErrorBoundary>,
     );
     expect(screen.getByText("Internet aloqasi yo'q")).toBeInTheDocument();
-    expect(replace).not.toHaveBeenCalled();
-    expect(reload).not.toHaveBeenCalled();
 
     onLine.mockReturnValue(true);
+    broken.current = false;
     act(() => {
       window.dispatchEvent(new Event("online"));
     });
-    expect(reload).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Bo'lim ochildi")).toBeInTheDocument();
+    expect(reload).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
   });
 
   it("oddiy kod xatosi — avvalgidek /runtime-error", () => {

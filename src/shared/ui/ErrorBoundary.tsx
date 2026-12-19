@@ -1,7 +1,14 @@
-import { Component, useEffect, type ErrorInfo, type ReactNode } from "react";
-import { isBrowserOffline, isChunkLoadError, reloadForNewVersion } from "../lib/chunkError";
+import { Component, type ErrorInfo, type ReactNode } from "react";
+import {
+  canRetryChunkInPlace,
+  isBrowserOffline,
+  isChunkLoadError,
+  isMissingChunkError,
+  reloadForNewVersion,
+} from "../lib/chunkError";
 import { reportClientError } from "../lib/clientErrorReport";
-import { ErrorState } from "./primitives/ErrorState";
+import { allowLazyRetry } from "../lib/lazy";
+import { ChunkErrorState } from "./ChunkErrorState";
 import {
   getCurrentAppPath,
   getRuntimeError,
@@ -44,24 +51,14 @@ interface ErrorBoundaryProps {
 
 interface ErrorBoundaryState {
   hasError: boolean;
-  /** Oflaynda bo'lim fayli yuklanmadi (G6F68ti6, 6-band) — «Internet aloqasi yo'q», aloqa qaytgach qayta yuklash. */
-  chunkOffline?: boolean;
-  /** Onlayn chunk xatosi — yangi versiya uchun sahifa qayta yuklanmoqda (bo'sh ekran bir lahza). */
+  /** Bo'lim fayli yuklanmadi — shu joyda «Bo'lim yuklanmadi» (`offline` — «Internet aloqasi yo'q») va qayta urinish. */
+  chunk?: { offline: boolean; retryInPlace: boolean } | null;
+  /** Bo'lim fayli serverda yo'q (yangi versiya) — sahifa qayta yuklanmoqda (bo'sh ekran bir lahza). */
   reloading?: boolean;
   resetKey?: string;
   /** `fallbackRender` rejimida — saqlangan xato yozuvi. */
   inlineError?: RuntimeErrorPayload;
 }
-
-/** Bo'lim fayli oflaynda yuklanmadi: butun ekran holati; aloqa qaytsa (yoki «Qayta urinish») — sahifa qayta yuklanadi. */
-const ChunkOfflineState = () => {
-  useEffect(() => {
-    const reload = () => window.location.reload();
-    window.addEventListener("online", reload);
-    return () => window.removeEventListener("online", reload);
-  }, []);
-  return <ErrorState size="page" kind="offline" onRetry={() => window.location.reload()} />;
-};
 
 /**
  * Ilova xato chegarasi. Turadigan joylari: `App.tsx` (provayderlar atrofida, global), `routes.tsx` → `AppRouter`
@@ -76,8 +73,13 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   };
 
   public static getDerivedStateFromError(error: unknown): Partial<ErrorBoundaryState> {
-    const chunk = isChunkLoadError(error);
-    return { hasError: true, chunkOffline: chunk && isBrowserOffline(), reloading: false };
+    return {
+      hasError: true,
+      chunk: isChunkLoadError(error)
+        ? { offline: isBrowserOffline(), retryInPlace: canRetryChunkInPlace(error) }
+        : null,
+      reloading: false,
+    };
   }
 
   public static getDerivedStateFromProps(
@@ -86,27 +88,38 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   ): Partial<ErrorBoundaryState> | null {
     return props.resetKey === state.resetKey
       ? null
-      : { hasError: false, chunkOffline: false, reloading: false, inlineError: undefined, resetKey: props.resetKey };
+      : { hasError: false, chunk: null, reloading: false, inlineError: undefined, resetKey: props.resetKey };
   }
 
   /** «Qayta urinish» (`fallbackRender`): bolalar qayta chiziladi; yana yiqilsa takror hisobi oshadi. */
   private reset = () => {
-    this.setState({ hasError: false, chunkOffline: false, reloading: false, inlineError: undefined });
+    // Brauzer rad etilgan importni eslab qolgan yoki fayl serverda yo'q — qayta chizish yordam bermaydi.
+    if (this.state.chunk && !this.state.chunk.retryInPlace) {
+      window.location.reload();
+      return;
+    }
+    this.setState({ hasError: false, chunk: null, reloading: false, inlineError: undefined });
   };
+
+  /** Bitta karta / grafik chegarasi (`SectionErrorBoundary`). */
+  private isSection = () => this.props.record === false && this.props.fallbackRender !== undefined;
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     // QKCeGZ3N (4-band): prod'da ham konsolda — foydalanuvchi xato kodini aytganda tashxis uchun.
     console.error("ErrorBoundary xatoligi:", error, errorInfo);
 
-    // Bo'lim fayli yuklanmadi (deploy'dan keyingi eski tab yoki internet yo'q) — kod xatosi emas: «Ilova xatosi»
-    // yozilmaydi. Oflayn — «Internet aloqasi yo'q» (render), onlayn — yangi versiya uchun bir marta qayta yuklash;
-    // yaqinda allaqachon qayta yuklangan bo'lsa — odatdagi yo'l (G6F68ti6, 6-band).
-    if (isChunkLoadError(error)) {
-      if (this.state.chunkOffline) return;
-      if (reloadForNewVersion()) {
+    // Bo'lim fayli yuklanmadi — kod xatosi emas: «Ilova xatosi» yozilmaydi va `/runtime-error` ga o'tilmaydi. Yangi
+    // versiya chiqqan bo'lsa (fayl serverda yo'q) sahifa bir marta qayta yuklanadi; internet sekin yoki uzilgan bo'lsa —
+    // shu joyda «Qayta urinish» (G6F68ti6, 6-band; sekin internet, 6-qadam).
+    const chunkFailed = isChunkLoadError(error);
+    if (chunkFailed) {
+      allowLazyRetry();
+      if (isMissingChunkError(error) && reloadForNewVersion()) {
         this.setState({ reloading: true });
         return;
       }
+      // Bo'lim chegarasi (dashboard kartasi) o'z ko'rinishini chizadi — pastda; qolganlari — `ChunkErrorState`.
+      if (!this.isSection()) return;
     }
 
     const payload: RuntimeErrorPayload = {
@@ -118,7 +131,7 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
     };
     const record = this.props.record !== false;
     // QKCeGZ3N (4-band): backend jurnaliga (jim, bir kod — sessiyada bir marta) — shell yiqilgani ham.
-    reportClientError(payload, !this.props.fallbackRender ? "app" : record ? "page" : "section");
+    if (!chunkFailed) reportClientError(payload, !this.props.fallbackRender ? "app" : record ? "page" : "section");
 
     // Xato sahifasining o'zida yiqildi — zaxira (shell'siz nusxa) chiziladi, boshqa joyga o'tilmaydi.
     if (this.props.fallback !== undefined && !this.props.fallbackRender) return;
@@ -145,8 +158,10 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
 
   public render() {
     if (this.state.hasError) {
-      if (this.state.chunkOffline) return <ChunkOfflineState />;
       if (this.state.reloading) return null;
+      if (this.state.chunk && !this.isSection()) {
+        return <ChunkErrorState offline={this.state.chunk.offline} onRetry={this.reset} />;
+      }
       if (this.props.fallbackRender) {
         // Yozuv `componentDidCatch` da (commit bosqichi) saqlanadi va shu zahoti qayta chiziladi — bo'yashdan oldin,
         // shuning uchun oraliq `null` ko'rinmaydi (takroriy xatoda «Qayta urinish» chaqnab qolmasin).
