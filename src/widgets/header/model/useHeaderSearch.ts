@@ -17,7 +17,10 @@ import { groupSearchEntries, orderToSearchEntry, toSearchEntry, type SearchEntry
  *   - QR havolasi (`…/scan/<token>`) qo'yilsa — token qidiriladi (eski `GlobalSearchInput` xulqi).
  *   - buyurtmalar (2026-12-08, `ordersFromList`) — rolning o'z ro'yxatidan (`GET /orders?search=`, `useOrderSearch`):
  *     EL-raqam, mijoz ismi va telefoni bo'yicha, faqat shu rol buyurtmalar sahifasida ko'ra oladiganlari. Indeksdan
- *     faqat boshqa turlar (`exclude_source=order`). `/orders` sahifasi yo'q rol (logist) — avvalgidek indeksdan.
+ *     faqat boshqa turlar (`exclude_source=order`). Logist ham (2026-12-19, `canSearchOrderList`): indeksdagi buyurtma
+ *     yozuvida EL-raqam va telefon yo'q edi — `GET /orders` uni backendda o'z viloyatlariga cheklaydi.
+ *   - o'tish faqat rol ocha oladigan sahifaga (`openOrders`, `openUsers`): logistda buyurtma tafsiloti (LG-4 gacha)
+ *     va foydalanuvchi sahifasi yo'q — natija ko'rinadi, bosilsa ro'yxat yopiladi (ilgari /403 ga olib borardi).
  */
 
 export const SEARCH_DEBOUNCE_MS = 400;
@@ -26,8 +29,12 @@ const PAGE_SIZE = 10;
 const MAX_LIMIT = 50;
 
 export type HeaderSearchOptions = {
-  /** Buyurtmalar rolning o'z ro'yxatidan (`GET /orders?search=`) — `/orders` sahifasi ochiq rollar (`canViewOrders`). */
+  /** Buyurtmalar rolning o'z ro'yxatidan (`GET /orders?search=`) — `canSearchOrderList` (`/orders` rollari va logist). */
   ordersFromList?: boolean;
+  /** Buyurtma tafsiloti (`/orders/edit/:id`) ochiladi (`canViewOrders`); `false` — natija o'tishsiz. */
+  openOrders?: boolean;
+  /** Foydalanuvchi sahifasi (`/all-users/:id`) ochiladi (`canViewUsers`); `false` — natija o'tishsiz. */
+  openUsers?: boolean;
 };
 
 export type SearchOption =
@@ -42,7 +49,16 @@ const normalizeQuery = (value: string) => {
   return token && token.length >= 6 ? token : value;
 };
 
-export const useHeaderSearch = (idPrefix: string, { ordersFromList = false }: HeaderSearchOptions = {}) => {
+/** Rol ocha olmaydigan sahifaga havola berilmaydi (bosish /403 ga olib bormasin). */
+const withAllowedHref = (entry: SearchEntry, openOrders: boolean, openUsers: boolean): SearchEntry =>
+  entry.href && ((entry.kind === "orders" && !openOrders) || (entry.kind === "users" && !openUsers))
+    ? { ...entry, href: null }
+    : entry;
+
+export const useHeaderSearch = (
+  idPrefix: string,
+  { ordersFromList = false, openOrders = true, openUsers = true }: HeaderSearchOptions = {},
+) => {
   const navigate = useNavigate();
   const [query, setQueryState] = useState("");
   const [debounced, setDebounced] = useState("");
@@ -75,14 +91,16 @@ export const useHeaderSearch = (idPrefix: string, { ordersFromList = false }: He
   const isPlaceholderData = indexQuery.isPlaceholderData || (ordersActive && orderQuery.isPlaceholderData);
   const entries = useMemo(() => {
     const fromIndex = indexItems.map(toSearchEntry);
-    if (!ordersFromList) return fromIndex;
     // Servis `exclude_source` ni hali bilmasa ham indeksdagi buyurtma ikkinchi marta (EL-raqamsiz) chiqmasin.
     // Qaysi telefon mos kelgani — natija so'ralgan matn bo'yicha (`debounced`), maydondagi yangi harf bo'yicha emas.
-    return [
-      ...orderItems.map((order) => orderToSearchEntry(order, debounced)),
-      ...fromIndex.filter((entry) => entry.kind !== "orders"),
-    ];
-  }, [debounced, indexItems, orderItems, ordersFromList]);
+    const all = ordersFromList
+      ? [
+          ...orderItems.map((order) => orderToSearchEntry(order, debounced)),
+          ...fromIndex.filter((entry) => entry.kind !== "orders"),
+        ]
+      : fromIndex;
+    return all.map((entry) => withAllowedHref(entry, openOrders, openUsers));
+  }, [debounced, indexItems, openOrders, openUsers, orderItems, ordersFromList]);
   const groups: SearchGroup[] = useMemo(() => groupSearchEntries(entries), [entries]);
 
   const trimmed = query.trim();
