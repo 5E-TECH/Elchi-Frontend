@@ -69,11 +69,6 @@ export const getInbox = async (params: InboxListParams): Promise<InboxListResult
   return normalizeList(response.data, params);
 };
 
-export const getInboxById = async (id: string): Promise<InboxNotification> => {
-  const response = await api.get(API_ENDPOINTS.NOTIFICATIONS.INBOX_BY_ID(id));
-  return normalizeNotification(unwrap(response.data));
-};
-
 /**
  * Sanoqlar. ⚠️ Javob shakli kutilganidek bo'lmasa `null` — chiplarda raqam
  * UMUMAN ko'rsatilmaydi (hisoblanmagan qiymatni 0 deb ko'rsatish yolg'on).
