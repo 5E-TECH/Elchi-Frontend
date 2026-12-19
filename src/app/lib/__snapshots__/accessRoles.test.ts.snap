@@ -20,6 +20,7 @@ exports[`access.ts — ruxsat jadvali > jadval o'zgarmagan (snapshot) 1`] = `
   "canReassignPostToBranch": "superadmin admin",
   "canReceiveExternalOrders": "superadmin admin registrator registrator/HQ registrator/PICKUP registrator/REGIONAL registrator/HYBRID manager/HQ manager/PICKUP manager/HYBRID",
   "canReceiveRefusedMail": "superadmin admin registrator/HQ manager/HQ manager/REGIONAL manager/HYBRID",
+  "canSearchOrderList": "superadmin admin registrator registrator/HQ registrator/PICKUP registrator/REGIONAL registrator/HYBRID manager manager/HQ manager/PICKUP manager/REGIONAL manager/HYBRID courier courier/HQ courier/PICKUP courier/REGIONAL courier/HYBRID market market_operator logist",
   "canSendNotifications": "superadmin admin",
   "canUseExternalSites": "superadmin admin registrator registrator/HQ registrator/PICKUP registrator/REGIONAL registrator/HYBRID",
   "canUseManualCashboxOperations": "superadmin admin",

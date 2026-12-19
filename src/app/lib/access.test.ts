@@ -30,6 +30,8 @@ import { canViewInvestorCabinet } from "./access";
 import { canViewNewPosts } from "./access";
 // LG-3: «Hududlar», MO-2: «Daromadim» — o'z describe bloklari (pastda).
 import { canViewMyEarnings, canViewRegionStats } from "./access";
+// 2026-12-19: header qidiruvi buyurtmalarni ro'yxatdan oladigan rollar (logist ham) — o'z describe bloki (pastda).
+import { canSearchOrderList } from "./access";
 // MO-3: market operatori buyurtmalari — o'z describe bloki (pastda).
 import { canHandoverCancelledToMarket } from "./access";
 // Elchi Pochta №1: xarajat kategoriyalari boshqaruvi — o'z describe bloki (pastda).
@@ -338,6 +340,22 @@ describe("canViewRegionStats — «Hududlar» (/regions; LG-3: logist)", () => {
     for (const predicate of [canViewPaymentsPage, canViewFinancialBalance, canViewAdminDashboard]) {
       expect(predicate(logist)).toBe(false);
     }
+  });
+});
+
+describe("canSearchOrderList — header qidiruvidagi buyurtmalar `GET /orders` dan (2026-12-19: logist ham)", () => {
+  it("buyurtmalar sahifasi ochiq har rol va logist — ha; investor — yo'q", () => {
+    for (const [caseName, s] of CASES) {
+      expect(canSearchOrderList(s), caseName).toBe(canViewOrders(s) || caseName === "logist");
+    }
+    expect(canSearchOrderList(state("investor"))).toBe(false);
+    expect(canSearchOrderList(state(null))).toBe(false);
+  });
+
+  it("logist qidiradi, lekin buyurtma sahifasi unga hali ochilmaydi (LG-4)", () => {
+    const logist = state("logist");
+    expect(canSearchOrderList(logist)).toBe(true);
+    expect(canViewOrders(logist)).toBe(false);
   });
 });
 

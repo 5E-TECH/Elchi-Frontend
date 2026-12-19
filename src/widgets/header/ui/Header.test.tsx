@@ -772,15 +772,68 @@ describe("Header global search", () => {
     expect(callsTo("orders").every((params) => [10, 25, 50, 100].includes(Number(params.limit)))).toBe(true);
   });
 
-  it("logist (`/orders` sahifasi yo'q) — avvalgidek indeksdan, ro'yxat so'ralmaydi", async () => {
+  it("⭐ logist (2026-12-19): buyurtma o'z ro'yxatidan (EL-raqam, mijoz); indeks buyurtmasiz; bosilsa /403 ga o'tmaydi", async () => {
     const user = userEvent.setup();
-    mocks.search = ORDERS;
-    renderHeader({ role: "logist" });
-    await user.type(screen.getByRole("combobox", { name: "Global qidiruv" }), "Dil");
-    expect(await screen.findAllByRole("option")).toHaveLength(2);
-    expect(screen.getByText("Buyurtma №10241")).toBeInTheDocument();
-    expect(callsTo("orders")).toHaveLength(0);
-    expect(callsTo("search").at(-1)).not.toHaveProperty("exclude_source", "order");
+    mocks.orders = ORDER_ROWS;
+    // Indeks logistga o'z viloyatidagi mijozni ham beradi — foydalanuvchi sahifasi unga yopiq.
+    const CUSTOMER = {
+      id: "s4",
+      source: "identity",
+      type: "customer",
+      sourceId: "c1",
+      title: "Dilnoza Karimova",
+      content: "",
+      metadata: {},
+    };
+    mocks.search = [...ORDERS, CUSTOMER];
+    renderHeader({ role: "logist", route: "/" });
+    const field = screen.getByRole("combobox", { name: "Global qidiruv" });
+    await user.type(field, "Dilnoza");
+
+    const listbox = await screen.findByRole("listbox", { name: "Qidiruv natijalari" });
+    await within(listbox).findByText("Buyurtma №EL-110241");
+    expect(within(listbox).getByText("Buyurtma №EL-110198")).toBeInTheDocument();
+    // Indeksdagi «Order #…» (EL-raqamsiz) ikkinchi marta chiqmaydi.
+    expect(within(listbox).queryByText("Buyurtma №10241")).not.toBeInTheDocument();
+    expect(within(listbox).getAllByRole("option")).toHaveLength(3);
+    expect(callsTo("orders").at(-1)).toMatchObject({ search: "Dilnoza", page: 1, limit: 10 });
+    expect(callsTo("search").at(-1)).toMatchObject({ q: "Dilnoza", exclude_source: "order" });
+
+    // Buyurtma va foydalanuvchi sahifasi logistga yopiq (LG-4 gacha) — o'tish yo'q, ro'yxat yopiladi.
+    await user.click(within(listbox).getAllByRole("option")[0]);
+    expect(screen.getByTestId("path")).toHaveTextContent(/^\/$/);
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+
+    await user.keyboard("{ArrowDown}");
+    const reopened = await screen.findByRole("listbox", { name: "Qidiruv natijalari" });
+    const customer = within(reopened).getAllByRole("option").at(-1)!;
+    expect(customer).toHaveTextContent("Dilnoza Karimova");
+    await user.click(customer);
+    expect(screen.getByTestId("path")).toHaveTextContent(/^\/$/);
+  });
+
+  it("⭐ logist: qo'shimcha raqamning bir qismi bilan — o'sha raqam, yorlig'i va belgisi bilan", async () => {
+    const user = userEvent.setup();
+    mocks.orders = [{ ...ORDER_ROWS[0], extra_number: "+998907771104" }];
+    renderHeader({ role: "logist", route: "/" });
+    await user.type(screen.getByRole("combobox", { name: "Global qidiruv" }), "71104");
+
+    const [option] = await screen.findAllByRole("option");
+    const extra = within(option).getByTestId("search-extra-phone");
+    expect(extra).toHaveTextContent("+998 90 777 11 04 · Qo'shimcha raqam");
+    expect(within(extra).getByTestId("search-match")).toHaveTextContent("7 11 04");
+    expect(callsTo("orders").at(-1)).toMatchObject({ search: "71104" });
+  });
+
+  it("logist: «100653» (EL-siz) — ro'yxatga raqam ketadi, sarlavhadagi raqam belgilanadi", async () => {
+    const user = userEvent.setup();
+    mocks.orders = [{ ...ORDER_ROWS[0], order_number: "EL-100653" }];
+    renderHeader({ role: "logist", route: "/" });
+    await user.type(screen.getByRole("combobox", { name: "Global qidiruv" }), "100653");
+
+    const option = await screen.findByRole("option", { name: /Buyurtma №\s?EL-\s?100653/ });
+    expect(within(option).getByTestId("search-match")).toHaveTextContent("100653");
+    expect(callsTo("orders").at(-1)).toMatchObject({ search: "100653" });
   });
 
   it("bitta belgi — buyurtmalar ro'yxati so'ralmaydi (butun mijozlar bazasi bo'ylab qidirmaslik uchun)", async () => {

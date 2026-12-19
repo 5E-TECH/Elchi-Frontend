@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import type { RootState } from "../../../app/config/store";
-import { canViewOrders } from "../../../app/lib/access";
+import { canSearchOrderList, canViewOrders, canViewUsers } from "../../../app/lib/access";
 import { getUserRoleLabelKey, roleHasGlobalSearch, roleHasScanner } from "../../../entities/user/lib/role";
 import { openScanner } from "../../../shared/lib/scanner/scannerHost";
 import { useActiveScanTarget } from "../../../shared/lib/scanner/scanTargets";
@@ -81,8 +81,15 @@ const Header = ({ onMenuClick }: HeaderProps) => {
 
   const searchId = useId();
   const canOpenOrdersShortcut = useSelector(canViewOrders);
-  // Buyurtmalar — rolning o'z ro'yxatidan (EL-raqam, mijoz ismi/telefoni; faqat shu rol ko'ra oladiganlari).
-  const search = useHeaderSearch(searchId, { ordersFromList: canOpenOrdersShortcut });
+  const ordersFromList = useSelector(canSearchOrderList);
+  const canOpenUsers = useSelector(canViewUsers);
+  // Buyurtmalar — rolning o'z ro'yxatidan (EL-raqam, mijoz ismi/telefoni; faqat shu rol ko'ra oladiganlari; logist —
+  // o'z viloyatlari). Havola faqat rol ocha oladigan sahifaga: logistda buyurtma/foydalanuvchi sahifasi yo'q (/403).
+  const search = useHeaderSearch(searchId, {
+    ordersFromList,
+    openOrders: canOpenOrdersShortcut,
+    openUsers: canOpenUsers,
+  });
   const desktopInputRef = useRef<HTMLInputElement>(null);
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
   const [searchScreenOpen, setSearchScreenOpen] = useState(false);
