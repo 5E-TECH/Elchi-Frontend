@@ -96,14 +96,14 @@ test.describe("Pochta ichida qidiruv va takroriy telefonlar — desktop", () => 
   });
 
   test("⭐ rad etilgan pochta (HQ): qidiruv bor, banner yo'q; topilganlarni tanlab faqat ular qabul qilinadi", async ({ page }) => {
-    const { leaked, received } = await mockMailSearchApi(page, { refused: true });
+    const { leaked, received, returned } = await mockMailSearchApi(page, { refused: true });
     await page.goto("/mails/2483?from=refused");
     const search = page.getByRole("searchbox", { name: "Pochtadagi buyurtmalarni qidirish" });
     await expect(search).toBeVisible({ timeout: 60_000 });
     const table = page.getByRole("table", { name: "Rad etilgan buyurtmalar" });
     const region = page.getByRole("region", { name: "Tanlangan buyurtmalar" });
 
-    await expect(page.getByRole("button", { name: "Filialga qaytarish — 0 ta" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Hech biri kelmadi" })).toBeEnabled();
     // Pochtada takroriy raqamlar bor, lekin rad etilgan pochtada banner ham, qator belgisi ham yo'q.
     await expect(page.getByTestId("mail-duplicate-phones")).toHaveCount(0);
     await expect(table.getByText("Takroriy raqam")).toHaveCount(0);
@@ -117,7 +117,15 @@ test.describe("Pochta ichida qidiruv va takroriy telefonlar — desktop", () => 
     await expect(page.getByRole("button", { name: "Filialga qaytarish — 2 ta" })).toBeEnabled();
     await page.getByRole("button", { name: "Pochtani qabul qilish — 2 ta" }).click();
 
+    // Ega 2026-12-20: qidiruvda yashiringan 7 tasi ham so'raladi; sukut — jo'natgan filialga qaytadi.
+    const rest = page.getByRole("dialog", { name: "7 ta buyurtma belgilanmagan" });
+    await expect(rest.getByRole("radio", { name: "Qabul qilinmadi — filialga qaytsin" })).toBeChecked();
+    expect(received).toEqual([]);
+    await rest.getByText("Qolgani pochtada tursin").click();
+    await rest.getByRole("button", { name: "Qabul qilish — 2 ta" }).click();
+
     await expect.poll(() => received).toEqual([["10207", "10195"]]);
+    expect(returned).toEqual([[]]);
     await expect(page.getByText("2 ta buyurtma qabul qilindi. 7 tasi shu pochtada qoldi.", { exact: true })).toBeVisible();
     // Qabul qilinganlar ro'yxatdan yashiriladi — qidiruvda boshqa topilgan yo'q.
     await expect(table.getByRole("checkbox", { name: /^№\d+ ni tanlash$/ })).toHaveCount(0);

@@ -27,7 +27,8 @@ test.describe("Qabul chegarasi o'tgan — 1440px", () => {
       await expectTheme(page, theme);
 
       await expectReceiveClosedAlert(page, "market-orders-receive-closed");
-      await page.getByRole("button", { name: "Barchasini tanlash" }).first().click();
+      // Sukut — hammasi tanlangan (ega 2026-12-20); qabul yopiq bo'lgani uchun tugma baribir o'chiq.
+      await expect(page.getByRole("button", { name: "Tanlovni bekor qilish" }).first()).toBeVisible();
       await expect(page.getByRole("button", { name: /^Qabul qilish — \d+ ta buyurtma$/ })).toBeDisabled();
       expect(await noHorizontalScroll(page)).toBe(true);
       await shot(page, `receive-closed-market-1440-${theme}`);

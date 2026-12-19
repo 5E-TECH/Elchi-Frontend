@@ -124,7 +124,8 @@ const NewOrderDetail = () => {
   // Qabul oynasida filial nomi faqat to'g'ridan-to'g'ri qabulda (transferda buyurtma HQ'ga jo'natiladi).
   const branchName = !isMarketRole && receiveMode === "receive" ? readUserBranchName(currentUser) : null;
 
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  /** Xodim o'zgartirgan tanlov; `null` — hali tegilmagan (sukut tanlov, pastda `selectedIds`). */
+  const [pickedIds, setPickedIds] = useState<ReadonlySet<string> | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<MarketOrder | null>(null);
   const [isReceiveConfirmOpen, setIsReceiveConfirmOpen] = useState(false);
   const [receivedOrderIds, setReceivedOrderIds] = useState<Set<string>>(new Set());
@@ -177,11 +178,29 @@ const NewOrderDetail = () => {
     () => rawOrders.filter((order) => !receivedOrderIds.has(String(order.id))),
     [rawOrders, receivedOrderIds],
   );
-  const visibleRows = useMemo(
-    () => sortMarketOrders(orders.filter((order) => matchesMarketOrderSearch(order, search)), sort),
-    [orders, search, sort],
-  );
+  /** Qidiruvda topilganlar (qidiruvsiz — hammasi), server tartibida; jadval saralangan holda ko'rsatadi. */
+  const foundOrders = useMemo(() => orders.filter((order) => matchesMarketOrderSearch(order, search)), [orders, search]);
+  const visibleRows = useMemo(() => sortMarketOrders(foundOrders, sort), [foundOrders, sort]);
   const duplicates = useMemo(() => findDuplicatePhoneGroups(orders), [orders]);
+  /**
+   * Tanlov (ega 2026-12-20, avvalgi QMvu5Ajx o'rniga): qabul qiladigan xodim sahifaga kirganda HAMMASI tanlangan — kerak
+   * bo'lmaganini belgidan chiqaradi. Tanlovga tegilmagan bo'lsa yangi kelgan buyurtma ham tanlanadi, tegilgan bo'lsa —
+   * yo'q. Qabul huquqi yo'q joyda (market, REGIONAL xodim — faqat chop etish) sukut — hech biri.
+   */
+  const defaultIds = useMemo<ReadonlySet<string>>(
+    () => new Set(canReceive ? orders.map((order) => order.id) : []),
+    [canReceive, orders],
+  );
+  const selectedIds = pickedIds ?? defaultIds;
+  const updateSelection = useCallback(
+    (change: (next: Set<string>) => void) =>
+      setPickedIds((prev) => {
+        const next = new Set(prev ?? defaultIds);
+        change(next);
+        return next;
+      }),
+    [defaultIds],
+  );
 
   // wTu14ux7: bugun shu marketdan nechta buyurtma bor va nechtasi qabul qilingan (market roli — backend o'zinikini
   // beradi). Xato bo'lsa jim — sarlavha hisobsiz.
@@ -318,12 +337,7 @@ const NewOrderDetail = () => {
       const settleReceived = () => {
         rememberReceivedScan(order, rawValue);
         markReceived([orderId]);
-        setSelectedIds((prev) => {
-          if (!prev.has(orderId)) return prev;
-          const next = new Set(prev);
-          next.delete(orderId);
-          return next;
-        });
+        setPickedIds((prev) => (prev?.has(orderId) ? new Set([...prev].filter((id) => id !== orderId)) : prev));
       };
       const showReceived = () => {
         logReceived([order]);
@@ -634,38 +648,28 @@ const NewOrderDetail = () => {
     },
   });
 
-  // «Barchasini tanlash» — qabul qilinmagan barcha buyurtmalar (qidiruvdan qat'i nazar, avvalgidek).
+  // «Barchasini tanlash» va sarlavhadagi belgi — ekrandagi (qidiruvda topilgan) qatorlar. Ilgari tugma qidiruvga
+  // qaramay hammasini tanlardi: xodim 3 tasini topib, ko'rinmagan 250 tasini ham qabul qilib yuborishi mumkin edi.
   // Market ham tanlaydi — faqat chop etish uchun (ega 2026-12-18: «o'zi chiqarib olib kelaversin», qabul yo'q).
-  const allSelected = orders.length > 0 && orders.every((order) => selectedIds.has(order.id));
-  const toggleSelectAll = useCallback(() => {
-    setSelectedIds((prev) =>
-      orders.length > 0 && orders.every((order) => prev.has(order.id))
-        ? new Set()
-        : new Set(orders.map((order) => order.id)),
-    );
-  }, [orders]);
+  const allSelected = foundOrders.length > 0 && foundOrders.every((order) => selectedIds.has(order.id));
+  const toggleVisible = useCallback(
+    (checked: boolean) =>
+      updateSelection((next) =>
+        foundOrders.forEach((order) => (checked ? next.add(order.id) : next.delete(order.id))),
+      ),
+    [updateSelection, foundOrders],
+  );
 
   const selection = useMemo<DataTableSelection<MarketOrder>>(
     () => ({
       isSelected: (order) => selectedIds.has(order.id),
       onToggle: (order, checked) =>
-        setSelectedIds((prev) => {
-          const next = new Set(prev);
-          if (checked) next.add(order.id);
-          else next.delete(order.id);
-          return next;
-        }),
-      // Sarlavhadagi belgi — ko'rinib turgan (qidiruvdagi) qatorlar.
-      onToggleAll: (checked) =>
-        setSelectedIds((prev) => {
-          const next = new Set(prev);
-          visibleRows.forEach((order) => (checked ? next.add(order.id) : next.delete(order.id)));
-          return next;
-        }),
+        updateSelection((next) => (checked ? next.add(order.id) : next.delete(order.id))),
+      onToggleAll: toggleVisible,
       headerLabel: t("marketOrders.selectAllLabel"),
       rowLabel: (order) => t("marketOrders.selectRow", { id: order.id }),
     }),
-    [selectedIds, t, visibleRows],
+    [selectedIds, t, toggleVisible, updateSelection],
   );
 
   // Xodimda qator (karta) bosilsa — tanlov (avvalgi kartadagidek); marketda — buyurtmani ochish (tanlov — belgi bilan).
@@ -687,15 +691,19 @@ const NewOrderDetail = () => {
     setDeleteTarget(null);
   }, [deleteOrder, deleteTarget]);
 
-  // Sukut — hech narsa tanlanmagan (QMvu5Ajx): operator o'zi belgilaydi yoki «Barchasini tanlash». Son, qabul va
-  // chop etish faqat ro'yxatda turgan tanlanganlardan — qabul qilingan / o'chirilgan buyurtma tanlovda qolib ketmaydi.
-  const selectedOrders = useMemo(() => orders.filter((order) => selectedIds.has(order.id)), [orders, selectedIds]);
+  // Son, qabul va chop etish — EKRANDA ko'rinib turgan tanlanganlardan: qidiruvdan tashqaridagilar tanlovda qoladi, lekin
+  // amalga kirmaydi (panelda soni aytiladi); qabul qilingan / o'chirilgan buyurtma ham qo'shilmaydi.
+  const selectedOrders = useMemo(
+    () => foundOrders.filter((order) => selectedIds.has(order.id)),
+    [foundOrders, selectedIds],
+  );
+  const hiddenSelectedCount = orders.filter((order) => selectedIds.has(order.id)).length - selectedOrders.length;
   const selectedTotal = sumTotalPrice(selectedOrders);
   const totalSum = sumTotalPrice(orders);
 
   const handleAccepted = useCallback(() => {
-    // snapshot: setSelectedIds(new Set()) dan KEYIN tanlov o'zgaradi,
-    // lekin closure eski qiymatni ko'radi — shuning uchun oldindan saqlaymiz
+    // Snapshot: javob kelguncha ro'yxat va tanlov o'zgarishi mumkin. Qabul qilinganlar ro'yxatdan chiqadi, qolganlarning
+    // tanlovi (qidiruvdan tashqaridagilar ham) o'z holicha turadi.
     const accepted = selectedOrders;
     const ids = accepted.map((order) => order.id);
     const isAll = ids.length === orders.length;
@@ -710,7 +718,6 @@ const NewOrderDetail = () => {
           // Ommaviy qabul ham skan kalitlariga yoziladi: keyin skanerlansa — «Topilmadi» emas, takror ogohlantirish.
           accepted.forEach((order) => rememberReceivedScan(order));
           setIsReceiveConfirmOpen(false);
-          setSelectedIds(new Set());
           if (isAll) {
             // Hammasi qabul qilindi — ro'yxatga qaytish (havoladan ochilgan bo'lsa — «Qabul va yaratish»).
             goBack();
@@ -745,7 +752,7 @@ const NewOrderDetail = () => {
   const runReceiptPrint = receiptPrint.run;
   const handlePrint = useCallback(
     (mode: string) => {
-      const printableOrders = selectedOrders.length > 0 ? selectedOrders : orders;
+      const printableOrders = selectedOrders.length > 0 ? selectedOrders : foundOrders;
 
       if (!printableOrders.length) {
         notify.warning(t("print"), { description: t("notFound") });
@@ -761,7 +768,7 @@ const NewOrderDetail = () => {
           }),
       });
     },
-    [orders, runReceiptPrint, selectedOrders, t],
+    [runReceiptPrint, selectedOrders, t, foundOrders],
   );
 
   // ─── Ko'rinish ───────────────────────────────────────────────────────────────
@@ -920,12 +927,14 @@ const NewOrderDetail = () => {
 
   // Tanlov paneli. Market — faqat chop etish (qabul tugmasi va skaneri yo'q; izohda qabulni pochta xodimi qilishi).
   const selectionBar =
-    orders.length > 0 ? (
+    visibleRows.length > 0 ? (
       <SelectionBar
         selectedCount={selectedOrders.length}
         selectedTotal={selectedTotal}
         allSelected={allSelected}
-        onToggleAll={toggleSelectAll}
+        onToggleAll={() => toggleVisible(!allSelected)}
+        searching={foundOrders.length < orders.length}
+        hiddenSelectedCount={hiddenSelectedCount}
         transferHint={canReceive && receiveMode === "transfer"}
         printOnly={!canReceive}
         hint={isMarketRole ? t("marketOrders.selectionHintMarket") : undefined}
@@ -1034,7 +1043,7 @@ const NewOrderDetail = () => {
           marketName={cardTitle}
           count={selectedOrders.length}
           total={selectedTotal}
-          unselected={pickUnselectedPreview(orders, selectedIds)}
+          unselected={pickUnselectedPreview(orders, new Set(selectedOrders.map((order) => order.id)))}
           branchName={branchName}
           loading={receiveMutation.isPending}
           onCancel={() => setIsReceiveConfirmOpen(false)}

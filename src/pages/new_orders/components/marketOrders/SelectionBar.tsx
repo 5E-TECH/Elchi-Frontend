@@ -22,6 +22,10 @@ type SelectionBarProps = {
   selectedTotal: number;
   allSelected: boolean;
   onToggleAll: () => void;
+  /** Qidiruv yoqilgan (ro'yxat qisqargan): tugma faqat topilganlarga tegadi — yorlig'i ham shunday. */
+  searching?: boolean;
+  /** Qidiruvdan tashqarida qolgan tanlanganlar — amalga kirmaydi, soni izohda aytiladi. */
+  hiddenSelectedCount?: number;
   transferHint: boolean;
   /** Qabul yo'q (REGIONAL, market) — tanlov faqat chop etish uchun, izoh shunga mos. */
   printOnly?: boolean;
@@ -42,6 +46,8 @@ export const SelectionBar = ({
   selectedTotal,
   allSelected,
   onToggleAll,
+  searching = false,
+  hiddenSelectedCount = 0,
   transferHint,
   printOnly = false,
   hint,
@@ -73,7 +79,9 @@ export const SelectionBar = ({
           : t("marketOrders.noneSelected")
       }
       hint={
-        hint ??
+        hiddenSelectedCount > 0 ? (
+          t("marketOrders.hiddenSelectedHint", { value: formatNumberLocalized(hiddenSelectedCount, { language }) })
+        ) : (hint ??
         (transferHint ? (
           <Trans
             t={t}
@@ -84,12 +92,16 @@ export const SelectionBar = ({
           t("marketOrders.selectionHintPrintOnly")
         ) : (
           t("marketOrders.selectionHint")
-        ))
+        )))
       }
       action={
         <>
           <Button variant="ghost" size="sm" leftIcon={ListChecks} onClick={onToggleAll} className="max-md:px-2">
-            {allSelected ? t("marketOrders.clearSelection") : t("selectAll")}
+            {searching
+              ? t(allSelected ? "marketOrders.clearFound" : "marketOrders.selectFound")
+              : allSelected
+                ? t("marketOrders.clearSelection")
+                : t("selectAll")}
           </Button>
           <PrintModeSelect
             count={selectedCount}

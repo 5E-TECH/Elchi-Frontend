@@ -4,6 +4,7 @@ import {
   Clock,
   Inbox,
   Mail,
+  PackageX,
   Pencil,
   Plus,
   RotateCcw,
@@ -526,6 +527,14 @@ export const isCancelledPostReturnedEvent = (event: TrackingEvent) => {
 };
 
 /**
+ * Ega 2026-12-20: bekor pochtada qabul qilinmadi — buyurtma jo'natuvchining bekorlariga qaytdi
+ * (`cancelled_post_unreceived`, `cancelled (sent)` → `cancelled`); metadata `{ canceled_post_id, by_hq, by_branch_name,
+ * returned_to: "COURIER" | "BRANCH", courier_name, to_branch_name }`.
+ */
+export const isCancelledPostUnreceivedEvent = (event: TrackingEvent) =>
+  normalizeKey(event.action) === "cancelled_post_unreceived";
+
+/**
  * Kuryer jo'natilgan pochtadagi buyurtma kelmaganini bildirdi — qaytarish so'rovi (`courier_return_requested`);
  * metadata `{ post_id }`. Eski yozuvlarda holat o'zgarmaydi (`on the road`); 2026-12-04 dan buyurtma kuryerda
  * «Kutilmoqda» qoladi (`on the road → waiting`, metadata `source`: `not_arrived` — «kelmagan» tugmasi, `post_receive`
@@ -630,6 +639,16 @@ const getSentenceTemplate = (
       { branch: to },
     );
   }
+  if (isCancelledPostUnreceivedEvent(event)) {
+    const metadata = isRecord(event.metadata) ? event.metadata : {};
+    const toCourier = String(metadata.returned_to ?? "").toUpperCase() === "COURIER";
+    const name = toCourier ? asCleanString(metadata.courier_name) : cleanBranchLabel(metadata.to_branch_name);
+    const post = asCleanString(metadata.canceled_post_id);
+    return dynamic(toCourier ? "cancelledPostUnreceivedToCourier" : "cancelledPostUnreceivedToBranch", {
+      name: name ? ` (${name})` : "",
+      post: post ? ` №${post}` : "",
+    });
+  }
   if (isCourierReturnRequestedEvent(event)) return dynamic(courierReturnRequestedTemplate(event));
   if (isBranchReturnRequestedEvent(event)) return dynamic("branchReturnRequested");
   const returnRequestOutcome = returnRequestOutcomeTemplate(event);
@@ -696,6 +715,9 @@ const getEventIcon = (event: TrackingEvent, templateKey: string | null): LucideI
     case "tracking.dynamic.courierReturnRequested":
     case "tracking.dynamic.branchReturnRequested":
       return RotateCcw;
+    case "tracking.dynamic.cancelledPostUnreceivedToCourier":
+    case "tracking.dynamic.cancelledPostUnreceivedToBranch":
+      return PackageX;
     case "tracking.dynamic.returnedToMarketByActor":
     case "tracking.dynamic.cancelledOrderHandedToMarket":
       return Store;

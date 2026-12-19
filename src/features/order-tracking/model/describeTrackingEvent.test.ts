@@ -772,3 +772,38 @@ describe("describeTrackingEvent — kuryer skani (COURIER-SCAN)", () => {
     expect(`${en.actor}${en.sentence.after}`).toBe("Ali Valiyev took the order by scan");
   });
 });
+
+/**
+ * Ega 2026-12-20 (BeePost kabi): bekor pochtada qabul qilinmagan buyurtma jo'natuvchining bekorlariga qaytdi
+ * (`cancelled_post_unreceived`, `cancelled (sent)` → `cancelled`).
+ */
+describe("describeTrackingEvent — bekor pochtada qabul qilinmadi", () => {
+  const event = (metadata: Record<string, unknown>) =>
+    view({
+      action: "cancelled_post_unreceived",
+      changed_by: "520",
+      changed_by_role: "registrator",
+      from_status: "cancelled (sent)",
+      to_status: "cancelled",
+      description: "Bosh ofis bekor pochtada qabul qilmadi — buyurtma kuryerga (Alisher) qaytdi",
+      metadata: { canceled_post_id: "2476", by_hq: true, ...metadata },
+    });
+
+  it("⭐ kuryerga: kim, qaysi pochtada, kimga qaytgani; «qabul qilindi» deyilmaydi, izoh takrorlanmaydi", () => {
+    const v = event({ returned_to: "COURIER", courier_id: "7", courier_name: "Alisher" });
+    expect(sentence(v)).toBe(
+      "Ro'yxatchi Bobur Xolmatov bekor pochtada №2476 buyurtmani qabul qilmadi — kuryerga (Alisher) qaytdi",
+    );
+    expect(v.actionName).toBe("Pochtada qabul qilinmadi");
+    expect(v.note).toBe("");
+  });
+
+  it("filialga; nomlar yo'q bo'lsa ham jumla to'liq", () => {
+    expect(sentence(event({ returned_to: "BRANCH", to_branch_name: "Navoiy filiali" }))).toContain(
+      "jo'natgan filialga (Navoiy filiali) qaytdi",
+    );
+    expect(sentence(event({ canceled_post_id: null, returned_to: "COURIER" }))).toBe(
+      "Ro'yxatchi Bobur Xolmatov bekor pochtada buyurtmani qabul qilmadi — kuryerga qaytdi",
+    );
+  });
+});

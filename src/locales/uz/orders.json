@@ -704,6 +704,8 @@
       "cancelledPostReturnedToBranch": "{{actor}} bekor qilingan buyurtmani bosh ofisdan {{branch}} filialiga qaytardi",
       "cancelledPostReturnedToNamedBranch": "{{actor}} bekor qilingan buyurtmani bosh ofisdan {{branch}}ga qaytardi",
       "cancelledPostReturnedShort": "{{actor}} bekor qilingan buyurtmani bosh ofisdan jo'natgan filialga qaytardi",
+      "cancelledPostUnreceivedToCourier": "{{actor}} bekor pochtada{{post}} buyurtmani qabul qilmadi — kuryerga{{name}} qaytdi",
+      "cancelledPostUnreceivedToBranch": "{{actor}} bekor pochtada{{post}} buyurtmani qabul qilmadi — jo'natgan filialga{{name}} qaytdi",
       "courierReturnRequested": "{{actor}} buyurtma kelmaganini bildirdi — qaytarish so'rovi yuborildi",
       "courierReturnRequestedKept": "{{actor}} buyurtma kelmaganini bildirdi — qaytarish so'rovi yuborildi, buyurtma kuryerda «Kutilmoqda» qoldi",
       "courierReturnRequestedFromPost": "{{actor}} pochtani qabul qildi — bu buyurtma pochtada topilmadi, qaytarish so'rovi yuborildi; buyurtma kuryerda «Kutilmoqda» qoldi",
@@ -783,6 +785,7 @@
       "branchPostReceivedByCourierScan": "Filialga qabul (kuryer skani)",
       "postBranchReassigned": "Boshqa filialga o'tkazildi",
       "cancelledPostReturned": "Filialga qaytarildi",
+      "cancelledPostUnreceived": "Pochtada qabul qilinmadi",
       "courierReturnRequested": "Kelmagan — qaytarish so'raldi",
       "courierReturnWithdrawn": "Topildi — qaytarish so'rovi bekor",
       "returnRequestApproved": "Qaytarish so'rovi tasdiqlandi",
@@ -1144,6 +1147,11 @@
   "extraCostMarketDisabled": "Bu market uchun qo'shimcha xarajat yozilmaydi.",
   "returnRequested": "Qaytarish so'ralgan",
   "returnRequestedReason": "Sabab: {{reason}}",
+  "cancelUnreceived": {
+    "label": "Qabul qilinmadi",
+    "hq": "Bosh ofis",
+    "post": "Pochta №{{id}}"
+  },
   "returnInitiate": "Marketga qaytarish",
   "returnInitiateTitle": "#{{id}} — marketga qaytarish",
   "returnInitiateHint": "Buyurtma qaytarish so'ralgan deb belgilanadi. Filial uni marketga topshiradi.",
@@ -1244,6 +1252,7 @@
       "cancelled": "Bekor qilindi",
       "sent": "Jo'natildi",
       "received": "Qabul qilindi",
+      "unreceived": "Qabul qilinmadi",
       "handed": "Marketga topshirildi",
       "warehouse": "Omborga qaytdi"
     },

@@ -9,6 +9,7 @@ import {
   Info,
   Lock,
   PackageOpen,
+  PackageX,
   RotateCcw,
   Trash2,
   TriangleAlert,
@@ -126,7 +127,7 @@ import {
 // ─── Model ────────────────────────────────────────────────────────────────────
 import { useMailDetailState } from "./model/useMailDetailState";
 import { resolveReceiveAccess } from "./model/receiveAccess";
-import { useReceiveFlow } from "./model/useReceiveFlow";
+import { useReceiveFlow, type RestReturnTarget } from "./model/useReceiveFlow";
 
 /**
  * POCHTA TAFSILOTI — `/mails/:id` (dizayn v2, sahifa shell ichida).
@@ -1435,8 +1436,28 @@ const MailDetailPage = () => {
   );
   const orderIds = useMemo(() => orders.map((order) => order.id), [orders]);
   const returnedByHq = navState?.returnedByHq === true;
+  /**
+   * Qabul qilinmagan bekor kimga qaytadi (ega 2026-12-20): filialga kelgan pochtada — kuryerga, Bosh ofisda — jo'natgan
+   * filialga yoki kuryeriga. Noma'lum (Bosh ofis qaytargan pochta, pochta ma'lumoti kelmagan) — `null`: qolgani pochtada turadi.
+   */
+  const refusedCourierName = refusedPostMeta?.courier?.name?.trim() || null;
+  const returnTarget = useMemo<RestReturnTarget | null>(() => {
+    if (!isEffectiveRefusedDetail || returnedByHq) return null;
+    if (!isHqRefusedReceiver) return { to: "courier", name: refusedCourierName };
+    if (refusedFromBranch) return { to: "branch", name: senderBranchName };
+    return senderBranchId || refusedCourierName ? { to: "courier", name: refusedCourierName } : null;
+  }, [
+    isEffectiveRefusedDetail,
+    isHqRefusedReceiver,
+    refusedCourierName,
+    refusedFromBranch,
+    returnedByHq,
+    senderBranchId,
+    senderBranchName,
+  ]);
   const {
     start: startReceive,
+    startNone: startReceiveNone,
     rest: receiveRest,
     closeRest: closeReceiveRest,
     submitRest: submitReceiveRest,
@@ -1445,7 +1466,7 @@ const MailDetailPage = () => {
     mode: !isEffectiveRefusedDetail ? "post" : isHqRefusedReceiver ? "refusedHq" : "refusedBranch",
     orderIds,
     selectedIds,
-    canReturnToCourier: !returnedByHq,
+    returnTarget,
     offerHqSend: canSendToHq,
     receivePost,
     receiveCanceledPost,
@@ -2084,8 +2105,20 @@ const MailDetailPage = () => {
     />
   ) : null;
   // HQ, filial jo'natgan rad etilgan pochta: ikkinchi (secondary) amal — faqat tanlanganlarni qaytarish.
+  // Hech narsa tanlanmagan bekor pochta: «Hech biri kelmadi» — hammasi jo'natuvchiga qaytadi (oynada tasdiqlanadi).
   const returnButton =
-    showPrimaryAction && canReturnToSender ? (
+    showPrimaryAction && selectedCount === 0 && canReceiveRefusedPost && returnTarget ? (
+      <Button
+        variant="secondary"
+        leftIcon={PackageX}
+        aria-haspopup="dialog"
+        disabled={isRefusedActionBusy}
+        onClick={startReceiveNone}
+        className="max-md:w-full"
+      >
+        {t("detailPage.noneArrivedButton")}
+      </Button>
+    ) : showPrimaryAction && canReturnToSender ? (
       <Button
         variant="secondary"
         leftIcon={RotateCcw}
@@ -2205,21 +2238,10 @@ const MailDetailPage = () => {
                 : "detailPage.scanHintStaff",
         )
       : undefined;
-  // HQ rad etilgan pochtasi: tanlanmaganlar pochtada qoladi (qaytarish tugmasi bo'lsa — u ham faqat tanlanganlarga).
-  const refusedSelectionHintKey = !isHqRefusedFlow
-    ? returnedByHq
-      ? "detailPage.selectionHintRefusedHq"
-      : "detailPage.selectionHintRefused"
-    : canReturnToSender
-      ? "detailPage.selectionHintRefusedHqReturn"
-      : "detailPage.selectionHintRefusedHq";
-  const refusedAlertTextKey = !isHqRefusedFlow
-    ? returnedByHq
-      ? "detailPage.refusedAlertTextHq"
-      : "detailPage.refusedAlertText"
-    : canReturnToSender
-      ? "detailPage.refusedAlertTextHqReturn"
-      : "detailPage.refusedAlertTextHq";
+  // Bekor pochta: qabul qilinmagani kimga qaytishi (oynada tasdiqlanadi); qaytaradigan joy yo'q — pochtada qoladi.
+  const refusedHintSuffix = returnTarget ? (returnTarget.to === "branch" ? "Branch" : "Courier") : "Stay";
+  const refusedSelectionHintKey = `detailPage.selectionHintRefused${refusedHintSuffix}`;
+  const refusedAlertTextKey = `detailPage.refusedAlertText${refusedHintSuffix}`;
   const selectionHint = isEffectiveRefusedDetail
     ? t(refusedSelectionHintKey)
     : isCourier

@@ -95,7 +95,8 @@
     "status": {
       "branchReceived": "Принято филиалом",
       "hqWaiting": "Ожидает приёма",
-      "hqReceived": "Принято головным офисом"
+      "hqReceived": "Принято головным офисом",
+      "noneReceived": "Ничего не принято"
     },
     "marks": {
       "waiting_one": "Ждёт {{value}} день",
@@ -104,7 +105,8 @@
       "waiting_other": "Ждёт {{value}} дня",
       "returnedToYou": "Филиал не принял — у вас",
       "returnedToCourier": "Ранее не принято — у курьера",
-      "returnedByHq": "Возвращено головным офисом"
+      "returnedByHq": "Возвращено головным офисом",
+      "unreceived": "Не принято {{value}}: {{orders}}"
     },
     "unsent": {
       "toBranch": "У вас отменённых заказов: {{value}} — они ещё не отправлены в филиал.",

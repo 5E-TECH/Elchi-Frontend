@@ -209,6 +209,8 @@
     "sendButton": "Pochtani jo'natish — {{value}} ta",
     "receiveButton": "Pochtani qabul qilish — {{value}} ta",
     "returnButton": "Filialga qaytarish — {{value}} ta",
+    "unreceivedBadge": "Qabul qilinmadi · {{date}}",
+    "noneArrivedButton": "Hech biri kelmadi",
     "printAll": "Barchasini chop etish",
     "printAllLabel": "Barcha {{value}} ta buyurtma yorlig'ini chop etish",
     "printSelectedLabel": "Tanlangan {{value}} ta buyurtmani chop etish",
@@ -225,9 +227,9 @@
     "printRowLabel": "№{{id}} yorlig'ini chop etish",
     "refusedAlertTitle": "Kuryer qaytargan buyurtmalarning QR kodini skanerlang.",
     "refusedAlertTitleBranch": "{{branch}} qaytargan buyurtmalarning QR kodini skanerlang.",
-    "refusedAlertText": "Mos buyurtmalar ro'yxatda avtomatik tanlanadi, so'ng «Pochtani qabul qilish» tugmasini bosing.",
-    "refusedAlertTextHq": "Mos buyurtmalar ro'yxatda avtomatik tanlanadi, so'ng «Pochtani qabul qilish» tugmasini bosing. Tanlanmagan buyurtmalar shu pochtada qoladi.",
-    "refusedAlertTextHqReturn": "Mos buyurtmalar ro'yxatda avtomatik tanlanadi, so'ng «Pochtani qabul qilish» yoki «Filialga qaytarish» tugmasini bosing. Tanlanmagan buyurtmalar shu pochtada qoladi.",
+    "refusedAlertTextCourier": "Mos buyurtmalar ro'yxatda avtomatik tanlanadi, so'ng «Pochtani qabul qilish» tugmasini bosing. Kelmaganlari kuryerning bekor buyurtmalariga qaytadi.",
+    "refusedAlertTextBranch": "Mos buyurtmalar ro'yxatda avtomatik tanlanadi, so'ng «Pochtani qabul qilish» tugmasini bosing. Kelmaganlari filialning bekor buyurtmalariga qaytadi.",
+    "refusedAlertTextStay": "Mos buyurtmalar ro'yxatda avtomatik tanlanadi, so'ng «Pochtani qabul qilish» tugmasini bosing. Tanlanmagan buyurtmalar shu pochtada qoladi.",
     "leftoversTitle": "{{value}} ta buyurtma hali yo'lda",
     "leftoversText": "Pochta qabul qilingan deb belgilangan, lekin bu buyurtmalar qabul qilinmagan — ularni qabul qiling.",
     "refreshFailedTitle": "Pochta yangilanmadi",
@@ -273,9 +275,9 @@
     "selectionHintSend": "Jo'natish va chop etish faqat tanlangan buyurtmalarga qo'llanadi",
     "selectionHintReceive": "Qabul qilish va chop etish faqat tanlangan buyurtmalarga qo'llanadi",
     "selectionHintReceiveShort": "Qabul qilish va chop etish faqat tanlanganlarga qo'llanadi",
-    "selectionHintRefused": "Qabul qilish faqat tanlangan buyurtmalarga qo'llanadi",
-    "selectionHintRefusedHq": "Qabul qilish faqat tanlangan buyurtmalarga qo'llanadi — qolganlari shu pochtada qoladi",
-    "selectionHintRefusedHqReturn": "Qabul qilish va qaytarish faqat tanlangan buyurtmalarga qo'llanadi — qolganlari shu pochtada qoladi",
+    "selectionHintRefusedCourier": "Faqat tanlangan buyurtmalar qabul qilinadi — qolganini kuryerga qaytarasiz yoki pochtada qoldirasiz",
+    "selectionHintRefusedBranch": "Faqat tanlangan buyurtmalar qabul qilinadi — qolganini filialga qaytarasiz yoki pochtada qoldirasiz",
+    "selectionHintRefusedStay": "Qabul qilish faqat tanlangan buyurtmalarga qo'llanadi — qolganlari shu pochtada qoladi",
     "selectAll": "Barchasini tanlash",
     "clearSelection": "Tanlovni bekor qilish",
     "selectAllRows": "Barcha buyurtmalarni tanlash",
@@ -416,6 +418,7 @@
     },
     "receiveRest": {
       "title": "{{value}} ta buyurtma belgilanmagan",
+      "noneTitle": "Hech biri kelmadi — {{value}} ta buyurtma",
       "description": "Belgilangan {{value}} tasi qabul qilinadi. Qolganlari bilan nima qilamiz?",
       "legend": "Belgilanmagan {{value}} ta buyurtma",
       "later": {
@@ -428,23 +431,34 @@
       },
       "stay": {
         "title": "Qolgani pochtada tursin",
-        "hint": "Kuryer ularni hali topshirmagan bo'lsa — keyin shu pochtadan qabul qilasiz."
+        "hint": "Posilkalar hali yo'lda bo'lsa — kelganda shu pochtadan qabul qilasiz."
       },
-      "courier": {
-        "title": "Kuryerga qaytarish",
-        "hint": "Kuryerning «Rad etilgan» bo'limiga «Filial qabul qilmadi» belgisi bilan qaytadi."
+      "return": {
+        "courier": {
+          "title": "Qabul qilinmadi — kuryerga qaytsin",
+          "hint": "{{name}} ro'yxatidagi bekor buyurtmalarda «Qabul qilinmadi» belgisi va sanasi bilan qaytadan chiqadi.",
+          "fallback": "Kuryer"
+        },
+        "branch": {
+          "title": "Qabul qilinmadi — filialga qaytsin",
+          "hint": "{{name}} ro'yxatidagi bekor buyurtmalarda «Qabul qilinmadi» belgisi va sanasi bilan qaytadan chiqadi.",
+          "fallback": "Filial"
+        }
       },
       "submit": "Qabul qilish — {{value}} ta",
+      "submitNone": "Qaytarish — {{value}} ta",
       "loading": "Qabul qilinmoqda…"
     },
     "receiveResult": {
       "title": "{{value}} ta buyurtma qabul qilindi",
+      "none": "Hech bir buyurtma qabul qilinmadi",
       "already": "Bu buyurtmalar avval qabul qilingan",
       "all": "Pochtadagi hamma buyurtma qabul qilindi.",
       "later": "{{value}} tasi pochtada qoldi — keyin qabul qilasiz.",
       "missing": "{{value}} tasi «kelmagan» deb belgilandi.",
       "stay": "{{value}} tasi shu pochtada qoldi.",
       "courier": "{{value}} tasi kuryerga qaytarildi.",
+      "branch": "{{value}} tasi filialga qaytarildi.",
       "gone": "{{value}} tasi allaqachon qaytarilgan — qabul qilinmadi.",
       "goneAll": "Bu buyurtmalar allaqachon qaytarilgan",
       "failedTitle": "{{value}} ta buyurtma qabul qilinmadi",

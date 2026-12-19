@@ -704,6 +704,8 @@
       "cancelledPostReturnedToBranch": "{{actor}} returned the cancelled order from HQ to {{branch}} branch",
       "cancelledPostReturnedToNamedBranch": "{{actor}} returned the cancelled order from HQ to {{branch}}",
       "cancelledPostReturnedShort": "{{actor}} returned the cancelled order from HQ to the sending branch",
+      "cancelledPostUnreceivedToCourier": "{{actor}} did not receive the order in the return mail{{post}} — it went back to the courier{{name}}",
+      "cancelledPostUnreceivedToBranch": "{{actor}} did not receive the order in the return mail{{post}} — it went back to the sending branch{{name}}",
       "courierReturnRequested": "{{actor}} reported the order did not arrive — a return request was sent",
       "courierReturnRequestedKept": "{{actor}} reported the order did not arrive — a return request was sent, the order stays with the courier as “Waiting”",
       "courierReturnRequestedFromPost": "{{actor}} received the mail — this order was not found in it, a return request was sent; the order stays with the courier as “Waiting”",
@@ -783,6 +785,7 @@
       "branchPostReceivedByCourierScan": "Received at branch (courier scan)",
       "postBranchReassigned": "Moved to another branch",
       "cancelledPostReturned": "Returned to branch",
+      "cancelledPostUnreceived": "Not received in the mail",
       "courierReturnRequested": "Not arrived — return requested",
       "courierReturnWithdrawn": "Found — return request withdrawn",
       "returnRequestApproved": "Return request approved",
@@ -1144,6 +1147,11 @@
   "extraCostMarketDisabled": "Extra cost can't be added for this market.",
   "returnRequested": "Return requested",
   "returnRequestedReason": "Reason: {{reason}}",
+  "cancelUnreceived": {
+    "label": "Not received",
+    "hq": "HQ",
+    "post": "Mail №{{id}}"
+  },
   "returnInitiate": "Return to market",
   "returnInitiateTitle": "#{{id}} — return to market",
   "returnInitiateHint": "The order will be marked as return requested. The branch will hand it back to the market.",
@@ -1244,6 +1252,7 @@
       "cancelled": "Cancelled",
       "sent": "Sent",
       "received": "Received",
+      "unreceived": "Not received",
       "handed": "Handed to market",
       "warehouse": "Returned to warehouse"
     },

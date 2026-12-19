@@ -142,8 +142,8 @@ const renderPage = (role: string, options: StaffOptions = {}) =>
 
 const receiveAllOrders = async () => {
   const user = userEvent.setup();
-  // Sukut — hech narsa tanlanmagan (QMvu5Ajx): avval «Barchasini tanlash».
-  await user.click(await screen.findByRole("button", { name: "Barchasini tanlash" }));
+  // Sukut — hammasi tanlangan (ega 2026-12-20).
+  await screen.findByRole("button", { name: "Tanlovni bekor qilish" });
   await user.click(screen.getByRole("button", { name: "Qabul qilish — 2 ta buyurtma" }));
   await user.click(await screen.findByRole("button", { name: "Tasdiqlash" }));
 };
@@ -196,7 +196,7 @@ describe("NewOrderDetail — bugun qabul qilinganlar (wTu14ux7)", () => {
 
     // Bittasi qabul qilinadi (hammasi qabul qilinsa sahifa «Qabul va yaratish» ga qaytadi).
     const user = userEvent.setup();
-    await user.click(screen.getByRole("checkbox", { name: "№o1 ni tanlash" }));
+    await user.click(screen.getByRole("checkbox", { name: "№o2 ni tanlash" }));
     await user.click(screen.getByRole("button", { name: "Qabul qilish — 1 ta buyurtma" }));
     await user.click(await screen.findByRole("button", { name: "Tasdiqlash" }));
 
@@ -275,12 +275,10 @@ describe("NewOrderDetail — qabul vaqti tugagan («Kun tartibi», 2026-11-10)",
   it("«Qabul qilish» o'chiq, tanlov bo'lsa ham; ogohlantirish chegara va ochilish vaqti bilan", async () => {
     mocks.receiveClosed = true;
     renderPage("registrator", { branchType: "HQ" });
-    const user = userEvent.setup();
 
     const alert = await screen.findByTestId("market-orders-receive-closed");
     expect(alert).toHaveTextContent("Bugungi qabul vaqti tugadi (16:00)");
     expect(alert).toHaveTextContent("Yangi buyurtmalarni qabul qilish 00:00 da, kun almashganda ochiladi.");
-    await user.click(screen.getByRole("button", { name: "Barchasini tanlash" }));
     expect(screen.getByRole("button", { name: "Qabul qilish — 2 ta buyurtma" })).toBeDisabled();
     expect(mocks.receiveMutate).not.toHaveBeenCalled();
     // Skaner ham o'chiq — «QR skanerlansa … qabul qilinadi» maslahati va «USB skaner tayyor» ko'rinmaydi.
@@ -384,30 +382,93 @@ describe("NewOrderDetail — xodim sahifasi (dizayn v2)", () => {
     );
   });
 
-  it("⭐ sahifa ochilganda hech bir buyurtma tanlanmagan (QMvu5Ajx): panel neytral, qabul tugmasi o'chiq; belgilansa — ko'k", async () => {
+  it("⭐ ega 2026-12-20: sahifaga kirganda hammasi tanlangan — bittasi belgidan chiqarilsa qolgani qabulga tayyor", async () => {
     const user = userEvent.setup();
     renderPage("superadmin");
 
     const o1 = await screen.findByRole("checkbox", { name: "№o1 ni tanlash" });
     const region = () => screen.getByRole("region", { name: "Tanlangan buyurtmalar" });
-    expect(o1).not.toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "№o2 ni tanlash" })).not.toBeChecked();
-    // Bo'sh tanlov — neytral (ko'k faqat tanlov bo'lganda; maket `*-cancelled-scanner-dialog`).
-    expect(region()).toHaveClass("bg-sunken");
-    expect(region()).not.toHaveClass("bg-action-soft");
-    expect(region()).toHaveTextContent("Buyurtma tanlanmagan");
-    expect(screen.getByRole("button", { name: "Qabul qilish — 0 ta buyurtma" })).toBeDisabled();
+    expect(o1).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "№o2 ni tanlash" })).toBeChecked();
+    expect(region()).toHaveClass("bg-action-soft");
+    expect(screen.getByRole("button", { name: "Qabul qilish — 2 ta buyurtma" })).toBeEnabled();
 
     await user.click(o1);
-    expect(region()).toHaveClass("bg-action-soft");
+    expect(o1).not.toBeChecked();
     expect(screen.getByRole("button", { name: "Qabul qilish — 1 ta buyurtma" })).toBeEnabled();
+
+    // Hech biri tanlanmagan — panel neytral (ko'k faqat tanlov bo'lganda), tugma o'chiq.
+    await user.click(screen.getByRole("checkbox", { name: "№o2 ni tanlash" }));
+    expect(region()).toHaveClass("bg-sunken");
+    expect(region()).toHaveTextContent("Buyurtma tanlanmagan");
+    expect(screen.getByRole("button", { name: "Qabul qilish — 0 ta buyurtma" })).toBeDisabled();
+  });
+
+  it("sukut tanlov: tegilmagan bo'lsa yangi kelgan buyurtma ham tanlanadi, tegilgan bo'lsa — yo'q", async () => {
+    const user = userEvent.setup();
+    mocks.orders = baseOrders().filter((order) => order.id === "o1");
+    renderPage("superadmin");
+    expect(await screen.findByRole("button", { name: "Qabul qilish — 1 ta buyurtma" })).toBeEnabled();
+
+    const search = screen.getByRole("searchbox", { name: "Buyurtmalarni qidirish" });
+    const rerender = async () => {
+      await user.type(search, "A");
+      await user.clear(search);
+    };
+    mocks.orders = baseOrders();
+    await rerender();
+    expect(screen.getByRole("button", { name: "Qabul qilish — 2 ta buyurtma" })).toBeEnabled();
+
+    await user.click(screen.getByRole("checkbox", { name: "№o2 ni tanlash" }));
+    mocks.orders = [...baseOrders(), { ...baseOrders()[0], id: "o3" }];
+    await rerender();
+    expect(screen.getByRole("checkbox", { name: "№o3 ni tanlash" })).not.toBeChecked();
+    expect(screen.getByRole("button", { name: "Qabul qilish — 1 ta buyurtma" })).toBeEnabled();
+  });
+
+  it("⭐ qidiruv: faqat topilganlar qabul qilinadi, ko'rinmaganlar tanlovda qoladi va soni aytiladi", async () => {
+    const user = userEvent.setup();
+    renderPage("superadmin");
+    await screen.findByRole("checkbox", { name: "№o1 ni tanlash" });
+
+    await user.type(screen.getByRole("searchbox", { name: "Buyurtmalarni qidirish" }), "o1");
+    expect(screen.queryByRole("checkbox", { name: "№o2 ni tanlash" })).not.toBeInTheDocument();
+    const region = screen.getByRole("region", { name: "Tanlangan buyurtmalar" });
+    expect(region).toHaveTextContent("Qidiruvdan tashqarida yana 1 ta tanlangan");
+
+    await user.click(screen.getByRole("button", { name: "Qabul qilish — 1 ta buyurtma" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Qo'lda qabul qilish" });
+    expect(dialog).toHaveTextContent("Qolgan 1 ta buyurtma (№o2) ro'yxatda qoladi.");
+    await user.click(within(dialog).getByRole("button", { name: "Tasdiqlash" }));
+    expect(mocks.receiveMutate).toHaveBeenCalledWith({ orderIds: ["o1"] }, expect.any(Object));
+  });
+
+  it("⭐ qidiruvda «Topilganlardan belgini olish» / «Topilganlarni tanlash» ko'rinmagan qatorga tegmaydi", async () => {
+    const user = userEvent.setup();
+    renderPage("superadmin");
+    await screen.findByRole("checkbox", { name: "№o1 ni tanlash" });
+    const search = screen.getByRole("searchbox", { name: "Buyurtmalarni qidirish" });
+
+    await user.type(search, "o1");
+    await user.click(screen.getByRole("button", { name: "Topilganlardan belgini olish" }));
+    expect(screen.getByRole("button", { name: "Qabul qilish — 0 ta buyurtma" })).toBeDisabled();
+    await user.clear(search);
+    expect(screen.getByRole("checkbox", { name: "№o1 ni tanlash" })).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "№o2 ni tanlash" })).toBeChecked();
+
+    await user.click(screen.getByRole("checkbox", { name: "№o2 ni tanlash" }));
+    await user.type(search, "o1");
+    await user.click(screen.getByRole("button", { name: "Topilganlarni tanlash" }));
+    await user.clear(search);
+    expect(screen.getByRole("checkbox", { name: "№o1 ni tanlash" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "№o2 ni tanlash" })).not.toBeChecked();
   });
 
   it("qabul oynasi: market, son, summa; tanlanmaganlar eslatmasi va faqat tanlanganlar yuboriladi", async () => {
     const user = userEvent.setup();
     renderPage("superadmin");
 
-    await user.click(await screen.findByRole("checkbox", { name: "№o1 ni tanlash" }));
+    await user.click(await screen.findByRole("checkbox", { name: "№o2 ni tanlash" }));
     expect(screen.getByRole("region", { name: "Tanlangan buyurtmalar" })).toHaveTextContent(
       /1 ta buyurtma tanlandi · 50\s000 so'm/,
     );
@@ -418,7 +479,7 @@ describe("NewOrderDetail — xodim sahifasi (dizayn v2)", () => {
     expect(dialog).toHaveTextContent("Ipak Yo'li Savdo");
     expect(dialog).toHaveTextContent(/Buyurtmalar\s*1 ta/);
     expect(dialog).toHaveTextContent(/Jami summa\s*50\s000 so'm/);
-    expect(dialog).toHaveTextContent("Tanlanmagan 1 ta buyurtma (№o2) ro'yxatda qoladi.");
+    expect(dialog).toHaveTextContent("Qolgan 1 ta buyurtma (№o2) ro'yxatda qoladi.");
 
     await user.click(within(dialog).getByRole("button", { name: "Tasdiqlash" }));
     expect(mocks.receiveMutate).toHaveBeenCalledWith({ orderIds: ["o1"] }, expect.any(Object));
@@ -428,34 +489,29 @@ describe("NewOrderDetail — xodim sahifasi (dizayn v2)", () => {
     const user = userEvent.setup();
     renderPage("registrator", { branchType: "HQ", branchName: "Toshkent HQ" });
 
-    await user.click(await screen.findByRole("button", { name: "Barchasini tanlash" }));
-    await user.click(screen.getByRole("button", { name: "Qabul qilish — 2 ta buyurtma" }));
+    await user.click(await screen.findByRole("button", { name: "Qabul qilish — 2 ta buyurtma" }));
     expect(await screen.findByRole("alertdialog", { name: "Qo'lda qabul qilish" })).toHaveTextContent(
       "Ular Toshkent HQ pochtasiga o'tkaziladi.",
     );
   });
 
-  it("«Barchasini tanlash» ↔ «Tanlovni bekor qilish»; 0 tada qabul tugmasi o'chiq", async () => {
+  it("«Tanlovni bekor qilish» ↔ «Barchasini tanlash»; 0 tada qabul tugmasi o'chiq", async () => {
     const user = userEvent.setup();
     renderPage("superadmin");
 
-    expect(await screen.findByText("Buyurtma tanlanmagan")).toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: "Tanlovni bekor qilish" }));
+    expect(screen.getByText("Buyurtma tanlanmagan")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Qabul qilish — 0 ta buyurtma" })).toBeDisabled();
 
     await user.click(screen.getByRole("button", { name: "Barchasini tanlash" }));
     expect(screen.getByRole("button", { name: "Qabul qilish — 2 ta buyurtma" })).toBeEnabled();
-
-    await user.click(screen.getByRole("button", { name: "Tanlovni bekor qilish" }));
-    expect(screen.getByText("Buyurtma tanlanmagan")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Qabul qilish — 0 ta buyurtma" })).toBeDisabled();
   });
 
   it("tanlangan buyurtma ro'yxatdan chiqsa (boshqa joyda qabul qilingan) — son va qabul faqat qolganlardan", async () => {
     const user = userEvent.setup();
     renderPage("superadmin");
 
-    await user.click(await screen.findByRole("button", { name: "Barchasini tanlash" }));
-    expect(screen.getByRole("button", { name: "Qabul qilish — 2 ta buyurtma" })).toBeEnabled();
+    expect(await screen.findByRole("button", { name: "Qabul qilish — 2 ta buyurtma" })).toBeEnabled();
 
     // Yangilangan javobda №o2 yo'q; sahifa qayta chiziladi (qidiruv maydoni orqali).
     mocks.orders = baseOrders().filter((order) => order.id === "o1");
@@ -554,7 +610,7 @@ describe("NewOrderDetail — chek (HJ5sLHiz, features/print-receipts)", () => {
     mocks.printOrderReceipts.mockResolvedValue({ orders: 1, pages: 1, jobs: 1, withoutQr: 1, delivery: ["printed"] });
     renderPage("superadmin");
 
-    await user.click(await screen.findByRole("checkbox", { name: "№o2 ni tanlash" }));
+    await user.click(await screen.findByRole("checkbox", { name: "№o1 ni tanlash" }));
     await user.click(screen.getByRole("button", { name: "Chop etish 1" }));
     const menu = screen.getByRole("menu");
     expect(within(menu).getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
@@ -577,8 +633,7 @@ describe("NewOrderDetail — chek (HJ5sLHiz, features/print-receipts)", () => {
     mocks.printOrderReceipts.mockRejectedValueOnce(new ReceiptFontError("offline"));
     renderPage("superadmin");
 
-    await user.click(await screen.findByRole("button", { name: "Barchasini tanlash" }));
-    await user.click(screen.getByRole("button", { name: "Chop etish 2" }));
+    await user.click(await screen.findByRole("button", { name: "Chop etish 2" }));
     await user.click(screen.getByRole("menuitem", { name: /PDF/ }));
 
     expect(mocks.printOrderReceipts).toHaveBeenCalledWith(expect.any(Array), { sheet: "thermal", output: "pdf" });
@@ -602,11 +657,11 @@ describe("NewOrderDetail — EN tugma matni (birlik/ko'plik)", () => {
     const user = userEvent.setup();
     renderPage("superadmin");
 
-    expect(await screen.findByRole("button", { name: "Receive — 0 orders" })).toBeDisabled();
+    expect(await screen.findByRole("button", { name: "Receive — 2 orders" })).toBeEnabled();
     await user.click(screen.getByRole("checkbox", { name: "Select №o2" }));
     expect(screen.getByRole("button", { name: "Receive — 1 order" })).toBeEnabled();
     await user.click(screen.getByRole("checkbox", { name: "Select №o1" }));
-    expect(screen.getByRole("button", { name: "Receive — 2 orders" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Receive — 0 orders" })).toBeDisabled();
   });
 });
 
@@ -711,7 +766,7 @@ describe("NewOrderDetail — takroriy telefon raqami ogohlantirishi", () => {
 
   it("raqamlar har xil — ogohlantirish chiqmaydi", async () => {
     renderPage("registrator");
-    await screen.findByRole("button", { name: "Barchasini tanlash" });
+    await screen.findByRole("button", { name: "Tanlovni bekor qilish" });
     expect(screen.queryByTestId("market-orders-duplicate-phones")).not.toBeInTheDocument();
     expect(screen.queryByText("Takroriy raqam")).not.toBeInTheDocument();
   });

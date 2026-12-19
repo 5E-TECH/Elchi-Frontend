@@ -879,6 +879,9 @@
     "selectionHintMarket": "Распечатайте чеки выбранных и наклейте на посылки — приём оформляет сотрудник почты",
     "transferHint": "Принятые заказы добавляются в новый пакет для отправки в головной офис — <batches>Пакеты</batches>",
     "clearSelection": "Снять выбор",
+    "selectFound": "Выбрать найденные",
+    "clearFound": "Снять выбор с найденных",
+    "hiddenSelectedHint": "Применяется только к найденным. Вне поиска выбрано ещё: {{value}} — они останутся в списке",
     "printMenuTitle": "Этикеток: {{value}} · 100×60 мм",
     "printMenuLabel": "Способ печати",
     "tableLabel": "Новые заказы",
@@ -914,7 +917,7 @@
     "detailMarket": "Маркет",
     "detailOrders": "Заказы",
     "detailTotal": "Общая сумма",
-    "unselectedNote": "Невыбранные заказы ({{value}} шт.: {{ids}}) останутся в списке.",
+    "unselectedNote": "Остальные заказы ({{value}} шт.: {{ids}}) останутся в списке.",
     "deleteConfirm": "Удалить",
     "deleting": "Удаление…",
     "camera": {
