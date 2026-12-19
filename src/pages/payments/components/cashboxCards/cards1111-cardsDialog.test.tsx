@@ -344,6 +344,8 @@ describe("cards1111 — Kartalar oynasi", () => {
     const market = rowOf("Elchi_Netline");
     expect(market).toHaveTextContent(/Market to'lovi · \d{2}:\d{2} · Bekzod Ismatov/);
     expect(within(market).getByText("Bekzod I.")).toBeInTheDocument();
+    // Telefonda qisqa ism («Bekzod I.») o'rtasidan bo'linmaydi.
+    expect(within(market).getByText("Bekzod I.").parentElement).toHaveClass("whitespace-nowrap");
     expect(within(market).getByText("−10 000 000")).toHaveClass("text-danger-fg");
 
     // Qo'lda chiqim: sarlavha — kategoriya, izoh alohida; ismi topilmagan xodim chiqmaydi.
