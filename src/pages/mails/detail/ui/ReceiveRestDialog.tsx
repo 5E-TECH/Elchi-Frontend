@@ -107,39 +107,39 @@ export const ReceiveRestDialog = ({ value, busy, onClose, onSubmit }: Props) => 
       {nothingReceived ? (
         numbers
       ) : (
-      <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0" disabled={busy}>
-        <legend className="mb-2 p-0 text-xs font-semibold uppercase tracking-[.05em] text-text-muted">
-          {t("detailPage.receiveRest.legend", { value: restCount })}
-        </legend>
-        <div className="-mt-1 mb-1">{numbers}</div>
-        {CHOICES[shown.kind].map(({ value: option, icon: Icon }) => (
-          <label key={option} className={CARD}>
-            <input
-              type="radio"
-              name={group}
-              value={option}
-              checked={choice === option}
-              onChange={() => setChoice(option)}
-              aria-labelledby={`${group}-${option}-title`}
-              aria-describedby={`${group}-${option}`}
-              className="mt-0.5 size-[18px] shrink-0 cursor-pointer accent-action"
-            />
-            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span id={`${group}-${option}-title`} className="font-semibold text-text">
-                {optionText(option, "title")}
+        <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0" disabled={busy}>
+          <legend className="mb-2 p-0 text-xs font-semibold uppercase tracking-[.05em] text-text-muted">
+            {t("detailPage.receiveRest.legend", { value: restCount })}
+          </legend>
+          <div className="-mt-1 mb-1">{numbers}</div>
+          {CHOICES[shown.kind].map(({ value: option, icon: Icon }) => (
+            <label key={option} className={CARD}>
+              <input
+                type="radio"
+                name={group}
+                value={option}
+                checked={choice === option}
+                onChange={() => setChoice(option)}
+                aria-labelledby={`${group}-${option}-title`}
+                aria-describedby={`${group}-${option}`}
+                className="mt-0.5 size-[18px] shrink-0 cursor-pointer accent-action"
+              />
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span id={`${group}-${option}-title`} className="font-semibold text-text">
+                  {optionText(option, "title")}
+                </span>
+                <span id={`${group}-${option}`} className="text-[13px] text-text-muted">
+                  {optionText(option, "hint")}
+                </span>
               </span>
-              <span id={`${group}-${option}`} className="text-[13px] text-text-muted">
-                {optionText(option, "hint")}
-              </span>
-            </span>
-            <Icon
-              size={18}
-              aria-hidden="true"
-              className={cx("mt-0.5 shrink-0", choice === option ? "text-action-fg" : "text-text-subtle")}
-            />
-          </label>
-        ))}
-      </fieldset>
+              <Icon
+                size={18}
+                aria-hidden="true"
+                className={cx("mt-0.5 shrink-0", choice === option ? "text-action-fg" : "text-text-subtle")}
+              />
+            </label>
+          ))}
+        </fieldset>
       )}
     </Dialog>
   );
