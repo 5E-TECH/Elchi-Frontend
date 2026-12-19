@@ -321,6 +321,18 @@ const CustomerCard = ({ view }: { view: ScanOrderView }) => {
               {name}
             </div>
             <div className="whitespace-nowrap text-[13px] text-text-muted">{phone}</div>
+            {view.customerPhones
+              .filter((item) => item.extra)
+              .map((item) => (
+                <div
+                  key={item.phone}
+                  className="whitespace-nowrap text-[13px] text-text-muted"
+                  data-testid="scan-customer-extra-phone"
+                >
+                  <span className="text-text-subtle">{t("callMenu.extra", { ns: "ui" })}: </span>
+                  {formatPhone(item.phone)}
+                </div>
+              ))}
           </div>
           {/* Raqam ikkita bo'lsa — «Qaysi raqamga?» menyusi (ega 2026-12-19). */}
           <CallCustomerButton
