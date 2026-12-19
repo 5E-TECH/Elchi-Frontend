@@ -1,5 +1,6 @@
 import { shortRegionName } from "../../../../../entities/region";
 import type { Logist, LogistRegion } from "../../../../../entities/logist";
+import { digitsContain } from "../../../../../shared/lib/searchMatch";
 
 /**
  * Viloyat kartasining 6 holati (maket `*-regions-logist-assignment`):
@@ -107,13 +108,12 @@ export const filterRegions = (
   return [...regions];
 };
 
-/** Qidiruv: ism yoki telefon (raqamlar formatidan qat'i nazar). */
+/** Qidiruv: ism yoki telefon (raqamlar formatidan qat'i nazar, faqat so'rovning o'zi raqam bo'lsa). */
 export const matchesLogist = (logist: Logist, query: string): boolean => {
   const text = query.trim().toLocaleLowerCase();
   if (!text) return true;
   if (logist.name.toLocaleLowerCase().includes(text)) return true;
-  const digits = text.replace(/\D/g, "");
-  return digits.length > 0 && logist.phone_number.replace(/\D/g, "").includes(digits);
+  return digitsContain(logist.phone_number, text, 1);
 };
 
 /** Bosh harflar (maket `.el-avatar`: «AR»): ikki so'zning birinchi harflari, bitta so'z — ikki harf. */

@@ -6,6 +6,7 @@ import { userDetailQuery, user, type IUserFilter } from "../../../entities/user/
 import { api } from "../../../shared/api/api";
 import { API_ENDPOINTS } from "../../../shared/api";
 import { queryKeys } from "../../../shared/config/queryKeys";
+import { digitsContain } from "../../../shared/lib/searchMatch";
 import { unwrapUserResponse } from "../../../entities/user/lib/normalizeUser";
 import { toCarrierCourier, type CarrierCourier, type CourierInfo } from "./carrierModel";
 
@@ -149,15 +150,15 @@ const readHqCouriers = (payload: unknown, hqBranchId: string): CarrierCourier[] 
   return couriers;
 };
 
-const digitsOf = (value: string) => value.replace(/\D+/g, "");
-
-/** Qidiruv: ism (katta-kichik harfsiz) yoki telefon raqamlari (bo'shliq va `+` siz). */
+/**
+ * Qidiruv: ism (katta-kichik harfsiz) yoki telefon raqamlari (bo'shliq va `+` siz). Telefon — faqat so'rovning o'zi
+ * raqam bo'lsa: «Kuryer 2» dagi «2» telefonlardan qidirilmaydi.
+ */
 export const matchCourierSearch = (courier: CarrierCourier, search: string) => {
   const query = search.trim().toLowerCase();
   if (!query) return true;
   if (courier.name.toLowerCase().includes(query)) return true;
-  const digits = digitsOf(query);
-  return digits.length > 0 && digitsOf(courier.phone).includes(digits);
+  return digitsContain(courier.phone, query, 1);
 };
 
 export const useHqCourierCandidates = (

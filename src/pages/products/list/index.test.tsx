@@ -259,6 +259,24 @@ describe("ProductTable — yaratish", () => {
     await waitFor(() => expect(screen.getByTestId("path").textContent).toBe("/products/create-product/2"));
   });
 
+  it("tanlash oynasi qidiruvi: nomdagi raqam telefonlardan qidirilmaydi, telefonning o'zi topiladi", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(screen.getByRole("button", { name: "Mahsulot yaratish" }));
+    const dialog = await screen.findByRole("dialog", { name: "Marketni tanlang" });
+    await within(dialog).findByRole("option", { name: /Fresh/ });
+    const search = within(dialog).getByRole("combobox", { name: "Market qidirish" });
+
+    await user.type(search, "bozor 1");
+    expect(within(dialog).queryAllByRole("option")).toHaveLength(0);
+
+    await user.clear(search);
+    await user.type(search, "93 555");
+    expect(within(dialog).getAllByRole("option")).toHaveLength(1);
+    expect(within(dialog).getByRole("option", { name: /Bozor/ })).toBeInTheDocument();
+  });
+
   it("tanlash oynasi klaviatura bilan: ↓ ↓ — ikkinchi market, Enter — «Tanlash»", async () => {
     const user = userEvent.setup();
     renderPage();
