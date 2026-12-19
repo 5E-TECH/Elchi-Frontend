@@ -735,7 +735,7 @@ const Orders = () => {
         totalPrice: number;
         extraCost: number;
         comment: string;
-        proof?: File;
+        proofs?: File[];
       },
     ) => {
       const order = sellOrder ?? { id: orderId };

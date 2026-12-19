@@ -32,7 +32,6 @@ import {
   toKnownAmount,
 } from "../../../../../entities/orders/proofRequirement";
 import type { SellOrderPayload } from "../../../../../entities/orders/sellPayment";
-import { isProofFileTooLarge, proofSizeLimitMb } from "../../../../../shared/lib/compressProofImage";
 import { OrderActionErrorAlert } from "../../../../../entities/orders/ui/OrderActionErrorAlert";
 import { ExtraCostUnavailableNote, OrderCustomerSummary, ProofField } from "./OrderActionParts";
 import {
@@ -80,7 +79,7 @@ type PartlySellPayload = {
   totalPrice: number;
   extraCost: number;
   comment: string;
-  proof?: File;
+  proofs?: File[];
   /** Almashtirish buyurtmasi — «Eski mahsulotni oldim» (faqat shunda yuboriladi). */
   oldItemCollected?: boolean;
 };
@@ -173,7 +172,7 @@ const SellDialog = ({
   const [totalPrice, setTotalPrice] = useState("");
   const [extraCost, setExtraCost] = useState("");
   const [note, setNote] = useState("");
-  const [proof, setProof] = useState<File | null>(null);
+  const [proofs, setProofs] = useState<File[]>([]);
   const [proofError, setProofError] = useState("");
   // Almashtirish: «Eski mahsulotni oldim» belgisi (oyna har ochilganda yangi sessiya — sukut belgilanmagan).
   const [oldItemCollected, setOldItemCollected] = useState(false);
@@ -232,7 +231,7 @@ const SellDialog = ({
       totalPrice: operationTotal,
       partly: isPartial,
     });
-  const isProofMissing = sellRequiresMedia && !proof;
+  const isProofMissing = sellRequiresMedia && proofs.length === 0;
   // Ega qarori 2026-12-17 («Ko'rinsin va majburiy»): xarajat yozilsa sababi «Izoh» da majburiy — market uni ko'radi
   // (tasdiq so'rovi, ro'yxat, xabar). Backend ham 400 qaytaradi; operator xatoni bosishdan oldin ko'radi.
   const reasonNeeded = effectiveExtraCost > 0;
@@ -340,7 +339,7 @@ const SellDialog = ({
     if (isLoading) return;
     // Tugma o'chiq; Enter bilan yuborishda ham tasdiqsiz so'rov ketmaydi.
     if (isOldItemConfirmMissing || isReasonMissing) return;
-    if (sellRequiresMedia && !proof) {
+    if (isProofMissing) {
       setProofError(t("mediaProofRequired"));
       return;
     }
@@ -363,7 +362,7 @@ const SellDialog = ({
         totalPrice: toAmount(totalPrice),
         extraCost: effectiveExtraCost,
         comment: note,
-        ...(proof ? { proof } : {}),
+        ...(proofs.length > 0 ? { proofs } : {}),
         ...oldItemPayload,
       });
     } else {
@@ -371,24 +370,15 @@ const SellDialog = ({
       onSell(order.id, {
         comment: note,
         extraCost: effectiveExtraCost,
-        ...(proof ? { proof } : {}),
+        ...(proofs.length > 0 ? { proofs } : {}),
         ...oldItemPayload,
       });
     }
   };
 
-  const handleProofChange = (file?: File) => {
+  const handleProofsChange = (files: File[]) => {
     setProofError("");
-    if (!file) {
-      setProof(null);
-      return;
-    }
-    if (isProofFileTooLarge(file)) {
-      setProof(null);
-      setProofError(t("mediaProofTooLarge", { size: proofSizeLimitMb(file) }));
-      return;
-    }
-    setProof(file);
+    setProofs(files);
   };
 
   const deliveryKey = getDeliveryLabelKey(order.where_deliver);
@@ -536,11 +526,12 @@ const SellDialog = ({
   const proofField = (
     <ProofField
       variant={variant}
-      file={proof}
+      files={proofs}
+      busy={isLoading}
       required={sellRequiresMedia}
       hint={sellRequiresMedia ? t("sellMediaProofRequiredNotice") : undefined}
       error={proofError || undefined}
-      onFileChange={handleProofChange}
+      onFilesChange={handleProofsChange}
     />
   );
 
