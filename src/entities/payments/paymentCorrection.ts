@@ -70,14 +70,18 @@ export type PaymentCorrectableCode = (typeof PAYMENT_CORRECTABLE_CODES)[number];
 export const PAYMENT_NOT_CORRECTABLE_REASONS = ["unsupported_type", "reversal_row", "cashbox_deleted", "reverse_only"] as const;
 export type PaymentNotCorrectableReason = (typeof PAYMENT_NOT_CORRECTABLE_REASONS)[number];
 
-/** To'lov turi (backend `PaymentCorrectionKind`): click_to_market ning MAIN `market_payment` oyog'i ham `courier_payment`. */
-export const PAYMENT_CORRECTION_KINDS = ["courier_payment", "market_payment"] as const;
+/**
+ * To'lov turi (backend `PaymentCorrectionKind`): click_to_market ning MAIN `market_payment` oyog'i ham `courier_payment`;
+ * `branch_payment` (2026-12-19) — oddiy «Filialdan bosh ofisga o'tkazma» (naqd yoki o'tkazma).
+ */
+export const PAYMENT_CORRECTION_KINDS = ["courier_payment", "market_payment", "branch_payment"] as const;
 
 /**
  * To'lov yo'li (backend `transfer.variant`, 2026-11-26): `courier` — kuryer → asosiy / filial kassa; `courier_click` —
  * «Marketga o'tkazma» (HQ yozgan); `courier_click_branch` — «Marketga o'tkazma» (menejer yozgan, filial orqali);
  * `market` — asosiy kassadan marketga; `market_branch` — filial kassasidan marketga; `branch_click_market` — «Filialdan
- * marketga o'tkazma». Eski backend / noma'lum — `null` (shakl `kind` va usuldan).
+ * marketga o'tkazma»; `branch` (2026-12-19) — «Filialdan bosh ofisga o'tkazma». Eski backend / noma'lum — `null` (shakl
+ * `kind` va usuldan).
  */
 export const PAYMENT_CORRECTION_VARIANTS = [
   "courier",
@@ -86,6 +90,7 @@ export const PAYMENT_CORRECTION_VARIANTS = [
   "market",
   "market_branch",
   "branch_click_market",
+  "branch",
 ] as const;
 export type PaymentCorrectionVariant = (typeof PAYMENT_CORRECTION_VARIANTS)[number];
 export type PaymentCorrectionKind = (typeof PAYMENT_CORRECTION_KINDS)[number];
@@ -114,12 +119,13 @@ export interface PaymentCorrectableTransfer {
   amount: number | null;
   /**
    * Pul QAYTADIGAN kassa: kuryer to'lovida pulni olgan kassa; marketga to'lovda to'lagan kassa (asosiy yoki filial);
-   * «Filialdan marketga o'tkazma» da — filial. MAIN da `branch_id` va `name` — `null`.
+   * «Filialdan marketga o'tkazma» va «Filialdan bosh ofisga o'tkazma» da — filial. MAIN da `branch_id` va `name` —
+   * `null`.
    */
   receiver: { cashbox_type: "main" | "branch"; branch_id: string | null; name: string | null };
-  /** Kuryer to'lovida — kuryer; marketga to'lovda — `null`. */
+  /** Kuryer to'lovida — kuryer; marketga to'lovda va filial → bosh ofisda — `null`. */
   courier: PaymentCorrectableParty | null;
-  /** Marketga to'lov va click_to_market — market; oddiy kuryer to'lovida — `null`. */
+  /** Marketga to'lov va click_to_market — market; oddiy kuryer to'lovida va filial → bosh ofisda — `null`. */
   market: PaymentCorrectableParty | null;
 }
 

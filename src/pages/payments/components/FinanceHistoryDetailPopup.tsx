@@ -355,9 +355,10 @@ const FinanceHistoryDetailPopup = memo(({ row, onClose, hideCashboxType = false,
 
   // «Filialdan HQ'ga o'tkazma» kirimi (asosiy kassa): pul FILIALdan keldi — backend `source_branch` beradi
   // (2026-11-14). Ilgari bu yerda yozuvni kiritgan xodim chiqardi. Filial kassasidagi chiqim oyog'ida filialning
-  // o'zi — u yerda avvalgidek. Eski backend (kalit yo'q) — avvalgidek.
+  // o'zi — u yerda avvalgidek. Eski backend (kalit yo'q) — avvalgidek. Shu o'tkazmaning teskari yozuvida ham (2026-12-19).
   const sourceBranch =
-    normalizeKey(display.source_type) === "branch_to_main" && normalizeKey(display.cashbox_type) === "main"
+    ["branch_to_main", "payment_reversal"].includes(normalizeKey(display.source_type)) &&
+    normalizeKey(display.cashbox_type) === "main"
       ? (detail?.source_branch ?? null)
       : null;
   const partyName = sourceBranch

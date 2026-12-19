@@ -93,6 +93,21 @@ const branchToMarketTransfer = () =>
     createdAt: minutesAgo(20),
   });
 
+/** (2026-12-19) Oddiy «Filialdan bosh ofisga o'tkazma» — asosiy kassa kirimi: qaytariladi va summasi tahrirlanadi. */
+const branchToMainTransfer = () =>
+  leg({
+    id: "4540",
+    amount: 15_000_000,
+    operation_type: "income",
+    source_type: "branch_to_main",
+    payment_method: "cash",
+    comment: "Filial kunlik tushumi",
+    source_user_id: "15",
+    source_branch: { id: "15", name: "Urgut filiali" },
+    payment_date: minutesAgo(25),
+    createdAt: minutesAgo(25),
+  });
+
 export const CORRECTION_DEADLINE = daysFromNow(30);
 
 /** `GET finance/history/:id` — superadmin tafsiloti `correctable` bilan. */
@@ -150,6 +165,25 @@ export const correctionDetails = () => ({
       },
     },
   },
+  "finance/history/4540": {
+    ...branchToMainTransfer(),
+    correctable: {
+      allowed: true,
+      deadline: CORRECTION_DEADLINE,
+      window_days: 30,
+      edit_allowed: true,
+      root_history_id: "4540",
+      transfer: {
+        kind: "branch_payment",
+        variant: "branch",
+        payment_method: "cash",
+        amount: 15_000_000,
+        receiver: { cashbox_type: "branch", branch_id: "15", name: "Urgut filiali" },
+        courier: null,
+        market: null,
+      },
+    },
+  },
   "finance/history/3987": {
     ...lockedPayment(),
     correctable: {
@@ -174,9 +208,16 @@ export const correctionDetails = () => ({
   },
 });
 
-/** `/payments` sahifasi: KPI, grafik, tarix (besh to'lov) va tafsilotlar. */
+/** `/payments` sahifasi: KPI, grafik, tarix (olti to'lov) va tafsilotlar. */
 export const correctionPageData = () => {
-  const items = [branchToMarketTransfer(), courierPayment(), marketPayment(), movedCourierPayment(), lockedPayment()];
+  const items = [
+    branchToMarketTransfer(),
+    branchToMainTransfer(),
+    courierPayment(),
+    marketPayment(),
+    movedCourierPayment(),
+    lockedPayment(),
+  ];
   return {
     ...OVERVIEW_PAGE_DATA,
     "finance/history": { items, meta: { page: 1, limit: 10, total: items.length, totalPages: 1 } },

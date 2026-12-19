@@ -178,6 +178,50 @@ describe("FinanceHistoryDetailPopup — tuzatish pastki qismi (superadmin)", () 
     expect(dialog.textContent?.replace(/\s+/g, " ")).toContain("Pul Urgut filiali kassasiga qaytadi");
   });
 
+  const branchTransfer = {
+    kind: "branch_payment",
+    variant: "branch",
+    payment_method: "cash",
+    amount: 15_000_000,
+    receiver: { cashbox_type: "branch", branch_id: "15", name: "Urgut filiali" },
+    courier: null,
+    market: null,
+  };
+  const branchLegs: Array<[string, string, PaymentRow]> = [
+    [
+      "filial kassasi (chiqim)",
+      "Chiqim operatsiyasi",
+      { ...row, id: "20444", amount: 15_000_000, operation_type: "expense", source_type: "branch_to_main", cashbox_id: "20", cashbox_type: "branch", branch_leg: true },
+    ],
+    [
+      "asosiy kassa (kirim)",
+      "Kirim operatsiyasi",
+      { ...row, id: "20445", amount: 15_000_000, operation_type: "income", source_type: "branch_to_main" },
+    ],
+  ];
+  it.each(branchLegs)(
+    "⭐ 2026-12-19: «Filialdan bosh ofisga o'tkazma» — %s yozuvidan ikkala tugma, «Filial kassasi → Asosiy kassa»",
+    async (_label, dialogName, legRow) => {
+      state.byId[legRow.id] = {
+        ...legRow,
+        cashbox: { id: legRow.cashbox_id, cashbox_type: legRow.cashbox_type },
+        source_branch: { id: "15", name: "Urgut filiali" },
+        correctable: { ...allowed, edit_allowed: true, root_history_id: legRow.id, transfer: branchTransfer },
+      };
+      const { user } = open("superadmin", legRow);
+      const footer = footerOf(screen.getByRole("dialog", { name: dialogName }));
+      expect(buttonNames(footer)).toEqual(["Qaytarish", "Summani tahrirlash", "Yopish"]);
+
+      await user.click(within(footer).getByRole("button", { name: "Summani tahrirlash" }));
+      const dialog = await screen.findByRole("dialog", { name: "Summani tahrirlash" });
+      const text = dialog.textContent?.replace(/\s+/g, " ") ?? "";
+      expect(text).toContain(`#${legRow.id} · Filialdan bosh ofisga o'tkazma · Urgut filiali`);
+      expect(text).not.toContain("Kuryer");
+      expect(text.indexOf("Filial kassasi")).toBeGreaterThan(-1);
+      expect(text.indexOf("Filial kassasi")).toBeLessThan(text.indexOf("Asosiy kassa"));
+    },
+  );
+
   it("zanjir davomi (`root_history_id` ≠ id): «muddat birinchi to'lovdan (#4498)»", () => {
     withDetail({ ...allowed, root_history_id: "4498" }, "4522");
     open("superadmin", { ...row, id: "4522" });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildCorrectionTarget, correctionFooterState, deriveCorrectionShape } from "./target";
+import { buildCorrectionTarget, correctionFooterState, deletedCashboxSubject, deriveCorrectionShape } from "./target";
 
 /**
  * T6 N2 — tuzatiladigan to'lov va uning shakli `correctable.transfer` dan (ega qarori 2026-11-03 C2); `transfer`
@@ -86,6 +86,33 @@ describe("deriveCorrectionShape", () => {
       }),
     );
     expect(clickToMarket).toMatchObject({ kind: "clickToMarket", method: "click_to_market", courier: { name: "Jasur Tursunov" } });
+  });
+
+  it("2026-12-19: filialdan bosh ofisga o'tkazma — «Kuryer to'lovi» emas; o'chirilgan kassa — filialniki", () => {
+    const shape = deriveCorrectionShape(
+      target({
+        allowed: true,
+        transfer: transfer({
+          kind: "branch_payment",
+          variant: "branch",
+          payment_method: "click",
+          amount: 15000000,
+          receiver: { cashbox_type: "branch", branch_id: "15", name: "Urgut filiali" },
+          courier: null,
+        }),
+      }),
+    );
+    expect(shape).toEqual({
+      kind: "branchToMain",
+      receiver: "branch",
+      method: "click",
+      amount: 15000000,
+      courier: null,
+      market: null,
+      branch: { id: "15", name: "Urgut filiali" },
+    });
+    expect(deletedCashboxSubject(shape, "detail")).toBe("branch");
+    expect(deletedCashboxSubject(shape, "post")).toBe("cashboxOrCard");
   });
 
   it("`transfer` yo'q (eski backend) — umumiy: tur/qabul qiluvchi/nomlar yo'q, summa va usul oyoqdan", () => {
