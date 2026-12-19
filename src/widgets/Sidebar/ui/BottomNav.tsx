@@ -6,6 +6,7 @@ import { useSelector } from "react-redux";
 import { Menu, ScanLine, type LucideIcon } from "lucide-react";
 import type { RootState } from "../../../app/config/store";
 import { preloadRoute } from "../../../app/lib/routePreload";
+import { MENU_NAVIGATION } from "../../../shared/lib/navigationHistory";
 import { cx } from "../../../shared/lib/cx";
 import { openScanner, UNIVERSAL_SCANNER_PATH } from "../../../shared/lib/scanner/scannerHost";
 import { getActiveScanTarget, useActiveScanTarget } from "../../../shared/lib/scanner/scanTargets";
@@ -251,6 +252,7 @@ const BottomNav = () => {
                         <Link
                             key={entry.key}
                             to={entry.to}
+                            state={MENU_NAVIGATION}
                             aria-current={isActive ? "page" : undefined}
                             aria-label={
                                 scanTarget
@@ -284,6 +286,7 @@ const BottomNav = () => {
                     <Link
                         key={entry.key}
                         to={entry.to}
+                        state={MENU_NAVIGATION}
                         aria-current={isActive ? "page" : undefined}
                         aria-label={
                             count

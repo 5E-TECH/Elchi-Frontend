@@ -29,6 +29,11 @@
   "header": {
     "label": "Yuqori panel",
     "openMenu": "Menyuni ochish",
+    "history": {
+      "label": "Sahifalar tarixi",
+      "back": "Orqaga",
+      "forward": "Oldinga"
+    },
     "scan": "Skanerlash",
     "search": {
       "label": "Global qidiruv",

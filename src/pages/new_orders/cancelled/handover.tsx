@@ -1,11 +1,13 @@
 // dizayn-v2: (maket yo'q) superadmin-neworders-cancelled-handover
-import { memo, useCallback, useId, useMemo, useState } from "react";
+import { memo, useCallback, useId, useMemo } from "react";
 import { PackageX, RotateCcw, UserRound } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom";
 import { useCancelledHandoverBatch } from "../../../entities/orders/cancelledHandovers";
 import type { OrderListItem } from "../../../entities/order/types/order";
 import { formatMoneyLocalized, formatNumberLocalized } from "../../../shared/lib/formatMoney";
+import { useReturnNavigate } from "../../../shared/lib/navigationHistory";
+import { useUrlSort } from "../../../shared/lib/urlState";
 import {
   Button,
   Card,
@@ -13,10 +15,10 @@ import {
   PageHeader,
   QueryBoundary,
   Skeleton,
-  type DataTableSort,
 } from "../../../shared/ui/primitives";
 import {
   DEFAULT_MARKET_ORDERS_SORT,
+  MARKET_ORDERS_SORT_KEY,
   sortMarketOrders,
   type MarketOrder,
 } from "../components/marketOrders/marketOrdersModel";
@@ -40,10 +42,10 @@ const CancelledHandoverBatch = () => {
   const language = i18n.resolvedLanguage ?? i18n.language;
   const { batchId = "" } = useParams();
   const location = useLocation();
-  const navigate = useNavigate();
+  const returnTo = useReturnNavigate();
   const titleId = useId();
   const query = useCancelledHandoverBatch(batchId);
-  const [sort, setSort] = useState<DataTableSort | null>(DEFAULT_MARKET_ORDERS_SORT);
+  const [sort, setSort] = useUrlSort("sort", DEFAULT_MARKET_ORDERS_SORT, [MARKET_ORDERS_SORT_KEY]);
 
   // Ro'yxatdagi filtrlar (qidiruv, sana, sahifa) bilan qaytish.
   const fromSearch = (location.state as { fromSearch?: unknown } | null)?.fromSearch;
@@ -72,7 +74,7 @@ const CancelledHandoverBatch = () => {
             title={t("cancelled.batch.notFoundTitle")}
             description={t("cancelled.batch.notFoundDescription")}
             action={
-              <Button variant="secondary" onClick={() => navigate(backTo)}>
+              <Button variant="secondary" onClick={() => returnTo(backTo)}>
                 {t("cancelled.batch.backToList")}
               </Button>
             }

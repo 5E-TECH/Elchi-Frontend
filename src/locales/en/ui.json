@@ -29,6 +29,11 @@
   "header": {
     "label": "Top bar",
     "openMenu": "Open menu",
+    "history": {
+      "label": "Page history",
+      "back": "Back",
+      "forward": "Forward"
+    },
     "scan": "Scan",
     "search": {
       "label": "Global search",

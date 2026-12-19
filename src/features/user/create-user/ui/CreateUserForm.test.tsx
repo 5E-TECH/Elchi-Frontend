@@ -249,7 +249,7 @@ describe("CreateUserForm — «To'lov kuni» 1–30 ro'yxati (ega qarori 2026-10
       payment_day: 15,
     });
     expect(await screen.findByText("Admin yaratish")).toBeInTheDocument();
-    expect(mocks.navigate).toHaveBeenCalledWith(-1);
+    expect(mocks.navigate).toHaveBeenCalledWith("/all-users");
   });
 
   it("kun tanlanmasa — ishga kirgan kundan olinadi (2026-12-07 → 7), xatosiz yuboriladi", async () => {
@@ -815,7 +815,7 @@ describe("CreateUserForm — «Investor» (BeePost naqshi; maket yo'q — eng ya
       invested_at: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
     });
     expect(await screen.findByText("Investor yaratildi")).toBeInTheDocument();
-    expect(mocks.navigate).toHaveBeenCalledWith(-1);
+    expect(mocks.navigate).toHaveBeenCalledWith("/all-users");
   });
 
   it("⭐ «Ulush (%)» (BeePost formasi) — `share_percent` login so'rovida; sana maydoni «Investorlik sanasi»", async () => {
@@ -918,7 +918,7 @@ describe("CreateUserForm — «Investor» (BeePost naqshi; maket yo'q — eng ya
     await fillInvestor(user, container);
     await save(user);
 
-    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith(-1));
+    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith("/all-users"));
     expect(mocks.createInvestorUser).toHaveBeenCalledTimes(1);
     expect(mocks.createInvestment).not.toHaveBeenCalled();
   });
@@ -939,7 +939,7 @@ describe("CreateUserForm — «Investor» (BeePost naqshi; maket yo'q — eng ya
       screen.getByText("Investor va uning logini yaratildi, lekin boshlang'ich kapital saqlanmadi"),
     ).toBeInTheDocument();
     expect(await screen.findByText("Investor yaratildi")).toBeInTheDocument();
-    expect(mocks.navigate).toHaveBeenCalledWith(-1);
+    expect(mocks.navigate).toHaveBeenCalledWith("/all-users");
   });
 
   it("409 (telefon band) — telefon ostida, sahifada qoladi", async () => {

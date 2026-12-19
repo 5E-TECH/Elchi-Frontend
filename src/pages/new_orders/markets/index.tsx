@@ -1,5 +1,5 @@
 // dizayn-v2: superadmin-neworders-markets, admin-neworders-markets, manager-new-orders-markets, registrator-new-orders-markets
-import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useMemo, type ReactNode } from "react";
 import { ChevronRight, Inbox, SearchX } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
@@ -8,6 +8,7 @@ import type { RootState } from "../../../app/config/store";
 import { useOrders } from "../../../entities/orders";
 import { formatMoneyLocalized, formatNumberLocalized } from "../../../shared/lib/formatMoney";
 import { formatPhone } from "../../../shared/lib/formatPhone";
+import { useUrlSearch, useUrlSort } from "../../../shared/lib/urlState";
 import {
   Button,
   Card,
@@ -33,6 +34,7 @@ import NewOrdersTabs from "../ui/NewOrdersTabs";
 
 /** Maketdagidek: buyurtmasi ko'p market tepada (`aria-sort="descending"`). */
 const DEFAULT_SORT: DataTableSort = { key: "orders", direction: "desc" };
+const SORT_COLUMNS = ["name", "orders", "received", "amount"] as const;
 
 /**
  * Qatordagi «ochish» havolasi — `IconButton size="sm"` (ghost) ko'rinishida, lekin `<a>`: route'ga olib boradi
@@ -65,8 +67,9 @@ const Markets = () => {
   // Maketlarda matn rolga qarab: superadmin/admin — xulosa «Bugun:» siz, havola «{nom} ni ochish»;
   // menejer va registrator (har filial turida) — «Bugun: …» va «{nom} buyurtmalarini ochish».
   const isAdmin = role === "superadmin" || role === "admin";
-  const [search, setSearch] = useState("");
-  const [sort, setSort] = useState<DataTableSort | null>(DEFAULT_SORT);
+  // Qidiruv va saralash URL'da: market ichiga kirib qaytganda saqlanadi.
+  const { text: search, setText: setSearch, commit: commitSearch } = useUrlSearch();
+  const [sort, setSort] = useUrlSort("sort", DEFAULT_SORT, SORT_COLUMNS);
 
   useEffect(() => {
     if (!isMarketRole || !marketId) return;
@@ -288,7 +291,7 @@ const Markets = () => {
         title={t("markets.noMatchTitle")}
         description={t("markets.noMatchDescription")}
         action={
-          <Button variant="secondary" onClick={() => setSearch("")}>
+          <Button variant="secondary" onClick={() => commitSearch("")}>
             {t("markets.clearSearch")}
           </Button>
         }
@@ -304,6 +307,7 @@ const Markets = () => {
           mode="search"
           value={search}
           onValueChange={setSearch}
+          onClear={() => commitSearch("")}
           placeholder={t("markets.searchPlaceholder")}
           aria-label={t("markets.searchLabel")}
           className="max-w-[480px] flex-[1_1_320px]"

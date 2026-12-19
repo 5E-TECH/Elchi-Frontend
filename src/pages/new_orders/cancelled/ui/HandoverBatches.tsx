@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, type ReactNode } from "react";
 import { ChevronRight, PackageCheck, SearchX, UserRound } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router-dom";
@@ -10,6 +10,7 @@ import {
 import { cx } from "../../../../shared/lib/cx";
 import { formatMoneyLocalized, formatNumberLocalized } from "../../../../shared/lib/formatMoney";
 import { formatPhone } from "../../../../shared/lib/formatPhone";
+import { useUrlSearch } from "../../../../shared/lib/urlState";
 import { scrollShellContentToTop } from "../../../../shared/lib/usePagination";
 import {
   Button,
@@ -25,6 +26,7 @@ import {
   formatDayDots,
   formatTashkentTime,
   groupHandoverBatchesByDay,
+  HANDED_SEARCH_PARAM,
   handoverMarketName,
   shiftDay,
   tashkentDayOf,
@@ -34,6 +36,7 @@ import { HandoverMethodBadges } from "./HandoverMethodBadges";
 
 const STRONG = <strong className="font-semibold text-text" />;
 const SEARCH_DEBOUNCE_MS = 350;
+const RESETS_PAGE = ["page"] as const;
 
 const CARD =
   "group flex h-full flex-col rounded-[14px] border border-border bg-surface px-4 py-3.5 shadow-xs " +
@@ -55,19 +58,13 @@ export const HandoverBatches = ({ query, filters }: Props) => {
   const number = useCallback((value: number) => formatNumberLocalized(value, { language }), [language]);
   const money = useCallback((value: number) => formatMoneyLocalized(value, { language }), [language]);
 
-  // Qidiruv: yozilayotganda har harfga so'rov ketmasin.
-  const { search, setSearch } = filters;
-  const [input, setInput] = useState(search);
-  useEffect(() => {
-    if (input.trim() === search) return;
-    const id = window.setTimeout(() => setSearch(input), SEARCH_DEBOUNCE_MS);
-    return () => window.clearTimeout(id);
-  }, [input, search, setSearch]);
-
-  const clearSearch = () => {
-    setInput("");
-    setSearch("");
-  };
+  // Qidiruv: yozilayotganda har harfga so'rov ketmasin. Qiymat `useHandedFilters` o'qiydigan URL kalitida.
+  const { text: input, value: search, setText: setInput, commit } = useUrlSearch({
+    param: HANDED_SEARCH_PARAM,
+    resets: RESETS_PAGE,
+    delay: SEARCH_DEBOUNCE_MS,
+  });
+  const clearSearch = () => commit("");
 
   const data = query.data;
 

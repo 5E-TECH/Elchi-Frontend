@@ -43,6 +43,7 @@ import {
   canViewCourierHoldPage,
 } from "./access";
 import { useResetInputsOnPathChange } from "../../shared/lib/useResetInputsOnPathChange";
+import { useNavigationHistoryTracker } from "../../shared/lib/navigationHistory";
 import { RUNTIME_ERROR_PATH } from "../../shared/lib/runtimeError";
 import ErrorBoundary from "../../shared/ui/ErrorBoundary";
 // MO-3: market operatori qobiqda faqat yaratadi — qaysi bola yo'l ochiq (sof funksiya, testlanadi).
@@ -442,6 +443,7 @@ const NewOrdersMarketAccessEntry = ({ children }: { children: ReactNode }) => {
 
 const AppRouter = () => {
   useResetInputsOnPathChange();
+  useNavigationHistoryTracker();
   const { pathname } = useLocation();
   const isSignedIn = useSelector((state: RootState) => state.user.isAuthenticated);
   const standaloneErrorPage = standaloneErrorPageFor(pathname);

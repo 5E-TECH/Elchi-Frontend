@@ -7,6 +7,7 @@ import {
   type HandoverBatchesParams,
 } from "../../../entities/orders/cancelledHandovers";
 import { getThisMonthRange, type ISODateRange } from "../../../shared/lib/dateRange";
+import { useUrlWriter } from "../../../shared/lib/urlState";
 import { usePagination } from "../../../shared/lib/usePagination";
 
 /**
@@ -102,7 +103,8 @@ export const groupHandoverBatchesByDay = (items: readonly HandoverBatch[]): Hand
 
 /** «Topshirilgan» filtrlari (URL) va so'rov parametrlari. `index` (tab soni) va ro'yxat bitta manbadan o'qiydi. */
 export const useHandedFilters = () => {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
+  const writeUrl = useUrlWriter();
   const { page, limit, setPage, setLimit } = usePagination({
     key: "cancelledHandovers",
     defaultLimit: HANDOVER_BATCH_DEFAULT_LIMIT,
@@ -125,25 +127,16 @@ export const useHandedFilters = () => {
   /** Filtr o'zgarsa — 1-sahifa. */
   const update = useCallback(
     (patch: Record<string, string | null>) =>
-      setSearchParams(
-        (prev) => {
-          const next = new URLSearchParams(prev);
-          for (const [key, value] of Object.entries(patch)) {
-            if (value) next.set(key, value);
-            else next.delete(key);
-          }
-          next.delete("page");
-          return next;
-        },
-        { replace: true },
-      ),
-    [setSearchParams],
+      writeUrl((params) => {
+        for (const [key, value] of Object.entries(patch)) {
+          if (value) params.set(key, value);
+          else params.delete(key);
+        }
+        params.delete("page");
+      }),
+    [writeUrl],
   );
 
-  const setSearch = useCallback(
-    (value: string) => update({ [HANDED_SEARCH_PARAM]: value.trim() || null }),
-    [update],
-  );
   const setRange = useCallback(
     (next: ISODateRange) =>
       update({
@@ -153,7 +146,7 @@ export const useHandedFilters = () => {
     [update],
   );
 
-  return { params, search, range, page, limit, setPage, setLimit, setSearch, setRange };
+  return { params, search, range, page, limit, setPage, setLimit, setRange };
 };
 
 export type HandedFilters = ReturnType<typeof useHandedFilters>;

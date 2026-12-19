@@ -1,5 +1,5 @@
 // dizayn-v2: courier-orders-pending, courier-orders-all, courier-orders-cancelled, courier-orders-action-approval-pending
-import { memo, useMemo, useState, type ReactNode } from "react";
+import { memo, useMemo, type ReactNode } from "react";
 import { Clock, Copy, RotateCcw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -28,6 +28,7 @@ import { formatMoneyLocalized } from "../../../../../../shared/lib/formatMoney";
 import { formatPhone, toTelHref } from "../../../../../../shared/lib/formatPhone";
 import { notify } from "../../../../../../shared/lib/notify";
 import { digitsContain } from "../../../../../../shared/lib/searchMatch";
+import { useUrlSort } from "../../../../../../shared/lib/urlState";
 import MatchHighlight from "../../../../../../shared/ui/MatchHighlight";
 import {
   Badge,
@@ -93,6 +94,7 @@ export type CourierOrdersTableProps = {
 };
 
 const DEFAULT_SORT: DataTableSort = { key: "createdAt", direction: "desc" };
+const SORT_COLUMNS = ["createdAt", "total_price"] as const;
 
 /**
  * `.el-iconbtn.el-iconbtn-lg` — kartadagi qo'ng'iroq: raqam bitta — `<a href="tel:">`, ikkita — raqam tanlash menyusi
@@ -162,7 +164,7 @@ const CourierOrdersTable = ({
   const { t, i18n } = useTranslation("orders");
   const language = i18n.language;
   const isPhone = useIsPhone();
-  const [sort, setSort] = useState<DataTableSort | null>(DEFAULT_SORT);
+  const [sort, setSort] = useUrlSort("sort", DEFAULT_SORT, SORT_COLUMNS);
   const rows = useMemo(() => sortCourierOrders(orders, sort), [orders, sort]);
   const withActions = variant !== "cancelled";
 

@@ -12,11 +12,15 @@ import { useLocation, useNavigationType } from "react-router-dom";
  * - Faqat `?search` o'zgarsa (tab, filtr, sahifa raqami) — skroll JOYIDA qoladi:
  *   ro'yxat ustidagi filtrni bosgan foydalanuvchi sahifa boshiga otilmaydi.
  * - «Orqaga» / «Oldinga» (POP) — shu tarix yozuvining oldingi skroll joyi
- *   tiklanadi (ma'lumot hali yuklanayotgan bo'lsa ~1 s davomida kontent
- *   o'sishini kutib qayta urinadi; foydalanuvchi o'zi aylantirsa — to'xtaydi).
- *   Joy saqlanmagan bo'lsa — tepaga.
+ *   tiklanadi (ma'lumot hali yuklanayotgan bo'lsa ~3 s davomida kontent
+ *   o'sishini kutib qayta urinadi; foydalanuvchi o'zi aylantirsa, bossa yoki
+ *   tugma bossa — to'xtaydi). Joy saqlanmagan bo'lsa — tepaga.
+ * - Filtr yoki sahifa raqami URL'ni `replace` qilsa yozuv yangi `key` oladi —
+ *   skroll joyi yangi `key` ga ko'chadi (aks holda «Orqaga» tepaga otardi).
  */
-const RESTORE_WINDOW_MS = 1000;
+const RESTORE_WINDOW_MS = 3000;
+/** Foydalanuvchi o'zi boshqara boshladi — tiklash uni ortga tortmasin. */
+const USER_EVENTS = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
 
 /** Tarix yozuvi (`location.key`) → `<main>` skroll joyi. Sessiya davomida xotirada. */
 const savedPositions = new Map<string, number>();
@@ -43,7 +47,11 @@ export const useShellScroll = (scrollRef: RefObject<HTMLElement | null>) => {
     const pathChanged = previousPathRef.current !== location.pathname;
     previousPathRef.current = location.pathname;
     const element = scrollRef.current;
-    if (!pathChanged || !element) return undefined;
+    if (!element) return undefined;
+    if (!pathChanged) {
+      if (navigationType === "REPLACE") savedPositions.set(location.key, element.scrollTop);
+      return undefined;
+    }
 
     const saved = navigationType === "POP" ? savedPositions.get(location.key) : undefined;
     element.scrollTop = 0;
@@ -64,12 +72,10 @@ export const useShellScroll = (scrollRef: RefObject<HTMLElement | null>) => {
       frame = window.requestAnimationFrame(attempt);
     };
     attempt();
-    element.addEventListener("wheel", stop, { passive: true, once: true });
-    element.addEventListener("touchstart", stop, { passive: true, once: true });
+    USER_EVENTS.forEach((type) => element.addEventListener(type, stop, { passive: true, once: true }));
     return () => {
       stop();
-      element.removeEventListener("wheel", stop);
-      element.removeEventListener("touchstart", stop);
+      USER_EVENTS.forEach((type) => element.removeEventListener(type, stop));
     };
   }, [location.key, location.pathname, navigationType, scrollRef]);
 };
