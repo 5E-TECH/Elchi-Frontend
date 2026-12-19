@@ -5,7 +5,7 @@ import {
   markDocument,
   mockBranchAddEmployeeApi,
   openAddEmployee,
-  spaNavigate,
+  openCreateCourier,
 } from "./support/branchAddEmployee";
 import { expectToast } from "./support/toast";
 
@@ -31,10 +31,7 @@ test.describe("Filial «Xodim qo'shish» — yangi xodim darhol — 1440px", () 
     await expect(dialog).toBeHidden();
 
     // 2) Yangi kuryer (ilova ichida o'tib).
-    await spaNavigate(page, "/all-users/create-user?role=courier");
-    const form = page.getByRole("form", { name: /Kuryer/ });
-    await expect(form).toBeVisible({ timeout: 30_000 });
-    await form.locator('input[name="fullName"]').fill("Lola Kuryerova");
+    const form = await openCreateCourier(page, "Lola Kuryerova");
     await form.locator('input[name="phone"]').fill("901112233");
     // aidsxJ2H: sukut — «Tizim yaratsin va SMS yuborsin»; bu oqim — qo'lda parol (avvalgi xulq).
     // Ega qarori 2026-11-02: parolda katta va kichik harf, raqam (kamida 6 belgi).
@@ -47,8 +44,10 @@ test.describe("Filial «Xodim qo'shish» — yangi xodim darhol — 1440px", () 
     await expectToast(page, /Kuryer/, { tone: "success" });
     expect(mock.creates).toHaveLength(1);
 
-    // 3) Forma `navigate(-1)` — filial sahifasiga qaytadi; oyna yangi kuryerni ko'rsatadi. Soat to'xtatilgan — kesh
+    // 3) Forma bitta qadam orqaga — ro'yxatga qaytadi, undan orqaga — filial; oyna yangi kuryerni ko'rsatadi. Soat to'xtatilgan — kesh
     //    o'z-o'zidan eskirmaydi, qayta GET faqat POST dan keyingi invalidatsiyadan.
+    await expect(page).toHaveURL(/\/all-users$/);
+    await page.goBack();
     await expect(page).toHaveURL(new RegExp(`/branches/${BRANCH.id}$`));
     const getsAfterPost = mock.usersGets();
     dialog = await openAddEmployee(page);
