@@ -170,7 +170,7 @@ const NotificationsPage = () => {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const confirmDelete = useDeleteNotificationConfirm();
   const confirmToggle = useToggleNotificationConfirm();
-  const { getName, options: marketOptions } = useNotificationMarkets();
+  const { getName, options: marketOptions } = useNotificationMarkets(true, { inactiveNames: true });
 
   const filtered = Boolean(marketFilter) || statusFilter !== "all";
   const query = useNotifications(

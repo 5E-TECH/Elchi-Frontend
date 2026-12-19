@@ -127,6 +127,29 @@ describe("NotificationsPage — Telegram guruhlari", () => {
     expect(api.get).toHaveBeenCalledWith("notifications", { params: { page: 1, limit: 10 } });
   });
 
+  it("2026-12-19 FE-14: nofaol marketning guruhi nomi bilan (tanlovda esa faqat faollar)", async () => {
+    const user = userEvent.setup();
+    api.get.mockImplementation((url: string, config?: { params?: Record<string, unknown> }) => {
+      if (url === "notifications") {
+        return Promise.resolve({
+          data: { data: { items: GROUPS, meta: { total: 2, page: 1, limit: 10 } } },
+        });
+      }
+      if (url === "markets") {
+        const inactive = config?.params?.status === "inactive";
+        const items = inactive ? MARKETS.filter((m) => m.id === 27) : MARKETS.filter((m) => m.id !== 27);
+        return Promise.resolve({ data: { data: { items } } });
+      }
+      return Promise.resolve({ data: {} });
+    });
+    renderWithProviders(<NotificationsPage />);
+    const table = await screen.findByRole("table", { name: "Ulangan Telegram guruhlari" });
+    expect(await within(table).findByText("Nur Elektronika")).toBeInTheDocument();
+    await user.click(screen.getByRole("combobox", { name: "Market" }));
+    expect(await screen.findByRole("option", { name: /Bahor Kiyim/ })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /Nur Elektronika/ })).not.toBeInTheDocument();
+  });
+
   it("2026-12-19 FE-13: «Nofaol» va market filtri serverga ketadi, sahifa 1 ga qaytadi", async () => {
     const user = userEvent.setup();
     renderWithProviders(<NotificationsPage />);
