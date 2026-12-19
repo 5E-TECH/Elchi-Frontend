@@ -19,9 +19,11 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { useInboxList, useUnreadCount } from "../../../entities/notification-inbox/api/useInbox";
 import type { InboxNotification, NotificationCategory } from "../../../entities/notification-inbox/model/types";
+import { toInAppLink } from "../../../entities/notification-inbox/lib/inAppLink";
 import { useMarkAllInboxRead, useMarkInboxRead } from "../../../features/notification-inbox/api/useInboxMutations";
 import { cx } from "../../../shared/lib/cx";
 import { formatDateTimeLocalized } from "../../../shared/lib/formatDateTime";
+import { notify } from "../../../shared/lib/notify";
 import { useFocusTrap } from "../../../shared/lib/useFocusTrap";
 import { Badge, Button, IconButton, buttonClasses } from "../../../shared/ui/primitives";
 import { useDismiss } from "../model/useDismiss";
@@ -78,7 +80,7 @@ const NotificationRow = ({
   return (
     <li className="flex border-b border-border last:border-b-0">
       <Link
-        to={notification.link || "/inbox"}
+        to={toInAppLink(notification.link)}
         onClick={() => onOpen(notification)}
         className={cx(
           // Panel `overflow-hidden`: fokus halqasi qator ichida (`!` — global `:focus-visible` qatlamsiz).
@@ -127,7 +129,7 @@ const NotificationRow = ({
 const NotificationsPanel = ({ variant, titleId, onClose }: PanelProps) => {
   const { t } = useTranslation(["ui", "notifications"]);
   const sheet = variant === "sheet";
-  const { data, isLoading, isError } = useInboxList({ page: 1, limit: PREVIEW_LIMIT });
+  const { data, isLoading, isError, isFetching, refetch } = useInboxList({ page: 1, limit: PREVIEW_LIMIT });
   const markAll = useMarkAllInboxRead();
   const markRead = useMarkInboxRead();
   const items = data?.items ?? [];
@@ -140,7 +142,11 @@ const NotificationsPanel = ({ variant, titleId, onClose }: PanelProps) => {
   };
 
   // Xato panelning o'zida (`role="alert"`) — antd statik `message` emas (3-bosqichda `notify()` keladi).
-  const onMarkAll = () => markAll.mutate();
+  // (2026-12-19 FE-18) Muvaffaqiyat /inbox dagi kabi toast bilan — qo'ng'iroqchada jim qolardi.
+  const onMarkAll = () =>
+    markAll.mutate(undefined, {
+      onSuccess: () => notify.success(t("notifications:markAllReadSuccess")),
+    });
   const markAllError = markAll.isError ? (
     <p role="alert" className="m-0 shrink-0 border-b border-border px-4 py-2 text-[13px] text-danger-fg">
       {t("notifications:markAllReadError")}
@@ -163,10 +169,14 @@ const NotificationsPanel = ({ variant, titleId, onClose }: PanelProps) => {
       </div>
     );
   } else if (isError) {
+    // (FE-18) Xato holatida «Qayta urinish» — avval faqat matn edi, panelni yopib ochish kerak edi.
     list = (
-      <p role="status" className="m-0 px-4 py-6 text-center text-[13px] text-text-muted">
-        {t("ui:header.notifications.error")}
-      </p>
+      <div role="status" className="flex flex-col items-center gap-2 px-4 py-6 text-center">
+        <span className="text-[13px] text-text-muted">{t("ui:header.notifications.error")}</span>
+        <Button variant="secondary" size="sm" loading={isFetching} onClick={() => void refetch()}>
+          {t("ui:header.notifications.retry")}
+        </Button>
+      </div>
     );
   } else if (items.length === 0) {
     list = (

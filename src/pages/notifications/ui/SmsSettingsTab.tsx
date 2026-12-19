@@ -14,6 +14,7 @@ import {
   type SmsAccount,
 } from "../../../entities/sms";
 import { getBackendErrorMessage } from "../../../shared/lib/backendError";
+import { cx } from "../../../shared/lib/cx";
 import { formatMoneyLocalized, formatNumberLocalized } from "../../../shared/lib/formatMoney";
 import {
   Badge,
@@ -60,6 +61,29 @@ const KvRow = ({
   </>
 );
 
+/** Kunlik kvota: «N / M ta» va chiziq (2026-12-19 BE-28: umumiy, reklama, OTP — bir xil ko'rinish). */
+const QuotaBar = ({ used, cap }: { used: number; cap: number }) => {
+  const { t, i18n } = useTranslation("sms");
+  const language = i18n.resolvedLanguage ?? i18n.language;
+  const num = (value: number) => formatNumberLocalized(value, { language });
+  const percent = cap > 0 ? (used / cap) * 100 : 0;
+  return (
+    <span className="flex min-w-0 flex-col gap-1.5">
+      <span className="font-semibold tabular-nums">{t("settings.usedToday", { used: num(used), cap: num(cap) })}</span>
+      <span
+        role="img"
+        aria-label={t("settings.usedAria", { value: num(Math.round(percent)) })}
+        className="block h-1.5 max-w-[240px] overflow-hidden rounded-full bg-sunken"
+      >
+        <span
+          className={cx("block h-full rounded-full", percent >= 100 ? "bg-danger" : "bg-action")}
+          style={{ width: `${Math.min(percent, 100)}%` }}
+        />
+      </span>
+    </span>
+  );
+};
+
 /**
  * SMS SOZLAMALARI, dizayn v2 — maket `superadmin-notifications-sms-settings`.
  *
@@ -93,7 +117,6 @@ const SmsSettingsTab = () => {
   });
   const [consentFeedback, setConsentFeedback] = useState<Feedback>(null);
 
-  const num = (value: number) => formatNumberLocalized(value, { language });
   const providerLabel = (provider: string) =>
     t(`settings.providers.${provider}`, { defaultValue: provider });
   const profileLabel = (profile: string) =>
@@ -214,32 +237,19 @@ const SmsSettingsTab = () => {
                   <KvRow label={t("settings.otpAccount")} sub={t("settings.otpAccountSub")}>
                     {configured(s.otp_account)}
                   </KvRow>
-                  <KvRow label={t("settings.today")}>
-                    <span className="flex min-w-0 flex-col gap-1.5">
-                      <span className="font-semibold tabular-nums">
-                        {t("settings.usedToday", {
-                          used: num(s.used_today),
-                          cap: num(s.daily_cap),
-                        })}
-                      </span>
-                      <span
-                        role="img"
-                        aria-label={t("settings.usedAria", {
-                          value: num(
-                            s.daily_cap > 0 ? Math.round((s.used_today / s.daily_cap) * 100) : 0,
-                          ),
-                        })}
-                        className="block h-1.5 max-w-[240px] overflow-hidden rounded-full bg-sunken"
-                      >
-                        <span
-                          className="block h-full rounded-full bg-action"
-                          style={{
-                            width: `${s.daily_cap > 0 ? Math.min((s.used_today / s.daily_cap) * 100, 100) : 0}%`,
-                          }}
-                        />
-                      </span>
-                    </span>
+                  <KvRow label={t("settings.today")} sub={t("settings.todaySub")}>
+                    <QuotaBar used={s.used_today} cap={s.daily_cap} />
                   </KvRow>
+                  {typeof s.promo_used_today === "number" && typeof s.promo_daily_cap === "number" ? (
+                    <KvRow label={t("settings.promoToday")} sub={t("settings.promoTodaySub")}>
+                      <QuotaBar used={s.promo_used_today} cap={s.promo_daily_cap} />
+                    </KvRow>
+                  ) : null}
+                  {typeof s.otp_used_today === "number" && typeof s.otp_daily_cap === "number" ? (
+                    <KvRow label={t("settings.otpToday")} sub={t("settings.otpTodaySub")}>
+                      <QuotaBar used={s.otp_used_today} cap={s.otp_daily_cap} />
+                    </KvRow>
+                  ) : null}
                   <KvRow label={t("settings.quietHoursLabel")}>
                     <span className="font-semibold tabular-nums">
                       {t("settings.quietHours", {

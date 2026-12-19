@@ -346,6 +346,25 @@ describe("Header notifications bell", () => {
     expect(document.querySelector(".ant-message")).toBeNull();
   });
 
+  it("2026-12-19 FE-18: ro'yxat yuklanmasa — «Qayta urinish» qayta so'raydi", async () => {
+    const user = userEvent.setup();
+    const base = mocks.get.getMockImplementation()!;
+    let failures = 1;
+    mocks.get.mockImplementation(async (url: string, ...rest: unknown[]) => {
+      if (url === "notifications/inbox" && failures > 0) {
+        failures -= 1;
+        throw Object.assign(new Error("Network Error"), { code: "ERR_NETWORK" });
+      }
+      return base(url, ...(rest as []));
+    });
+    mocks.inbox = [notification("9")];
+    renderHeader();
+    await user.click(await screen.findByRole("button", { name: /^Bildirishnomalar/ }));
+    const panel = screen.getByRole("dialog", { name: "Bildirishnomalar" });
+    await user.click(await within(panel).findByRole("button", { name: "Qayta urinish" }));
+    expect(await within(panel).findByRole("link", { name: /Xabar 9/ })).toBeInTheDocument();
+  });
+
   it("fits a short window: the panel height is bounded and only the list scrolls", async () => {
     const user = userEvent.setup();
     mocks.inbox = [notification("1")];

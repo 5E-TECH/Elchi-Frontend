@@ -15,8 +15,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
-import type { InboxNotification, NotificationCategory } from "../../../entities/notification-inbox";
+import { Link } from "react-router-dom";
+import { toInAppLink, type InboxNotification, type NotificationCategory } from "../../../entities/notification-inbox";
 import { useDeleteInboxNotification, useMarkInboxRead } from "../../../features/notification-inbox";
 import { cx } from "../../../shared/lib/cx";
 import { formatDateTimeLocalized } from "../../../shared/lib/formatDateTime";
@@ -60,7 +60,6 @@ const STAT_ICON =
  */
 const NotificationInboxItem = ({ notification, preview = false }: NotificationInboxItemProps) => {
   const { t } = useTranslation("notifications");
-  const navigate = useNavigate();
   const markRead = useMarkInboxRead();
   const deleteNotification = useDeleteInboxNotification();
   const confirm = useConfirm();
@@ -92,14 +91,14 @@ const NotificationInboxItem = ({ notification, preview = false }: NotificationIn
     if (ok) notify.success(t("deleteSuccess"));
   };
 
+  // (FE-8) Havola qo'ng'iroqcha bilan bir xil qoida bilan tekshiriladi; bor bo'lsa — haqiqiy `<a>`
+  // (yangi tabda ochsa bo'ladi), yo'q yoki yaroqsiz bo'lsa — faqat «o'qildi».
+  const link = toInAppLink(notification.link, null);
   const handleOpen = () => {
     if (isUnread) {
       // Best-effort: opening a notification marks it read, but navigation
       // should not be blocked if that write fails.
       markRead.mutate({ id: notification.id, read: true });
-    }
-    if (notification.link) {
-      navigate(notification.link);
     }
   };
 
@@ -158,12 +157,22 @@ const NotificationInboxItem = ({ notification, preview = false }: NotificationIn
       <span aria-hidden="true" className={cx(STAT_ICON, "bg-sunken max-md:hidden")}>
         <Icon size={20} />
       </span>
-      <Pressable
-        onClick={handleOpen}
-        className="flex min-w-0 flex-1 flex-col gap-1 rounded-md text-left"
-      >
-        {content}
-      </Pressable>
+      {link ? (
+        <Link
+          to={link}
+          onClick={handleOpen}
+          className="flex min-w-0 flex-1 flex-col gap-1 rounded-md text-left text-text no-underline"
+        >
+          {content}
+        </Link>
+      ) : (
+        <Pressable
+          onClick={handleOpen}
+          className="flex min-w-0 flex-1 flex-col gap-1 rounded-md text-left"
+        >
+          {content}
+        </Pressable>
+      )}
       <div className="flex flex-none items-center gap-1">
         {isUnread ? (
           <IconButton

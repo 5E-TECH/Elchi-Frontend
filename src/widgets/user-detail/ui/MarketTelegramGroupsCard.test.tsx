@@ -26,7 +26,6 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../../../entities/notification/api/notificationApi", () => ({
   getNotifications: (params: NotificationParams) => mocks.getNotifications(params),
   getMyTelegramGroups: () => mocks.getMyTelegramGroups(),
-  getNotificationById: vi.fn(),
 }));
 
 vi.mock("../../../features/telegram-link/api/telegramLinkApi", async (importOriginal) => ({

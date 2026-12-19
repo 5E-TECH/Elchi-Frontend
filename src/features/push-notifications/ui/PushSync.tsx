@@ -4,6 +4,7 @@ import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useSettings } from "../../../entities/settings";
+import { toInAppLink } from "../../../entities/notification-inbox";
 import { queryKeys } from "../../../shared/config/queryKeys";
 import type { RootState } from "../../../app/config/store";
 import {
@@ -40,9 +41,6 @@ interface PushPayload {
   tag?: string | null;
 }
 
-/** Faqat ilova ichidagi yo'l — tashqi havola toastdan ochilmaydi. */
-const safeLink = (link: string | null | undefined) =>
-  typeof link === "string" && link.startsWith("/") && !link.startsWith("//") ? link : "/inbox";
 const PushSync = () => {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -62,7 +60,7 @@ const PushSync = () => {
         const payload = ((event.data as { payload?: PushPayload }).payload ?? {}) as PushPayload;
         // Yashirin tab ko'rsatmaydi: u holda SW tizim bildirishnomasini o'zi chiqargan.
         if (payload.title && document.visibilityState === "visible") {
-          const link = safeLink(payload.link);
+          const link = toInAppLink(payload.link);
           // Bir xil `id` — qayta kelgan push yangi xabar qo'shmaydi, borini yangilaydi.
           notify.info(payload.title, {
             id: `elchi-push-${payload.id ?? payload.tag ?? payload.title}`,

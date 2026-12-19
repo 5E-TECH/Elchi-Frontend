@@ -85,7 +85,7 @@ afterEach(() => {
   postSpy.mockRestore();
 });
 
-const renderForm = () =>
+const renderForm = (routeState?: unknown) =>
   renderWithProviders(
     <NotificationDispatchForm
       renderPreview={(notification) => (
@@ -95,6 +95,7 @@ const renderForm = () =>
         </div>
       )}
     />,
+    routeState === undefined ? {} : { route: { pathname: "/notifications/send", state: routeState } },
   );
 
 type User = ReturnType<typeof userEvent.setup>;
@@ -368,6 +369,49 @@ describe("NotificationDispatchForm — channels, preview, confirm", () => {
     expect(await screen.findByText("255 belgidan oshmasin")).toBeInTheDocument();
     expect(screen.getByText("4096 belgidan oshmasin")).toBeInTheDocument();
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+});
+
+describe("2026-12-19 FE-11: «Qayta yuborish» — forma to'ldirilib ochiladi", () => {
+  const draft = (over: Record<string, unknown> = {}) => ({
+    resendDraft: {
+      title: "Maosh kechikadi",
+      body: "Ertaga to'lanadi",
+      link: "/finance",
+      category: "finance",
+      priority: "high",
+      channels: { realtime: true, telegram: true, sms: false, push: false },
+      recipient: { id: "56", name: "Kuryer Ali", role: "courier" },
+      ...over,
+    },
+  });
+
+  it("matn, havola, kanallar va bitta qabul qiluvchi to'ldiriladi; yangi guruh kaliti bilan yuboriladi", async () => {
+    const user = userEvent.setup();
+    renderForm(draft());
+    expect(titleInput()).toHaveValue("Maosh kechikadi");
+    expect(bodyInput()).toHaveValue("Ertaga to'lanadi");
+    expect(screen.getByRole("checkbox", { name: "Telegram" })).toBeChecked();
+    expect(screen.getByTestId("resend-notice")).toHaveTextContent("tekshirib, qayta yuboring");
+
+    const dialog = await submitAndConfirm(user);
+    await user.click(within(dialog).getByRole("button", { name: /Ha, yuborish/ }));
+    await waitFor(() => expect(postSpy).toHaveBeenCalledTimes(1));
+    expect(sentPayload()).toMatchObject({
+      recipient_id: "56",
+      title: "Maosh kechikadi",
+      link: "/finance",
+      category: "finance",
+      priority: "high",
+      channels: ["in_app", "realtime", "telegram"],
+    });
+    expect(String(sentPayload().group_key)).toMatch(/^xabar-\d{8}-\d{6}-/);
+  });
+
+  it("ko'p kishiga yuborilgan bo'lsa — qabul qiluvchini qayta tanlash so'raladi", () => {
+    renderForm(draft({ recipient: null }));
+    expect(titleInput()).toHaveValue("Maosh kechikadi");
+    expect(screen.getByTestId("resend-notice")).toHaveTextContent("qabul qiluvchilarni qayta tanlang");
   });
 });
 

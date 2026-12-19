@@ -1,5 +1,5 @@
 // dizayn-v2: common-inbox, superadmin-notifications-inbox, courier-inbox-list
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { BellOff, ListFilter, ListX } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
@@ -105,13 +105,14 @@ const CategoryChips = ({
  * ro'yxat, pastda «1–10 / 46 ta bildirishnoma» + sahifalash.
  *
  * Filtr holati URL'da (`/inbox?category=order&unread=1&important=1`, n1sNvGLn) — sahifa yangilanganda saqlanadi
- * va havolani ulashish mumkin. Sahifa raqami ATAYLAB lokal: har filtr o'zgarishida 1 ga qaytadi.
- * Chip sanoqlari `GET inbox/counts` dan (butun inbox bo'yicha). Kelmasa chipda raqam UMUMAN chiqmaydi.
+ * va havolani ulashish mumkin. (2026-12-19 FE-20) Sahifa raqami ham URL'da (`page=2`): bildirishnomani ochib
+ * orqaga qaytganda o'sha sahifa; har filtr o'zgarishida 1 ga qaytadi. (FE-9) Sahifa diapazondan chiqsa (oxirgi
+ * qator o'chirilgan yoki o'qilgan) — mavjud oxirgi sahifaga. Chip sanoqlari `GET inbox/counts` dan; (FE-19) tab
+ * sonlari tanlangan kategoriyaga mos. Kelmasa chipda raqam UMUMAN chiqmaydi.
  */
 const NotificationInboxList = () => {
   const { t } = useTranslation(["notifications", "ui"]);
   const [searchParams, setSearchParams] = useSearchParams();
-  const [page, setPage] = useState(1);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [draftCategory, setDraftCategory] = useState<NotificationCategory | undefined>(undefined);
   const idPrefix = useId();
@@ -120,6 +121,8 @@ const NotificationInboxList = () => {
   const rawCategory = searchParams.get("category");
   const category = isCategory(rawCategory) ? rawCategory : undefined;
   const important = searchParams.get("important") === "1";
+  const rawPage = Number(searchParams.get("page"));
+  const page = Number.isInteger(rawPage) && rawPage > 1 ? rawPage : 1;
   const activeFilters = Number(Boolean(category)) + Number(important);
 
   const params = useMemo(
@@ -137,9 +140,44 @@ const NotificationInboxList = () => {
   const counts = useInboxCounts().data ?? null;
 
   const totalAll = counts
-    ? NOTIFICATION_CATEGORIES.reduce((sum, key) => sum + counts.categories[key].total, 0)
+    ? category
+      ? counts.categories[category].total
+      : NOTIFICATION_CATEGORIES.reduce((sum, key) => sum + counts.categories[key].total, 0)
     : undefined;
-  const unreadTotal = counts?.unread ?? listQuery.data?.unread;
+  const unreadTotal = category
+    ? (unreadOf(counts, category) ?? undefined)
+    : (counts?.unread ?? listQuery.data?.unread);
+
+  const setPage = (next: number) =>
+    setSearchParams(
+      (prev) => {
+        const params = new URLSearchParams(prev);
+        if (next > 1) params.set("page", String(next));
+        else params.delete("page");
+        return params;
+      },
+      { replace: true },
+    );
+
+  // Oxirgi sahifadan tashqarida (qatorlar kamaygan yoki eski havola) — mavjud oxirgi sahifaga.
+  const listData = listQuery.data;
+  const outOfRange = Boolean(
+    listData && !listData.items.length && listData.total > 0 && page > listData.totalPages,
+  );
+  const lastPage = listData?.totalPages ?? 1;
+  useEffect(() => {
+    if (outOfRange) {
+      setSearchParams(
+        (prev) => {
+          const params = new URLSearchParams(prev);
+          if (lastPage > 1) params.set("page", String(lastPage));
+          else params.delete("page");
+          return params;
+        },
+        { replace: true },
+      );
+    }
+  }, [lastPage, outOfRange, setSearchParams]);
 
   /** URL filtrini yangilaydi va sahifani 1 ga qaytaradi. */
   const setFilter = (key: "unread" | "category" | "important", value: string | null) => {
@@ -148,23 +186,22 @@ const NotificationInboxList = () => {
         const next = new URLSearchParams(prev);
         if (value) next.set(key, value);
         else next.delete(key);
+        next.delete("page");
         return next;
       },
       { replace: true },
     );
-    setPage(1);
   };
 
   const clearFilters = () => {
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
-        ["unread", "category", "important"].forEach((key) => next.delete(key));
+        ["unread", "category", "important", "page"].forEach((key) => next.delete(key));
         return next;
       },
       { replace: true },
     );
-    setPage(1);
   };
 
   const openSheet = () => {
@@ -267,7 +304,7 @@ const NotificationInboxList = () => {
       <QueryBoundary<InboxListResult>
         query={listQuery}
         skeleton="list"
-        isEmpty={(data) => data.items.length === 0}
+        isEmpty={(result) => result.items.length === 0 && !outOfRange}
         empty={emptyState}
         error={(error, retry) => (
           <ErrorState error={error} title={t("loadError")} onRetry={retry} />

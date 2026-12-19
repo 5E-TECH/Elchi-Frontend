@@ -4,12 +4,11 @@ export type {
   NotificationGroupType,
   NotificationParams,
 } from "./model/types";
-export { useMyTelegramGroups, useNotifications, useNotificationDetail } from "./api/useNotifications";
+export { useMyTelegramGroups, useNotifications } from "./api/useNotifications";
 export type { UseNotificationsOptions } from "./api/useNotifications";
 export {
   getMyTelegramGroups,
   getNotifications,
-  getNotificationById,
   normalizeMyTelegramGroups,
 } from "./api/notificationApi";
 export { useNotificationMarkets } from "./lib/useNotificationMarkets";

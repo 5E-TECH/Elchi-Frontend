@@ -23,6 +23,8 @@ const setup = () => {
   const inboxKey = queryKeys.notificationsInbox.list({ page: 1 });
   client.setQueryData(listKey, { items: [], total: 0 });
   client.setQueryData(inboxKey, { items: [] });
+  const smsStatusKey = ["sms", "status"] as const;
+  client.setQueryData(smsStatusKey, { used_today: 0, daily_cap: 10 });
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
@@ -31,6 +33,7 @@ const setup = () => {
     result,
     isListStale: () => client.getQueryState(listKey)?.isInvalidated,
     isInboxStale: () => client.getQueryState(inboxKey)?.isInvalidated,
+    isSmsStatusStale: () => client.getQueryState(smsStatusKey)?.isInvalidated,
   };
 };
 
@@ -41,11 +44,13 @@ afterEach(() => mocks.post.mockReset());
 describe("useDispatchNotification cache invalidation", () => {
   it("invalidates the sent list and the inbox after a successful dispatch", async () => {
     mocks.post.mockResolvedValue({ data: { data: { dispatched: 3 } } });
-    const { result, isListStale, isInboxStale } = setup();
+    const { result, isListStale, isInboxStale, isSmsStatusStale } = setup();
     expect(isListStale()).toBe(false);
     await act(() => result.current.mutateAsync(payload));
     expect(isListStale()).toBe(true);
     expect(isInboxStale()).toBe(true);
+    // 2026-12-19 FE-16: SMS kunlik sarfi va xarajati ham yangilanadi.
+    expect(isSmsStatusStale()).toBe(true);
   });
 
   it("invalidates the sent list even when the request fails (504 may still write the history row)", async () => {

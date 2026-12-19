@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 import type { Socket } from "socket.io-client";
 import type { RootState } from "../config/store";
 import type { InboxNotification } from "../../entities/notification-inbox/model/types";
+import { toInAppLink } from "../../entities/notification-inbox/lib/inAppLink";
 import { queryKeys } from "../../shared/config/queryKeys";
 import { BASE_URL } from "../../shared/const";
 import { notify, toastStore } from "../../shared/lib/notify";
@@ -86,10 +87,6 @@ const isBatchToastOpen = () =>
  */
 const SESSION_CHECK_RECONNECT_MS = 15_000;
 const SESSION_CHECK_RECONNECT_JITTER_MS = 5_000;
-
-/** Faqat ilova ichidagi yo'l — tashqi havola toastdan ochilmaydi. */
-const toInAppLink = (link: string | null | undefined) =>
-  typeof link === "string" && link.startsWith("/") && !link.startsWith("//") ? link : "/inbox";
 
 const RealtimeSync = () => {
   const queryClient = useQueryClient();

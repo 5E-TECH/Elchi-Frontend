@@ -43,13 +43,13 @@ const Probe = () => {
   );
 };
 
-const render = (role = "courier") =>
+const render = (role = "courier", route = "/inbox") =>
   renderWithProviders(
     <>
       <NotificationInboxPage />
       <Probe />
     </>,
-    { route: "/inbox", preloadedState: roleState(role) },
+    { route, preloadedState: roleState(role) },
   );
 
 beforeEach(() => {
@@ -65,6 +65,16 @@ beforeEach(() => {
       });
     if (url === "auth/my-profile")
       return Promise.resolve({ data: { data: { settings: pushSettings } } });
+    if (url === "notifications/inbox/counts")
+      return Promise.resolve({
+        data: {
+          data: {
+            unread,
+            important_unread: 0,
+            categories: { order: { total: 4, unread: 2 }, finance: { total: 1, unread: 1 } },
+          },
+        },
+      });
     return Promise.resolve({ data: { data: {} } });
   });
   api.patch.mockReset().mockResolvedValue({ data: {} });
@@ -104,6 +114,26 @@ describe("NotificationInboxPage — sarlavha amallari", () => {
     expect(
       await screen.findByText("Barcha bildirishnomalar o'qilgan deb belgilandi"),
     ).toBeInTheDocument();
+  });
+
+  it("2026-12-19 FE-19: kategoriya tabi tanlangan — faqat shu bo'lim (`?category=order`), boshqalari o'qilmagan qoladi", async () => {
+    render("courier", "/inbox?category=order");
+    const button = await screen.findByRole("button", { name: "«Buyurtma» bo'limini o'qilgan deb belgilash" });
+    await waitFor(() => expect(button).toBeEnabled());
+    await userEvent.click(button);
+    await waitFor(() =>
+      expect(api.patch).toHaveBeenCalledWith("notifications/inbox/read-all", undefined, {
+        params: { category: "order" },
+      }),
+    );
+    expect(await screen.findByText("«Buyurtma» bo'limi o'qilgan deb belgilandi")).toBeInTheDocument();
+  });
+
+  it("FE-19: tanlangan bo'limda o'qilmagan yo'q — tugma o'chiq (umumiy son bo'lsa ham)", async () => {
+    render("courier", "/inbox?category=branch");
+    const button = await screen.findByRole("button", { name: "«Filial» bo'limini o'qilgan deb belgilash" });
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith("notifications/inbox/counts", expect.anything()));
+    await waitFor(() => expect(button).toBeDisabled());
   });
 
   it("o'qilmagan yo'q — tugma o'chiq", async () => {

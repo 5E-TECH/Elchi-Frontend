@@ -32,16 +32,21 @@ const getMarketItems = (value: unknown): MarketItem[] => {
  * 101-market «Market» tanlovida (va qidiruvida) yo'q, jadvalda nomi o'rniga `#id` edi.
  */
 const MARKET_PARAMS = { status: "active", limit: FULL_LIST_LIMIT } as const;
+/** (2026-12-19 FE-14) Nofaol marketlar — faqat jadvaldagi NOM uchun (tanlovda yo'q). */
+const INACTIVE_MARKET_PARAMS = { status: "inactive", limit: FULL_LIST_LIMIT } as const;
 
 /**
  * Faol marketlar: oynadagi tanlov variantlari va jadvaldagi nom (`GET /notifications` qatorida market nomi
  * yo'q — faqat `market_id`).
  */
-export const useNotificationMarkets = (enabled = true) => {
+export const useNotificationMarkets = (enabled = true, { inactiveNames = false } = {}) => {
   const { useGetMarkets } = useMarkets();
   const query = useGetMarkets(MARKET_PARAMS, enabled);
+  // Nofaol marketning guruhi jadvalda `#id` bo'lib qolardi (FE-14).
+  const inactiveQuery = useGetMarkets(INACTIVE_MARKET_PARAMS, enabled && inactiveNames);
 
   const items = useMemo(() => getMarketItems(query.data), [query.data]);
+  const inactiveItems = useMemo(() => getMarketItems(inactiveQuery.data), [inactiveQuery.data]);
 
   const options = useMemo<SelectOption[]>(
     () =>
@@ -60,7 +65,16 @@ export const useNotificationMarkets = (enabled = true) => {
     [items],
   );
 
-  const names = useMemo(() => new Map(options.map((option) => [option.value, option.label])), [options]);
+  const names = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const market of inactiveItems) {
+      if (market.id === undefined || market.id === null || String(market.id) === "") continue;
+      const id = String(market.id);
+      map.set(id, market.name?.trim() || market.username || `#${id}`);
+    }
+    for (const option of options) map.set(option.value, option.label);
+    return map;
+  }, [inactiveItems, options]);
   const getName = useCallback((marketId: string) => names.get(marketId), [names]);
 
   return { options, getName, isLoading: query.isLoading };
