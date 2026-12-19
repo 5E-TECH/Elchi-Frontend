@@ -2,10 +2,15 @@ import axios from "axios";
 import i18n from "../../i18n";
 import { getBackendErrorMessage } from "./backendError";
 import { ProofImageTooHeavyError } from "./compressProofImage";
+import { ProofUploadCancelledError, ProofUploadInterruptedError } from "./proofUploadErrors";
 
-/** Katta surat siqilmadi (yuborilmadi) — nima qilish kerakligi; boshqa xatoda `null`. */
-export const getProofImageErrorMessage = (error: unknown): string | null =>
-  error instanceof ProofImageTooHeavyError ? i18n.t("common:proofImageTooHeavy") : null;
+/** Isbot yuklanmadi (surat siqilmadi, internet uzildi, to'xtatildi) — nima qilish kerakligi; boshqa xatoda `null`. */
+export const getProofErrorMessage = (error: unknown): string | null => {
+  if (error instanceof ProofImageTooHeavyError) return i18n.t("common:proofImageTooHeavy");
+  if (error instanceof ProofUploadInterruptedError) return i18n.t("common:proofUploadInterrupted");
+  if (error instanceof ProofUploadCancelledError) return i18n.t("common:proofUploadCancelled");
+  return null;
+};
 
 /**
  * Mutatsiya (sotish, bekor qilish, qaytarish, pochtaga yuborish...) rad
@@ -24,11 +29,11 @@ export const getProofImageErrorMessage = (error: unknown): string | null =>
  *   xabarni ochmaydi (`silentNetworkError`), matn oynaning o'zida chiqadi.
  * - Server javob bergan bo'lsa — backend matni, bo'lmasa `fallback`.
  * - Axios bo'lmagan xato (masalan isbot fayli yuklanmadi) — `fallback`:
- *   ichki inglizcha matn foydalanuvchiga chiqmasin. Istisno — 10 MB dan katta surat siqilmadi: aniq sabab
- *   ({@link getProofImageErrorMessage}).
+ *   ichki inglizcha matn foydalanuvchiga chiqmasin. Istisno — isbot yuklanmadi: aniq sabab
+ *   ({@link getProofErrorMessage}).
  */
 export const getActionErrorMessage = (error: unknown, fallback: string): string | null => {
-  if (!axios.isAxiosError(error)) return getProofImageErrorMessage(error) ?? fallback;
+  if (!axios.isAxiosError(error)) return getProofErrorMessage(error) ?? fallback;
 
   if (!error.response) {
     // Foydalanuvchi o'zi bekor qilgan so'rov tarmoq xatosi emas — u uchun

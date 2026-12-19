@@ -87,7 +87,7 @@ describe("SellModal — menejer varianti (manager-orders-sell-dialog)", () => {
     expect(screen.getByRole("status")).toHaveTextContent(/Buyurtma darhol sotiladi\. Qo'shimcha xarajat alohida/);
   });
 
-  it("tanlangan dalil fayli: nom, hajm, tur; «Faylni olib tashlash» uni bo'shatadi", async () => {
+  it("tanlangan dalil fayli: nom, hajm, tur; olib tashlansa maydon bo'shaydi", async () => {
     const user = userEvent.setup();
     const { container } = renderManagerSell({
       order: { ...order, market: { name: "Zamon", expense_proof_conditions: ["sell_any"] } },
@@ -100,47 +100,51 @@ describe("SellModal — menejer varianti (manager-orders-sell-dialog)", () => {
     expect(screen.getByText(/2,4 MB · rasm/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^Sotish$/ })).toBeEnabled();
 
-    await user.click(screen.getByRole("button", { name: "Faylni olib tashlash" }));
+    await user.click(screen.getByRole("button", { name: "IMG_2041.jpg — olib tashlash" }));
     expect(screen.queryByText("IMG_2041.jpg")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^Sotish$/ })).toBeDisabled();
   });
 });
 
 describe("SellModal — kuryer dalil fayli", () => {
-  it("10 MB dan katta video rad etiladi va sababi maydon ostida", async () => {
+  const renderCourierSell = (props: Partial<Parameters<typeof SellModal>[0]> = {}) => {
+    const onSell = vi.fn();
+    renderWithProviders(<SellModal order={order} open onClose={vi.fn()} onSell={onSell} onPartlySell={vi.fn()} {...props} />);
+    return { onSell, input: () => document.querySelector<HTMLInputElement>('input[type="file"]')! };
+  };
+
+  it("80 MB dan katta video rad etiladi va sababi maydon ostida", async () => {
     const user = userEvent.setup();
-    const { container } = renderWithProviders(
-      <SellModal order={order} open onClose={vi.fn()} onSell={vi.fn()} onPartlySell={vi.fn()} />,
-    );
-    const input = container.ownerDocument.querySelector<HTMLInputElement>('input[type="file"]')!;
-    await user.upload(input, file("video.mp4", 12, "video/mp4"));
-    expect(screen.getByText("Fayl hajmi 10 MB dan oshmasin")).toBeInTheDocument();
-    expect(input).toHaveAttribute("aria-invalid", "true");
+    const { input } = renderCourierSell();
+    expect(screen.getByText("Rasm 30 MB, video 80 MB gacha, ko'pi bilan 5 ta")).toBeInTheDocument();
+    await user.upload(input(), file("video.mp4", 81, "video/mp4"));
+    expect(screen.getByText("Fayl hajmi 80 MB dan oshmasin")).toBeInTheDocument();
+    expect(input()).toHaveAttribute("aria-invalid", "true");
   });
 
-  it("⭐ 12 MB surat qabul qilinadi (yuborishdan oldin siqiladi), 31 MB — yo'q", async () => {
+  it("⭐ bir nechta fayl: qo'shiladi, biri olib tashlanadi, sotishga qolganlari ketadi", async () => {
     const user = userEvent.setup();
-    const { container } = renderWithProviders(
-      <SellModal order={order} open onClose={vi.fn()} onSell={vi.fn()} onPartlySell={vi.fn()} />,
-    );
-    expect(screen.getByText("Rasm 30 MB, video 10 MB gacha")).toBeInTheDocument();
-    const input = container.ownerDocument.querySelector<HTMLInputElement>('input[type="file"]')!;
-    await user.upload(input, file("IMG_50MP.jpg", 12));
-    expect(screen.getByText("12 MB · 30 MB gacha")).toBeInTheDocument();
-    await user.upload(input, file("IMG_200MP.jpg", 31));
-    expect(screen.getByText("Fayl hajmi 30 MB dan oshmasin")).toBeInTheDocument();
+    const { input, onSell } = renderCourierSell();
+    const photo = file("IMG_4127.jpg", 2.4);
+    const video = file("topshirish.mp4", 42, "video/mp4");
+    await user.upload(input(), [photo, file("ortiqcha.jpg", 1)]);
+    await user.upload(input(), video);
+    expect(screen.getByText("3 / 5")).toBeInTheDocument();
+    expect(screen.getByText("2,4 MB · rasm")).toBeInTheDocument();
+    expect(screen.getByText("42 MB · video")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "ortiqcha.jpg — olib tashlash" }));
+    await user.click(screen.getByRole("button", { name: /^Sotish$/ }));
+    expect(onSell).toHaveBeenCalledWith(order.id, expect.objectContaining({ proofs: [photo, video] }));
   });
 
-  it("tanlangan fayl: «2,4 MB · 30 MB gacha» va «Almashtirish»", async () => {
+  it("beshta tanlangach qo'shish tugmasi yo'qoladi; ortig'i sababi bilan tashlanadi", async () => {
     const user = userEvent.setup();
-    const { container } = renderWithProviders(
-      <SellModal order={order} open onClose={vi.fn()} onSell={vi.fn()} onPartlySell={vi.fn()} />,
-    );
-    const input = container.ownerDocument.querySelector<HTMLInputElement>('input[type="file"]')!;
-    await user.upload(input, file("IMG_4127.jpg", 2.4));
-    expect(screen.getByText("IMG_4127.jpg")).toBeInTheDocument();
-    expect(screen.getByText("2,4 MB · 30 MB gacha")).toBeInTheDocument();
-    expect(screen.getByText("Almashtirish")).toBeInTheDocument();
+    const { input } = renderCourierSell();
+    await user.upload(input(), [1, 2, 3, 4, 5, 6].map((index) => file(`IMG_${index}.jpg`, index)));
+    expect(screen.getAllByText(/ MB · rasm$/)).toHaveLength(5);
+    expect(screen.queryByText("Yana qo'shish")).not.toBeInTheDocument();
+    expect(screen.getByText("Ko'pi bilan 5 ta fayl yuklanadi")).toBeInTheDocument();
   });
 
   it("so'rov ketayotganda «Sotish» yuklanishda va qayta yuborilmaydi", async () => {

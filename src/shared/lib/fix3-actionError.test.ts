@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import i18n from "../../i18n";
 import { getActionErrorMessage } from "./actionError";
 import { ProofImageTooHeavyError } from "./compressProofImage";
+import { ProofUploadCancelledError, ProofUploadInterruptedError } from "./proofUploadErrors";
 
 const FALLBACK = "Amalni bajarib bo'lmadi";
 
@@ -50,5 +51,7 @@ describe("getActionErrorMessage", () => {
 
   it("katta surat siqilmadi — nima qilish kerakligi yoziladi", () => {
     expect(getActionErrorMessage(new ProofImageTooHeavyError(), FALLBACK)).toMatch(/^Rasm juda katta, uni kichraytirib bo'lmadi/);
+    expect(getActionErrorMessage(new ProofUploadInterruptedError(), FALLBACK)).toMatch(/to'xtagan joyidan davom etadi/);
+    expect(getActionErrorMessage(new ProofUploadCancelledError(), FALLBACK)).toMatch(/^Yuklash to'xtatildi/);
   });
 });

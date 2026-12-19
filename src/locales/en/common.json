@@ -110,6 +110,8 @@
   "networkCheckConnection": "Check your internet connection",
   "actionOutcomeUnknown": "No response — the action may have gone through. Sending it again will not record it twice.",
   "proofImageTooHeavy": "The photo is too large and could not be reduced. Upload another photo or lower the picture size in your camera settings.",
+  "proofUploadInterrupted": "The file was not uploaded: the connection dropped or the server did not respond. Press again to continue from where it stopped.",
+  "proofUploadCancelled": "Upload stopped. Press again to continue from where it stopped, or remove the file.",
   "operationCompleted": "Completed successfully",
   "serverRequestError": "A server error occurred",
   "refresh": "Refresh",

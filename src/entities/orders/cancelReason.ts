@@ -33,5 +33,5 @@ export type CancelOrderPayload = {
   reason?: CancelReason;
   comment: string;
   extraCost: number;
-  proof?: File;
+  proofs?: File[];
 };

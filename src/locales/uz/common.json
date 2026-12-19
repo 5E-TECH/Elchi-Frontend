@@ -110,6 +110,8 @@
   "networkCheckConnection": "Internet aloqangizni tekshiring",
   "actionOutcomeUnknown": "Javob kelmadi — amal bajarilgan bo'lishi mumkin. Qayta yuborsangiz, ikki marta yozilmaydi.",
   "proofImageTooHeavy": "Rasm juda katta, uni kichraytirib bo'lmadi. Boshqa rasm yuklang yoki kamera sozlamasida rasm o'lchamini kichraytiring.",
+  "proofUploadInterrupted": "Fayl yuklanmadi: internet uzildi yoki server javob bermadi. Qayta bossangiz, yuklash to'xtagan joyidan davom etadi.",
+  "proofUploadCancelled": "Yuklash to'xtatildi. Qayta bossangiz, to'xtagan joyidan davom etadi. Kerak bo'lmasa, faylni olib tashlang.",
   "operationCompleted": "Muvaffaqiyatli bajarildi",
   "serverRequestError": "Serverda xatolik yuz berdi",
   "refresh": "Yangilash",

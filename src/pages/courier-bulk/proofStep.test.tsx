@@ -199,7 +199,7 @@ describe("CourierBulkPage — isbot qadami (j9KFyqlS)", () => {
     await waitFor(() => expect(mocks.sell).toHaveBeenCalledTimes(1));
     expect(mocks.sell).toHaveBeenCalledWith({
       orderId: "10",
-      data: { comment: SOLD_COMMENT, extraCost: 0, proof },
+      data: { comment: SOLD_COMMENT, extraCost: 0, proofs: [proof] },
       headers: BULK_HEADERS,
     });
     await waitFor(() => expect(mocks.bulk).toHaveBeenCalledTimes(1));
@@ -261,12 +261,12 @@ describe("CourierBulkPage — isbot qadami (j9KFyqlS)", () => {
     await waitFor(() => expect(mocks.sell).toHaveBeenCalledTimes(2));
     expect(mocks.sell).toHaveBeenCalledWith({
       orderId: "10",
-      data: { comment: SOLD_COMMENT, extraCost: 0, proof: proof10 },
+      data: { comment: SOLD_COMMENT, extraCost: 0, proofs: [proof10] },
       headers: BULK_HEADERS,
     });
     expect(mocks.sell).toHaveBeenCalledWith({
       orderId: "11",
-      data: { comment: SOLD_COMMENT, extraCost: 0, proof: proof11 },
+      data: { comment: SOLD_COMMENT, extraCost: 0, proofs: [proof11] },
       headers: BULK_HEADERS,
     });
     await waitFor(() => expect(mocks.bulk).toHaveBeenCalledTimes(1));
@@ -315,7 +315,7 @@ describe("CourierBulkPage — isbot qadami (j9KFyqlS)", () => {
     expect(screen.queryByRole("dialog", { name: "Isbot yuklang" })).not.toBeInTheDocument();
   });
 
-  it("10 MB dan katta video rad etiladi — sababi maydon ostida, «Yakunlash» o'chiqligicha", async () => {
+  it("80 MB dan katta video rad etiladi — sababi maydon ostida, «Yakunlash» o'chiqligicha", async () => {
     serve([order("10", "Ali", ["sell_any"])]);
     const user = userEvent.setup();
     renderWithProviders(<CourierBulkPage />);
@@ -324,10 +324,10 @@ describe("CourierBulkPage — isbot qadami (j9KFyqlS)", () => {
     const dialog = await screen.findByRole("dialog", { name: "Isbot yuklang" });
     const group = within(dialog).getByRole("group", { name: "№10 · Ali" });
     const big = new File(["x"], "video.mp4", { type: "video/mp4" });
-    Object.defineProperty(big, "size", { value: 12 * 1024 * 1024 });
+    Object.defineProperty(big, "size", { value: 81 * 1024 * 1024 });
     await user.upload(proofInput(group), big);
 
-    expect(within(group).getByText("Fayl hajmi 10 MB dan oshmasin")).toBeInTheDocument();
+    expect(within(group).getByText("Fayl hajmi 80 MB dan oshmasin")).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Yakunlash" })).toBeDisabled();
     expect(dialog).toHaveTextContent("Isbot tanlandi: 0 / 1");
   });
@@ -367,11 +367,11 @@ describe("CourierBulkPage — isbot qadami (j9KFyqlS)", () => {
     await waitFor(() => expect(mocks.cancel).toHaveBeenCalledTimes(1));
     expect(mocks.cancel).toHaveBeenCalledWith({
       orderId: "11",
-      data: { comment: "Kuryer tezkor amal orqali bekor qildi", extraCost: 0, proof: cancelProof },
+      data: { comment: "Kuryer tezkor amal orqali bekor qildi", extraCost: 0, proofs: [cancelProof] },
       headers: BULK_HEADERS,
     });
     expect(mocks.sell).toHaveBeenCalledWith(
-      expect.objectContaining({ orderId: "12", data: expect.objectContaining({ proof: sellProof }) }),
+      expect.objectContaining({ orderId: "12", data: expect.objectContaining({ proofs: [sellProof] }) }),
     );
     // #10 — isbotsiz, bulk sotish so'rovida (fayl yo'q).
     await waitFor(() => expect(mocks.bulk).toHaveBeenCalledTimes(1));

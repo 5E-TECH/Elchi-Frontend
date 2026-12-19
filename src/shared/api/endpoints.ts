@@ -765,6 +765,10 @@ export const API_ENDPOINTS = {
   // ── Files (MinIO) — guide §10 ────────────────────────────────────────────
   FILES: {
     UPLOAD: "files/upload", // POST multipart/form-data
+    UPLOADS: "files/uploads", // POST — katta faylni bo'laklab yuklashni boshlash
+    UPLOAD_BY_ID: (id: string) => `files/uploads/${id}`, // GET — qaysi bo'laklar yetib kelgan
+    UPLOAD_CHUNK: (id: string, index: number) => `files/uploads/${id}/chunks/${index}`, // POST multipart `chunk`
+    UPLOAD_COMPLETE: (id: string) => `files/uploads/${id}/complete`, // POST — yig'ish
     PDF: "files/pdf", // POST generate PDF
     QR: "files/qr", // POST generate QR
     BY_KEY: (key: string) => `files/${key}`, // GET signed URL / DELETE

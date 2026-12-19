@@ -70,6 +70,7 @@ import {
   type CourierBulkOrder,
   type CourierBulkScanMode,
   type CourierBulkViewer,
+  type CourierBulkProofs,
 } from "./model/courierBulk";
 import {
   courierBulkMarksDay,
@@ -274,7 +275,7 @@ const CourierBulkPage = () => {
   const [proofStep, setProofStep] = useState<ProofStep | null>(null);
   // Tanlangan isbotlar (kalit — buyurtma + amal): oyna yopilsa yoki amal xato bersa ham saqlanadi
   // (qayta urinishda qayta tanlash shart emas); bajarilganlarniki tozalanadi.
-  const [proofs, setProofs] = useState<Record<string, File | undefined>>({});
+  const [proofs, setProofs] = useState<CourierBulkProofs>({});
   const [result, setResult] = useState<CourierBulkResult | null>(null);
   const [isResultOpen, setIsResultOpen] = useState(false);
   // Oxirgi yakunlashda xato bergan buyurtmalar (id → backend xatosi): qatorda sababi turadi — oyna yopilgach ham
@@ -540,8 +541,8 @@ const CourierBulkPage = () => {
       kept.skipped > 0 ? t("finalizeSkippedKept", { count: kept.skipped }) : "",
     ].filter(Boolean);
 
-  const handleProofChange = useCallback((proofKey: string, file: File | undefined) => {
-    setProofs((previous) => ({ ...previous, [proofKey]: file }));
+  const handleProofsChange = useCallback((proofKey: string, files: File[]) => {
+    setProofs((previous) => ({ ...previous, [proofKey]: files }));
   }, []);
 
   /**
@@ -583,8 +584,7 @@ const CourierBulkPage = () => {
 
     // Isbot faqat isbot talab qilinadigan buyurtmaga yuboriladi (keraksiz fayl yuklanmaydi).
     const runProofTask = async ({ order, action }: FinalizeTask) => {
-      const proof = proofs[getCourierBulkProofKey({ order, action })];
-      const proofData = proof instanceof File ? { proof } : {};
+      const proofData = { proofs: [...(proofs[getCourierBulkProofKey({ order, action })] ?? [])] };
       // 429 / 5xx / tarmoq — kutib ayni kalit bilan qayta yuboriladi, buyurtma «o'tmay» qolmasin.
       const headers = {
         ...COURIER_BULK_REQUEST_HEADERS,
@@ -985,7 +985,7 @@ const CourierBulkPage = () => {
         tasks={proofStep?.proofTasks ?? []}
         plainCount={proofStep?.plainCount ?? 0}
         proofs={proofs}
-        onProofChange={handleProofChange}
+        onProofsChange={handleProofsChange}
         busy={isFinalizing}
         onClose={() => setProofStep((previous) => (previous ? { ...previous, open: false } : previous))}
         onSubmit={handleProofSubmit}

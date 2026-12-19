@@ -53,13 +53,13 @@ describe("hasAllCourierBulkProofs", () => {
       { order: { id: "1" }, action: "sold" as const },
       { order: { id: "2" }, action: "cancel" as const },
     ];
-    const file = new File(["x"], "a.jpg", { type: "image/jpeg" });
+    const files = [new File(["x"], "a.jpg", { type: "image/jpeg" })];
     expect(getCourierBulkProofKey(tasks[1])).toBe("2:cancel");
-    expect(hasAllCourierBulkProofs(tasks, { "1:sold": file })).toBe(false);
-    expect(hasAllCourierBulkProofs(tasks, { "1:sold": file, "2:cancel": undefined })).toBe(false);
+    expect(hasAllCourierBulkProofs(tasks, { "1:sold": files })).toBe(false);
+    expect(hasAllCourierBulkProofs(tasks, { "1:sold": files, "2:cancel": [] })).toBe(false);
     // Boshqa amal uchun tanlangan isbot hisoblanmaydi.
-    expect(hasAllCourierBulkProofs(tasks, { "1:sold": file, "2:sold": file })).toBe(false);
-    expect(hasAllCourierBulkProofs(tasks, { "1:sold": file, "2:cancel": file })).toBe(true);
+    expect(hasAllCourierBulkProofs(tasks, { "1:sold": files, "2:sold": files })).toBe(false);
+    expect(hasAllCourierBulkProofs(tasks, { "1:sold": files, "2:cancel": files })).toBe(true);
   });
 });
 
