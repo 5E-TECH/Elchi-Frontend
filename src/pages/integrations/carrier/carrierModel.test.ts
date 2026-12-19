@@ -13,7 +13,7 @@ import {
   toCarrierCourier,
   type CarrierCourier,
 } from "./carrierModel";
-import { readCourierReceivable } from "./useCarrierCouriers";
+import { matchCourierSearch, readCourierReceivable } from "./useCarrierCouriers";
 
 const account = (patch: Partial<CarrierAccount> = {}): CarrierAccount => ({
   id: "3",
@@ -239,5 +239,24 @@ describe("readCourierReceivable — «Qabul qilinishi kerak» kuryer kassasidan"
     expect(readCourierReceivable({ data: { cashbox: { balance: 120000 } } })).toBeNull();
     expect(readCourierReceivable({ data: null })).toBeNull();
     expect(readCourierReceivable({ data: { cashbox: {} } })).toBeNull();
+  });
+});
+
+describe("matchCourierSearch", () => {
+  const courier: CarrierCourier = {
+    id: "2",
+    name: "HQ kuryer 2",
+    phone: "+998903100022",
+    status: "active",
+    branch: null,
+    tariffHome: null,
+    tariffCenter: null,
+  };
+
+  it("ism yoki telefon raqamlari bo'yicha; ismdagi raqam telefondan qidirilmaydi", () => {
+    expect(matchCourierSearch(courier, "hq kuryer 2")).toBe(true);
+    expect(matchCourierSearch(courier, "90 310")).toBe(true);
+    expect(matchCourierSearch(courier, "  ")).toBe(true);
+    expect(matchCourierSearch({ ...courier, name: "HQ kuryer 1" }, "HQ kuryer 2")).toBe(false);
   });
 });

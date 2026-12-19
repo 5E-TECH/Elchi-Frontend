@@ -1,3 +1,4 @@
+import { digitsContain } from "../../../shared/lib/searchMatch";
 import type { IntakeProgress } from "./intakeProgress";
 
 /**
@@ -65,16 +66,14 @@ export type SourceListLikeRow = Pick<TodayMarketRow, "name" | "phone_number" | "
 /**
  * Qidiruv — mijoz tomonida: backend `orders/markets/new` qidiruv parametrini qabul qilmaydi (openapi'da
  * parametr yo'q, gateway uni e'tiborsiz qoldiradi), v1 dagi `?search=` hech narsani filtrlamasdi.
- * Nom — katta-kichik harfsiz; telefon — faqat raqamlar bo'yicha («90 315», «+99890315» ham topadi).
+ * Nom — katta-kichik harfsiz; telefon — faqat raqamlar bo'yicha («90 315», «+99890315» ham topadi),
+ * faqat so'rovning o'zi raqam bo'lsa («Market 2» dagi «2» telefonlardan qidirilmaydi).
  */
 export const filterTodayMarkets = <T extends SourceListLikeRow>(rows: readonly T[], query: string): T[] => {
   const text = query.trim().toLocaleLowerCase();
   if (!text) return [...rows];
-  const digits = text.replace(/\D/g, "");
   return rows.filter(
-    (row) =>
-      row.name.toLocaleLowerCase().includes(text) ||
-      (digits.length > 0 && row.phone_number.replace(/\D/g, "").includes(digits)),
+    (row) => row.name.toLocaleLowerCase().includes(text) || digitsContain(row.phone_number, text, 1),
   );
 };
 

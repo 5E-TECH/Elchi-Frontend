@@ -155,6 +155,9 @@ describe("courierBulk model", () => {
     expect(ids("laylo")).toEqual(["10240"]);
     expect(ids("90 214")).toEqual(["10240"]);
     expect(ids("№10236")).toEqual(["10236"]);
+    // Ism yoki buyurtma raqami bilan yozilgan raqam telefonlardan qidirilmaydi.
+    expect(ids("laylo 3")).toEqual([]);
+    expect(ids("№6")).toEqual(["10236"]);
     expect(ids("", "unmarked")).toEqual(["10240"]);
     // «Sotiladi» — aniq «Sotildi» belgilangani VA belgilanmagan «10240» (sukut «sotildi», BeePost modeli).
     expect(ids("", "sold")).toEqual(["10240", "10236"]);
