@@ -7,6 +7,7 @@ import {
   Clock,
   Inbox,
   PackageCheck,
+  PackageX,
   QrCode,
   Send,
   ShieldAlert,
@@ -25,6 +26,7 @@ const STEP_ICON: Record<ReturnPathStepKind, LucideIcon> = {
   cancelled: CircleX,
   sent: Send,
   received: Inbox,
+  unreceived: PackageX,
   handed: PackageCheck,
   warehouse: Warehouse,
 };
@@ -162,6 +164,19 @@ export const OrderReturnPathCard = ({
             <p className="m-0 text-[13px] text-text-muted">
               {join([<Actor key="a" role={step.role} name={step.actor} />, step.place])}
               {step.to ? <> → {step.to}</> : null}
+            </p>
+            {step.postId ? (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Badge>{t("returnPath.post", { id: step.postId })}</Badge>
+              </div>
+            ) : null}
+          </>
+        );
+      case "unreceived":
+        return (
+          <>
+            <p className="m-0 text-[13px] text-text-muted">
+              {join([step.place, <Actor key="a" role={step.role} name={step.actor} />])}
             </p>
             {step.postId ? (
               <div className="flex flex-wrap items-center gap-1.5">

@@ -1,11 +1,12 @@
 // dizayn-v2: superadmin-mails-detail, superadmin-mails-detail-duplicates, superadmin-mails-detail-search, superadmin-mails-detail-search-empty, admin-mails-detail-duplicates, admin-mails-detail-search, admin-mails-detail-search-empty, registrator-mails-detail-duplicates, registrator-mails-detail-search, registrator-mails-detail-search-empty, manager-mails-detail-receive-duplicates, manager-mails-detail-receive-search, manager-mails-detail-receive-search-empty, superadmin-mails-detail-refused, superadmin-mails-detail-old, admin-mails-detail, admin-mails-refused-detail, admin-mails-old-detail, manager-mails-detail-receive, manager-mails-detail-refused-receive, manager-mails-detail-old, registrator-mails-detail, registrator-mails-detail-refused, registrator-mails-detail-old, courier-mails-detail-receive, courier-mails-detail-refused, courier-mails-detail-old
 import { memo, useCallback, useMemo, type ReactNode, type RefObject } from "react";
 import { Link } from "react-router-dom";
-import { EyeOff, ListChecks, Phone, RotateCcw, ScanLine, SearchX, Trash2, X } from "lucide-react";
+import { EyeOff, ListChecks, PackageX, Phone, RotateCcw, ScanLine, SearchX, Trash2, X } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next";
 import type { PostOrder } from "../../../../entities/mails";
 import { OrderStatusBadge } from "../../../../entities/order";
 import { cx } from "../../../../shared/lib/cx";
+import { formatDateTimeLocalized } from "../../../../shared/lib/formatDateTime";
 import { formatMoneyLocalized, formatNumberLocalized } from "../../../../shared/lib/formatMoney";
 import { useUrlSort } from "../../../../shared/lib/urlState";
 import {
@@ -387,6 +388,16 @@ const OrdersTable = memo(
       [t],
     );
 
+    /** Bekor pochta tarixi: shu pochtada qabul qilinmagan, jo'natuvchiga qaytgan (ega 2026-12-20). */
+    const unreceivedBadge = useCallback(
+      (at: string) => (
+        <Badge tone="warning" icon={PackageX} data-testid="post-order-unreceived">
+          {t("detailPage.unreceivedBadge", { date: formatDateTimeLocalized(at, { language }) })}
+        </Badge>
+      ),
+      [language, t],
+    );
+
     const cell = useCallback(
       (id: OrdersTableColumn): DataTableColumn<PostOrder> => {
         const header = t(`detailPage.columns.${id}`);
@@ -427,6 +438,7 @@ const OrdersTable = memo(
                     <div className="whitespace-nowrap font-semibold text-text">{view.customerName(order)}</div>
                     <div className="whitespace-nowrap text-[13px] text-text-muted">{view.customerPhone(order)}</div>
                     {duplicate ? <div className="mt-1">{duplicateBadge(duplicate)}</div> : null}
+                    {order.unreceived_at ? <div className="mt-1">{unreceivedBadge(order.unreceived_at)}</div> : null}
                     {tabletPlaceUnderCustomer && place ? (
                       <div className="hidden whitespace-nowrap text-[13px] text-text-muted max-lg:block">{place}</div>
                     ) : null}
@@ -517,6 +529,7 @@ const OrdersTable = memo(
         t,
         tabletMarketUnderAmount,
         tabletPlaceUnderCustomer,
+        unreceivedBadge,
         view,
       ],
     );
@@ -568,7 +581,12 @@ const OrdersTable = memo(
           showMarket={showsMarket}
           flag={(() => {
             const note = duplicateNote?.(order) ?? null;
-            return note ? duplicateBadge(note) : null;
+            return (
+              <>
+                {note ? duplicateBadge(note) : null}
+                {order.unreceived_at ? unreceivedBadge(order.unreceived_at) : null}
+              </>
+            );
           })()}
           footer={requestReturnFooter(order)}
         />
@@ -585,6 +603,7 @@ const OrdersTable = memo(
         rowActions,
         selectable,
         showsMarket,
+        unreceivedBadge,
         view,
       ],
     );

@@ -5,17 +5,20 @@ import { useTranslation } from "react-i18next";
 import { cx } from "../../../../shared/lib/cx";
 import { formatNumberLocalized } from "../../../../shared/lib/formatMoney";
 import { Button, Dialog } from "../../../../shared/ui/primitives";
-import type { ReceiveRest, RestChoice } from "../model/useReceiveFlow";
+import { listOrderIds, type ReceiveRest, type RestChoice } from "../model/useReceiveFlow";
 
-/** Birinchisi — sukut: hech narsa yo'qolmaydigan, keyin o'zgartirsa bo'ladigan tanlov. */
+/**
+ * Birinchisi — sukut. Yangi pochtada — hech narsa o'zgarmaydigan «keyin»; bekor pochtada — «qabul qilinmadi, jo'natuvchiga
+ * qaytsin» (ega 2026-12-20, BeePost kabi): kelmagan buyurtma kuryer ko'ziga tashlanishi kerak, pochtada osilib qolmaydi.
+ */
 const CHOICES: Record<ReceiveRest["kind"], readonly { value: RestChoice; icon: LucideIcon }[]> = {
   post: [
     { value: "later", icon: PackageOpen },
     { value: "missing", icon: PackageX },
   ],
   refused: [
+    { value: "return", icon: RotateCcw },
     { value: "stay", icon: PackageOpen },
-    { value: "courier", icon: RotateCcw },
   ],
 };
 
@@ -38,8 +41,8 @@ type Props = {
  * BELGILANMAGANLAR BILAN NIMA QILAMIZ? — pochtani qabul qilishda hammasi belgilanmagan bo'lsa (2026-12-19).
  *
  * Ilgari belgilanmaganlar ogohlantirishsiz «kelmagan» (yangi pochta) yoki kuryerga qaytgan (bekor pochta) bo'lardi. Endi
- * soni aytiladi va ikki tanlovdan biri aniq olinadi; sukut — pochtada qoladi (xavfsizi). Maket yo'q — eng yaqini
- * `*-mails-detail-send-dialog` (tanlov kartalari).
+ * soni va raqamlari aytiladi, ikki tanlovdan biri aniq olinadi. Hech biri qabul qilinmasa («Hech biri kelmadi») — tanlov
+ * yo'q, faqat nima bo'lishi yoziladi. Maket yo'q — eng yaqini `*-mails-detail-send-dialog` (tanlov kartalari).
  */
 export const ReceiveRestDialog = ({ value, busy, onClose, onSubmit }: Props) => {
   const { t, i18n } = useTranslation("mails");
@@ -57,6 +60,20 @@ export const ReceiveRestDialog = ({ value, busy, onClose, onSubmit }: Props) => 
 
   const restCount = count(shown.restIds.length);
   const receivedCount = count(shown.receivedIds.length);
+  const nothingReceived = shown.receivedIds.length === 0;
+  /** Bekor pochtada matn kimga qaytishiga qarab: `return.courier.*` / `return.branch.*`. */
+  const optionText = (option: RestChoice, part: "title" | "hint") => {
+    if (option !== "return" || shown.kind !== "refused") return t(`detailPage.receiveRest.${option}.${part}`);
+    const { to, name } = shown.target;
+    return t(`detailPage.receiveRest.return.${to}.${part}`, {
+      name: name ?? t(`detailPage.receiveRest.return.${to}.fallback`),
+    });
+  };
+  const numbers = (
+    <p className="m-0 text-[13px] text-text-muted" data-testid="receive-rest-orders">
+      {listOrderIds(shown.restIds)}
+    </p>
+  );
 
   return (
     <Dialog
@@ -65,28 +82,36 @@ export const ReceiveRestDialog = ({ value, busy, onClose, onSubmit }: Props) => 
       busy={busy}
       icon={ClipboardCheck}
       iconTone="warning"
-      title={t("detailPage.receiveRest.title", { value: restCount })}
-      description={t("detailPage.receiveRest.description", { value: receivedCount })}
+      title={t(nothingReceived ? "detailPage.receiveRest.noneTitle" : "detailPage.receiveRest.title", { value: restCount })}
+      description={
+        nothingReceived ? optionText("return", "hint") : t("detailPage.receiveRest.description", { value: receivedCount })
+      }
       footer={
         <>
           <Button variant="secondary" disabled={busy} onClick={onClose}>
             {t("common:cancel")}
           </Button>
           <Button
-            leftIcon={Check}
+            leftIcon={nothingReceived ? RotateCcw : Check}
             loading={busy}
             loadingText={t("detailPage.receiveRest.loading")}
             onClick={() => onSubmit(choice)}
           >
-            {t("detailPage.receiveRest.submit", { value: receivedCount })}
+            {nothingReceived
+              ? t("detailPage.receiveRest.submitNone", { value: restCount })
+              : t("detailPage.receiveRest.submit", { value: receivedCount })}
           </Button>
         </>
       }
     >
+      {nothingReceived ? (
+        numbers
+      ) : (
       <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0" disabled={busy}>
         <legend className="mb-2 p-0 text-xs font-semibold uppercase tracking-[.05em] text-text-muted">
           {t("detailPage.receiveRest.legend", { value: restCount })}
         </legend>
+        <div className="-mt-1 mb-1">{numbers}</div>
         {CHOICES[shown.kind].map(({ value: option, icon: Icon }) => (
           <label key={option} className={CARD}>
             <input
@@ -101,10 +126,10 @@ export const ReceiveRestDialog = ({ value, busy, onClose, onSubmit }: Props) => 
             />
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span id={`${group}-${option}-title`} className="font-semibold text-text">
-                {t(`detailPage.receiveRest.${option}.title`)}
+                {optionText(option, "title")}
               </span>
               <span id={`${group}-${option}`} className="text-[13px] text-text-muted">
-                {t(`detailPage.receiveRest.${option}.hint`)}
+                {optionText(option, "hint")}
               </span>
             </span>
             <Icon
@@ -115,6 +140,7 @@ export const ReceiveRestDialog = ({ value, busy, onClose, onSubmit }: Props) => 
           </label>
         ))}
       </fieldset>
+      )}
     </Dialog>
   );
 };

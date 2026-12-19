@@ -704,6 +704,8 @@
       "cancelledPostReturnedToBranch": "{{actor}} вернул отмененный заказ из головного офиса в филиал {{branch}}",
       "cancelledPostReturnedToNamedBranch": "{{actor}} вернул отмененный заказ из головного офиса в {{branch}}",
       "cancelledPostReturnedShort": "{{actor}} вернул отмененный заказ из головного офиса в филиал-отправитель",
+      "cancelledPostUnreceivedToCourier": "{{actor}} не принял(а) заказ в возвратной почте{{post}} — он вернулся курьеру{{name}}",
+      "cancelledPostUnreceivedToBranch": "{{actor}} не принял(а) заказ в возвратной почте{{post}} — он вернулся в филиал-отправитель{{name}}",
       "courierReturnRequested": "{{actor}} сообщил(а): заказ не пришёл — отправлен запрос на возврат",
       "courierReturnRequestedKept": "{{actor}} сообщил(а): заказ не пришёл — отправлен запрос на возврат, заказ остался у курьера в «Ожидает»",
       "courierReturnRequestedFromPost": "{{actor}} принял(а) почту — этого заказа в почте не оказалось, отправлен запрос на возврат; заказ остался у курьера в «Ожидает»",
@@ -783,6 +785,7 @@
       "branchPostReceivedByCourierScan": "Принят в филиал (скан курьера)",
       "postBranchReassigned": "Переведён в другой филиал",
       "cancelledPostReturned": "Возвращён в филиал",
+      "cancelledPostUnreceived": "Не принят в почте",
       "courierReturnRequested": "Не пришёл — запрошен возврат",
       "courierReturnWithdrawn": "Найден — запрос на возврат отменён",
       "returnRequestApproved": "Запрос на возврат подтверждён",
@@ -1144,6 +1147,11 @@
   "extraCostMarketDisabled": "Для этого маркета дополнительный расход не указывается.",
   "returnRequested": "Запрошен возврат",
   "returnRequestedReason": "Причина: {{reason}}",
+  "cancelUnreceived": {
+    "label": "Не принят",
+    "hq": "Головной офис",
+    "post": "Почта №{{id}}"
+  },
   "returnInitiate": "Вернуть в маркет",
   "returnInitiateTitle": "#{{id}} — возврат в маркет",
   "returnInitiateHint": "Заказ будет помечен как запрошенный к возврату. Филиал передаст его маркету.",
@@ -1244,6 +1252,7 @@
       "cancelled": "Отменён",
       "sent": "Отправлен",
       "received": "Принят",
+      "unreceived": "Не принят",
       "handed": "Передан маркету",
       "warehouse": "Возвращён на склад"
     },

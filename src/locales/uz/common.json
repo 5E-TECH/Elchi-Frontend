@@ -373,6 +373,8 @@
     "changed": "shu orada boshqa xodim o'zgartirdi",
     "not_in_post": "endi bu pochtada emas",
     "update_failed": "yozilmay qoldi",
-    "unknown": "sababi aniqlanmadi"
+    "unknown": "sababi aniqlanmadi",
+    "returned_to_sender": "jo'natuvchiga qaytarilgan",
+    "sender_unknown": "kim jo'natgani topilmadi"
   }
 }

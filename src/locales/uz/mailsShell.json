@@ -83,13 +83,15 @@
     "status": {
       "branchReceived": "Filial qabul qildi",
       "hqWaiting": "Qabul kutilmoqda",
-      "hqReceived": "Bosh ofis qabul qildi"
+      "hqReceived": "Bosh ofis qabul qildi",
+      "noneReceived": "Hech biri qabul qilinmadi"
     },
     "marks": {
       "waiting": "{{value}} kundan beri kutmoqda",
       "returnedToYou": "Filial qabul qilmadi — sizda",
       "returnedToCourier": "Avval qabul qilinmagan — kuryerda",
-      "returnedByHq": "Bosh ofis qaytargan"
+      "returnedByHq": "Bosh ofis qaytargan",
+      "unreceived": "{{value}} tasi qabul qilinmadi: {{orders}}"
     },
     "unsent": {
       "toBranch": "Sizda {{value}} ta bekor buyurtma turibdi — hali filialga jo'natilmagan.",

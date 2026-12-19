@@ -144,6 +144,8 @@ export interface PostOrder {
   membership?: PostOrderMembership | null;
   current_post_id?: string | null;
   current_canceled_post_id?: string | null;
+  /** Bekor pochta tarixi: shu pochtada qabul qilinmagan vaqti (jo'natuvchiga qaytgan). */
+  unreceived_at?: string | null;
   /**
    * Qaytarish so'rovi bor. Jo'natilgan (`sent`) pochtada — kuryer (o'z pochtasida) yoki manzil filial menejeri
    * (o'tkazma pochtasida) «kelmagan» deb bildirgan (yoki qisman qabulda tanlamagan) buyurtma, so'rov «Qaytarish»
@@ -328,6 +330,8 @@ export interface MailItem {
   destination_branch?: { id?: string | null; name?: string | null } | null;
   /** Bo'sh emas — qabul qiluvchi olmagan, jo'natuvchiga qaytgan buyurtmalar pochtasi (qaysi pochtadan). */
   returned_from_post_id?: string | null;
+  /** Shu bekor pochtada qabul qilinmay jo'natuvchiga qaytgan buyurtmalar (ega 2026-12-20; eski backend — yo'q). */
+  unreceived_orders?: { order_id: string | number; at?: string | null }[] | null;
 }
 
 const toText = (value: unknown, fallback = ""): string => {
@@ -1012,8 +1016,8 @@ export interface ReceivePostPayload {
 }
 
 /**
- * Bekor pochta qabuli / qaytarishi tanasi. `return_order_ids` — faqat filial qabulida: shular kuryerga qaytadi, qolgan
- * belgilanmaganlar pochtada kutadi; berilmasa — eski qoida (hammasi kuryerga).
+ * Bekor pochta qabuli / qaytarishi tanasi. `return_order_ids` — qabul qilinmaganlar: jo'natuvchining (kuryer yoki filial)
+ * oddiy bekorlariga qaytadi, qolgan belgilanmaganlar pochtada kutadi. Filialda ham, Bosh ofisda ham (ega 2026-12-20).
  */
 export interface CanceledPostPayload {
   order_ids: string[];
@@ -1241,8 +1245,9 @@ export type CanceledPostStatus = "canceled" | "canceled_received";
  *    `post_status` ham yo'q; bunda sahifa avvalgi matn bilan qoladi);
  *  - `requeuedPostIds` — qaytarish pochtalari (HQ qabulida endi doim bo'sh — hech narsa o'zi qaytmaydi);
  *  - `branchId` — qabul joyi (qabul), `returnBranchId` — buyurtmalar qaytgan filial (qaytarish);
- *  - `alreadyReceivedOrderIds` — avval qabul qilinganlar (qayta bosish), `returnedOrderIds` — kuryerga qaytganlar,
- *    `failed` — bajarilmay qolganlar sababi bilan (2026-12-19; eski backend — bo'sh);
+ *  - `alreadyReceivedOrderIds` — avval qabul qilinganlar (qayta bosish), `returnedOrderIds` — qabul qilinmay
+ *    jo'natuvchiga qaytganlar (`returnedTo` — kimga; eski backend — `null`), `failed` — bajarilmay qolganlar sababi
+ *    bilan (2026-12-19; eski backend — bo'sh);
  *  - `hasDetails` — javobda shu uch maydondan bittasi bor: sonlarga to'liq ishonsa bo'ladi. `false` — eski backend,
  *    tanlangani bo'yicha hisoblanadi.
  */
@@ -1257,6 +1262,7 @@ export interface CanceledPostActionResult {
   returnBranchId: string | null;
   alreadyReceivedOrderIds: string[];
   returnedOrderIds: string[];
+  returnedTo?: "courier" | "branch" | null;
   failed: OrderIssue[];
   hasDetails: boolean;
 }
@@ -1269,6 +1275,7 @@ export const toCanceledPostActionResult = (payload: unknown): CanceledPostAction
   const body = asRecord(payload);
   const data = asRecord(body?.data) ?? body ?? {};
   const rawStatus = toText(data.post_status).toLowerCase();
+  const returnedTo = toText(data.returned_to).toLowerCase();
   const postStatus: CanceledPostStatus | null =
     rawStatus === "canceled" || rawStatus === "canceled_received" ? rawStatus : null;
   return {
@@ -1289,6 +1296,7 @@ export const toCanceledPostActionResult = (payload: unknown): CanceledPostAction
     returnBranchId: toText(data.return_branch_id) || null,
     alreadyReceivedOrderIds: toIdList(data.already_received_order_ids),
     returnedOrderIds: toIdList(data.returned_order_ids),
+    returnedTo: returnedTo === "courier" || returnedTo === "branch" ? returnedTo : null,
     failed: readOrderIssues(data.failed),
     hasDetails: [data.already_received_order_ids, data.returned_order_ids, data.failed].some(Array.isArray),
   };
@@ -1310,8 +1318,8 @@ const invalidateAfterCanceledPostAction = (queryClient: ReturnType<typeof useQue
 
 /**
  * Rad etilgan pochtani (tanlangan buyurtmalarni) qabul qilish — `POST post/cancel/receive/:id { order_ids }`.
- * HQ qabulida tanlanmaganlar shu pochtada qoladi (`remainingOrderIds`); filial qabulida `return_order_ids` dagilar
- * kuryerga qaytadi, qolgani pochtada kutadi (berilmasa — eski qoida: hammasi kuryerga, pochta yopiladi).
+ * `return_order_ids` dagilar jo'natuvchining bekorlariga qaytadi (`returnedOrderIds`), na unda, na `order_ids` da bo'lgani
+ * shu pochtada kutadi (`remainingOrderIds`).
  */
 export const useReceiveCanceledPost = () => {
   const queryClient = useQueryClient();

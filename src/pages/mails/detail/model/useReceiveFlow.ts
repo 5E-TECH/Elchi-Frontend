@@ -26,12 +26,18 @@ export type ReceiveMode = "post" | "refusedBranch" | "refusedHq";
 
 /**
  * Belgilanmaganlar bilan nima qilinadi. Yangi pochta: `later` — pochtada qoladi, `missing` — «kelmagan»; bekor pochta:
- * `stay` — shu pochtada turadi, `courier` — kuryerga qaytadi.
+ * `return` — qabul qilinmadi, jo'natuvchining bekorlariga qaytadi, `stay` — shu pochtada turadi.
  */
-export type RestChoice = "later" | "missing" | "stay" | "courier";
+export type RestChoice = "later" | "missing" | "stay" | "return";
+
+/** Bekor pochtada qabul qilinmagani kimga qaytadi: jo'natgan kuryer yoki filial (nomi noma'lum bo'lishi mumkin). */
+export type RestReturnTarget = { to: "courier" | "branch"; name: string | null };
 
 /** Tanlov oynasi: qabul qilinadiganlar va sahifada ko'rinib turgan belgilanmaganlar. */
-export type ReceiveRest = { kind: "post" | "refused"; receivedIds: string[]; restIds: string[] };
+export type ReceiveRest = { receivedIds: string[]; restIds: string[] } & (
+  | { kind: "post" }
+  | { kind: "refused"; target: RestReturnTarget }
+);
 
 type Mutation<Payload, Result> = { mutateAsync: (input: { postId: string; payload: Payload }) => Promise<Result> };
 
@@ -41,8 +47,8 @@ type Options = {
   /** Sahifadagi (qidiruv bilan yashiringanlari ham) qabul qilinadigan buyurtmalar. */
   orderIds: readonly string[];
   selectedIds: ReadonlySet<string>;
-  /** Belgilanmaganni kuryerga qaytarish mumkinmi (Bosh ofis qaytargan pochtada kuryer yo'q). */
-  canReturnToCourier: boolean;
+  /** Bekor pochta: qabul qilinmagani kimga qaytadi; `null` — qaytaradigan joy yo'q (Bosh ofis qaytargan pochta). */
+  returnTarget: RestReturnTarget | null;
   /** Qabuldan keyin «Bosh ofisga jo'natish» taklif qilinadimi (REGIONAL / HYBRID menejeri). */
   offerHqSend: boolean;
   receivePost: Mutation<ReceivePostPayload, ReceivePostResponse>;
@@ -60,7 +66,7 @@ const RECEIVE_TOAST_ID = "mail-receive";
 const BUSY_REASONS = new Set(["post_receive_busy", "canceled_post_busy"]);
 const MAX_LISTED_IDS = 10;
 
-const listIds = (ids: readonly string[]) =>
+export const listOrderIds = (ids: readonly string[]) =>
   ids
     .slice(0, MAX_LISTED_IDS)
     .map((id) => `№${id}`)
@@ -72,8 +78,9 @@ const listIds = (ids: readonly string[]) =>
  *  - hammasi belgilangan — darhol; belgilanmagani bor — oyna soni bilan aniq tanlov so'raydi (`ReceiveRestDialog`).
  *    Ilgari belgilanmaganlar JIMGINA «kelmagan» (yoki kuryerga qaytgan) bo'lib ketardi;
  *  - so'rovda doim aniq ro'yxat: `not_arrived_order_ids` / `return_order_ids` (bo'sh bo'lsa ham) — eski «qolgani hammasi»
- *    qoidasi ishlamaydi, sahifa ochilgandan keyin qo'shilgan buyurtma ham tegilmaydi. Bosh ofisda qolgani doim
- *    pochtada qoladi — maydon yuborilmaydi;
+ *    qoidasi ishlamaydi, sahifa ochilgandan keyin qo'shilgan buyurtma ham tegilmaydi;
+ *  - bekor pochta (ega 2026-12-20, BeePost kabi): qabul qilinmagani sukutda jo'natuvchining bekorlariga qaytadi — filialda
+ *    ham, Bosh ofisda ham; «pochtada tursin» — ikkinchi tanlov. Hech biri kelmagan bo'lsa — `startNone`;
  *  - natija — serverdagi sonlar bilan; qayta bosish (avval qabul qilingan) xato emas;
  *  - tanlangani hamkasbi shu orada qaytarib yuborgan bo'lsa — qabul qilingan deb sanalmaydi;
  *  - javob kechiksa — xato emas, «natija tekshirilmoqda» (ro'yxatni `entities/mails` yangilaydi);
@@ -84,7 +91,7 @@ export const useReceiveFlow = ({
   mode,
   orderIds,
   selectedIds,
-  canReturnToCourier,
+  returnTarget,
   offerHqSend,
   receivePost,
   receiveCanceledPost,
@@ -163,7 +170,7 @@ export const useReceiveFlow = ({
       }
       if (failedIds.length > 0) {
         notify.warning(t("detailPage.receiveResult.failedTitle", { value: count(failedIds.length) }), {
-          description: t("receiveNotReceivedDescription", { ids: listIds(failedIds) }),
+          description: t("receiveNotReceivedDescription", { ids: listOrderIds(failedIds) }),
           duration: 10_000,
         });
       }
@@ -178,7 +185,7 @@ export const useReceiveFlow = ({
       const isHq = mode === "refusedHq";
       const result = await receiveCanceledPost.mutateAsync({
         postId,
-        payload: isHq ? { order_ids: receivedIds } : { order_ids: receivedIds, return_order_ids: returnIds },
+        payload: { order_ids: receivedIds, return_order_ids: returnIds },
       });
       const failed = new Set(result.failed.map((issue) => issue.orderId));
       // Qabulga belgilangan, lekin hamkasbi shu orada qaytargan (kuryerga / filialga) — pochtada yo'q, qabul ham emas.
@@ -197,7 +204,11 @@ export const useReceiveFlow = ({
       const joinText = (parts: (string | null)[]) => parts.filter(Boolean).join(" ") || undefined;
       const goneText = goneIds.length > 0 ? t("detailPage.receiveResult.gone", { value: count(goneIds.length) }) : null;
       const restText = joinText([
-        returnedCount > 0 ? t("detailPage.receiveResult.courier", { value: count(returnedCount) }) : null,
+        returnedCount > 0
+          ? t(`detailPage.receiveResult.${(result.returnedTo ?? returnTarget?.to) === "branch" ? "branch" : "courier"}`, {
+              value: count(returnedCount),
+            })
+          : null,
         !closed && remaining > 0 ? t("detailPage.receiveResult.stay", { value: count(remaining) }) : null,
       ]);
       const offer = offerHqSend
@@ -229,6 +240,9 @@ export const useReceiveFlow = ({
             ...(receivedNow > 0 ? offer : {}),
           },
         );
+      } else if (receivedIds.length === 0 && returnedCount > 0) {
+        // «Hech biri kelmadi» — qabul qilinadigani tanlanmagan, hammasi jo'natuvchiga qaytdi.
+        notify.success(t("detailPage.receiveResult.none"), { id: RECEIVE_TOAST_ID, description: restText });
       } else if (acceptedCount === 0) {
         notify.info(t("detailPage.receiveResult.goneAll"), { id: RECEIVE_TOAST_ID, description: restText });
       } else if (alreadyCount > 0 && result.orderIds.length === 0) {
@@ -237,7 +251,7 @@ export const useReceiveFlow = ({
           description: goneText ?? undefined,
           ...offer,
         });
-      } else if (isHq) {
+      } else if (isHq && returnedCount === 0) {
         notify.success(t("common:success"), {
           id: RECEIVE_TOAST_ID,
           description: joinText([
@@ -265,7 +279,7 @@ export const useReceiveFlow = ({
       onHandled([...handled]);
       if (closed) onClosed();
     },
-    [count, isStillHere, mode, navigate, offerHqSend, onClosed, onHandled, orderIds, postId, receiveCanceledPost, t],
+    [count, isStillHere, mode, navigate, offerHqSend, onClosed, onHandled, orderIds, postId, receiveCanceledPost, returnTarget, t],
   );
 
   const start = useCallback(() => {
@@ -277,12 +291,18 @@ export const useReceiveFlow = ({
       else void submitPost(receivedIds, [], 0).catch(reportError);
       return;
     }
-    if (mode === "refusedBranch" && canReturnToCourier && restIds.length > 0) {
-      setRest({ kind: "refused", receivedIds, restIds });
+    if (returnTarget && restIds.length > 0) {
+      setRest({ kind: "refused", receivedIds, restIds, target: returnTarget });
       return;
     }
     void submitRefused(receivedIds, []).catch(reportError);
-  }, [canReturnToCourier, mode, orderIds, postId, reportError, selectedIds, submitPost, submitRefused]);
+  }, [mode, orderIds, postId, reportError, returnTarget, selectedIds, submitPost, submitRefused]);
+
+  /** Bekor pochtaning hech biri kelmagan: hammasi jo'natuvchiga qaytadi (oynada tasdiqlanadi). */
+  const startNone = useCallback(() => {
+    if (!postId || mode === "post" || !returnTarget || orderIds.length === 0) return;
+    setRest({ kind: "refused", receivedIds: [], restIds: [...orderIds], target: returnTarget });
+  }, [mode, orderIds, postId, returnTarget]);
 
   /** Oynadagi tanlov tasdiqlandi. Natija ham, xato ham sahifada ko'rsatiladi — oyna har holda yopiladi. */
   const submitRest = useCallback(
@@ -290,7 +310,7 @@ export const useReceiveFlow = ({
       if (!rest) return;
       const { receivedIds, restIds } = rest;
       try {
-        if (rest.kind === "refused") await submitRefused(receivedIds, choice === "courier" ? restIds : []);
+        if (rest.kind === "refused") await submitRefused(receivedIds, choice === "return" ? restIds : []);
         else await submitPost(receivedIds, choice === "missing" ? restIds : [], choice === "missing" ? 0 : restIds.length);
       } catch (error) {
         reportError(error);
@@ -301,5 +321,5 @@ export const useReceiveFlow = ({
     [reportError, rest, submitPost, submitRefused],
   );
 
-  return { start, rest, closeRest: useCallback(() => setRest(null), []), submitRest };
+  return { start, startNone, rest, closeRest: useCallback(() => setRest(null), []), submitRest };
 };

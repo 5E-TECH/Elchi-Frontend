@@ -9,6 +9,8 @@ export const actionLabelMap: Record<string, string> = {
   cancelled_post_created: "tracking.action.cancelledPostCreated",
   canceled_post_received: "tracking.action.cancelledPostReceived",
   cancelled_post_received: "tracking.action.cancelledPostReceived",
+  // Ega 2026-12-20: bekor pochtada qabul qilinmadi — buyurtma jo'natuvchining bekorlariga qaytdi.
+  cancelled_post_unreceived: "tracking.action.cancelledPostUnreceived",
   closed: "tracking.action.closed",
   received: "tracking.action.received",
   // vbu7Wr3o: filial menejeri / kuryer pochtani qabul qildi — «Qabul qilindi».

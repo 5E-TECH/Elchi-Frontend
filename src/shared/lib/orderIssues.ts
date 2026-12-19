@@ -33,7 +33,14 @@ export const readFailedOrders = (payload: unknown): OrderIssue[] => {
   return readOrderIssues(asRecord(root.data ?? root).failed);
 };
 
-const SHARED_REASONS: ReadonlySet<string> = new Set(["changed", "not_in_post", "update_failed"]);
+const SHARED_REASONS: ReadonlySet<string> = new Set([
+  "changed",
+  "not_in_post",
+  "update_failed",
+  // Bekor pochta qabuli (ega 2026-12-20): hamkasbi «kelmagan» deb qaytargan; qaytaradigan jo'natuvchi topilmadi.
+  "returned_to_sender",
+  "sender_unknown",
+]);
 
 /** Bitta buyurtma sababi: tarjima → server matni → «sababi aniqlanmadi». */
 export const orderIssueText = (t: TFunction, issue: OrderIssue): string =>
