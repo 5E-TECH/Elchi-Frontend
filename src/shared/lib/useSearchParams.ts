@@ -20,17 +20,26 @@ import {
  */
 
 /**
- * «Bu sahifadan chiqib ketilganmi?» — chaqirilgan paytda javob beradi. `?…` ni `navigate` bilan o'zi yozadigan sahifa
- * kechikkan yozuvdan oldin so'raydi. Solishtiriladi: sahifa chizilgan yo'l va router'ning joriy (chizilmagan ham) yo'li.
+ * Router'ning JORIY yo'li — o'tish hali chizilmagan bo'lsa ham (`useLocation` faqat chizilganini biladi).
+ * `BrowserRouter` / `MemoryRouter` da navigator — tarix obyekti, undagi `location` doim joriy manzil.
  */
-export const useIsLeavingPage = (): (() => boolean) => {
+export const useLivePathname = (): (() => string) => {
   const { navigator } = useContext(NavigationContext);
   const { pathname } = useLocation();
-  return useCallback(() => {
-    // `BrowserRouter` / `MemoryRouter` da navigator — tarix obyekti, undagi `location` doim joriy manzil.
-    const live = (navigator as { location?: Location }).location;
-    return live !== undefined && live.pathname !== pathname;
-  }, [navigator, pathname]);
+  return useCallback(
+    () => (navigator as { location?: Location }).location?.pathname ?? pathname,
+    [navigator, pathname],
+  );
+};
+
+/**
+ * «Bu sahifadan chiqib ketilganmi?» — chaqirilgan paytda javob beradi. O'zi kechikib `navigate` qiladigan sahifa
+ * undan oldin so'raydi.
+ */
+export const useIsLeavingPage = (): (() => boolean) => {
+  const livePathname = useLivePathname();
+  const { pathname } = useLocation();
+  return useCallback(() => livePathname() !== pathname, [livePathname, pathname]);
 };
 
 /** `react-router-dom` dagi `useSearchParams` bilan bir xil; chiqib ketilayotgan sahifaning yozuvi e'tiborsiz. */

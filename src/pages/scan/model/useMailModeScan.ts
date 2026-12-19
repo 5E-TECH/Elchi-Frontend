@@ -8,6 +8,7 @@ import { scanLookupFailureReason, scanLookupFailureVoice } from "../../../shared
 import { useScanNotFoundMemory } from "../../../shared/lib/scanner/notFoundMemory";
 import { extractScannerToken, isForeignScanUrl } from "../../../shared/lib/scanToken";
 import { useScannerGate } from "../../../shared/lib/useScannerGate";
+import { useLivePathname } from "../../../shared/lib/useSearchParams";
 import {
   fetchScanDetail,
   getScanDetailQueryKey,
@@ -37,6 +38,7 @@ export type MailModeOpening = { token: string; title: string | null };
  */
 export const useMailModeScan = ({ onOpen }: { onOpen: (mail: ScannedMail, kind: ScanMailKind) => void }) => {
   const { t } = useTranslation("scan");
+  const livePathname = useLivePathname();
   const queryClient = useQueryClient();
   const { evaluateScan, releaseScan } = useScannerGate({ cooldownMs: 0, duplicateCooldownMs: 1800 });
   const notFound = useScanNotFoundMemory();
@@ -95,6 +97,7 @@ export const useMailModeScan = ({ onOpen }: { onOpen: (mail: ScannedMail, kind: 
       }
 
       const isCurrent = () => openingRef.current === token;
+      const pathAtScan = livePathname();
       const reset = () => {
         openingRef.current = null;
         setOpening(null);
@@ -135,6 +138,8 @@ export const useMailModeScan = ({ onOpen }: { onOpen: (mail: ScannedMail, kind: 
         void playScanFeedback("success", t("scanner.found", { title }), source, { voice: false });
         timerRef.current = window.setTimeout(() => {
           timerRef.current = null;
+          // Skandan keyin boshqa bo'lim bosilgan (sekin internetda fayli hali yuklanmoqda) — o'sha o'tish ustun.
+          if (livePathname() !== pathAtScan) return fail();
           reset();
           onOpenRef.current(mail, kind);
         }, SCAN_OPEN_DELAY_MS);
@@ -155,7 +160,7 @@ export const useMailModeScan = ({ onOpen }: { onOpen: (mail: ScannedMail, kind: 
         );
       }
     },
-    [evaluateScan, notFound, queryClient, releaseScan, t],
+    [evaluateScan, livePathname, notFound, queryClient, releaseScan, t],
   );
 
   return { handleScan, opening };
