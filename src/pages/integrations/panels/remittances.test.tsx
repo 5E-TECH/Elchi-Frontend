@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useState } from "react";
 import { onlineManager } from "@tanstack/react-query";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useLocation, useNavigate } from "react-router-dom";
 import { AxiosError, AxiosHeaders, type AxiosResponse, type InternalAxiosRequestConfig } from "axios";
 import { createInstance } from "i18next";
 import uzLocale from "../../../locales/uz/integrations.json";
@@ -400,10 +400,12 @@ describe("review: sahifa va ulanish almashishi", () => {
     });
     const other = { ...carrier, uid: "integration:8", id: "8", name: "Boshqa" } as Connection;
     const Switcher = () => {
-      const [c, setC] = useState(carrier);
+      // Ilovadagidek: ulanish manzildan olinadi (`/integrations/connections/:id`), panel o'sha-o'sha.
+      const navigate = useNavigate();
+      const c = useLocation().pathname === "/integration-8" ? other : carrier;
       return (
         <>
-          <button type="button" onClick={() => setC(other)}>
+          <button type="button" onClick={() => void navigate("/integration-8")}>
             switch
           </button>
           <ConnectionSettlement connection={c} />

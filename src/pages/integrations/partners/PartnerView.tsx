@@ -1,8 +1,8 @@
 // dizayn-v2: superadmin-integrations-deliver-detail, superadmin-integrations-market-detail, admin-integrations-deliver-detail, admin-integrations-market-detail
 import { useCallback, useMemo, type ReactNode } from "react";
-import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { CircleX, Inbox, Store, Truck, Unlink, Wallet } from "lucide-react";
+import { useSearchParams } from "../../../shared/lib/useSearchParams";
 import { connectionHealth, metricsByUid, useIntegrationMetrics } from "../../../entities/integrations/metrics";
 import {
   partnerKindOf,
@@ -63,14 +63,8 @@ export const PartnerView = ({ connection, refetch }: { connection: Connection; r
   const tab = partnerTabOf(searchParams.get("t"), marketplace);
   const setTab = useCallback(
     (next: PartnerTab) =>
-      setSearchParams(
-        (prev) => {
-          const params = new URLSearchParams(prev);
-          params.set("t", next);
-          return params;
-        },
-        { replace: true },
-      ),
+      // Filtr va sahifa har tabniki alohida — yangi tab toza ochiladi.
+      setSearchParams({ t: next }, { replace: true }),
     [setSearchParams],
   );
 

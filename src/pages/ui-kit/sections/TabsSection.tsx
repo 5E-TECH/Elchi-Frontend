@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { ChartColumn, Globe, Handshake, List, Store } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useSearchParams, type To } from "react-router-dom";
+import { type To } from "react-router-dom";
+import { useSearchParams } from "../../../shared/lib/useSearchParams";
 import { formatNumberLocalized } from "../../../shared/lib/formatMoney";
 import { Card } from "../../../shared/ui/primitives/Card";
 import { SegmentedControl, type SegmentedOption } from "../../../shared/ui/primitives/SegmentedControl";

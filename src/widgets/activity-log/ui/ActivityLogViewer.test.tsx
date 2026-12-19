@@ -137,7 +137,8 @@ describe("ActivityLogViewer — dizayn v2 (y8CxCtcK, `superadmin-activity-logs-l
     await user.type(screen.getByRole("textbox", { name: "Obyekt turi" }), "buyurtma");
     await waitFor(() => expect(lastParams()).toMatchObject({ entity_type: "Order" }));
 
-    await user.click(screen.getByRole("button", { name: "Filtrlarni tozalash" }));
+    // Soxta hook render paytida chaqiriladi — tugma o'sha render ekranga chiqqach ko'rinadi.
+    await user.click(await screen.findByRole("button", { name: "Filtrlarni tozalash" }));
     await waitFor(() => expect(lastParams()).toEqual({ page: 1, limit: 20 }));
     expect(screen.getByRole("textbox", { name: "Obyekt turi" })).toHaveValue("");
   });
@@ -157,21 +158,26 @@ describe("ActivityLogViewer — dizayn v2 (y8CxCtcK, `superadmin-activity-logs-l
 
     await user.type(screen.getByRole("searchbox", { name: "Buyurtma ID yoki telefon" }), "+998901234567{Enter}");
     await waitFor(() => expect(lastParams()).toMatchObject({ order_ref: "+998901234567" }));
+    await waitFor(() => expect(document.querySelector("[data-activity-related]")).not.toBeNull());
     const hint = document.querySelector("[data-activity-related]") as HTMLElement;
     expect(hint).toHaveAttribute("data-activity-related", "phone");
     expect(hint).toHaveTextContent("#7175, #7180");
   });
 
   it("buyurtma sahifasidan `?order_ref=7175` — boshlang'ich filtr", async () => {
-    window.history.pushState({}, "", "/activity-logs?order_ref=7175");
-    try {
-      mocks.logs.mockReturnValue(listResult([log()]));
-      renderWithProviders(<ActivityLogViewer />);
-      await waitFor(() => expect(lastParams()).toMatchObject({ order_ref: "7175" }));
-      expect(screen.getByRole("searchbox", { name: "Buyurtma ID yoki telefon" })).toHaveValue("7175");
-    } finally {
-      window.history.pushState({}, "", "/");
-    }
+    mocks.logs.mockReturnValue(listResult([log()]));
+    renderWithProviders(<ActivityLogViewer />, { route: "/activity-logs?order_ref=7175" });
+    await waitFor(() => expect(lastParams()).toMatchObject({ order_ref: "7175" }));
+    expect(screen.getByRole("searchbox", { name: "Buyurtma ID yoki telefon" })).toHaveValue("7175");
+  });
+
+  it("⭐ filtrlar va sahifa URL'dan o'qiladi (orqaga qaytganda joyida); buzuq sana so'rovga ketmaydi", async () => {
+    mocks.logs.mockReturnValue(listResult([log()]));
+    renderWithProviders(<ActivityLogViewer />, {
+      route: "/activity-logs?search=ali&service=order&user_id=7&from=2026-99-99&page=3",
+    });
+    await waitFor(() => expect(lastParams()).toMatchObject({ page: 3, search: "ali", service: "order", user_id: "7" }));
+    expect(lastParams()).not.toHaveProperty("from");
   });
 
   it("qatorda qurilma va IP (BeePost kabi): «Windows · Chrome · 188.113.215.57»", () => {
@@ -199,7 +205,7 @@ describe("ActivityLogViewer — dizayn v2 (y8CxCtcK, `superadmin-activity-logs-l
     await user.type(screen.getByRole("textbox", { name: "Obyekt turi" }), "buyurtma");
     await waitFor(() => expect(lastParams()).toMatchObject({ entity_type: "Order" }));
     await user.type(screen.getByRole("searchbox", { name: "Jurnaldan qidirish" }), "Ali");
-    await user.click(screen.getByRole("button", { name: "Filtrlarni tozalash" }));
+    await user.click(await screen.findByRole("button", { name: "Filtrlarni tozalash" }));
 
     // Qidiruv taymeri (400 ms) o'tib ketsin — `search=Ali` qaytib kelmasligi kerak.
     await new Promise((resolve) => setTimeout(resolve, 600));
@@ -337,7 +343,7 @@ describe("ActivityLogViewer — dizayn v2 (y8CxCtcK, `superadmin-activity-logs-l
 
     await user.click(screen.getByRole("button", { name: "2" }));
     await waitFor(() => expect(lastParams()).toMatchObject({ page: 2 }));
-    expect(screen.queryByRole("table", { name: "Maydon o'zgarishlari" })).toBeNull();
+    await waitFor(() => expect(screen.queryByRole("table", { name: "Maydon o'zgarishlari" })).toBeNull());
   });
 
   it("BE-5 §11: «Xizmat» filtrida «AI» — tanlansa `service: ai` so'raladi; `ai` yozuvida xizmat nomi va obyekt turi", async () => {

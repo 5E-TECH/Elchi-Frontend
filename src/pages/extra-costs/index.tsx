@@ -3,7 +3,8 @@ import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from 
 import { CircleCheck, CircleX, FileImage, Lock, Receipt, TimerReset, Unlink } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { useSearchParams } from "../../shared/lib/useSearchParams";
 import type { RootState } from "../../app/config/store";
 import { formatOrderRef } from "../../entities/order";
 import { useOrders } from "../../entities/orders";

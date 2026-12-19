@@ -1,8 +1,9 @@
 // dizayn-v2: superadmin-integrations-carrier2-detail, admin-integrations-carrier2-detail
 import { useCallback, useMemo, useState, type ReactNode } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { CircleCheck, CircleX, Info, KeyRound, PackageCheck, Pencil, Plus, Power, RefreshCw, RotateCcw, Send, Truck, User, Wallet } from "lucide-react";
+import { useSearchParams } from "../../../shared/lib/useSearchParams";
 import { useReconcileNow } from "../../../entities/integrations";
 import {
   useDispatchFlow,
@@ -87,15 +88,8 @@ export const DispatchCarrierView = ({ connection }: { connection: Connection }) 
   const tab: DispatchTab = rawTab && (DISPATCH_TABS as readonly string[]).includes(rawTab) ? rawTab : "overview";
   const setTab = useCallback(
     (next: string) =>
-      setSearchParams(
-        (prev) => {
-          const params = new URLSearchParams(prev);
-          if (next === "overview") params.delete("t");
-          else params.set("t", next);
-          return params;
-        },
-        { replace: true },
-      ),
+      // Filtr va sahifa har tabniki alohida — yangi tab toza ochiladi.
+      setSearchParams(next === "overview" ? {} : { t: next }, { replace: true }),
     [setSearchParams],
   );
 

@@ -1,15 +1,17 @@
 // dizayn-v2: superadmin-regions-sato-management, admin-regions-sato-management, superadmin-regions-sato-codes, superadmin-regions-sato-codes-not-found, superadmin-regions-sato-codes-edit, admin-regions-sato-codes, admin-regions-sato-codes-edit, superadmin-regions-sato-codes-apply-dialog, superadmin-regions-sato-codes-duplicates, superadmin-regions-sato-codes-merge-dialog, superadmin-regions-sato-codes-missing, superadmin-regions-sato-codes-add-dialog
 import { memo, useCallback, useMemo, useState } from "react";
-import { Navigate, useSearchParams } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { Info } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSearchParams } from "../../../../shared/lib/useSearchParams";
 import type { RootState } from "../../../../app/config/store";
 import { api } from "../../../../shared/api/api";
 import { API_ENDPOINTS } from "../../../../shared/api";
 import { formatNumberLocalized } from "../../../../shared/lib/formatMoney";
 import { notify } from "../../../../shared/lib/notify";
+import { useUrlSearch } from "../../../../shared/lib/urlState";
 import {
   Badge,
   ErrorState,
@@ -69,7 +71,7 @@ const useRegionsQuery = (enabled: boolean) =>
 const MoveDistrictsTab = ({ regionsQuery }: { regionsQuery: ReturnType<typeof useRegionsQuery> }) => {
   const { t } = useTranslation("region");
   const queryClient = useQueryClient();
-  const [search, setSearch] = useState("");
+  const { text: search, setText: setSearch } = useUrlSearch();
   const [movingId, setMovingId] = useState<string | null>(null);
   const regions = useMemo(() => regionsQuery.data ?? [], [regionsQuery.data]);
   const filteredRegions = useMemo(() => filterBoardRegions(regions, search), [regions, search]);
@@ -278,15 +280,8 @@ const RegionSatoManagementPage = () => {
   const number = (value: number) => formatNumberLocalized(value, { language: i18n.language });
   const selectTab = (next: PageTab) => {
     if (next === tab) return;
-    setSearchParams(
-      (current) => {
-        const params = new URLSearchParams(current);
-        if (next === "sato") params.set("tab", "sato");
-        else params.delete("tab");
-        return params;
-      },
-      { replace: true },
-    );
+    // Qidiruv, filtr va sahifa har tabniki alohida — yangi tab toza ochiladi.
+    setSearchParams(next === "sato" ? { tab: "sato" } : {}, { replace: true });
   };
 
   return (

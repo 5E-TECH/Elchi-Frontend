@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo } from "react";
-import { useSearchParams } from "react-router-dom";
+import { startTransition, useCallback, useEffect, useMemo, useOptimistic } from "react";
+import { useSearchParams } from "./useSearchParams";
 import { useUrlWriter } from "./urlState";
 
 /** Qaysi ro'yxatning sahifalashi. Holat faqat URL'da (`?page=&limit=`) — Redux'da sahifalash yo'q (iR4B6hcP). */
@@ -98,10 +98,13 @@ export const usePagination = ({
   const rawPage = searchParams.get(pageParam);
   const rawLimit = searchParams.get(limitParam);
 
-  const page = useMemo(
+  const urlPage = useMemo(
     () => parsePositiveInt(rawPage) ?? defaultPage,
     [defaultPage, rawPage],
   );
+  // Router yangi manzilni past ustuvorlikda (transition) chizadi. Bosilgan sahifa shu zahoti ko'rinadi — aks holda
+  // tez-tez bosilgan «Keyingi sahifa» eski raqamdan hisoblanib yo'qolardi. Manzil chizilgach o'zi bo'shaydi.
+  const [page, showPage] = useOptimistic(urlPage);
   const limit = useMemo(() => {
     const parsed = parsePositiveInt(rawLimit);
     if (parsed === null) return defaultLimit;
@@ -109,14 +112,17 @@ export const usePagination = ({
   }, [allowedLimits, defaultLimit, rawLimit]);
 
   const setPage = useCallback(
-    (nextPage: number) =>
+    (nextPage: number) => {
+      const target = Math.max(1, Math.floor(nextPage));
+      // 1-sahifa — odatda filtr bilan birga: u manzil bilan birga almashadi (eski filtrga ortiqcha so'rov ketmasin).
+      if (target !== defaultPage) startTransition(() => showPage(target));
       writeUrl((params) => {
-        const target = Math.max(1, Math.floor(nextPage));
         // Filtr bilan birga chaqirilgan `setPage(1)` toza manzilga `?page=1` qo'shmaydi.
         if (target === defaultPage && !params.has(pageParam)) return;
         params.set(pageParam, String(target));
-      }),
-    [defaultPage, pageParam, writeUrl],
+      });
+    },
+    [defaultPage, pageParam, showPage, writeUrl],
   );
 
   const setLimit = useCallback(

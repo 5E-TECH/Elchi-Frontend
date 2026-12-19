@@ -15,6 +15,8 @@ import { useDeleteNotificationConfirm } from "../../../features/notification-del
 import { useToggleNotificationConfirm } from "../../../features/notification-toggle";
 import { formatDateTimeLocalized } from "../../../shared/lib/formatDateTime";
 import { formatNumberLocalized } from "../../../shared/lib/formatMoney";
+import { useUrlState } from "../../../shared/lib/urlState";
+import { useLastPageFallback, usePagination } from "../../../shared/lib/usePagination";
 import {
   Badge,
   Button,
@@ -133,6 +135,8 @@ const NotificationsSkeleton = memo(() => {
 NotificationsSkeleton.displayName = "NotificationsSkeleton";
 
 type StatusFilter = "all" | "active" | "inactive";
+const STATUS_FILTERS: readonly StatusFilter[] = ["all", "active", "inactive"];
+const RESETS_PAGE = ["page"] as const;
 
 /**
  * TELEGRAM GURUHLARI — marketlarning Telegram guruhlari (`/notifications/telegram-groups`, superadmin va admin — ega
@@ -161,13 +165,12 @@ const NotificationsPage = () => {
   const { t, i18n } = useTranslation("notificationGroups");
   const { t: tHub } = useTranslation("notifications");
   const language = i18n.resolvedLanguage ?? i18n.language;
-  const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState<number>(10);
+  const { page, limit, setPage, setLimit } = usePagination({ key: "notifications", defaultLimit: 10 });
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   // (2026-12-19 FE-13) Market va holat filtri — API `market_id`, `is_active` ni qo'llaydi. Bot chiqarilgan
   // (nofaol) guruhlarni topish uchun ro'yxatni varaqlash shart emas.
-  const [marketFilter, setMarketFilter] = useState<string | null>(null);
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [marketFilter, setMarketFilter] = useUrlState("market", "", { resets: RESETS_PAGE });
+  const [statusFilter, setStatusFilter] = useUrlState<StatusFilter>("status", "all", { allowed: STATUS_FILTERS, resets: RESETS_PAGE });
   const confirmDelete = useDeleteNotificationConfirm();
   const confirmToggle = useToggleNotificationConfirm();
   const { getName, options: marketOptions } = useNotificationMarkets(true, { inactiveNames: true });
@@ -186,11 +189,8 @@ const NotificationsPage = () => {
   const total = data?.total;
 
   // Oxirgi sahifadagi yagona guruh o'chirilsa sahifa bo'shab qoladi («Hali guruh ulanmagan» chiqmasin) — mavjud
-  // oxirgi sahifaga qaytiladi (holat render paytida, effektsiz).
-  if (data && data.data.length === 0 && data.total > 0 && page > 1) {
-    const lastPage = Math.max(1, Math.ceil(data.total / limit));
-    if (lastPage < page) setPage(lastPage);
-  }
+  // oxirgi sahifaga qaytiladi.
+  useLastPageFallback({ data: data && { items: data.data, total: data.total }, page, limit, setPage });
 
   const groupName = useCallback((row: Notification) => t(`groupName.${row.group_type}`), [t]);
   const marketName = useCallback(
@@ -362,11 +362,6 @@ const NotificationsPage = () => {
     [dateTime, hasName, marketName, rowMenu, statusBadge, typeBadge],
   );
 
-  const changeLimit = (next: number) => {
-    setLimit(next);
-    setPage(1);
-  };
-
   const statusOptions = useMemo<SelectOption<StatusFilter>[]>(
     () => [
       { value: "all", label: t("filters.statusAll") },
@@ -376,9 +371,8 @@ const NotificationsPage = () => {
     [t],
   );
   const clearFilters = () => {
-    setMarketFilter(null);
+    setMarketFilter("");
     setStatusFilter("all");
-    setPage(1);
   };
 
   return (
@@ -413,7 +407,7 @@ const NotificationsPage = () => {
               pageSize={data.limit || limit}
               total={data.total}
               onPageChange={setPage}
-              onPageSizeChange={changeLimit}
+              onPageSizeChange={setLimit}
               pageSizeOptions={PAGE_SIZES}
               summary={(range) => t("list.pagination", { ...range, count: data.total })}
             />
@@ -425,11 +419,8 @@ const NotificationsPage = () => {
             searchable
             clearable
             options={marketOptions}
-            value={marketFilter}
-            onChange={(value) => {
-              setMarketFilter(value);
-              setPage(1);
-            }}
+            value={marketFilter || null}
+            onChange={(value) => setMarketFilter(value ?? "")}
             placeholder={t("filters.marketAll")}
             aria-label={t("filters.market")}
             className="w-[260px] max-md:w-full"
@@ -437,10 +428,7 @@ const NotificationsPage = () => {
           <Select<StatusFilter>
             options={statusOptions}
             value={statusFilter}
-            onChange={(value) => {
-              setStatusFilter(value ?? "all");
-              setPage(1);
-            }}
+            onChange={(value) => setStatusFilter(value ?? "all")}
             inlineLabel={t("filters.status")}
             aria-label={t("filters.status")}
             className="w-[200px] max-md:w-full"

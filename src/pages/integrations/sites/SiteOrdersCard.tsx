@@ -1,5 +1,4 @@
 // dizayn-v2: superadmin-integrations-site-detail, admin-integrations-site-detail
-import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Box, ChevronRight, CircleCheck, CircleX, Clock } from "lucide-react";
@@ -19,6 +18,10 @@ import {
   type DataTableColumn,
 } from "../../../shared/ui/primitives";
 import { CardHeading } from "./siteUi";
+import { usePagination } from "../../../shared/lib/usePagination";
+import { useUrlFlag } from "../../../shared/lib/urlState";
+
+const RESETS_PAGE = ["page"] as const;
 
 /**
  * «OXIRGI OLINGAN BUYURTMALAR» (maket `*-integrations-site-detail`) — `GET integrations/:id/orders` (eng yangisi
@@ -36,8 +39,8 @@ export const SiteOrdersCard = ({ siteId }: { siteId: string | number }) => {
   const { t, i18n } = useTranslation("integrations");
   const language = i18n.language;
   const num = (value: number) => formatNumberLocalized(value, { language });
-  const [expanded, setExpanded] = useState(false);
-  const [page, setPage] = useState(1);
+  const [expanded, setExpanded] = useUrlFlag("orders", { resets: RESETS_PAGE });
+  const { page, setPage } = usePagination({ key: "integrations", defaultLimit: PAGE_SIZE });
   const limit = expanded ? PAGE_SIZE : PREVIEW;
   const query = useSiteOrders(siteId, { page: expanded ? page : 1, limit }, { silentError: true });
   const data = query.data;
@@ -152,10 +155,7 @@ export const SiteOrdersCard = ({ siteId }: { siteId: string | number }) => {
             variant="ghost"
             size="sm"
             rightIcon={ChevronRight}
-            onClick={() => {
-              setPage(1);
-              setExpanded(true);
-            }}
+            onClick={() => setExpanded(true)}
             className="max-md:min-h-11"
           >
             {t("sites.orders.all")}

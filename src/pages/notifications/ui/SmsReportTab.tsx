@@ -1,5 +1,5 @@
 // dizayn-v2: superadmin-notifications-sms-report
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { Coins, Layers, MessageSquareText, MessageSquareOff } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next";
 import { NoticeAlert } from "../../../entities/notification";
@@ -15,6 +15,8 @@ import {
   formatMoneyLocalized,
   formatNumberLocalized,
 } from "../../../shared/lib/formatMoney";
+import { useUrlDateRange } from "../../../shared/lib/urlState";
+import { usePagination } from "../../../shared/lib/usePagination";
 import {
   Badge,
   Card,
@@ -54,6 +56,7 @@ const splitCompact = (text: string) => {
 };
 
 const DAY_PAGE_SIZES = [10, 20, 50] as const;
+const RESETS_PAGE = ["page"] as const;
 
 /** Bu qatordagi birorta SMS ham tariflanmagan — xarajat «—». */
 const untariffedRow = (row: Pick<SmsReportDay, "total" | "untariffed">) => row.total > 0 && row.untariffed >= row.total;
@@ -71,7 +74,7 @@ const untariffedRow = (row: Pick<SmsReportDay, "total" | "untariffed">) => row.t
 const SmsReportTab = () => {
   const { t, i18n } = useTranslation("sms");
   const language = i18n.resolvedLanguage ?? i18n.language;
-  const [range, setRange] = useState(defaultReportRange);
+  const [range, setRange] = useUrlDateRange(defaultReportRange(), { resets: RESETS_PAGE });
   const query = reportQueryRange(range.from, range.to);
   const report = useSmsReport(query.from, query.to, { silentError: true });
   const tariffs = useSmsTariffs();
@@ -169,8 +172,11 @@ const ReportBody = ({ data, from, to, rangeText, tariffs }: ReportBodyProps) => 
   const dayRows = useMemo(() => sortDayRows(data.days), [data.days]);
   const monthRows = useMemo(() => buildMonthly(data.days), [data.days]);
   // «Kunlar bo'yicha» — mahalliy sahifalash (30 kunda 60–90 qator; API sahifalamaydi).
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState<number>(DAY_PAGE_SIZES[0]);
+  const { page, limit: pageSize, setPage, setLimit: setPageSize } = usePagination({
+    key: "sms",
+    defaultLimit: DAY_PAGE_SIZES[0],
+    allowedLimits: DAY_PAGE_SIZES,
+  });
   const pageCount = Math.max(1, Math.ceil(dayRows.length / pageSize));
   const currentPage = Math.min(page, pageCount);
   const pagedRows = useMemo(
@@ -486,10 +492,7 @@ const ReportBody = ({ data, from, to, rangeText, tariffs }: ReportBodyProps) => 
               pageSize={pageSize}
               total={dayRows.length}
               onPageChange={setPage}
-              onPageSizeChange={(size) => {
-                setPageSize(size);
-                setPage(1);
-              }}
+              onPageSizeChange={setPageSize}
               pageSizeOptions={DAY_PAGE_SIZES}
               summary={(range) => t("report.daysPagination", range)}
             />

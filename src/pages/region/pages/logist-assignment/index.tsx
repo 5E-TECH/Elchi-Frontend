@@ -1,9 +1,10 @@
 // dizayn-v2: superadmin-regions-logist-assignment, admin-regions-logist-assignment, superadmin-regions-logist-assignment-confirm-dialog, admin-regions-logist-assignment-confirm-dialog, superadmin-regions-logist-assignment-empty, admin-regions-logist-assignment-empty
 import { memo, useCallback, useEffect, useId, useMemo, useState } from "react";
 import { Check, Info, TriangleAlert, UserPlus, Users } from "lucide-react";
-import { Link, Navigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
+import { useSearchParams } from "../../../../shared/lib/useSearchParams";
 import type { RootState } from "../../../../app/config/store";
 import {
   useBulkAssignRegionLogist,
@@ -15,6 +16,7 @@ import {
 import { cx } from "../../../../shared/lib/cx";
 import { formatPhone } from "../../../../shared/lib/formatPhone";
 import { notify } from "../../../../shared/lib/notify";
+import { useUrlSearch, useUrlState } from "../../../../shared/lib/urlState";
 import {
   buttonClasses,
   ButtonIcon,
@@ -46,6 +48,8 @@ import { ChangesList } from "./ui/ChangesList";
 import { LogistListCard } from "./ui/LogistListCard";
 import { LogistPicker } from "./ui/LogistPicker";
 import { RegionChoiceCard } from "./ui/RegionChoiceCard";
+
+const REGION_FILTERS: readonly RegionFilter[] = ["all", "checked", "free"];
 
 /** Yangi logist yaratish — «Logist» roli tanlangan forma (LG-2). */
 const CREATE_LOGIST_PATH = "/all-users/create-user?role=logist";
@@ -105,8 +109,8 @@ const RegionLogistAssignmentPage = () => {
   const saveMutation = useBulkAssignRegionLogist();
   const refresh = useRefreshLogistAssignments();
 
-  const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<RegionFilter>("all");
+  const { text: search, setText: setSearch } = useUrlSearch();
+  const [filter, setFilter] = useUrlState<RegionFilter>("filter", "all", { allowed: REGION_FILTERS });
   const [draft, setDraft] = useState<Draft | null>(null);
 
   const logists = useMemo(() => sortLogists(logistsQuery.data ?? []), [logistsQuery.data]);

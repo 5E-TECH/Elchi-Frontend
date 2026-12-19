@@ -1,6 +1,6 @@
 // dizayn-v2: superadmin-warehouse-detail, admin-warehouse-detail, manager-warehouse-detail, superadmin-warehouse-stock-in-dialog, admin-warehouse-stock-in-dialog
 import { memo, useId, useRef, useState } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { useSelector } from "react-redux";
 import {
   Building2,
@@ -13,6 +13,7 @@ import {
   User,
   Warehouse as WarehouseIcon,
 } from "lucide-react";
+import { useSearchParams } from "../../../shared/lib/useSearchParams";
 import type { RootState } from "../../../app/config/store";
 import {
   canCreateProducts,

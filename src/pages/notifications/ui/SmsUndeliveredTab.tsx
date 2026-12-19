@@ -1,5 +1,5 @@
 // dizayn-v2: superadmin-notifications-sms-report (eng yaqin maket — jadval + davr; alohida maket yo'q)
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { FunnelX, MailCheck, RotateCcw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
@@ -11,6 +11,8 @@ import {
 import { formatDateTimeLocalized } from "../../../shared/lib/formatDateTime";
 import { formatPhone } from "../../../shared/lib/formatPhone";
 import { notify } from "../../../shared/lib/notify";
+import { usePagination } from "../../../shared/lib/usePagination";
+import { useUrlDateRange, useUrlSearch, useUrlState } from "../../../shared/lib/urlState";
 import {
   Badge,
   Button,
@@ -32,9 +34,14 @@ import {
 import { addDays, reportQueryRange, tashkentDay } from "../lib/smsReport";
 
 const PAGE_SIZES = [20, 50, 100] as const;
-const SEARCH_DEBOUNCE_MS = 400;
+const RESETS_PAGE = ["page"] as const;
 /** Backend raqam bo'yicha qidiruvni kamida 4 raqamdan boshlaydi. */
 const SEARCH_MIN_DIGITS = 4;
+/** Maydondagi matn → so'rovdagi raqam (kalta bo'lsa — qidiruvsiz). */
+const toPhoneSearch = (text: string) => {
+  const digits = text.replace(/\D/g, "");
+  return digits.length >= SEARCH_MIN_DIGITS ? digits : "";
+};
 const CLASSES: SmsMessageClass[] = ["transactional", "promo", "security"];
 
 /** Davr doim bor (bo'sh oraliq yo'q) — «Barchasi» tez tanlovi bu yerda hech narsa qilmasdi, shuning uchun yo'q. */
@@ -58,24 +65,19 @@ const SmsUndeliveredTab = () => {
   const retry = useRetrySmsUndelivered();
   const today = tashkentDay();
 
-  const [range, setRange] = useState(defaultRange);
-  const [searchInput, setSearchInput] = useState("");
-  const [search, setSearch] = useState("");
-  const [messageClass, setMessageClass] = useState<SmsMessageClass | "">("");
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState<number>(PAGE_SIZES[0]);
-
-  useEffect(() => {
-    const digits = searchInput.replace(/\D/g, "");
-    const next = digits.length >= SEARCH_MIN_DIGITS ? digits : "";
-    const timer = setTimeout(() => {
-      setSearch((current) => {
-        if (current !== next) setPage(1);
-        return next;
-      });
-    }, SEARCH_DEBOUNCE_MS);
-    return () => clearTimeout(timer);
-  }, [searchInput]);
+  const [range, setRange] = useUrlDateRange(defaultRange(), { resets: RESETS_PAGE });
+  const {
+    text: searchInput,
+    value: search,
+    setText: setSearchInput,
+    commit: commitSearch,
+  } = useUrlSearch({ resets: RESETS_PAGE, normalize: toPhoneSearch });
+  const [messageClass, setMessageClass] = useUrlState<SmsMessageClass | "">("class", "", { allowed: CLASSES, resets: RESETS_PAGE });
+  const { page, limit: pageSize, setPage, setLimit: setPageSize } = usePagination({
+    key: "sms",
+    defaultLimit: PAGE_SIZES[0],
+    allowedLimits: PAGE_SIZES,
+  });
 
   const queryRange = reportQueryRange(range.from, range.to);
   const query = useSmsUndelivered(
@@ -92,10 +94,8 @@ const SmsUndeliveredTab = () => {
 
   const filtered = Boolean(search || messageClass);
   const clearFilters = () => {
-    setSearchInput("");
-    setSearch("");
+    commitSearch("");
     setMessageClass("");
-    setPage(1);
   };
 
   const classOptions = useMemo<SelectOption<SmsMessageClass | "">[]>(
@@ -182,10 +182,7 @@ const SmsUndeliveredTab = () => {
           clearable={false}
           presets={RANGE_PRESETS}
           onChange={(next) => {
-            if (next.from && next.to) {
-              setRange({ from: next.from, to: next.to });
-              setPage(1);
-            }
+            if (next.from && next.to) setRange({ from: next.from, to: next.to });
           }}
           className="w-full max-w-[300px] max-md:max-w-none"
         />
@@ -203,10 +200,7 @@ const SmsUndeliveredTab = () => {
           <Select<SmsMessageClass | "">
             options={classOptions}
             value={messageClass}
-            onChange={(value) => {
-              setMessageClass(value ?? "");
-              setPage(1);
-            }}
+            onChange={(value) => setMessageClass(value ?? "")}
             inlineLabel={t("undelivered.class")}
             aria-label={t("undelivered.class")}
             className="w-full"

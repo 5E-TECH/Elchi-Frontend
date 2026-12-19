@@ -1,11 +1,12 @@
 import { useCallback } from "react";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { useLastPageFallback, usePagination } from "./usePagination";
 import {
   URL_SEARCH_DELAY_MS,
   useFilterChangeEffect,
+  useUrlDateRange,
   useUrlFlag,
   useUrlSearch,
   useUrlSort,
@@ -176,5 +177,88 @@ describe("useFilterChangeEffect", () => {
   it("ro'yxat qisqarib sahifa bo'sh qolsa — oxirgi mavjud sahifa", () => {
     open("/royxat?page=5", 22);
     expect(url()).toBe("/royxat?page=3");
+  });
+});
+
+describe("useUrlDateRange", () => {
+  const LAST_WEEK = { from: "2026-12-13", to: "2026-12-19" };
+  const Range = ({ fallback }: { fallback?: { from: string; to: string } }) => {
+    const [range, setRange] = useUrlDateRange(fallback, { resets: ["page"] });
+    return (
+      <>
+        <output data-testid="range">{`${range.from}|${range.to}`}</output>
+        <output data-testid="url">{useLocation().search}</output>
+        <button onClick={() => setRange({ from: "2026-11-01", to: "2026-11-30" })}>noyabr</button>
+        <button onClick={() => setRange({ from: "", to: "" })}>barchasi</button>
+        <button onClick={() => setRange(LAST_WEEK)}>hafta</button>
+      </>
+    );
+  };
+  const open = (search: string, fallback?: { from: string; to: string }) =>
+    render(
+      <MemoryRouter initialEntries={[`/list${search}`]}>
+        <Range fallback={fallback} />
+      </MemoryRouter>,
+    );
+  const shown = () => [screen.getByTestId("range").textContent, screen.getByTestId("url").textContent];
+
+  it("sukut davr URL'da turmaydi; tanlangan davr yoziladi va sahifa 1 ga qaytadi", () => {
+    open("?page=3", LAST_WEEK);
+    expect(shown()).toEqual(["2026-12-13|2026-12-19", "?page=3"]);
+    fireEvent.click(screen.getByText("noyabr"));
+    expect(shown()).toEqual(["2026-11-01|2026-11-30", "?from=2026-11-01&to=2026-11-30"]);
+    fireEvent.click(screen.getByText("hafta"));
+    expect(shown()).toEqual(["2026-12-13|2026-12-19", ""]);
+  });
+
+  it("sukut davr bor joyda «Barchasi» ham eslab qolinadi; sukutsiz — URL toza", () => {
+    const { unmount } = open("", LAST_WEEK);
+    fireEvent.click(screen.getByText("barchasi"));
+    expect(shown()).toEqual(["|", "?from="]);
+    unmount();
+    open("?from=2026-11-01&to=2026-11-30");
+    fireEvent.click(screen.getByText("barchasi"));
+    expect(shown()).toEqual(["|", ""]);
+  });
+
+  it("buzuq sana — sukut davr", () => {
+    open("?from=2026-99-99&to=2026-11-30", LAST_WEEK);
+    expect(shown()[0]).toBe("2026-12-13|2026-12-19");
+  });
+});
+
+describe("usePagination — tez-tez bosilgan «Keyingi sahifa»", () => {
+  const List = () => {
+    const { page, setPage } = usePagination({ key: "orders", defaultLimit: 10 });
+    return (
+      <>
+        <output data-testid="page">{page}</output>
+        <output data-testid="url">{useLocation().search}</output>
+        <button onClick={() => setPage(page + 1)}>keyingi</button>
+      </>
+    );
+  };
+
+  it("⭐ manzil hali chizilmagan bo'lsa ham har bosish hisobga olinadi", async () => {
+    render(
+      <MemoryRouter initialEntries={["/orders?status=new"]}>
+        <List />
+      </MemoryRouter>,
+    );
+    // `act` siz — brauzerdagidek: bosishlar orasida faqat shoshilinch yangilanish chiziladi, manzilniki hali yo'q.
+    const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+    env.IS_REACT_ACT_ENVIRONMENT = false;
+    try {
+      for (let step = 0; step < 4; step += 1) {
+        screen.getByText("keyingi").click();
+        await Promise.resolve();
+      }
+      expect(screen.getByTestId("page")).toHaveTextContent("5");
+      expect(screen.getByTestId("url")).toHaveTextContent("?status=new");
+      await waitFor(() => expect(screen.getByTestId("url")).toHaveTextContent("?status=new&page=5"));
+      expect(screen.getByTestId("page")).toHaveTextContent("5");
+    } finally {
+      env.IS_REACT_ACT_ENVIRONMENT = true;
+    }
   });
 });

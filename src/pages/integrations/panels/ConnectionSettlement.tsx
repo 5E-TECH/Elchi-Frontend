@@ -50,6 +50,11 @@ import PayResultDialog, { type PayResultContext } from "./settlement/PayResultDi
 import RemittancesSection from "./settlement/RemittancesSection";
 import { settleRemittanceKey, takeRemittanceKey } from "./settlement/remittanceKey";
 import { focusRemittancesSection } from "./settlement/remittancesAnchor";
+import { usePagination } from "../../../shared/lib/usePagination";
+import { useUrlState } from "../../../shared/lib/urlState";
+
+const RESETS_PAGE = ["page"] as const;
+const DEBT_FILTERS = ["pending", "settled", "cancelled", "all"] as const;
 
 /**
  * HISOB-KITOB — tashuvchi yig'gan pul va bizga qarzi (maket `*-panel-settlement`).
@@ -123,8 +128,8 @@ const CarrierSettlement = ({ connection }: { connection: Connection }) => {
   const { t, i18n } = useTranslation("integrations");
   const language = i18n.language;
   const money = (value: number) => formatMoneyLocalized(value, { language });
-  const [status, setStatus] = useState("pending");
-  const [page, setPage] = useState(1);
+  const [status, setStatus] = useUrlState("status", "pending", { allowed: DEBT_FILTERS, resets: RESETS_PAGE });
+  const { page, setPage } = usePagination({ key: "integrations", defaultLimit: PAGE_SIZE });
   const [payOpen, setPayOpen] = useState(false);
   /** Natija oynasi: mazmun yopilish animatsiyasida ham qoladi (`resultOpen` alohida). */
   const [result, setResult] = useState<PayResultContext | null>(null);
@@ -233,11 +238,7 @@ const CarrierSettlement = ({ connection }: { connection: Connection }) => {
         <FilterChips
           ariaLabel={t("console.statusFilterAria")}
           value={status}
-          onChange={(v) => {
-            setStatus(v);
-            // Filtr o'zgarganda sahifani boshiga qaytaramiz.
-            setPage(1);
-          }}
+          onChange={setStatus}
           options={[
             { value: "pending", label: t("settlePending"), icon: Clock },
             { value: "settled", label: t("settleSettled"), icon: CircleCheck },

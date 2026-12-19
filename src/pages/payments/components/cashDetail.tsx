@@ -1,6 +1,6 @@
 // dizayn-v2: superadmin-payments-cash-detail-courier, superadmin-payments-cash-detail-market, superadmin-payments-cash-detail-branch, admin-payments-cash-detail-courier, admin-payments-cash-detail-market, admin-payments-cash-detail-branch, manager-payments-cash-detail-courier, manager-payments-cash-detail-branch, manager-payments-cash-detail-courier-shift-closed, manager-payments-cash-detail-branch-shift-closed, superadmin-payments-cash-detail-courier-corrected
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useLocation, useParams, useSearchParams } from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { Controller, useForm, type Resolver } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
@@ -23,6 +23,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { useSearchParams } from "../../../shared/lib/useSearchParams";
 import { DeltaChip } from "../../../shared/ui/charts";
 import { ClosingSpark } from "./MyCashboxDaily";
 import type { PaymentRow } from "./patmentHistoryTable";
@@ -90,6 +91,8 @@ import { getExportErrorMessage } from "../../../shared/lib/exportFile";
 import { useGoBack } from "../../../shared/lib/navigationHistory";
 import { notify } from "../../../shared/lib/notify";
 import { cx } from "../../../shared/lib/cx";
+import { useUrlDateRange, useUrlState, useUrlWriter } from "../../../shared/lib/urlState";
+import { HISTORY_PAGE_PARAM, RESETS_HISTORY_PAGE } from "./historyUrl";
 import { formatPhone } from "../../../shared/lib/formatPhone";
 import { toISODate } from "../../../shared/lib/dateRange";
 import { formatDateLocalized, formatDateTimeLocalized } from "../../../shared/lib/formatDateTime";
@@ -126,6 +129,7 @@ const toNumber = (value: unknown) => {
 };
 /** Tafsilot tarixi bitta sahifasi: qatorlar shu songa yetsa ro'yxat kesilgan bo'lishi mumkin (M5). */
 const HISTORY_PAGE_LIMIT = 100;
+const HISTORY_TABS = ["all", "payments"] as const;
 /** Menejer kuryer kartasidagi chiziq davri (maket: 7 kun). */
 const COURIER_TREND_DAYS = 7;
 
@@ -554,9 +558,16 @@ const CashDetail = () => {
   const { useGetManagerPayableToHq, useGetManagerSettlement } = useFinanceCoverage();
   const { useGetMarkets } = useMarkets();
 
-  const [selectedDateFrom, setSelectedDateFrom] = useState("");
-  const [selectedDateTo, setSelectedDateTo] = useState("");
-  const [historyTab, setHistoryTab] = useState<"all" | "payments">("all");
+  // Tarix filtri va sahifasi URL'da — buyurtma tafsilotidan qaytilganda joyida (ega 2026-12-19).
+  const [{ from: selectedDateFrom, to: selectedDateTo }, setSelectedDates] = useUrlDateRange(undefined, {
+    resets: RESETS_HISTORY_PAGE,
+  });
+  const [historyTab, setHistoryTab] = useUrlState<"all" | "payments">("history", "all", {
+    allowed: HISTORY_TABS,
+    resets: RESETS_HISTORY_PAGE,
+  });
+  const writeUrl = useUrlWriter();
+  const resetHistoryPage = useCallback(() => writeUrl((params) => params.delete(HISTORY_PAGE_PARAM)), [writeUrl]);
   const [balanceVisible, setBalanceVisible] = useState(true);
   const [balanceOverride, setBalanceOverride] = useState<number | null>(null);
   /** HQ market kartasi: shu sahifada marketga berilgan, server summalarida hali ko'rinmagan pul (`lessPaidToMarket`). */
@@ -637,7 +648,7 @@ const CashDetail = () => {
     !isManagerMarketRequest &&
     showsPaymentMethod(historyCashboxType, String(currentRole).toLowerCase());
   const cardFilterRequested = isHqStaffViewer && (isCourierDetailRequest || isMarketDetailRequest);
-  const methodCard = useMethodCardUrlFilters(cardFilterRequested);
+  const methodCard = useMethodCardUrlFilters(cardFilterRequested, resetHistoryPage);
   const cardFilter = useCardFilterOptions(cardFilterRequested, methodCard.filters.card_id);
   const methodCardQuery = useMemo(
     () => methodCardParams(methodCard.filters, { method: showMethodFilter, card: cardFilter.available }),
@@ -1039,6 +1050,8 @@ const CashDetail = () => {
       cardId: "",
     });
     resetReceipt();
+    // Yangi to'lov tarix boshida — u ko'rinsin.
+    resetHistoryPage();
   };
 
   /** Kassa, tarix va (HQ filial sahifasida) filial summasini qayta o'qish. */
@@ -2174,10 +2187,7 @@ const CashDetail = () => {
           <DateRange
             className="min-w-[200px] flex-[1_1_240px] md:max-w-[320px]"
             value={{ from: selectedDateFrom, to: selectedDateTo }}
-            onChange={({ from, to }) => {
-              setSelectedDateFrom(from);
-              setSelectedDateTo(to);
-            }}
+            onChange={setSelectedDates}
           />
         </div>
         {showMethodFilter || cardFilter.available ? (
@@ -2196,8 +2206,7 @@ const CashDetail = () => {
                 size="sm"
                 className="shrink-0 max-md:min-h-11"
                 onClick={() => {
-                  setSelectedDateFrom("");
-                  setSelectedDateTo("");
+                  setSelectedDates({ from: "", to: "" });
                   methodCard.clear();
                 }}
               >

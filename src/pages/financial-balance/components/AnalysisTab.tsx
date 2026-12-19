@@ -25,7 +25,7 @@ import {
   formatPercentLocalized,
   formatSignedMoneyLocalized,
 } from "../../../shared/lib/formatMoney";
-import { scrollShellContentToTop } from "../../../shared/lib/usePagination";
+import { scrollShellContentToTop, usePagination } from "../../../shared/lib/usePagination";
 import {
   Badge,
   Card,
@@ -51,7 +51,7 @@ import {
   type LedgerRow,
   type SourceBucket,
 } from "../lib/analytics";
-import { extractFinancialLedgerItems, readCurrentBalance } from "../lib/financialBalance";
+import { ANALYSIS_PARAMS, extractFinancialLedgerItems, readCurrentBalance } from "../lib/financialBalance";
 import { toSourceTypeLabel } from "../lib/historyRow";
 import DailyLedgerCard from "./DailyLedgerCard";
 import LedgerFlow from "./LedgerFlow";
@@ -220,7 +220,7 @@ const AnalysisTab = ({ range: rangeProp, onRangeChange, preset: presetProp, onPr
     if (onPresetChange) onPresetChange(next);
     else setOwnPreset(next);
   };
-  const [page, setPage] = useState(1);
+  const { page, setPage } = usePagination({ key: "cashbox", defaultLimit: PAGE_SIZE, pageParam: ANALYSIS_PARAMS.page });
   // Sahifa almashganda ro'yxat kartasining boshi ko'rinsin (D-03; karta grafiklar ostida).
   const topCardRef = useRef<HTMLElement>(null);
   const handlePageChange = (next: number) => {

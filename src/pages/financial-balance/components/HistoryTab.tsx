@@ -1,8 +1,9 @@
 // dizayn-v2: superadmin-balance-history, admin-balance-history
 import { memo, useCallback, useMemo, useRef, useState } from "react";
 import { ArrowRight, ChevronRight, SearchX, History as HistoryIcon } from "lucide-react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { useSearchParams } from "../../../shared/lib/useSearchParams";
 import { useFinanceCoverage } from "../../../entities/payments/financeCoverage";
 import { cx } from "../../../shared/lib/cx";
 import type { ISODateRange } from "../../../shared/lib/dateRange";

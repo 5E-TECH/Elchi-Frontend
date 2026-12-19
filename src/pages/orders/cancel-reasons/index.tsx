@@ -1,5 +1,4 @@
 // dizayn-v2: (maket yo'q) tizim-charts
-import { useState } from "react";
 import { ListX, Percent } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
@@ -8,8 +7,9 @@ import { useBranches } from "../../../entities/branch";
 import { useMarkets } from "../../../entities/markets";
 import { useCancelReasonStats, type CancelReasonStat } from "../../../entities/orders/cancelReasonStats";
 import { cx } from "../../../shared/lib/cx";
-import { getThisMonthRange, type ISODateRange } from "../../../shared/lib/dateRange";
+import { getThisMonthRange } from "../../../shared/lib/dateRange";
 import { formatNumberLocalized, formatPercentLocalized } from "../../../shared/lib/formatMoney";
+import { useUrlDateRange, useUrlState } from "../../../shared/lib/urlState";
 import { HBarList } from "../../../shared/ui/charts";
 import {
   Card,
@@ -40,9 +40,9 @@ const CancelReasonsPage = () => {
   const role = useSelector((state: RootState) => state.role.role);
   const canFilter = role === "superadmin" || role === "admin";
 
-  const [range, setRange] = useState<ISODateRange>(getThisMonthRange);
-  const [market, setMarket] = useState("");
-  const [branch, setBranch] = useState("");
+  const [range, setRange] = useUrlDateRange(getThisMonthRange());
+  const [market, setMarket] = useUrlState("market", "");
+  const [branch, setBranch] = useUrlState("branch", "");
 
   const { useGetMarkets } = useMarkets();
   // To'liq ro'yxat (ilgari `limit: 100`: 101-market / filial filtrda yo'q edi).

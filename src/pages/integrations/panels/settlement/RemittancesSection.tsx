@@ -27,6 +27,13 @@ import { FilterChips, InlineAlert, PanelSection, SectionHead } from "../../ui";
 import CancelRemittanceDialog from "./CancelRemittanceDialog";
 import { REMITTANCES_SECTION_ID } from "./remittancesAnchor";
 import { remittancesPeriodText } from "./remittancesPeriod";
+import { useLastPageFallback, usePagination } from "../../../../shared/lib/usePagination";
+import { useUrlDateRange, useUrlState } from "../../../../shared/lib/urlState";
+
+/** Shu panelda qarz yozuvlari ro'yxati ham bor (`status`, `page`) — to'lovlarniki alohida kalitlarda. */
+const URL_PARAMS = { status: "pay_status", from: "pay_from", to: "pay_to", page: "pay_page" } as const;
+const RESETS_PAGE = [URL_PARAMS.page] as const;
+const STATUS_FILTERS: readonly RemittanceStatusFilter[] = ["active", "cancelled", "all"];
 
 /**
  * «OLINGAN TO'LOVLAR» (IS-3, DxdZFdIk; maket `*-panel-settlement` / `admin-integrations-conn-settlement`).
@@ -69,9 +76,12 @@ const RemittancesSection = ({
   const money = (value: number) => formatMoneyLocalized(value, { language });
   const dateTime = (value: string | null) => (value ? formatDateTimeLocalized(value, { language }) : "—");
 
-  const [status, setStatus] = useState<RemittanceStatusFilter>("all");
-  const [range, setRange] = useState<{ from: string; to: string }>({ from: "", to: "" });
-  const [page, setPage] = useState(1);
+  const [status, setStatus] = useUrlState<RemittanceStatusFilter>(URL_PARAMS.status, "all", {
+    allowed: STATUS_FILTERS,
+    resets: RESETS_PAGE,
+  });
+  const [range, setRange] = useUrlDateRange(undefined, { from: URL_PARAMS.from, to: URL_PARAMS.to, resets: RESETS_PAGE });
+  const { page, setPage } = usePagination({ key: "integrations", defaultLimit: PAGE_SIZE, pageParam: URL_PARAMS.page });
   /** Bekor qilinayotgan to'lov — mazmun oyna yopilish animatsiyasida ham qoladi (`cancelOpen` alohida). */
   const [target, setTarget] = useState<Remittance | null>(null);
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -92,14 +102,18 @@ const RemittancesSection = ({
    */
   const lastPage = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const pageOverflow = Boolean(query.data) && rows.length === 0 && total > 0 && page > lastPage;
-  if (pageOverflow && !query.isFetching) setPage(lastPage);
+  useLastPageFallback({
+    data: query.data && !query.isFetching ? { items: rows, total } : undefined,
+    page,
+    limit: PAGE_SIZE,
+    setPage,
+  });
   const hasDates = Boolean(range.from || range.to);
   const filtered = hasDates || status !== "all";
 
   const clearFilters = () => {
     setStatus("all");
     setRange({ from: "", to: "" });
-    setPage(1);
   };
 
   const openCancel = (row: Remittance, trigger: HTMLElement) => {
@@ -305,20 +319,14 @@ const RemittancesSection = ({
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <DateRange
             value={range}
-            onChange={(next) => {
-              setRange(next);
-              setPage(1);
-            }}
+            onChange={setRange}
             aria-label={t("remittances.dateAria")}
             className="w-[240px] max-md:w-full"
           />
           <FilterChips
             ariaLabel={t("remittances.filterAria")}
             value={status}
-            onChange={(next) => {
-              setStatus(next);
-              setPage(1);
-            }}
+            onChange={setStatus}
             options={[
               { value: "active", label: t("remittances.filterActive"), icon: CircleCheck },
               { value: "cancelled", label: t("remittances.filterCancelled"), icon: CircleX },

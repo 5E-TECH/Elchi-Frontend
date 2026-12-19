@@ -1,9 +1,10 @@
 // dizayn-v2: superadmin-integrations-hub, superadmin-integrations-sites, superadmin-integrations-carriers, superadmin-integrations-deliver, superadmin-integrations-markets, superadmin-integrations-crm, admin-integrations-hub, admin-integrations-sites, admin-integrations-carriers, admin-integrations-deliver, admin-integrations-markets, admin-integrations-crm
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSelector } from "react-redux";
-import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Activity, FileText, Plus } from "lucide-react";
+import { useSearchParams } from "../../shared/lib/useSearchParams";
 import { canManageCarrierAccounts } from "../../app/lib/access";
 import { useCarrierAccounts } from "../../entities/integrations/carriers";
 import { metricsByUid, useIntegrationMetrics } from "../../entities/integrations/metrics";

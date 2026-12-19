@@ -2,8 +2,9 @@
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
-import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useParams } from "react-router-dom";
 import { Plug, RefreshCw, ScanLine } from "lucide-react";
+import { useSearchParams } from "../../shared/lib/useSearchParams";
 import { CATEGORY_LABEL, integrationKeys, type Integration } from "../../entities/integrations";
 import { connectionHealth, metricsByUid, metricsKey, useIntegrationMetrics } from "../../entities/integrations/metrics";
 import { settlementKey } from "../../entities/integrations/settlement";
@@ -70,14 +71,8 @@ const ConnectionPage = () => {
 
   const setTab = useCallback(
     (next: string) => {
-      setSearchParams(
-        (prev) => {
-          const params = new URLSearchParams(prev);
-          params.set("t", next);
-          return params;
-        },
-        { replace: true },
-      );
+      // Filtr va sahifa har tabniki alohida — yangi tab toza ochiladi.
+      setSearchParams({ t: next }, { replace: true });
     },
     [setSearchParams],
   );

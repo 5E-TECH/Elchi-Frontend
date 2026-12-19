@@ -2,13 +2,13 @@
 import { PiggyBank, SearchX } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useSearchParams } from "react-router-dom";
 import {
   investorAccessProblem,
   useInvestorInvestments,
   type InvestorInvestment,
   type InvestorInvestmentsPage,
 } from "../../entities/investors";
+import { useSearchParams } from "../../shared/lib/useSearchParams";
 import { formatDateLocalized } from "../../shared/lib/formatDateTime";
 import { formatMoneyLocalized, formatNumberLocalized, formatPercentLocalized } from "../../shared/lib/formatMoney";
 import { Meter } from "../../shared/ui/charts";

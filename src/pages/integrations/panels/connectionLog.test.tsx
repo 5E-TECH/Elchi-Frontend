@@ -1,7 +1,7 @@
-import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useLocation, useNavigate } from "react-router-dom";
 import ConnectionLog from "./ConnectionLog";
 import { renderWithProviders } from "../../../test/test-utils";
 import type { Connection } from "../useConnections";
@@ -262,12 +262,13 @@ describe("Biz yuborgan hodisalar — umumiy jurnal (Dj70iDbD)", () => {
   it("⭐ boshqa hamkor ochilganda filtr oldingi hamkordan qolmaydi", async () => {
     const user = userEvent.setup();
     mockApi(() => Promise.resolve(journal([row("1", "1")])));
-    /** Konsol ro'yxatidagi tanlov: bitta panel, ulanish almashadi. */
+    /** Ilovadagidek: ulanish manzildan olinadi (`/integrations/connections/:id`), panel o'sha-o'sha. */
     const Console = () => {
-      const [connection, setConnection] = useState(beePost);
+      const navigate = useNavigate();
+      const connection = useLocation().pathname === "/partner-2" ? baraka : beePost;
       return (
         <>
-          <button type="button" onClick={() => setConnection(baraka)}>
+          <button type="button" onClick={() => void navigate("/partner-2")}>
             Baraka Shop ni ochish
           </button>
           <ConnectionLog connection={connection} />

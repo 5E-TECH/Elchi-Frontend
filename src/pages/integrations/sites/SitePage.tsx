@@ -1,6 +1,6 @@
 // dizayn-v2: superadmin-integrations-site-detail, superadmin-integrations-site-sync, admin-integrations-site-detail, admin-integrations-site-sync
 import { useCallback, useMemo, useState } from "react";
-import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { FileText, Globe, RefreshCw, ScanLine } from "lucide-react";
 import {
@@ -9,6 +9,7 @@ import {
   useUpdateIntegration,
   type Integration,
 } from "../../../entities/integrations";
+import { useSearchParams } from "../../../shared/lib/useSearchParams";
 import { metricsByUid, useIntegrationMetrics } from "../../../entities/integrations/metrics";
 import { isExternalSite, isSiteIntegration, siteScanPath } from "../../../entities/integrations/siteSource";
 import { useSiteSyncEvents } from "../../../entities/integrations/siteSync";
@@ -113,11 +114,11 @@ const SiteView = ({ site }: { site: Integration }) => {
     (next: SiteTab, nextFilter?: SiteSyncTabFilter) => {
       setSearchParams(
         (prev) => {
-          const params = new URLSearchParams(prev);
-          if (next === "overview") params.delete("t");
-          else params.set("t", next);
-          if (next === "sync" && nextFilter && nextFilter !== "all") params.set("f", nextFilter);
-          else if (next !== "sync" || nextFilter === "all") params.delete("f");
+          // Filtr va sahifa har tabniki alohida — yangi tab (yoki yangi filtr) 1-sahifadan ochiladi.
+          const params = new URLSearchParams();
+          if (next !== "overview") params.set("t", next);
+          const nextSyncFilter = nextFilter ?? prev.get("f");
+          if (next === "sync" && nextSyncFilter && nextSyncFilter !== "all") params.set("f", nextSyncFilter);
           return params;
         },
         { replace: true },

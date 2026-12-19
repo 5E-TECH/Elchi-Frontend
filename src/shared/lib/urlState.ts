@@ -17,6 +17,7 @@ import {
  *   const [status, setStatus] = useUrlState("status", "", { allowed: ["ACTIVE", "PAUSED"] });
  *   const [onlyUnset, setOnlyUnset] = useUrlFlag("unset");
  *   const [sort, setSort] = useUrlSort("sort", DEFAULT_SORT, ["date", "amount"]);
+ *   const [range, setRange] = useUrlDateRange(last7Days);
  *   const search = useUrlSearch({ resets: ["page"] });
  *   const { page, limit, setPage, setLimit } = usePagination({ … });
  *
@@ -125,32 +126,74 @@ export const useUrlFlag = (key: string, options: { resets?: readonly string[] } 
 };
 
 /** `DataTable` saralashi bilan bir xil shakl (`shared/ui` ga bog'lanmaslik uchun o'zida). */
-export type UrlSort = { key: string; direction: "asc" | "desc" };
+export type UrlSort<K extends string = string> = { key: K; direction: "asc" | "desc" };
 
 /** URL'da «saralashsiz» — sukut saralash bor ro'yxatda foydalanuvchi uni olib tashlagan. */
 const SORT_OFF = "none";
 const formatSort = (sort: UrlSort | null) => (sort ? `${sort.key}.${sort.direction}` : SORT_OFF);
 
 /** Saralash (`?sort=amount.desc`). Noma'lum ustun yoki yo'nalish — sukut saralash. */
-export const useUrlSort = (
+export const useUrlSort = <K extends string>(
   key: string,
-  fallback: UrlSort | null,
-  columns: readonly string[],
+  fallback: UrlSort<K> | null,
+  columns: readonly K[],
   options: { resets?: readonly string[] } = {},
-): [UrlSort | null, (next: UrlSort | null) => void] => {
+): [UrlSort<K> | null, (next: UrlSort | null) => void] => {
   const fallbackText = formatSort(fallback);
   const valid = (raw: string) => {
     if (raw === SORT_OFF) return true;
     const dot = raw.lastIndexOf(".");
-    return columns.includes(raw.slice(0, dot)) && ["asc", "desc"].includes(raw.slice(dot + 1));
+    return (columns as readonly string[]).includes(raw.slice(0, dot)) && ["asc", "desc"].includes(raw.slice(dot + 1));
   };
   const [text, setText] = useUrlState(key, fallbackText, { valid, resets: options.resets });
-  const sort = useMemo<UrlSort | null>(() => {
+  const sort = useMemo<UrlSort<K> | null>(() => {
     if (text === SORT_OFF) return null;
     const dot = text.lastIndexOf(".");
-    return { key: text.slice(0, dot), direction: text.slice(dot + 1) === "asc" ? "asc" : "desc" };
+    return { key: text.slice(0, dot) as K, direction: text.slice(dot + 1) === "asc" ? "asc" : "desc" };
   }, [text]);
   return [sort, useCallback((next: UrlSort | null) => setText(formatSort(next)), [setText])];
+};
+
+/** Sana oralig'i: `YYYY-MM-DD` yoki `""` (chegarasiz). */
+export type UrlDateRange = { from: string; to: string };
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+const isDay = (raw: string) => ISO_DAY.test(raw) && !Number.isNaN(Date.parse(raw));
+const NO_RANGE: UrlDateRange = { from: "", to: "" };
+
+/**
+ * Davr (`?from=2026-12-01&to=2026-12-19`). Sukut davr (masalan «oxirgi 7 kun») URL'da turmaydi — ertaga ham o'zi
+ * yangilanadi; sukut bor joyda «Barchasi» (`?from=`) ochiq yoziladi. Buzuq sana — sukut.
+ */
+export const useUrlDateRange = (
+  fallback: UrlDateRange = NO_RANGE,
+  { from: fromKey = "from", to: toKey = "to", resets }: { from?: string; to?: string; resets?: readonly string[] } = {},
+): [UrlDateRange, (next: UrlDateRange) => void] => {
+  const rawFrom = useUrlValue(fromKey);
+  const rawTo = useUrlValue(toKey);
+  const usable = (rawFrom !== null || rawTo !== null) && [rawFrom, rawTo].every((raw) => !raw || isDay(raw));
+  const from = usable ? (rawFrom ?? "") : fallback.from;
+  const to = usable ? (rawTo ?? "") : fallback.to;
+  const range = useMemo(() => ({ from, to }), [from, to]);
+  const writeUrl = useUrlWriter();
+  const latest = useRef({ range, fallback, resets });
+  useLayoutEffect(() => {
+    latest.current = { range, fallback, resets };
+  });
+  const setRange = useCallback(
+    (next: UrlDateRange) =>
+      writeUrl((params) => {
+        const { range: shown, fallback: initial, resets: cleared } = latest.current;
+        params.delete(fromKey);
+        params.delete(toKey);
+        if (next.from !== initial.from || next.to !== initial.to) {
+          if (next.from || !next.to) params.set(fromKey, next.from);
+          if (next.to) params.set(toKey, next.to);
+        }
+        if (next.from !== shown.from || next.to !== shown.to) cleared?.forEach((name) => params.delete(name));
+      }),
+    [fromKey, toKey, writeUrl],
+  );
+  return [range, setRange];
 };
 
 /**

@@ -1,8 +1,9 @@
 // dizayn-v2: superadmin-integrations-carrier1-detail, superadmin-integrations-carrier1-status, superadmin-integrations-carrier1-log, admin-integrations-carrier1-detail, admin-integrations-carrier1-status, admin-integrations-carrier1-log
 import { useCallback, useRef, useState, type ReactNode } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ChevronRight, Copy, PackageCheck, Pencil, Wallet } from "lucide-react";
+import { useSearchParams } from "../../../shared/lib/useSearchParams";
 import { useHqBranch } from "../../../entities/branch";
 import {
   useCarrierAccount,
@@ -129,15 +130,8 @@ const CarrierView = ({ account }: { account: CarrierAccount }) => {
   const tab: CarrierTab = CARRIER_TABS.includes(tabParam as CarrierTab) ? (tabParam as CarrierTab) : "overview";
   const setTab = useCallback(
     (next: CarrierTab) =>
-      setSearchParams(
-        (prev) => {
-          const params = new URLSearchParams(prev);
-          if (next === "overview") params.delete("t");
-          else params.set("t", next);
-          return params;
-        },
-        { replace: true },
-      ),
+      // Filtr va sahifa har tabniki alohida — yangi tab toza ochiladi.
+      setSearchParams(next === "overview" ? {} : { t: next }, { replace: true }),
     [setSearchParams],
   );
 

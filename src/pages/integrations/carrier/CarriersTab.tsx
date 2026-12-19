@@ -1,9 +1,10 @@
 // dizayn-v2: superadmin-integrations-carriers, superadmin-integrations-carrier-pick, admin-integrations-carriers, admin-integrations-carrier-pick
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useQueries } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { ChevronRight, PackageCheck, Plus, RefreshCw } from "lucide-react";
+import { useSearchParams } from "../../../shared/lib/useSearchParams";
 import { useHqBranch } from "../../../entities/branch";
 import {
   carrierActivityQuery,
@@ -44,6 +45,9 @@ import { CarrierStateBadge } from "./carrierParts";
 import { carrierRows, filterCarrierRows, pullCounts, type CarrierFilter, type CarrierRow } from "./carrierRows";
 import { useLinkedCouriers } from "./useCarrierCouriers";
 import { CARRIER2_NEW_PATH } from "../carrier2/carrier2Links";
+import { useUrlSearch, useUrlState } from "../../../shared/lib/urlState";
+
+const CARRIER_FILTERS: readonly CarrierFilter[] = ["all", "pull", "push"];
 
 /**
  * «TASHQI YETKAZUVCHILAR» TABI (maket `*-integrations-carriers`; faqat superadmin va admin —
@@ -74,8 +78,8 @@ export const CarriersTab = ({
   const num = (value: number) => formatNumberLocalized(value, { language });
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [filter, setFilter] = useState<CarrierFilter>("all");
-  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useUrlState<CarrierFilter>("type", "all", { allowed: CARRIER_FILTERS });
+  const { text: query, setText: setQuery } = useUrlSearch();
   const [dialog, setDialog] = useState<DialogState>({ kind: "none" });
   /** Bir martalik kalit — faqat shu holatda; oyna yopilishi bilan `null`. */
   const [reveal, setReveal] = useState<CarrierKeyReveal | null>(null);

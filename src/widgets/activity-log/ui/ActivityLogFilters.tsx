@@ -1,5 +1,5 @@
 // dizayn-v2: superadmin-activity-logs-list, admin-activity-logs-list
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import { ListFilter } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { ACTIVITY_SERVICES, type ActivityActionsCatalog } from "../../../entities/activity-log";
@@ -7,12 +7,14 @@ import { formatNumberLocalized } from "../../../shared/lib/formatMoney";
 import { Button, DateRange, Dialog, Field, Select, TextInput, type SelectOption } from "../../../shared/ui/primitives";
 import { useIsPhone } from "../../../shared/ui/primitives/date/useIsPhone";
 import {
+  ACTIVITY_FILTER_PARAMS,
   buildActionOptions,
   countSheetFilters,
   hasActivityFilters,
   type ActivityLogFilterValues,
   type SheetValues,
 } from "../model/activityFilters";
+import { useUrlSearch } from "../../../shared/lib/urlState";
 import type { ActivityLabels } from "../model/useActivityLabels";
 
 /**
@@ -27,7 +29,7 @@ import type { ActivityLabels } from "../model/useActivityLabels";
  * yorliqlari ru/en da tarjima qilinadi (`labels.category`, `labels.action` — backend reyestri faqat o'zbekcha).
  */
 
-const SEARCH_DEBOUNCE_MS = 400;
+const RESETS_PAGE = ["page"] as const;
 
 /** «Filtrlar 2» soni (`.el-tab-count` + `action-soft`). */
 const COUNT_PILL =
@@ -56,46 +58,11 @@ const ActivityLogFilters = ({ values, onChange, onClear, catalog, catalogLoading
     [allLabel, catalog, labels],
   );
 
-  // ─── Qidiruv: yozish kechikish bilan, Enter / × — darhol ───────────────
-  const [searchText, setSearchText] = useState(values.search);
-  const [prevSearch, setPrevSearch] = useState(values.search);
-  if (prevSearch !== values.search) {
-    // Tashqaridan o'zgardi («Filtrlarni tozalash») — maydon ham.
-    setPrevSearch(values.search);
-    setSearchText(values.search);
-  }
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => {
-    if (timer.current) clearTimeout(timer.current);
-  }, []);
-  const commitSearch = (text: string, delay = 0) => {
-    if (timer.current) clearTimeout(timer.current);
-    if (delay === 0) {
-      onChange({ search: text.trim() });
-      return;
-    }
-    timer.current = setTimeout(() => onChange({ search: text.trim() }), delay);
-  };
-
-  // ─── Buyurtma ID yoki telefon (ega 2026-12-07) — qidiruv kabi kechikish bilan ───
-  const [orderRefText, setOrderRefText] = useState(values.orderRef);
-  const [prevOrderRef, setPrevOrderRef] = useState(values.orderRef);
-  if (prevOrderRef !== values.orderRef) {
-    setPrevOrderRef(values.orderRef);
-    setOrderRefText(values.orderRef);
-  }
-  const orderRefTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => {
-    if (orderRefTimer.current) clearTimeout(orderRefTimer.current);
-  }, []);
-  const commitOrderRef = (text: string, delay = 0) => {
-    if (orderRefTimer.current) clearTimeout(orderRefTimer.current);
-    if (delay === 0) {
-      onChange({ orderRef: text.trim() });
-      return;
-    }
-    orderRefTimer.current = setTimeout(() => onChange({ orderRef: text.trim() }), delay);
-  };
+  // ─── Matn maydonlari: yozish kechikish bilan, Enter / × — darhol ───────
+  const search = useUrlSearch({ param: ACTIVITY_FILTER_PARAMS.search, resets: RESETS_PAGE });
+  const orderRef = useUrlSearch({ param: ACTIVITY_FILTER_PARAMS.orderRef, resets: RESETS_PAGE });
+  const entityType = useUrlSearch({ param: ACTIVITY_FILTER_PARAMS.entityType, resets: RESETS_PAGE });
+  const userId = useUrlSearch({ param: ACTIVITY_FILTER_PARAMS.userId, resets: RESETS_PAGE });
 
   // ─── Telefon varaqasi (qoralama) ───────────────────────────────────────
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -141,47 +108,43 @@ const ActivityLogFilters = ({ values, onChange, onClear, catalog, catalogLoading
       >
         <TextInput
           mode="search"
-          value={searchText}
+          value={search.text}
           placeholder={t("filters.search")}
           aria-label={t("filters.search")}
-          onValueChange={(text) => {
-            setSearchText(text);
-            commitSearch(text, SEARCH_DEBOUNCE_MS);
-          }}
-          onSearch={(text) => commitSearch(text)}
-          onClear={() => commitSearch("")}
+          onValueChange={search.setText}
+          onSearch={search.commit}
+          onClear={() => search.commit("")}
         />
         <TextInput
           mode="search"
-          value={orderRefText}
+          value={orderRef.text}
           placeholder={t("filters.orderRef")}
           aria-label={t("filters.orderRef")}
           data-activity-order-ref=""
-          onValueChange={(text) => {
-            setOrderRefText(text);
-            commitOrderRef(text, SEARCH_DEBOUNCE_MS);
-          }}
-          onSearch={(text) => commitOrderRef(text)}
-          onClear={() => commitOrderRef("")}
+          onValueChange={orderRef.setText}
+          onSearch={orderRef.commit}
+          onClear={() => orderRef.commit("")}
         />
         {isPhone ? null : (
           <>
             <div className="min-w-0">{serviceSelect(values.service, (service) => onChange({ service }), true)}</div>
             <div className="min-w-0">{actionSelect(values.action, (action) => onChange({ action }), true)}</div>
             <TextInput
-              value={values.entityType}
+              value={entityType.text}
               placeholder={t("filters.entityType")}
               aria-label={t("filters.entityTypeLabel")}
               clearable
-              onValueChange={(entityType) => onChange({ entityType })}
+              onValueChange={entityType.setText}
+              onClear={() => entityType.commit("")}
             />
             <TextInput
               mode="number"
-              value={values.userId}
+              value={userId.text}
               placeholder={t("filters.userId")}
               aria-label={t("filters.userId")}
               clearable
-              onValueChange={(userId) => onChange({ userId })}
+              onValueChange={userId.setText}
+              onClear={() => userId.commit("")}
             />
           </>
         )}

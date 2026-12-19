@@ -234,7 +234,8 @@ describe("Bekor qilinganlar — «Kutilmoqda | Topshirilgan» tablari", () => {
     renderPage("/new-orders/cancelled?tab=handed&page=5");
     expect(await screen.findByRole("link", { name: /Baraka Shop/ })).toBeInTheDocument();
     expect(handoverCalls().map((params) => params?.page)).toEqual([5, 2]);
-    expect(screen.getByTestId("location")).toHaveTextContent("page=2");
+    // Ro'yxat bosilgan sahifani darhol ko'rsatadi, router manzilni bir zum keyin chizadi.
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("page=2"));
     expect(screen.queryByText("Bu davrda topshirish yo'q")).not.toBeInTheDocument();
     // 30 > 12 — sahifalash ko'rinadi.
     expect(screen.getByRole("navigation", { name: "Sahifalar" })).toBeInTheDocument();

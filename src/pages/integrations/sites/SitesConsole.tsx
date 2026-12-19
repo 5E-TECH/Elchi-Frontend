@@ -1,5 +1,5 @@
 // dizayn-v2: superadmin-integrations-sites, admin-integrations-sites
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ChevronRight, Globe, Plus, RefreshCw } from "lucide-react";
@@ -30,6 +30,7 @@ import {
   siteSyncSummary,
   type SiteSyncSummary,
 } from "./siteStatus";
+import { useUrlSearch } from "../../../shared/lib/urlState";
 
 /**
  * «SAYTLAR» TABI — Integratsiyalar konsolining birinchi tabi (`?scope=site`, maket `*-integrations-sites`).
@@ -96,7 +97,7 @@ export const SitesConsole = ({ tabs }: { tabs: ReactNode }) => {
   const num = (value: number) => formatNumberLocalized(value, { language });
   const navigate = useNavigate();
   const { query, metricsQuery, rows } = useSiteRows();
-  const [search, setSearch] = useState("");
+  const { text: search, setText: setSearch } = useUrlSearch();
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();

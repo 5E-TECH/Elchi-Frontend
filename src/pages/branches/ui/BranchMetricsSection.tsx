@@ -3,7 +3,7 @@ import { Banknote, CircleCheck, PackageCheck, Wallet, type LucideIcon } from "lu
 import { useCallback, useId, useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams } from "../../../shared/lib/useSearchParams";
 import type { RootState } from "../../../app/config/store";
 import { useDashboard } from "../../../entities/dashboard";
 import {
