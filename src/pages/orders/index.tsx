@@ -1437,7 +1437,11 @@ const Orders = () => {
         <OrderFilters />
 
         {activeStatusTab === "cancelled" ? (
-          <CancelStageChips value={urlCancelStage} onChange={handleCancelStageChange} />
+          <CancelStageChips
+            value={urlCancelStage}
+            onChange={handleCancelStageChange}
+            onHandOnly={role === "manager" || role === "registrator"}
+          />
         ) : null}
 
         {/* Backend 1000 tadan ortiq mos mijozni kesadi va buni `search_truncated`
