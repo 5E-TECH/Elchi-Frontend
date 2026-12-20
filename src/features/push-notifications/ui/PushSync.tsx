@@ -1,36 +1,26 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { useSettings } from "../../../entities/settings";
 import { toInAppLink } from "../../../entities/notification-inbox";
+// Aniq fayldan (barrel emas): bu komponent boshlang'ich faylda.
+import { useMarkInboxRead } from "../../notification-inbox/api/useInboxMutations";
 import { queryKeys } from "../../../shared/config/queryKeys";
-import type { RootState } from "../../../app/config/store";
-import {
-  fetchPushPublicKey,
-  getCurrentSubscription,
-  isPushSupported,
-  saveSubscription,
-  subscribeDevice,
-  unsubscribeDevice,
-} from "../lib/pushClient";
-import { PUSH_SUBSCRIPTION_QUERY } from "../model/usePushSubscription";
 import { notify } from "../../../shared/lib/notify";
+import { isPushSupported } from "../lib/pushClient";
+import { usePushDevice } from "../model/pushDevice";
 
 /**
- * PushSync — qurilmadagi push obunasini foydalanuvchi sozlamasiga moslaydi.
+ * PushSync — qurilma obunasini foydalanuvchi tanloviga moslab turadi va Service Worker xabarlarini qabul qiladi.
  * UI render qilmaydi (null), provayderlar ichida bir marta turadi.
  *
- * - `notifications.push = true` va ruxsat bor → joriy obuna serverga qayta
- *   yuboriladi (idempotent). Bu `pushsubscriptionchange` dan keyingi yangi
- *   endpointni ham, umumiy qurilmada boshqa foydalanuvchi kirganini ham yopadi.
- * - `notifications.push = false` → qurilmadagi obuna o'chiriladi (sozlamada
- *   o'chirilsa yangi obuna yaratilmaydi, mavjudi o'chadi).
- * - SW'dan kelgan `elchi:push` → bell badge/inbox darhol yangilanadi va
- *   KO'RINIB turgan tabda ilova ichida toast chiqadi. SW bunday tab bo'lsa
- *   tizim bildirishnomasini ataylab KO'RSATMAYDI (ikki-xabar to'sig'i) —
- *   toastsiz foydalanuvchi hodisani umuman ko'rmay qolardi.
+ * - Ilova ochilganda `usePushDevice` so'rovi tanlovga qarab obunani tekshiradi (qoidalar — `model/pushDevice.ts`);
+ *   tanlov yoki brauzer ruxsati o'zgarsa, brauzer obunani almashtirsa — qayta tekshiradi.
+ * - `elchi:push` → qo'ng'iroqcha va quti darhol yangilanadi. Tizim bildirishnomasi ko'rsatilmagan bo'lsa
+ *   (`shown: false` — foydalanuvchi shu tabda ishlayapti) ilova ichida toast chiqadi; ko'rsatilgan bo'lsa toast yo'q,
+ *   bir xabar ikki marta chiqmasin.
+ * - `elchi:open` → tizim bildirishnomasi bosildi: ilova qayta yuklanmasdan kerakli sahifaga o'tadi, xabar o'qilgan
+ *   bo'ladi. Javob (`ports[0]`) bo'lmasa SW sahifani o'zi ochadi.
  */
 
 interface PushPayload {
@@ -41,72 +31,67 @@ interface PushPayload {
   tag?: string | null;
 }
 
+type WorkerMessage =
+  | { type: "elchi:push"; payload?: PushPayload; shown?: boolean }
+  | { type: "elchi:open"; link?: string | null; id?: string }
+  | { type: "elchi:push-subscription-changed" };
+
 const PushSync = () => {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { t } = useTranslation("notifications");
-  const { data: settings } = useSettings();
-  const userId = useSelector((state: RootState) => state.role.id);
-  const [resync, setResync] = useState(0);
-  const settingsReady = settings !== undefined;
-  const wantsPush = Boolean(settings?.notifications.push);
+  const { mutate: markRead } = useMarkInboxRead();
+  const { userId, choice, permission, device, refresh } = usePushDevice();
+  const failed = device.isError;
 
   useEffect(() => {
     if (!isPushSupported()) return;
+    const open = (link: string | null | undefined, id: string | undefined) => {
+      if (id) markRead({ id, read: true });
+      navigate(toInAppLink(link));
+    };
     const onMessage = (event: MessageEvent) => {
-      const type = (event.data as { type?: string } | null)?.type;
-      if (type === "elchi:push") {
+      const message = event.data as WorkerMessage | null;
+      if (message?.type === "elchi:push") {
         void queryClient.invalidateQueries({ queryKey: queryKeys.notificationsInbox.all });
-        const payload = ((event.data as { payload?: PushPayload }).payload ?? {}) as PushPayload;
-        // Yashirin tab ko'rsatmaydi: u holda SW tizim bildirishnomasini o'zi chiqargan.
-        if (payload.title && document.visibilityState === "visible") {
-          const link = toInAppLink(payload.link);
+        const payload = message.payload ?? {};
+        if (payload.title && !message.shown && document.visibilityState === "visible") {
           // Bir xil `id` — qayta kelgan push yangi xabar qo'shmaydi, borini yangilaydi.
           notify.info(payload.title, {
             id: `elchi-push-${payload.id ?? payload.tag ?? payload.title}`,
             description: payload.body || undefined,
             duration: 6000,
-            action: { label: t("push.toastOpen"), onClick: () => navigate(link) },
+            action: { label: t("push.toastOpen"), onClick: () => open(payload.link, payload.id) },
           });
         }
       }
-      if (type === "elchi:push-subscription-changed") setResync((value) => value + 1);
+      // Kirilmagan tab javob bermaydi — SW sahifani to'liq ochadi, sessiya o'zi tiklanadi.
+      if (message?.type === "elchi:open" && userId) {
+        event.ports[0]?.postMessage({ ok: true });
+        open(message.link, message.id);
+      }
+      if (message?.type === "elchi:push-subscription-changed") refresh();
     };
     const container = navigator.serviceWorker;
     container.addEventListener("message", onMessage);
     return () => container.removeEventListener("message", onMessage);
-  }, [queryClient, navigate, t]);
+  }, [queryClient, navigate, t, markRead, userId, refresh]);
 
+  // Foydalanuvchi brauzer sozlamasidan ruxsat berib qaytdi yoki boshqa tabda yoqdi / o'chirdi.
+  const synced = useRef({ choice, permission });
   useEffect(() => {
-    if (!isPushSupported() || !settingsReady || !userId) return;
-    let cancelled = false;
+    if (synced.current.choice === choice && synced.current.permission === permission) return;
+    synced.current = { choice, permission };
+    refresh();
+  }, [choice, permission, refresh]);
 
-    const sync = async () => {
-      const current = await getCurrentSubscription();
-      if (cancelled) return;
-      if (!wantsPush) {
-        if (current) await unsubscribeDevice();
-        return;
-      }
-      if (Notification.permission !== "granted") return;
-      let subscription = current;
-      if (!subscription) {
-        const { public_key } = await fetchPushPublicKey();
-        if (!public_key || cancelled) return;
-        subscription = await subscribeDevice(public_key);
-      }
-      if (!cancelled) await saveSubscription(subscription);
-    };
-
-    sync()
-      .catch(() => undefined)
-      .finally(() => {
-        if (!cancelled) void queryClient.invalidateQueries({ queryKey: PUSH_SUBSCRIPTION_QUERY });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [settingsReady, wantsPush, userId, resync, queryClient]);
+  // Sekin internetda `sw.js` kutish chegarasidan keyin o'rnatildi — tekshiruv shu zahoti takrorlanadi.
+  useEffect(() => {
+    if (!failed || !isPushSupported()) return;
+    const container = navigator.serviceWorker;
+    container.addEventListener("controllerchange", refresh);
+    return () => container.removeEventListener("controllerchange", refresh);
+  }, [failed, refresh]);
 
   return null;
 };

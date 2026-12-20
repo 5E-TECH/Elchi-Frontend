@@ -54,6 +54,7 @@ const setup = async (page: Page) => {
     );
     // PROD'dagi ro'yxatdan o'tgan SW o'rnini bosadi (obuna yo'q).
     const registration = {
+      active: {},
       pushManager: { getSubscription: () => Promise.resolve(null) },
     };
     if (navigator.serviceWorker) {

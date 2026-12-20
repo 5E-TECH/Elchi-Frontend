@@ -1,4 +1,4 @@
-const SW_VERSION = "2026-10-24.1";
+const SW_VERSION = "2026-12-20.1";
 
 /*
  * Elchi Web Push Service Worker (QgqO0CdZ, davC9QOX).
@@ -7,7 +7,7 @@ const SW_VERSION = "2026-10-24.1";
  * bo'ladi. src/ ga ko'chirilsa /assets/sw-<hash>.js ga chiqadi va scope
  * /assets/ ga qisqarib, butun sayt uchun push ishlamaydi.
  *
- * FAQAT 3 hodisa: push, notificationclick, pushsubscriptionchange.
+ * FAQAT 3 hodisa (o'rnatilishdan tashqari): push, notificationclick, pushsubscriptionchange.
  * `fetch` handleri va navigatsiya/asset KESHLASH YO'Q — SW ilova fayllariga
  * tegmaydi, eski bundle'da qotib qolish xavfi yo'q.
  *
@@ -17,6 +17,11 @@ const SW_VERSION = "2026-10-24.1";
  */
 
 const DEFAULT_LINK = "/inbox";
+const DEFAULT_TITLE = "Elchi Pochta";
+/** Bosilgan bildirishnomaga ochiq ilova shuncha ichida javob bermasa — sahifani SW o'zi ochadi. */
+const OPEN_ACK_MS = 1000;
+/** Kunlik bekor xulosasi: guruhi bitta, yangisi eskisini almashtiradi — lekin baribir ovoz bersin. */
+const DAILY_DIGEST_TYPE = "order.cancel_daily_digest";
 
 self.addEventListener("install", () => self.skipWaiting());
 
@@ -36,24 +41,43 @@ const parsePayload = (event) => {
 const windowClients = () =>
   self.clients.matchAll({ type: "window", includeUncontrolled: true });
 
+/**
+ * Safari (iPhone, iPad, Mac): har push KO'RINADIGAN bildirishnoma berishi shart — bir necha marta jim qolsa brauzer
+ * obunani o'zi bekor qiladi va xabarlar butunlay to'xtaydi. Chrome ham WebKit deb yozadi, shuning uchun ayiriladi;
+ * iPhone'dagi Chrome (`CriOS`) — aslida Safari, u shu yerda qoladi.
+ */
+const mustAlwaysShow = () => {
+  const agent = (self.navigator && self.navigator.userAgent) || "";
+  return /AppleWebKit\//.test(agent) && !/Chrome|Chromium|Android/.test(agent);
+};
+
+const isImportant = (payload) => /^(high|critical)$/i.test(payload.priority || "");
+
 self.addEventListener("push", (event) => {
   const payload = parsePayload(event);
-  if (!payload || !payload.title) return;
+  if (!payload) return;
+  payload.title = payload.title || DEFAULT_TITLE;
 
   event.waitUntil(
     windowClients().then((clients) => {
-      // Ilova ochiq tabga xabar beradi (bell badge darhol yangilansin).
-      clients.forEach((client) =>
-        client.postMessage({ type: "elchi:push", payload, version: SW_VERSION }),
-      );
+      // IKKI-XABAR TO'SIG'I: odam ilovada ishlab turgan bo'lsa (tab ko'rinadi VA fokusda) oddiy xabar faqat ilova
+      // ichida chiqadi. Tab shunchaki ko'rinib turgan bo'lsa (ikkinchi monitor, yonma-yon oyna) yoki xabar muhim
+      // bo'lsa — tizim bildirishnomasi; `shown` ilovaga aytadi: toast kerak emas.
+      const inUse = clients.some((client) => client.visibilityState === "visible" && client.focused);
+      const shown = mustAlwaysShow() || isImportant(payload) || !inUse;
 
-      // IKKI-XABAR TO'SIG'I: ochiq va KO'RINIB turgan tab bo'lsa tizim
-      // bildirishnomasi ko'rsatilmaydi — ilova ichida yetarli.
-      if (clients.some((client) => client.visibilityState === "visible")) return;
+      // Ochiq tablar qo'ng'iroqchani darhol yangilaydi.
+      clients.forEach((client) =>
+        client.postMessage({ type: "elchi:push", payload, shown, version: SW_VERSION }),
+      );
+      if (!shown) return;
 
       return self.registration.showNotification(payload.title, {
         body: payload.body || undefined,
         tag: payload.tag || undefined,
+        // Bir xil `tag` eskisini jim almashtiradi — muhim xabar va kunlik xulosa qaytadan ovoz beradi.
+        // `tag` siz `renotify` — brauzer xatosi.
+        renotify: Boolean(payload.tag) && (isImportant(payload) || payload.type === DAILY_DIGEST_TYPE),
         icon: "/icon-192.png",
         badge: "/favicon-48.png",
         data: { link: payload.link || DEFAULT_LINK, id: payload.id },
@@ -84,21 +108,45 @@ const resolveLink = (link) => {
   return new URL(DEFAULT_LINK, self.location.origin).href;
 };
 
+/**
+ * Ochiq ilovadan sahifani O'ZI ochishini so'raydi (`PushSync`): to'liq qayta yuklash yo'q — yozilayotgan forma
+ * yo'qolmaydi, xabar o'qilgan deb belgilanadi. Javob `MessageChannel` orqali; jim qolsa (eski versiyadagi tab,
+ * kirish sahifasi) — `false`.
+ */
+const openInApp = (client, target, id) =>
+  new Promise((resolve) => {
+    const channel = new MessageChannel();
+    const timer = setTimeout(() => resolve(false), OPEN_ACK_MS);
+    channel.port1.onmessage = () => {
+      clearTimeout(timer);
+      resolve(true);
+    };
+    const { pathname, search, hash } = new URL(target);
+    client.postMessage({ type: "elchi:open", link: pathname + search + hash, id }, [channel.port2]);
+  });
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const target = resolveLink(event.notification.data && event.notification.data.link);
+  const data = event.notification.data || {};
+  const target = resolveLink(data.link);
 
   event.waitUntil(
     windowClients().then((clients) => {
-      const sameOrigin = clients.find((client) => isSameOrigin(client.url));
-      if (sameOrigin) {
-        // navigate() faqat shu SW boshqarayotgan tabda ishlaydi — bo'lmasa yangi oyna.
-        return sameOrigin
-          .focus()
-          .then((client) => (client || sameOrigin).navigate(target))
-          .catch(() => self.clients.openWindow(target));
-      }
-      return self.clients.openWindow(target);
+      const tabs = clients.filter((client) => isSameOrigin(client.url));
+      // Bir nechta tab bo'lsa — odam ishlayotgani.
+      const tab =
+        tabs.find((client) => client.focused) ||
+        tabs.find((client) => client.visibilityState === "visible") ||
+        tabs[0];
+      if (!tab) return self.clients.openWindow(target);
+      return tab
+        .focus()
+        .then((focused) => {
+          const client = focused || tab;
+          // navigate() faqat shu SW boshqarayotgan tabda ishlaydi — bo'lmasa yangi oyna.
+          return openInApp(client, target, data.id).then((opened) => opened || client.navigate(target));
+        })
+        .catch(() => self.clients.openWindow(target));
     }),
   );
 });

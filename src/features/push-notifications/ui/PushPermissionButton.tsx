@@ -1,6 +1,6 @@
 // dizayn-v2: common-settings-notifications, superadmin-notifications-push-explain-dialog, courier-inbox-push-explain-dialog
 import { memo, useId } from "react";
-import { Bell, BellOff, BellRing, TriangleAlert } from "lucide-react";
+import { Bell, BellOff, BellRing, RefreshCw, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cx } from "../../../shared/lib/cx";
 import { Badge, Button, Pressable, type Tone } from "../../../shared/ui/primitives";
@@ -52,6 +52,8 @@ const PushButton = ({ control }: { control: PushControl }) => {
     );
   }
 
+  if (status === "failed") return <PushFailedNote control={control} />;
+
   if (status === "enabled") {
     return (
       <Button
@@ -73,6 +75,7 @@ const PushButton = ({ control }: { control: PushControl }) => {
       <PushExplainDialog
         open={control.explainOpen}
         busy={busy}
+        asksBrowser={control.asksBrowser}
         onClose={control.closeExplain}
         onConfirm={() => void control.confirmEnable()}
       />
@@ -83,9 +86,11 @@ const PushButton = ({ control }: { control: PushControl }) => {
 const HINT_KEY: Record<PushDeviceState, string> = {
   loading: "push.deviceHintOff",
   unsupported: "push.deviceHintUnsupported",
+  unavailable: "push.unavailable",
   default: "push.deviceHintOff",
   "granted-off": "push.deviceHintOff",
   enabled: "push.deviceHintOn",
+  failed: "push.deviceHintFailed",
   denied: "push.deviceHintBlocked",
 };
 
@@ -102,17 +107,12 @@ const PERMISSION_VIEW: Record<
 const PushDeviceSwitch = ({ control }: { control: PushControl }) => {
   const { t } = useTranslation("notifications");
   const hintId = useId();
-  const { state, status, busy } = control;
-  const checked = state === "enabled";
-  const disabled = state === "loading" || state === "unsupported" || state === "denied" || busy;
-  const permission =
-    state === "denied"
-      ? "denied"
-      : state === "enabled" || state === "granted-off"
-        ? "granted"
-        : "default";
-  const view = PERMISSION_VIEW[permission];
-  const hint = status === "unavailable" ? "push.deviceHintUnavailable" : HINT_KEY[state];
+  const { state, busy } = control;
+  // Ulanmay qolgan qurilma ham «yoqilgan» ko'rinadi (foydalanuvchi yoqqan) — shu kalit bilan o'chirsa bo'ladi.
+  const checked = state === "enabled" || state === "failed";
+  const usable = state !== "loading" && state !== "unsupported" && state !== "unavailable";
+  const disabled = !usable || state === "denied" || busy;
+  const view = PERMISSION_VIEW[control.permission];
 
   const toggle = () => {
     if (checked) void control.turnOff();
@@ -135,7 +135,7 @@ const PushDeviceSwitch = ({ control }: { control: PushControl }) => {
           aria-hidden="true"
           className="inline-flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-surface text-text-muted"
         >
-          {state === "denied" || state === "unsupported" ? (
+          {state === "denied" || state === "unsupported" || state === "unavailable" ? (
             <BellOff size={18} />
           ) : (
             <BellRing size={18} />
@@ -144,13 +144,15 @@ const PushDeviceSwitch = ({ control }: { control: PushControl }) => {
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="text-sm font-semibold text-text">{t("push.deviceToggle")}</span>
           <span id={hintId} className="text-[13px] text-text-muted">
-            {t(hint)}
+            {t(HINT_KEY[state])}
           </span>
         </span>
         <SwitchTrack />
       </Pressable>
 
-      {state !== "unsupported" && state !== "loading" ? (
+      {state === "failed" ? <PushFailedNote control={control} /> : null}
+
+      {usable ? (
         <div className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <span className="text-sm font-semibold text-text">{t("push.permissionTitle")}</span>
@@ -167,6 +169,7 @@ const PushDeviceSwitch = ({ control }: { control: PushControl }) => {
       <PushExplainDialog
         open={control.explainOpen}
         busy={busy}
+        asksBrowser={control.asksBrowser}
         onClose={control.closeExplain}
         onConfirm={() => void control.confirmEnable()}
       />
@@ -186,6 +189,32 @@ const SwitchTrack = () => (
     <span className="absolute left-0.5 top-0.5 size-4 rounded-full bg-on-solid transition-transform duration-150 group-aria-checked:translate-x-4 motion-reduce:transition-none" />
   </span>
 );
+
+/** Yoqilgan, ruxsat bor, lekin obuna ochilmadi yoki serverga yozilmadi — sababi va «Qayta urinish». */
+export const PushFailedNote = ({ control }: { control: PushControl }) => {
+  const { t } = useTranslation("notifications");
+  return (
+    <div
+      role="status"
+      className="flex flex-wrap items-center gap-3 rounded-xl bg-warning-soft px-4 py-3 text-sm text-warning-fg"
+    >
+      <TriangleAlert size={18} aria-hidden="true" className="shrink-0" />
+      <div className="min-w-0 flex-[1_1_260px]">
+        <p className="font-bold">{t("push.failedTitle")}</p>
+        <p className="text-text">{t("push.failedBody")}</p>
+      </div>
+      <Button
+        variant="secondary"
+        size="sm"
+        leftIcon={RefreshCw}
+        loading={control.busy}
+        onClick={() => void control.confirmEnable()}
+      >
+        {t("push.retry")}
+      </Button>
+    </div>
+  );
+};
 
 /** «Brauzerda bloklangan bo'lsa, qanday yoqiladi» — 3 qadam (maket `common-settings-notifications`). */
 export const PushBlockedHowTo = () => {

@@ -12,6 +12,7 @@ import { useSearchParams } from "../../../shared/lib/useSearchParams";
 import { useMarkAllInboxRead } from "../../../features/notification-inbox";
 import {
   PushExplainDialog,
+  PushFailedNote,
   usePushControl,
   type PushControl,
 } from "../../../features/push-notifications";
@@ -20,7 +21,10 @@ import { notify } from "../../../shared/lib/notify";
 import { Button, buttonClasses, Card, PageHeader } from "../../../shared/ui/primitives";
 import { NotificationInboxList } from "../../../widgets/notification-inbox";
 
-/** Push holat bloki: bloklangan — ogohlantirish, yoqilgan — karta «O'chirib qo'yish» bilan (spec D4, barcha rollar). */
+/**
+ * Push holat bloki (spec D4, barcha rollar): bloklangan — ogohlantirish, yoqilgan — karta «O'chirib qo'yish» bilan;
+ * yoqilgan, lekin ulanmagan va server push'i o'chiq — sababi yoziladi (ilgari ikkalasi ham jim edi).
+ */
 const PushStateBlock = ({ push }: { push: PushControl }) => {
   const { t } = useTranslation("notifications");
 
@@ -45,6 +49,17 @@ const PushStateBlock = ({ push }: { push: PushControl }) => {
           </p>
         </div>
       </div>
+    );
+  }
+
+  if (push.state === "failed") return <PushFailedNote control={push} />;
+
+  if (push.state === "unavailable") {
+    return (
+      <p role="status" className="flex items-start gap-3 rounded-xl bg-sunken px-4 py-3 text-sm text-text-muted">
+        <BellOff size={18} aria-hidden="true" className="mt-0.5 shrink-0" />
+        <span className="min-w-0">{t("push.unavailable")}</span>
+      </p>
     );
   }
 
@@ -165,6 +180,7 @@ const NotificationInboxPage = () => {
       <PushExplainDialog
         open={push.explainOpen}
         busy={push.busy}
+        asksBrowser={push.asksBrowser}
         onClose={push.closeExplain}
         onConfirm={() => void push.confirmEnable()}
       />

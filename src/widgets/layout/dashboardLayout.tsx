@@ -6,6 +6,8 @@ import Sidebar from "../Sidebar/ui/Sidebar";
 import BottomNav from "../Sidebar/ui/BottomNav";
 import MobileMenu from "../Sidebar/ui/MobileMenu";
 import { ScannerHost } from "../scanner";
+// Aniq fayldan (barrel emas): barrel Sozlamalar'dagi push kaliti va oynasini qobiq fayliga tortardi.
+import PushOfferCard from "../../features/push-notifications/ui/PushOfferCard";
 import { useMobileMenu } from "../Sidebar/model/shellNav";
 import { useShellScroll } from "./model/useShellScroll";
 import { useRouteFocus } from "./model/useRouteFocus";
@@ -48,6 +50,7 @@ export const SHELL_DESKTOP_QUERY = "(min-width: 1024px)";
  *                   `shrink-0` — `<main>` dan tashqarida, shuning uchun skrollda panel bilan birga qoladi va sahifani
  *                   pastga suradi («hech narsani yopmaydi»). Bo'sh bo'lsa balandligi 0. Bannerlar unga portal qiladi
  *                   (`shared/lib/shellBannerSlot.ts`). Maket talabi bilan qo'shilgan slot (4-bosqich G3).
+ *                   Push taklifi (`PushOfferCard`) shu yerning o'zida turadi: boshqa banner bo'lsa — yashirin.
  *   - `<main>`    — YAGONA skroll konteyneri (`useShellScroll`: yo'l o'zgarsa tepaga).
  *                   `relative` — sahifadagi yashirin (`sr-only`) inputlar shunga bog'lanadi (pastdagi izoh).
  *   - `bottomnav` — faqat telefonda (< 768, `md:hidden`). `BottomNav` `fixed inset-x-0 bottom-0`,
@@ -104,7 +107,9 @@ const DashboardLayout = () => {
           <Header onMenuClick={openMenu} />
         </div>
 
-        <div ref={setShellBannerSlot} data-shell-slot="banner" className="shrink-0" />
+        <div ref={setShellBannerSlot} data-shell-slot="banner" className="shrink-0">
+          <PushOfferCard />
+        </div>
 
         {/* `relative` — sahifadagi yashirin (`sr-only`, absolute) radio/inputlar shu skroll konteyneriga bog'lanadi.
             Busiz ular ustunga (`column`) bog'lanib, qobiq (`overflow-hidden`) tagida osilib qoladi; fokus olganda
