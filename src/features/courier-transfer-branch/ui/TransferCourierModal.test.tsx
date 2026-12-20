@@ -163,7 +163,7 @@ describe("TransferCourierModal — kuryer holati", () => {
 
     expect(await screen.findByText(som(150000))).toBeInTheDocument();
     expect(screen.getByText("E2E Filial Sirdaryo")).toBeInTheDocument();
-    expect(screen.getByText("7 ta (#101, #102, #103, #104, #105, …)")).toBeInTheDocument();
+    expect(screen.getByText("7 ta (№EL-100101, №EL-100102, №EL-100103, №EL-100104, №EL-100105, …)")).toBeInTheDocument();
     expect(screen.getByText("E2E Kuryer")).toBeInTheDocument();
     expect(mocks.get).toHaveBeenCalledWith(CHECK_URL);
   });

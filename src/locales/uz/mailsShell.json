@@ -66,6 +66,7 @@
   "refused": {
     "loading": "Rad etilgan pochtalar yuklanmoqda",
     "hint": "Kuryer qaytargan pochtalar. Pochtani oching va buyurtmalarni skanerlab qabul qiling.",
+    "hintManager": "Kuryer qaytargan pochtalar. Ularni filial menejeri qabul qiladi — siz ro'yxatini ko'ra olasiz.",
     "hintHq": "Filiallar va kuryerlar jo'natgan bekor buyurtmalar. Pochtani oching va buyurtmalarni skanerlab qabul qiling.",
     "hintSent": "Bosh ofisga jo'natgan pochtalaringiz — qabulni Bosh ofis bajaradi. Qabul qilinganlari 14 kun shu yerda turadi.",
     "hintBranches": "Kuryerlar filialga jo'natgan, filial hali qabul qilmagan pochtalar — eng ko'p kutgani tepada. Qabulni filial bajaradi.",

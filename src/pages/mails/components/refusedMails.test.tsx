@@ -489,6 +489,11 @@ describe("RefusedMails — filial menejeri: «Qabul qilish kerak | Bosh ofisga j
     getOutgoingMock.mockReturnValue(loaded(SENT));
 
     const { unmount } = renderRefused("card", "registrator", registratorState("REGIONAL"));
+    // U qabul qila olmaydi (server 403) — «skanerlab qabul qiling» deyilmaydi (staging, P24).
+    expect(
+      screen.getByText("Kuryer qaytargan pochtalar. Ularni filial menejeri qabul qiladi — siz ro'yxatini ko'ra olasiz."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/skanerlab qabul qiling/)).not.toBeInTheDocument();
     await user.click(screen.getByRole("radio", { name: "Bosh ofisga jo'natilgan · 1" }));
     const table = screen.getByRole("table");
     expect(within(table).getByText("Qabul kutilmoqda")).toBeInTheDocument();

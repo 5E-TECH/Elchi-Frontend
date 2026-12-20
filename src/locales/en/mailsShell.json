@@ -70,6 +70,7 @@
   "refused": {
     "loading": "Loading refused mail",
     "hint": "Mail returned by couriers. Open the mail and receive the orders by scanning them.",
+    "hintManager": "Mail returned by couriers. The branch manager receives it — you can view the list.",
     "hintHq": "Cancelled orders sent by branches and couriers. Open the mail and receive the orders by scanning them.",
     "hintSent": "Mail you sent to HQ — HQ does the receiving. Received mail stays here for 14 days.",
     "hintBranches": "Mail couriers sent to a branch that the branch has not received yet — longest waiting first. The branch receives it.",
