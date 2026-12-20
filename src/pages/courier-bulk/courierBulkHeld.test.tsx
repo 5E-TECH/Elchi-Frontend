@@ -522,7 +522,7 @@ describe("CourierBulkPage — 30 ta: 20 sotildi, 5 bekor, 5 ertaga", () => {
     await confirmDialog(user, dialog);
 
     const result = await screen.findByRole("dialog", { name: "Yakunlashda xatolik" });
-    expect(result).toHaveTextContent("№11 · Vali");
+    expect(result).toHaveTextContent("№EL-100011 · Vali");
     expect(result).toHaveTextContent("Buyurtma topilmadi yoki kutilmoqda (waiting) holatida emas");
     await user.click(within(result).getByRole("button", { name: "Tushunarli" }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Yakunlashda xatolik" })).not.toBeInTheDocument());

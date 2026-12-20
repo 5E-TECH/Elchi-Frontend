@@ -135,7 +135,7 @@ export const pendingCard = (page: Page) =>
   page.getByRole("region", { name: "Bekor qilingan buyurtmalarni topshirish" });
 
 /** Ro'yxatdagi buyurtma: jadvalda «№10235» havolasi, telefon kartasida «№10235 · tuman · sana». */
-export const pendingOrder = (page: Page, id: string) => pendingCard(page).getByText(new RegExp(`№${id}(?!\\d)`));
+export const pendingOrder = (page: Page, id: string) => pendingCard(page).getByText(new RegExp(`№EL-${Number(id) + 100_000}(?!\\d)`));
 
 /**
  * Buyurtma QR'larini birma-bir skanerlaydi: har biri O'SHA ZAHOTI topshiriladi — ro'yxatdan chiqadi va «Topshirildi»
@@ -146,7 +146,7 @@ export const scanOrders = async (page: Page, ids: readonly string[], handovers?:
     const before = handovers?.length ?? 0;
     await usbScan(page, `tok-${id}`);
     await expect(pendingOrder(page, id)).toHaveCount(0);
-    await expect(page.getByTestId("handed-over-card").getByText(new RegExp(`№${id}(?!\\d)`)).first()).toBeVisible();
+    await expect(page.getByTestId("handed-over-card").getByText(new RegExp(`№EL-${Number(id) + 100_000}(?!\\d)`)).first()).toBeVisible();
     if (handovers) {
       expect(handovers.length).toBe(before + 1);
       expect(handovers.at(-1)!.order_ids).toEqual([id]);

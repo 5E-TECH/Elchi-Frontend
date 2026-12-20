@@ -23,11 +23,11 @@ test.describe("Tezkor amal — kamera rejimlari, 390px", () => {
     await expect(camera.getByRole("radio", { name: "Bekor" })).toHaveAttribute("aria-checked", "true");
 
     await enterCode(page, camera, "tok-10401");
-    await expect(camera.getByText("Bekor qilishga belgilandi №10401 · Feruza Mirzayeva")).toBeVisible();
+    await expect(camera.getByText("Bekor qilishga belgilandi №EL-110401 · Feruza Mirzayeva")).toBeVisible();
 
     await camera.getByRole("radio", { name: "Ertaga" }).click();
     await enterCode(page, camera, "tok-10402");
-    await expect(camera.getByText("Ertaga qoldirishga belgilandi №10402 · Ali Valiyev")).toBeVisible();
+    await expect(camera.getByText("Ertaga qoldirishga belgilandi №EL-110402 · Ali Valiyev")).toBeVisible();
 
     await camera.getByRole("button", { name: "Ro'yxat" }).click();
     const sheet = page.getByRole("dialog", { name: "Skanerlanganlar" });

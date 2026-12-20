@@ -11,7 +11,7 @@ test.describe("Kuryer sotish oynasi — 1440px", () => {
     const { sells, leaked } = await mockCourierCancelApi(page);
     const dialog = await openSellDialog(page);
 
-    await expect(dialog).toContainText("№10234 · Ipak Yo'li Savdo · Uygacha");
+    await expect(dialog).toContainText("№EL-110234 · Ipak Yo'li Savdo · Uygacha");
     await expect(dialog.getByLabel("Marketga to'langan summa")).toHaveCount(0);
     await expect(dialog.getByText(/so'mdan oshmasin/)).toHaveCount(0);
     await dialog.getByRole("button", { name: "Sotish", exact: true }).click();

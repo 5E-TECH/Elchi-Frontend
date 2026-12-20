@@ -127,7 +127,7 @@ describe("OrderCreate — market operatori (MO-3, MO-7)", () => {
     const row = await within(card).findByRole("link", { name: /Sevara Tojiboyeva/ });
     expect(within(card).getByText("Jami 1 ta")).toBeInTheDocument();
     expect(row).toHaveAttribute("href", "/orders/edit/10247");
-    expect(row).toHaveTextContent("№10247 · Yunusobod tumani");
+    expect(row).toHaveTextContent("№EL-110247 · Yunusobod tumani");
     expect(within(card).queryByText("Bekzod Aliyev")).not.toBeInTheDocument();
     // Telefon (maket `el-show-mobile`): havola-karta — «Buyurtmalar» ning «Yangi» tabiga («Qabul va yaratish» yopiq).
     expect(screen.getByRole("link", { name: "Bugungi yangi buyurtmalar, 1 ta" })).toHaveAttribute("href", "/orders?status=new");

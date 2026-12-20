@@ -5,6 +5,7 @@ import { formatMoneyLocalized, formatNumberLocalized } from "../../../../shared/
 import { ConfirmDialog } from "../../../../shared/ui/primitives";
 import { getDeliveryLabelKey } from "../../../orders/list/courier/list/orderActionModel";
 import { readOrderDistrict, readProductLines, type MarketOrder } from "./marketOrdersModel";
+import { formatOrderIdRef } from "../../../../shared/lib/orderNumber";
 
 /**
  * Marketning yangi buyurtmalari sahifasidagi tasdiq oynalari (`ConfirmDialog`, `sm`; telefonda pastki varaqa).
@@ -42,7 +43,7 @@ export const ReceiveConfirmDialog = ({
 }: ReceiveConfirmDialogProps) => {
   const { t, i18n } = useTranslation("newOrders");
   const language = i18n.resolvedLanguage ?? i18n.language;
-  const ids = unselected.ids.map((id) => `№${id}`).join(", ") + (unselected.more ? "…" : "");
+  const ids = unselected.ids.map(formatOrderIdRef).join(", ") + (unselected.more ? "…" : "");
 
   return (
     <ConfirmDialog
@@ -124,7 +125,7 @@ export const DeleteOrderDialog = ({ order, variant, marketName, onCancel, onConf
           </span>
           <span className="flex min-w-0 flex-[1_1_160px] flex-col gap-0.5">
             <span className="font-semibold">
-              №{order.id} · <span className="whitespace-nowrap">{customer}</span>
+              {formatOrderIdRef(order.id)} · <span className="whitespace-nowrap">{customer}</span>
             </span>
             {sub ? <span className="text-[13px] text-text-muted">{sub}</span> : null}
           </span>
@@ -137,7 +138,7 @@ export const DeleteOrderDialog = ({ order, variant, marketName, onCancel, onConf
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <div className="flex min-w-0 flex-[1_1_180px] flex-col gap-0.5">
           <span className="font-semibold">
-            №{order.id} · {customer}
+            {formatOrderIdRef(order.id)} · {customer}
           </span>
           {place.length > 0 ? (
             <span className="inline-flex flex-wrap gap-x-1 text-text-muted">

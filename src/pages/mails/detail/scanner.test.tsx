@@ -146,11 +146,11 @@ describe("MailDetailPage — kamera maqsadi", () => {
       await target().onScan("aaaaaaaaaaaaaaaaaaaaaa99", "camera");
     });
     expect(screen.getByTestId("selected")).toHaveTextContent("10199");
-    expect(mocks.playScanFeedback).toHaveBeenCalledWith("success", "Buyurtma tanlandi №10199", undefined, {
+    expect(mocks.playScanFeedback).toHaveBeenCalledWith("success", "Buyurtma tanlandi №EL-110199", undefined, {
       voice: "selected",
     });
     expect(target().progress).toMatchObject({ done: 1, total: 2 });
-    expect(target().list?.[0]).toMatchObject({ key: "order:10199", title: "№10199 · Sanjar Qurbonov", tone: "success" });
+    expect(target().list?.[0]).toMatchObject({ key: "order:10199", title: "№EL-110199 · Sanjar Qurbonov", tone: "success" });
 
     act(() => target().list![0].onUndo!());
     expect(screen.getByTestId("selected")).toHaveTextContent("");
@@ -211,13 +211,13 @@ describe("MailDetailPage — kamera maqsadi", () => {
     );
     // Tanlanmaydi — ro'yxatdan chiqadi; ovoz «Qabul qilindi», izohda qolgani.
     expect(screen.getByTestId("selected")).toHaveTextContent("");
-    expect(mocks.playScanFeedback).toHaveBeenCalledWith("success", "№10247 qabul qilindi", "camera", {
+    expect(mocks.playScanFeedback).toHaveBeenCalledWith("success", "№EL-110247 qabul qilindi", "camera", {
       voice: "received",
       text: "1 ta qoldi",
     });
     expect(target().progress).toMatchObject({ done: 2, total: 3 });
     await waitFor(() =>
-      expect(target().list?.[0]).toMatchObject({ key: "order:10247", title: "№10247 · Dilshod Ergashev", tone: "success" }),
+      expect(target().list?.[0]).toMatchObject({ key: "order:10247", title: "№EL-110247 · Dilshod Ergashev", tone: "success" }),
     );
     expect(target().list?.[0].onUndo).toBeUndefined();
 
@@ -225,7 +225,7 @@ describe("MailDetailPage — kamera maqsadi", () => {
     await act(async () => {
       await target().onScan("aaaaaaaaaaaaaaaaaaaaaa49", "camera");
     });
-    expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("duplicate", "Allaqachon qabul qilingan №10249", "camera");
+    expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("duplicate", "Allaqachon qabul qilingan №EL-110249", "camera");
     expect(mocks.receive).toHaveBeenCalledTimes(1);
   });
 
@@ -343,7 +343,7 @@ describe("MailDetailPage — skan: faqat aniq buyurtma, kechikkan qo'shilish va 
     await waitFor(() => expect(screen.getByTestId("selected")).toHaveTextContent("10600"));
     expect(refetch).toHaveBeenCalledTimes(1);
     expect(refetch).toHaveBeenCalledWith({ cancelRefetch: false });
-    expect(mocks.playScanFeedback).toHaveBeenCalledWith("success", "Buyurtma tanlandi №10600", undefined, { voice: "selected" });
+    expect(mocks.playScanFeedback).toHaveBeenCalledWith("success", "Buyurtma tanlandi №EL-110600", undefined, { voice: "selected" });
   });
 
   it("shu pochtaniki, lekin qayta so'rov yiqildi (429) — «Bu pochtada yo'q» emas, «Tekshirib bo'lmadi» (#47/#48)", async () => {

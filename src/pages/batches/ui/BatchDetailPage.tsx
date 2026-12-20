@@ -61,6 +61,7 @@ import BatchInfoCard from "./BatchInfoCard";
 import BatchPrintMenu from "./BatchPrintMenu";
 import BatchQrCard from "./BatchQrCard";
 import CancelBatchDialog from "./CancelBatchDialog";
+import { formatOrderIdRef, orderNumberFromId } from "../../../shared/lib/orderNumber";
 
 /** Jo'natish rejimi (maket `manager-batches-detail-send`, `manager-returns-batch-detail`): market ustuni yo'q. */
 const SEND_COLUMNS: readonly OrdersTableColumn[] = ["order", "customer", "address", "delivery", "status", "amount"];
@@ -180,14 +181,14 @@ const BatchDetailPage = () => {
       if (!canSendToMainBranch) return;
       if (selectedRef.current.has(order.id)) {
         void playScanFeedback("duplicate", t("common:scannerFeedbackDuplicate"));
-        scanNotify.warning(t("detail.scanDuplicate"), { description: `№${order.id}`, duration: 2000 });
+        scanNotify.warning(t("detail.scanDuplicate"), { description: formatOrderIdRef(order.id), duration: 2000 });
         return;
       }
       selectedRef.current = new Set(selectedRef.current).add(order.id);
       selectOne(order.id);
       touchRecentScan(`order:${order.id}`);
-      scanNotify.success(t("detail.scanSelected"), { description: `№${order.id}`, duration: 2000 });
-      void playScanFeedback("success", t("detail.cameraSelected", { id: order.id }), undefined, { voice: "selected" });
+      scanNotify.success(t("detail.scanSelected"), { description: formatOrderIdRef(order.id), duration: 2000 });
+      void playScanFeedback("success", t("detail.cameraSelected", { id: orderNumberFromId(order.id) }), undefined, { voice: "selected" });
     },
     [canSendToMainBranch, selectOne, t, touchRecentScan],
   );
@@ -199,7 +200,7 @@ const BatchDetailPage = () => {
       .filter((order) => selectedIds.has(order.id))
       .map((order) => ({
         key: `order:${order.id}`,
-        title: [`№${order.id}`, order.customer?.name?.trim()].filter(Boolean).join(" · "),
+        title: [formatOrderIdRef(order.id), order.customer?.name?.trim()].filter(Boolean).join(" · "),
         subtitle: [order.district?.name?.trim(), formatMoneyLocalized(Number(order.total_price) || 0, { language })]
           .filter(Boolean)
           .join(" · "),

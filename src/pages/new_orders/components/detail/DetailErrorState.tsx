@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { getErrorStatus } from "../../../../shared/lib/errorKind";
 import { buttonClasses, EmptyState, ErrorState } from "../../../../shared/ui/primitives";
+import { orderNumberFromId } from "../../../../shared/lib/orderNumber";
 
 type DetailNotFoundProps = {
   /** URL'dagi raqam — izohda («№99999999 raqamli buyurtma yo'q …»). */
@@ -26,7 +27,7 @@ export const DetailNotFound = ({ orderId, backTo = "/orders", backLabel }: Detai
       size="page"
       icon={SearchX}
       title={t("orderDetail.notFoundTitle")}
-      description={t("orderDetail.notFoundDescription", { id: orderId })}
+      description={t("orderDetail.notFoundDescription", { id: orderNumberFromId(orderId) })}
       action={
         <Link to={backTo} className={buttonClasses({ variant: "secondary" })}>
           <ArrowLeft aria-hidden="true" size={16} strokeWidth={2} />

@@ -178,7 +178,7 @@ test.describe("Qo'lda buyurtma yaratish — 390px", () => {
     await expect(page.locator('[id="customer.district_id"]')).toHaveValue("Chilonzor • 1726269");
     await expect(page.getByText("Mavjud mijoz", { exact: true })).toBeVisible();
     const alert = page.getByRole("alert").filter({ hasText: "Bu mijozda yangi buyurtma bor" });
-    await expect(alert.getByRole("link", { name: "Buyurtma №10260 ni yangi oynada ochish" })).toHaveAttribute(
+    await expect(alert.getByRole("link", { name: "Buyurtma №EL-110260 ni yangi oynada ochish" })).toHaveAttribute(
       "href",
       "/new-orders/7/edit/10260",
     );

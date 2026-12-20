@@ -25,15 +25,15 @@ test.describe("Paketlar — HQ'ga yuborish, 1440px", () => {
     await expect(history).toContainText("Paket yaratildi");
     await expect(history).toContainText("Ravshan Ortiqov");
     const orders = page.getByRole("region", { name: "Paketdagi buyurtmalar" });
-    await orders.getByRole("checkbox", { name: "№10166 ni tanlash" }).check();
-    await orders.getByRole("checkbox", { name: "№10163 ni tanlash" }).check();
+    await orders.getByRole("checkbox", { name: "№EL-110166 ni tanlash" }).check();
+    await orders.getByRole("checkbox", { name: "№EL-110163 ni tanlash" }).check();
     await expect(orders.getByText("2 ta buyurtma tanlandi")).toBeVisible();
 
     await page.getByRole("button", { name: "Bosh ofisga yuborish — 2 ta" }).click();
     await expect(page.getByText("Paket bosh ofisga yuborildi", { exact: true })).toBeVisible();
     expect(sends).toEqual([{ path: "transfer-batches/172/send", body: { orderIds: ["10166", "10163"] } }]);
-    await expect(orders.getByRole("checkbox", { name: "№10166 ni tanlash" })).toHaveCount(0);
-    await expect(orders.getByRole("checkbox", { name: "№10165 ni tanlash" })).toBeVisible();
+    await expect(orders.getByRole("checkbox", { name: "№EL-110166 ni tanlash" })).toHaveCount(0);
+    await expect(orders.getByRole("checkbox", { name: "№EL-110165 ni tanlash" })).toBeVisible();
     // Jo'natishdan keyin tarix yangilanadi — eng yangisi tepada.
     await expect(history.getByRole("listitem")).toHaveCount(2);
     await expect(history.getByRole("listitem").first()).toContainText("Paket Toshkent HQ'ga jo'natildi");

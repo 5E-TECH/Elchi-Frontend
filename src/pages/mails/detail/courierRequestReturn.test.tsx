@@ -154,9 +154,9 @@ const renderPage = (preloadedState: never, state: Record<string, unknown> = { fr
     { route: { pathname: `/mails/${POST_ID}`, state }, preloadedState },
   );
 
-const requestButton = (id: string) => screen.queryByRole("button", { name: `№${id} kelmagan — qaytarish so'rovi` });
+const requestButton = (id: string) => screen.queryByRole("button", { name: `№EL-${Number(id) + 100000} kelmagan — qaytarish so'rovi` });
 const anyRequestButton = () => screen.queryAllByRole("button", { name: /kelmagan — qaytarish so'rovi/ });
-const checkbox = (id: string) => screen.queryByRole("checkbox", { name: `№${id} ni tanlash` });
+const checkbox = (id: string) => screen.queryByRole("checkbox", { name: `№EL-${Number(id) + 100000} ni tanlash` });
 
 describe("MailDetailPage — kuryer: «Bu buyurtma kelmagan — qaytarish so'rovi»", () => {
   beforeEach(() => {
@@ -185,7 +185,7 @@ describe("MailDetailPage — kuryer: «Bu buyurtma kelmagan — qaytarish so'rov
     expect(requestButton("102")).toBeInTheDocument();
     // Tugma qator amallarida, chop etishdan oldin.
     const actions = button!.closest("td")!;
-    expect(within(actions).getByRole("button", { name: "№101 yorlig'ini chop etish" })).toBeInTheDocument();
+    expect(within(actions).getByRole("button", { name: "№EL-100101 yorlig'ini chop etish" })).toBeInTheDocument();
     expect(actions.firstElementChild?.firstElementChild).toBe(button);
 
     // So'rovi borlar — tanlanmaydi, tugmasi yo'q, izohda.
@@ -193,7 +193,7 @@ describe("MailDetailPage — kuryer: «Bu buyurtma kelmagan — qaytarish so'rov
     expect(checkbox("103")).toBeNull();
     expect(checkbox("104")).toBeNull();
     expect(screen.getByTestId("mail-requested-notice")).toHaveTextContent(
-      "2 ta buyurtma uchun qaytarish so'rovi yuborilgan: №103, №104 — «Qaytarish»da ko'rib chiqiladi, hozircha sizda «Kutilmoqda». Topsangiz, QR'ini skanerlang",
+      "2 ta buyurtma uchun qaytarish so'rovi yuborilgan: №EL-100103, №EL-100104 — «Qaytarish»da ko'rib chiqiladi, hozircha sizda «Kutilmoqda». Topsangiz, QR'ini skanerlang",
     );
     expect(screen.getByRole("region", { name: "Pochtadagi buyurtmalar" })).toHaveTextContent("2 ta");
     // Skaner ro'yxatida ular bor (QR'i skanerlansa — ro'yxatga qaytadi).
@@ -264,8 +264,8 @@ describe("MailDetailPage — kuryer: «Bu buyurtma kelmagan — qaytarish so'rov
     const dialog = await screen.findByRole("alertdialog", { name: "Buyurtma kelmadimi?" });
     // Tugma bosilishi qatorni tanlamaydi.
     expect(checkbox("101")).not.toBeChecked();
-    expect(dialog).toHaveTextContent("№101 sizga kelmagan deb belgilanadi va qaytarish so'rovi yuboriladi.");
-    expect(dialog).toHaveTextContent("№101 · Mijoz 101");
+    expect(dialog).toHaveTextContent("№EL-100101 sizga kelmagan deb belgilanadi va qaytarish so'rovi yuboriladi.");
+    expect(dialog).toHaveTextContent("№EL-100101 · Mijoz 101");
     expect(dialog).toHaveTextContent("Guliston · Baraka Shop");
     expect(dialog.textContent?.replace(/\s/g, " ")).toMatch(/185 000 so'm/);
     expect(dialog).toHaveTextContent(
@@ -279,13 +279,13 @@ describe("MailDetailPage — kuryer: «Bu buyurtma kelmagan — qaytarish so'rov
 
     await waitFor(() => expect(mocks.requestReturn).toHaveBeenCalledWith({ postId: POST_ID, orderId: "101" }));
     expect(mocks.requestReturn).toHaveBeenCalledTimes(1);
-    expect(await screen.findByText("№101 uchun qaytarish so'rovi yuborildi")).toBeInTheDocument();
+    expect(await screen.findByText("№EL-100101 uchun qaytarish so'rovi yuborildi")).toBeInTheDocument();
     await waitFor(() => expect(checkbox("101")).toBeNull());
     expect(requestButton("101")).toBeNull();
     expect(checkbox("102")).toBeInTheDocument();
     expect(mocks.refetchDetail).toHaveBeenCalled();
     expect(screen.getByTestId("mail-requested-notice")).toHaveTextContent(
-      "1 ta buyurtma uchun qaytarish so'rovi yuborilgan: №101",
+      "1 ta buyurtma uchun qaytarish so'rovi yuborilgan: №EL-100101",
     );
     expect(screen.getByTestId("location")).toHaveTextContent(`/mails/${POST_ID}`);
   });
@@ -350,7 +350,7 @@ describe("MailDetailPage — kuryer: «Bu buyurtma kelmagan — qaytarish so'rov
     await user.click(within(dialog).getByRole("button", { name: "So'rov yuborish" }));
 
     expect(await screen.findByTestId("today-list")).toBeInTheDocument();
-    expect(screen.getByText("№101 uchun qaytarish so'rovi yuborildi")).toBeInTheDocument();
+    expect(screen.getByText("№EL-100101 uchun qaytarish so'rovi yuborildi")).toBeInTheDocument();
     expect(screen.getByText("Pochtada qabul qilinadigan buyurtma qolmadi.")).toBeInTheDocument();
   });
 
@@ -363,7 +363,7 @@ describe("MailDetailPage — kuryer: «Bu buyurtma kelmagan — qaytarish so'rov
     await user.click(requestButton("101")!);
     await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "So'rov yuborish" }));
 
-    expect(await screen.findByText("№101 uchun qaytarish so'rovi avval yuborilgan")).toBeInTheDocument();
+    expect(await screen.findByText("№EL-100101 uchun qaytarish so'rovi avval yuborilgan")).toBeInTheDocument();
     await waitFor(() => expect(checkbox("101")).toBeNull());
     expect(screen.getByTestId("location")).toHaveTextContent(`/mails/${POST_ID}`);
   });
@@ -379,14 +379,14 @@ describe("MailDetailPage — kuryer: «Bu buyurtma kelmagan — qaytarish so'rov
       mocks.scanner?.onMatch(requested, "103", "keyboard");
     });
 
-    // Skan-qabul (2026-11-07): tanlanmaydi — faqat shu buyurtma qabulga ketadi, qolganlari (№101) tegilmaydi.
+    // Skan-qabul (2026-11-07): tanlanmaydi — faqat shu buyurtma qabulga ketadi, qolganlari (№EL-100101) tegilmaydi.
     await waitFor(() =>
       expect(mocks.receive).toHaveBeenCalledWith({ postId: POST_ID, payload: { order_ids: ["103"], scan: true } }),
     );
     expect(mocks.receive).toHaveBeenCalledTimes(1);
     expect(checkbox("103")).toBeNull();
     expect(screen.queryByTestId("mail-requested-notice")).toBeNull();
-    expect(await screen.findByText("№103 qabul qilindi · 1 ta qoldi")).toBeInTheDocument();
+    expect(await screen.findByText("№EL-100103 qabul qilindi · 1 ta qoldi")).toBeInTheDocument();
     expect(checkbox("101")).not.toBeChecked();
   });
 });

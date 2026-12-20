@@ -86,6 +86,7 @@ import { CourierBulkOrders } from "./ui/CourierBulkOrders";
 import { CourierBulkProofDialog } from "./ui/CourierBulkProofDialog";
 import { CourierBulkResultDialog, type CourierBulkResult } from "./ui/CourierBulkResultDialog";
 import { CourierBulkSummary } from "./ui/CourierBulkSummary";
+import { formatOrderIdRef, orderNumberFromId } from "../../shared/lib/orderNumber";
 
 type FinalizeTask = CourierBulkFinalizeTask<CourierBulkOrder>;
 
@@ -317,7 +318,7 @@ const CourierBulkPage = () => {
    */
   const handleScanMatch = useCallback(
     (order: OrderListItem) => {
-      const name = order.customer?.name ?? `#${order.id}`;
+      const name = order.customer?.name ?? formatOrderIdRef(order.id);
       const previous = actions[order.id];
 
       if (previous === scanMode) {
@@ -332,12 +333,12 @@ const CourierBulkPage = () => {
       touchRecentScan(order.id);
       setScanError("");
       scanNotify.success(t(moved ? "scanMovedTitle" : "scanSuccessTitle"), {
-        description: t(scanMode === "cancel" ? "markedCancel" : "markedTomorrow", { name, id: order.id }),
+        description: t(scanMode === "cancel" ? "markedCancel" : "markedTomorrow", { name, id: orderNumberFromId(order.id) }),
         duration: 2000,
       });
       void playScanFeedback(
         "success",
-        t(scanMode === "cancel" ? "camera.markedCancel" : "camera.markedTomorrow", { id: order.id, name }),
+        t(scanMode === "cancel" ? "camera.markedCancel" : "camera.markedTomorrow", { id: orderNumberFromId(order.id), name }),
         undefined,
         { voice: "selected" },
       );
@@ -414,7 +415,7 @@ const CourierBulkPage = () => {
             const id = typeof scanned.id === "string" || typeof scanned.id === "number" ? String(scanned.id) : "";
             reportScanProblem(
               t("scanNotWaitingTitle"),
-              id ? t("scanNotWaiting", { id }) : t("scanMissing"),
+              id ? t("scanNotWaiting", { id: orderNumberFromId(id) }) : t("scanMissing"),
               "missing",
             );
             return;
@@ -474,7 +475,7 @@ const CourierBulkPage = () => {
         const action = actions[order.id];
         return {
           key: order.id,
-          title: [`№${order.id}`, order.customer?.name].filter(Boolean).join(" · "),
+          title: [formatOrderIdRef(order.id), order.customer?.name].filter(Boolean).join(" · "),
           subtitle: [
             t(action === "cancel" ? "list.cancel" : "list.tomorrow"),
             order.district?.name ?? order.region?.name,
@@ -778,7 +779,7 @@ const CourierBulkPage = () => {
       consequences.push({
         text: t("confirmCancel", { count: cancelTasks.length }),
         hint: single
-          ? t("confirmCancelOneHint", { id: single.id, name: single.customer?.name ?? `#${single.id}` })
+          ? t("confirmCancelOneHint", { id: orderNumberFromId(single.id), name: single.customer?.name ?? formatOrderIdRef(single.id) })
           : t("confirmCancelHint"),
         tone: "danger",
         icon: CircleX,
@@ -832,7 +833,7 @@ const CourierBulkPage = () => {
         {
           text: t("confirmCancel", { count: tasks.length }),
           hint: single
-            ? t("confirmCancelOneHint", { id: single.id, name: single.customer?.name ?? `#${single.id}` })
+            ? t("confirmCancelOneHint", { id: orderNumberFromId(single.id), name: single.customer?.name ?? formatOrderIdRef(single.id) })
             : t("confirmCancelHint"),
           tone: "danger",
           icon: CircleX,

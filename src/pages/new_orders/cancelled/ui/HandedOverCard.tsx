@@ -10,6 +10,7 @@ import type { OrderListItem } from "../../../../entities/order/types/order";
 import { formatDateTimeLocalized } from "../../../../shared/lib/formatDateTime";
 import { formatMoneyLocalized, formatNumberLocalized } from "../../../../shared/lib/formatMoney";
 import { Badge, Card, DataTable, type DataTableColumn } from "../../../../shared/ui/primitives";
+import { formatOrderIdRef } from "../../../../shared/lib/orderNumber";
 
 /** Shu sahifada topshirilgan buyurtma (sessiya ichida, backendsiz). */
 export interface HandedOverOrder {
@@ -55,7 +56,7 @@ export const HandedOverCard = ({ rows }: { rows: readonly HandedOverOrder[] }) =
           to={`/orders/edit/${row.order.id}`}
           className="whitespace-nowrap font-semibold text-text hover:text-action-fg hover:underline"
         >
-          №{row.order.id}
+          {formatOrderIdRef(row.order.id)}
         </Link>
       ),
     },
@@ -113,7 +114,7 @@ export const HandedOverCard = ({ rows }: { rows: readonly HandedOverOrder[] }) =
         <span className="whitespace-nowrap font-semibold">{money(row.order.total_price)}</span>
       </span>
       <span className="text-[13px] text-text-muted">
-        {[`№${row.order.id}`, districtOf(row)].filter(Boolean).join(" · ")}
+        {[formatOrderIdRef(row.order.id), districtOf(row)].filter(Boolean).join(" · ")}
       </span>
       <span className="flex flex-wrap items-center gap-1.5">
         <OrderStatusBadge status="returned_to_market" />

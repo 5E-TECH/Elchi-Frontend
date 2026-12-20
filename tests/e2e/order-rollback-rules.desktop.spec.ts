@@ -46,7 +46,7 @@ test("⭐ ruxsat bor qator: «Qaytarish» → tasdiq → POST (Idempotency-Key),
   await openList(page);
 
   const allowedRow = rowOf(page, "10302");
-  await allowedRow.getByRole("button", { name: "№10302 ni kutilmoqda holatiga qaytarish" }).click();
+  await allowedRow.getByRole("button", { name: "№EL-10302 ni kutilmoqda holatiga qaytarish" }).click();
   const dialog = page.getByRole("alertdialog", { name: "Buyurtmani qaytarish" });
   await expect(dialog).toBeVisible();
   await pickRollbackReason(dialog);
@@ -58,7 +58,7 @@ test("⭐ ruxsat bor qator: «Qaytarish» → tasdiq → POST (Idempotency-Key),
   expect(state.rollbacks[0]).toMatchObject({ id: "10302", body: { target_status: "waiting", reason: "mistake" } });
   expect(state.rollbacks[0].key).toMatch(/\S{8,}/);
   // Ro'yxat qayta o'qildi: qator «Kutilmoqda», qaytarish tugmasi yo'q.
-  await expect(allowedRow.getByRole("button", { name: "№10302 ni kutilmoqda holatiga qaytarish" })).toHaveCount(0);
+  await expect(allowedRow.getByRole("button", { name: "№EL-10302 ni kutilmoqda holatiga qaytarish" })).toHaveCount(0);
   expect(leaked).toEqual([]);
 });
 
@@ -68,7 +68,7 @@ test("⭐ ruxsat yo'q qator: tugma yo'q, «—» da sabab; tafsilotda «Qaytaris
 
   const blocked = rowOf(page, "10301");
   await expect(blocked.getByRole("button", { name: /qaytarish/ })).toHaveCount(0);
-  const dash = blocked.getByLabel(`№10301 ni qaytarib bo'lmaydi: ${SUPERADMIN_ONLY_MESSAGE}`);
+  const dash = blocked.getByLabel(`№EL-10301 ni qaytarib bo'lmaydi: ${SUPERADMIN_ONLY_MESSAGE}`);
   await expect(dash).toHaveText("—");
   await expect(dash).toHaveAttribute("title", SUPERADMIN_ONLY_MESSAGE);
 
@@ -91,7 +91,7 @@ test("«Bekor — jo'natilgan»: server rad etgani ham, `rollback: null` (zaxira
     await expect(row.getByRole("button", { name: /qaytarish/ })).toHaveCount(0);
   }
   await expect(rowOf(page, "10299").getByLabel("Amal yo'q")).toHaveText("—");
-  await expect(rowOf(page, "10300").getByLabel(`№10300 ni qaytarib bo'lmaydi: ${PARCEL_NOT_IN_BRANCH_MESSAGE}`)).toBeVisible();
+  await expect(rowOf(page, "10300").getByLabel(`№EL-10300 ni qaytarib bo'lmaydi: ${PARCEL_NOT_IN_BRANCH_MESSAGE}`)).toBeVisible();
 });
 
 test("⭐ `rollback: null` — zaxira tugma; server STATE_CHANGED → oynada sabab → «Qayta urinish» → ayni kalit, muvaffaqiyat", async ({
@@ -110,7 +110,7 @@ test("⭐ `rollback: null` — zaxira tugma; server STATE_CHANGED → oynada sab
   });
   await openList(page);
 
-  await rowOf(page, "10298").getByRole("button", { name: "№10298 ni kutilmoqda holatiga qaytarish" }).click();
+  await rowOf(page, "10298").getByRole("button", { name: "№EL-10298 ni kutilmoqda holatiga qaytarish" }).click();
   const dialog = page.getByRole("alertdialog", { name: "Buyurtmani qaytarish" });
   await pickRollbackReason(dialog);
   await dialog.getByRole("button", { name: "Ha, qaytarish" }).click();
@@ -137,7 +137,7 @@ test("aniq rad (SUPERADMIN_ONLY, zaxira tugmadan): server matni oynada, asosiy t
   });
   await openList(page);
 
-  await rowOf(page, "10298").getByRole("button", { name: "№10298 ni kutilmoqda holatiga qaytarish" }).click();
+  await rowOf(page, "10298").getByRole("button", { name: "№EL-10298 ni kutilmoqda holatiga qaytarish" }).click();
   const dialog = page.getByRole("alertdialog", { name: "Buyurtmani qaytarish" });
   await pickRollbackReason(dialog);
   await dialog.getByRole("button", { name: "Ha, qaytarish" }).click();

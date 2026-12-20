@@ -144,7 +144,7 @@ describe("MailDetailPage v2 — chek (HJ5sLHiz)", () => {
     regular([order("101", "received", 185000), order("102", "received", 240000)], { status: "new" });
     renderPage(stateFor("superadmin"));
 
-    await user.click(screen.getByRole("checkbox", { name: "№101 ni tanlash" }));
+    await user.click(screen.getByRole("checkbox", { name: "№EL-100101 ni tanlash" }));
     await user.click(screen.getByRole("button", { name: "Chop etish 1" }));
     const items = () => within(screen.getByRole("menu")).getAllByRole("menuitem");
     expect(items().map((item) => item.querySelector(".font-semibold")?.textContent)).toEqual([
@@ -167,7 +167,7 @@ describe("MailDetailPage v2 — chek (HJ5sLHiz)", () => {
       output: "browser",
     });
     // Qatordagi menyu — faqat buyurtma cheklari (pochta cheki yo'q).
-    await user.click(screen.getByRole("button", { name: "№102 ni chop etish" }));
+    await user.click(screen.getByRole("button", { name: "№EL-100102 ni chop etish" }));
     expect(items().map((item) => item.querySelector(".font-semibold")?.textContent)).not.toContain("Pochta cheki");
   });
 
@@ -244,7 +244,7 @@ describe("MailDetailPage v2 — «Pochta cheki» tarix javobida (vaICniE4, backe
               post: { id: POST_ID, status: "new", qr_code_token: "POST-1a2b3c4d5e6f7a8b9c" },
               view: "all",
               history_incomplete: false,
-              // Server jamlari sobiq a'zoni (№103) ham qo'shgan.
+              // Server jamlari sobiq a'zoni (№EL-100103) ham qo'shgan.
               homeOrders: { homeOrders: 2, homeOrdersTotalPrice: 1_184_000 },
               centerOrders: { centerOrders: 1, centerOrdersTotalPrice: 240000 },
             },
@@ -283,13 +283,13 @@ describe("MailDetailPage v2 — rejimlar", () => {
     expect(screen.getByRole("button", { name: "Chop etish 0" })).toBeEnabled();
     expect(screen.getByText("QR kodni skanerlasangiz, buyurtma ro'yxatda avtomatik tanlanadi")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("checkbox", { name: "№101 ni tanlash" }));
+    await user.click(screen.getByRole("checkbox", { name: "№EL-100101 ni tanlash" }));
     expect(screen.getByRole("button", { name: "Pochtani jo'natish — 1 ta" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Chop etish 1" })).toBeEnabled();
     expect(screen.getByRole("region", { name: "Tanlangan buyurtmalar" })).toHaveTextContent("1 ta buyurtma tanlandi / 2 ta");
     expect(screen.getByRole("group", { name: "Pochta xulosasi" })).toHaveTextContent("1 ta tanlandi");
     // Savat — superadmin, NEW pochta.
-    expect(screen.getByRole("button", { name: "№102 ni pochtadan o'chirish" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "№EL-100102 ni pochtadan o'chirish" })).toBeInTheDocument();
   });
 
   it("rad etilgan pochta (HQ registratori): info ogohlantirish maket matni bilan, skaner izohi yo'q (`registrator-mails-detail-refused`)", () => {
@@ -320,8 +320,8 @@ describe("MailDetailPage v2 — rejimlar", () => {
     expect(screen.getByRole("heading", { level: 2, name: "Buyurtmalar" })).toBeInTheDocument();
     expect(screen.getByText("QR kodni skanerlang — buyurtma ro'yxatda tanlanadi")).toBeInTheDocument();
     // Qabul rejimida faqat yo'ldagi buyurtma.
-    expect(screen.getByRole("checkbox", { name: "№301 ni tanlash" })).toBeInTheDocument();
-    expect(screen.queryByRole("checkbox", { name: "№302 ni tanlash" })).toBeNull();
+    expect(screen.getByRole("checkbox", { name: "№EL-100301 ni tanlash" })).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: "№EL-100302 ni tanlash" })).toBeNull();
     expect(
       within(screen.getByRole("table")).getAllByRole("columnheader").map((th) => th.textContent?.trim()),
     ).toEqual(["", "Buyurtma", "Mijoz", "Tuman / manzil", "Market", "Yetkazish", "Holat", "Summa", "Amallar"]);
@@ -340,7 +340,7 @@ describe("MailDetailPage v2 — rejimlar", () => {
       "title",
       "Skaner QR kodni o'qishi bilan buyurtma qabul qilinadi",
     );
-    // «Qabul qilindi» 1 / 3 (kutilmoqdadagi №302), qo'lda belgilash qoladi.
+    // «Qabul qilindi» 1 / 3 (kutilmoqdadagi №EL-100302), qo'lda belgilash qoladi.
     const summary = screen.getByRole("group", { name: "Pochta xulosasi" });
     expect(summary).toHaveTextContent("Qabul qilindi");
     expect(summary).toHaveTextContent("Qoldi 2 ta");
@@ -348,7 +348,7 @@ describe("MailDetailPage v2 — rejimlar", () => {
       "aria-valuenow",
       "1",
     );
-    expect(screen.getByRole("checkbox", { name: "№301 ni tanlash" })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "№EL-100301 ni tanlash" })).toBeInTheDocument();
     // Skaner indeksi — pochtadagi hamma joriy qator (kutilmoqdadagi ham: qayta skan — «Allaqachon qabul qilingan»).
     expect(mocks.scanner?.orders.map((item) => item.id)).toEqual(["301", "302", "303"]);
   });
@@ -364,7 +364,7 @@ describe("MailDetailPage v2 — rejimlar", () => {
     expect(screen.getByRole("group", { name: "Pochta xulosasi" })).toHaveTextContent("Qoldi 2 ta");
     // Tanlovsiz: tugma «Pochta cheki» uchun faol (buyurtma cheklari menyuda o'chiq), nomi — ko'rinadigan matn.
     expect(screen.getByRole("button", { name: "Chop etish 0" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "№401 yorlig'ini chop etish" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "№EL-100401 yorlig'ini chop etish" })).toBeInTheDocument();
   });
 
   it("kuryer, pochta boshqa kuryerniki (havola orqali): skan avvalgidek tanlaydi, «Tanlangan» kartasi", () => {
@@ -423,8 +423,8 @@ describe("MailDetailPage — qidiruv va takroriy telefonlar (MD-1)", () => {
   const searchbox = () => screen.getByRole("searchbox", { name: "Pochtadagi buyurtmalarni qidirish" });
   const rowIds = () =>
     within(screen.getByRole("table"))
-      .queryAllByRole("checkbox", { name: /^№\d+ ni tanlash$/ })
-      .map((box) => box.getAttribute("aria-label")?.replace(/^№(\d+) ni tanlash$/, "$1"));
+      .queryAllByRole("checkbox", { name: /^№EL-\d+ ni tanlash$/ })
+      .map((box) => String(Number(box.getAttribute("aria-label")?.match(/^№EL-(\d+) ni tanlash$/)?.[1]) - 100_000));
 
   beforeEach(() => {
     mocks.useRefused.mockReturnValue({ data: undefined, isLoading: false, isError: false });
@@ -444,8 +444,8 @@ describe("MailDetailPage — qidiruv va takroriy telefonlar (MD-1)", () => {
     const chips = within(within(banner).getByRole("group", { name: /Takroriy raqamlar/ })).getAllByRole("button");
     // Chiplar raqam tartibida (maketdagidek), pochtada birinchi uchrashi emas.
     expect(chips.map((chip) => chip.getAttribute("aria-label"))).toEqual([
-      "+998 90 233 51 79 raqamli 2 ta buyurtmani ko'rsatish: №10207, №10192",
-      "+998 93 718 04 62 raqamli 2 ta buyurtmani ko'rsatish: №10209, №10188",
+      "+998 90 233 51 79 raqamli 2 ta buyurtmani ko'rsatish: №EL-110207, №EL-110192",
+      "+998 93 718 04 62 raqamli 2 ta buyurtmani ko'rsatish: №EL-110209, №EL-110188",
     ]);
     // Takroriy raqamli qatorlarda belgi (4 ta), jo'natish to'silmaydi.
     expect(within(screen.getByRole("table")).getAllByText("Takroriy raqam")).toHaveLength(4);
@@ -476,7 +476,7 @@ describe("MailDetailPage — qidiruv va takroriy telefonlar (MD-1)", () => {
     expect(searchbox()).toHaveValue("Laylo");
     expect(rowIds()).toEqual(["10207", "10192"]);
 
-    await user.click(screen.getByRole("checkbox", { name: "№10207 ni tanlash" }));
+    await user.click(screen.getByRole("checkbox", { name: "№EL-110207 ni tanlash" }));
     await user.clear(searchbox());
     await user.type(searchbox(), "Zarina");
     // URL kechikib (bir marta) yoziladi.

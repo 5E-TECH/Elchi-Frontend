@@ -11,7 +11,7 @@ test.describe("Pochtadan o'chirish — 1440px", () => {
     const { deletes, leaked } = await mockMailDeleteApi(page);
     await openMailDetail(page);
 
-    const remove = page.getByRole("button", { name: "№1251 ni pochtadan o'chirish" }).first();
+    const remove = page.getByRole("button", { name: "№EL-101251 ni pochtadan o'chirish" }).first();
     await expect(remove).toBeVisible();
     await remove.click();
 
@@ -37,7 +37,7 @@ test.describe("Pochtadan o'chirish — 1440px", () => {
   test("409 — sabab oynada ko'rinadi, oyna ochiq qoladi", async ({ page }) => {
     const { deletes } = await mockMailDeleteApi(page, { conflictIds: ["1251"] });
     await openMailDetail(page);
-    await page.getByRole("button", { name: "№1251 ni pochtadan o'chirish" }).first().click();
+    await page.getByRole("button", { name: "№EL-101251 ni pochtadan o'chirish" }).first().click();
     const dialog = page.getByRole("alertdialog");
     await dialog.getByLabel(/^Sabab/).fill("Xato qo'shilgan");
     await dialog.getByRole("button", { name: "Ha, o'chirish" }).click();

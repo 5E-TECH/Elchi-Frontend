@@ -12,11 +12,11 @@ test.describe("Pochtadan o'chirish — 390px", () => {
     // Dizayn v2: telefonda jadval o'rniga kartalar, gorizontal skroll yo'q, chop etish ham ≥ 44px.
     await expect(page.getByRole("table")).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-    const print = page.getByRole("button", { name: "№1251 ni chop etish" });
+    const print = page.getByRole("button", { name: "№EL-101251 ni chop etish" });
     const printBox = (await print.boundingBox())!;
     expect(Math.min(printBox.width, printBox.height)).toBeGreaterThanOrEqual(44);
 
-    const remove = page.getByRole("button", { name: "№1251 ni pochtadan o'chirish" }).locator("visible=true").first();
+    const remove = page.getByRole("button", { name: "№EL-101251 ni pochtadan o'chirish" }).locator("visible=true").first();
     const removeBox = (await remove.boundingBox())!;
     expect(removeBox.height).toBeGreaterThanOrEqual(44);
     expect(removeBox.width).toBeGreaterThanOrEqual(44);

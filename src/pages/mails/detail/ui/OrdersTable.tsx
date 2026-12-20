@@ -26,6 +26,7 @@ import { SelectionRegion } from "../../../../shared/ui/SelectionRegion";
 import type { OrderPrintMode } from "../lib/printMode";
 import { orderRowDate, useOrderRowView } from "../model/useOrderRowView";
 import OrderRow, { RowPrintButton } from "./OrderRow";
+import { formatOrderIdRef, orderNumberFromId } from "../../../../shared/lib/orderNumber";
 
 /**
  * POCHTADAGI BUYURTMALAR KARTASI — dizayn v2 (`.el-card` + `.el-table` / telefonda `.el-list`).
@@ -267,7 +268,7 @@ const OrdersTable = memo(
     const money = useCallback((value: unknown) => formatMoneyLocalized(value, { language }), [language]);
     const view = useOrderRowView({ history: isHistory });
     const rowPrintLabel = useCallback(
-      (order: PostOrder) => printLabel?.(order) ?? t("detailPage.printRow", { id: order.id }),
+      (order: PostOrder) => printLabel?.(order) ?? t("detailPage.printRow", { id: orderNumberFromId(order.id) }),
       [printLabel, t],
     );
 
@@ -307,7 +308,7 @@ const OrdersTable = memo(
             compact
             leftIcon={RotateCcw}
             aria-haspopup="dialog"
-            aria-label={t("detailPage.requestReturn.rowLabel", { id: order.id })}
+            aria-label={t("detailPage.requestReturn.rowLabel", { id: orderNumberFromId(order.id) })}
             loading={requestingOrderId === order.id}
             disabled={requestReturnDisabled && requestingOrderId !== order.id}
             onClick={() => onRequestReturn(order)}
@@ -333,7 +334,7 @@ const OrdersTable = memo(
             fullWidth
             leftIcon={RotateCcw}
             aria-haspopup="dialog"
-            aria-label={t("detailPage.requestReturn.cardLabel", { id: order.id })}
+            aria-label={t("detailPage.requestReturn.cardLabel", { id: orderNumberFromId(order.id) })}
             loading={requestingOrderId === order.id}
             loadingText={t("detailPage.requestReturn.loading")}
             disabled={requestReturnDisabled && requestingOrderId !== order.id}
@@ -352,7 +353,7 @@ const OrdersTable = memo(
             size="sm"
             variant="danger"
             icon={Trash2}
-            label={t("deleteFromPostAction", { id: order.id })}
+            label={t("deleteFromPostAction", { id: orderNumberFromId(order.id) })}
             aria-haspopup="dialog"
             onClick={() => onDeleteOne(order.id)}
           />
@@ -417,10 +418,10 @@ const OrdersTable = memo(
                       to={orderHref(order)}
                       className="whitespace-nowrap font-semibold text-text hover:text-action-fg hover:underline"
                     >
-                      №{order.id}
+                      {formatOrderIdRef(order.id)}
                     </Link>
                   ) : (
-                    <div className="whitespace-nowrap font-semibold text-text">№{order.id}</div>
+                    <div className="whitespace-nowrap font-semibold text-text">{formatOrderIdRef(order.id)}</div>
                   )}
                   <div className="whitespace-nowrap text-[13px] text-text-muted">{view.date(order)}</div>
                 </>
@@ -561,7 +562,7 @@ const OrdersTable = memo(
               onToggleAll: (checked) =>
                 search ? search.onSelectRows(rows.map((order) => order.id), checked) : onToggleAll(),
               headerLabel: t("detailPage.selectAllRows"),
-              rowLabel: (order) => t("detailPage.selectRow", { id: order.id }),
+              rowLabel: (order) => t("detailPage.selectRow", { id: orderNumberFromId(order.id) }),
             }
           : undefined,
       [onToggleAll, onToggleOne, rows, search, selectable, selectedIds, t],

@@ -171,7 +171,7 @@ describe("SendPostModal — filial (maket)", () => {
     await user.click(screen.getByRole("button", { name: "Filialga jo'natish — 2 ta" }));
 
     expect(await screen.findByText("1 ta buyurtma jo'natildi, 1 tasi jo'natilmadi")).toBeInTheDocument();
-    expect(screen.getByText(/№102 — Javob bermadi\. Ular shu pochtada qoldi/)).toBeInTheDocument();
+    expect(screen.getByText(/№EL-100102 — Javob bermadi\. Ular shu pochtada qoldi/)).toBeInTheDocument();
     expect(screen.queryByText(/muvaffaqiyatli jo'natildi/)).not.toBeInTheDocument();
     expect(onSuccess).toHaveBeenCalledWith(["101"]);
   });

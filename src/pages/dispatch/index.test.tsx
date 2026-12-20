@@ -251,7 +251,7 @@ describe("DispatchPage — kuryerlar ro'yxati", () => {
 
     const before = mocks.useGetCouriers.mock.calls.length;
     // Tanlovni o'zgartirish sahifani qayta chizadi.
-    await user.click(await screen.findByRole("checkbox", { name: "№10316 ni tanlash" }));
+    await user.click(await screen.findByRole("checkbox", { name: "№EL-110316 ni tanlash" }));
     const calls = mocks.useGetCouriers.mock.calls;
     expect(calls.length).toBeGreaterThan(before);
     // Har bir chaqiruvda — eski SA shakli ({ page, limit }, status'siz) hech qachon qaytmaydi.
@@ -343,9 +343,9 @@ describe("DispatchPage — skanerlash va biriktirish", () => {
 
     await scan("tok-10285");
 
-    expect(await screen.findByText("№10285")).toBeInTheDocument();
+    expect(await screen.findByText("№EL-110285")).toBeInTheDocument();
     expect(mocks.fetchScanDetail).toHaveBeenCalledWith("tok-10285", expect.objectContaining({ fresh: false }));
-    expect(screen.getByRole("checkbox", { name: "№10285 ni tanlash" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "№EL-110285 ni tanlash" })).toBeChecked();
     expect(screen.getByText("1 ta buyurtma qo'shilgan")).toBeInTheDocument();
     expect(screen.getByText("Qabul qilindi")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Kuryerga biriktirish — 1 ta" })).toBeEnabled();
@@ -356,7 +356,7 @@ describe("DispatchPage — skanerlash va biriktirish", () => {
     renderWithProviders(<DispatchPage />, { preloadedState: hqRegistrator });
 
     await scan("tok-10285");
-    expect(await screen.findByText("№10285")).toBeInTheDocument();
+    expect(await screen.findByText("№EL-110285")).toBeInTheDocument();
 
     // Takror darvozasidan (2,6 s) keyin — ro'yxatda bor buyurtma.
     clock += 5000;
@@ -396,11 +396,11 @@ describe("DispatchPage — skanerlash va biriktirish", () => {
     await scan("tok-588");
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "№588 — sotilgan buyurtmani kuryerga biriktirib bo'lmaydi",
+      "№EL-100588 — sotilgan buyurtmani kuryerga biriktirib bo'lmaydi",
     );
-    expect(screen.queryByRole("checkbox", { name: "№588 ni tanlash" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: "№EL-100588 ni tanlash" })).not.toBeInTheDocument();
     expect(screen.getByText("Hali buyurtma qo'shilmagan")).toBeInTheDocument();
-    expect(mocks.feedback).toHaveBeenCalledWith("error", "№588 — sotilgan buyurtmani kuryerga biriktirib bo'lmaydi");
+    expect(mocks.feedback).toHaveBeenCalledWith("error", "№EL-100588 — sotilgan buyurtmani kuryerga biriktirib bo'lmaydi");
     expect(window.localStorage.getItem(dispatchBasketStorageKey(HQ_SCOPE))).toBeNull();
   });
 
@@ -413,18 +413,18 @@ describe("DispatchPage — skanerlash va biriktirish", () => {
 
     await scan("tok-601");
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "№601 — bekor qilingan buyurtmani kuryerga biriktirib bo'lmaydi",
+      "№EL-100601 — bekor qilingan buyurtmani kuryerga biriktirib bo'lmaydi",
     );
 
     await scan("tok-602");
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "№602 — «Yo'lda» holatidagi buyurtmani kuryerga biriktirib bo'lmaydi. Faqat yangi, qabul qilingan yoki kutilayotgan buyurtma biriktiriladi",
+      "№EL-100602 — «Yo'lda» holatidagi buyurtmani kuryerga biriktirib bo'lmaydi. Faqat yangi, qabul qilingan yoki kutilayotgan buyurtma biriktiriladi",
     );
 
     await scan("tok-603");
-    expect(await screen.findByRole("checkbox", { name: "№603 ni tanlash" })).toBeChecked();
-    expect(screen.queryByRole("checkbox", { name: "№601 ni tanlash" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("checkbox", { name: "№602 ni tanlash" })).not.toBeInTheDocument();
+    expect(await screen.findByRole("checkbox", { name: "№EL-100603 ni tanlash" })).toBeChecked();
+    expect(screen.queryByRole("checkbox", { name: "№EL-100601 ni tanlash" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: "№EL-100602 ni tanlash" })).not.toBeInTheDocument();
   });
 
   it("noma'lum sababli xato — avvalgidek backend matni", async () => {
@@ -448,7 +448,7 @@ describe("DispatchPage — skanerlash va biriktirish", () => {
     clock -= 1000;
     await scan("tok-10285");
 
-    expect(await screen.findByText("№10285")).toBeInTheDocument();
+    expect(await screen.findByText("№EL-110285")).toBeInTheDocument();
     expect(mocks.fetchScanDetail).toHaveBeenCalledTimes(2);
   });
 
@@ -463,7 +463,7 @@ describe("DispatchPage — skanerlash va biriktirish", () => {
     clock -= 1000;
     await scan("tok-10286");
 
-    expect(await screen.findByText("№10286")).toBeInTheDocument();
+    expect(await screen.findByText("№EL-110286")).toBeInTheDocument();
   });
 
   it("#55: 5xx / 429 — backend matni yoki «topilmadi» emas, sababi bilan", async () => {
@@ -493,7 +493,7 @@ describe("DispatchPage — skanerlash va biriktirish", () => {
     });
     expect(mocks.fetchScanDetail).toHaveBeenCalledTimes(1);
     await act(async () => resolve(orderDetail("10285", "Zarina Mirzayeva")));
-    expect(await screen.findByText("№10285")).toBeInTheDocument();
+    expect(await screen.findByText("№EL-110285")).toBeInTheDocument();
   });
 
   it("tekshiruv ketayotganda «N ta buyurtma tekshirilmoqda...» va biriktirish o'chiq", async () => {
@@ -507,7 +507,7 @@ describe("DispatchPage — skanerlash va biriktirish", () => {
     expect(screen.getByRole("button", { name: /Kuryerga biriktirish/ })).toBeDisabled();
 
     await act(async () => resolve(orderDetail("10285", "Zarina Mirzayeva")));
-    expect(await screen.findByText("№10285")).toBeInTheDocument();
+    expect(await screen.findByText("№EL-110285")).toBeInTheDocument();
     expect(screen.queryByText("1 ta buyurtma tekshirilmoqda...")).not.toBeInTheDocument();
   });
 
@@ -522,7 +522,7 @@ describe("DispatchPage — skanerlash va biriktirish", () => {
     await waitFor(() => expect(mocks.assign).toHaveBeenCalledWith({ courier_id: "263", order_ids: ["10285"] }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(await screen.findByText("1 ta buyurtma HQ kuryerga biriktirildi")).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByText("№10285")).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText("№EL-110285")).not.toBeInTheDocument());
   });
 
   it("bir nechta kuryer — oyna: tanlangach biriktiradi, tanlanmagan buyurtma ro'yxatda qoladi", async () => {
@@ -539,10 +539,10 @@ describe("DispatchPage — skanerlash va biriktirish", () => {
     renderWithProviders(<DispatchPage />, { preloadedState: hqRegistrator });
 
     await scan("tok-1");
-    expect(await screen.findByText("№10285")).toBeInTheDocument();
+    expect(await screen.findByText("№EL-110285")).toBeInTheDocument();
     await scan("tok-2");
-    expect(await screen.findByText("№10282")).toBeInTheDocument();
-    await user.click(screen.getByRole("checkbox", { name: "№10282 ni tanlash" }));
+    expect(await screen.findByText("№EL-110282")).toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox", { name: "№EL-110282 ni tanlash" }));
 
     await user.click(screen.getByRole("button", { name: "Kuryerga biriktirish — 1 ta" }));
     const dialog = await screen.findByRole("dialog", { name: "Kuryerni tanlang" });
@@ -559,8 +559,8 @@ describe("DispatchPage — skanerlash va biriktirish", () => {
     await waitFor(() => expect(mocks.assign).toHaveBeenCalledWith({ courier_id: "264", order_ids: ["10285"] }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(await screen.findByText("1 ta buyurtma Sherzod Komilovga biriktirildi")).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByText("№10285")).not.toBeInTheDocument());
-    expect(screen.getByText("№10282")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText("№EL-110285")).not.toBeInTheDocument());
+    expect(screen.getByText("№EL-110282")).toBeInTheDocument();
   });
 
   it("kuryer oynasi: qidiruv tanlangan kuryerni yashirsa — «Biriktirish» o'chadi, so'rov ketmaydi", async () => {
@@ -613,7 +613,7 @@ describe("DispatchPage — skanerlash va biriktirish", () => {
 
     expect(await screen.findByText("Buyurtma kuryerga biriktirib bo'lmaydi")).toBeInTheDocument();
     expect(screen.getByRole("dialog", { name: "Kuryerni tanlang" })).toBeInTheDocument();
-    expect(screen.getByText("№10285")).toBeInTheDocument();
+    expect(screen.getByText("№EL-110285")).toBeInTheDocument();
   });
 
   it("qisman biriktirildi: yozilmay qolgani savatda qoladi; javob kechiksa — xato emas, savat turadi", async () => {
@@ -631,12 +631,12 @@ describe("DispatchPage — skanerlash va biriktirish", () => {
     await scan("tok-588");
     await user.click(await screen.findByRole("button", { name: "Kuryerga biriktirish — 2 ta" }));
     expect(await screen.findByText("Javob kechikdi — natija noma'lum")).toBeInTheDocument();
-    expect(screen.getByText("№10285")).toBeInTheDocument();
+    expect(screen.getByText("№EL-110285")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Kuryerga biriktirish — 2 ta" }));
     expect(await screen.findByText("1 ta buyurtma biriktirildi, 1 tasi biriktirilmadi")).toBeInTheDocument();
-    expect(screen.getByText(/№588 — shu orada boshqa xodim o'zgartirdi\. Ular savatda qoldi/)).toBeInTheDocument();
-    expect(screen.queryByText("№10285")).not.toBeInTheDocument();
+    expect(screen.getByText(/№EL-100588 — shu orada boshqa xodim o'zgartirdi\. Ular savatda qoldi/)).toBeInTheDocument();
+    expect(screen.queryByText("№EL-110285")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Kuryerga biriktirish — 1 ta" })).toBeInTheDocument();
   });
 
@@ -655,7 +655,7 @@ describe("DispatchPage — skanerlash va biriktirish", () => {
         status: 400,
         data: {
           statusCode: 400,
-          message: "Buyurtma №588 holati mos emas",
+          message: "Buyurtma №EL-100588 holati mos emas",
           data: { reason: "orders_not_assignable", details: { order_ids: ["588"], statuses: ["sold"] } },
         },
       },
@@ -673,10 +673,10 @@ describe("DispatchPage — skanerlash va biriktirish", () => {
     // Izoh oynaning ICHIDA: toast «Biriktirish» tugmasini yopib qo'yardi.
     expect(await within(dialog).findByText("1 ta buyurtma savatdan chiqarildi")).toBeInTheDocument();
     expect(
-      screen.getAllByText(/Kuryerga biriktirib bo'lmaydi: №588 — .+\. Qolgan 1 ta buyurtma hali biriktirilmadi/),
+      screen.getAllByText(/Kuryerga biriktirib bo'lmaydi: №EL-100588 — .+\. Qolgan 1 ta buyurtma hali biriktirilmadi/),
     ).toHaveLength(1);
-    expect(screen.queryByText("№588")).not.toBeInTheDocument();
-    expect(screen.getByText("№10285")).toBeInTheDocument();
+    expect(screen.queryByText("№EL-100588")).not.toBeInTheDocument();
+    expect(screen.getByText("№EL-110285")).toBeInTheDocument();
 
     // Kuryer tanlovi turibdi — foydalanuvchi qayta bosadi, so'rovda faqat yaroqli buyurtma.
     await user.click(within(dialog).getByRole("button", { name: "Biriktirish — 1 ta" }));
@@ -743,9 +743,9 @@ describe("DispatchPage — skanerlash va biriktirish", () => {
     await user.click(within(dialog).getByRole("radio", { name: /Jasur Tursunov/ }));
     await user.click(within(dialog).getByRole("button", { name: "Biriktirish — 1 ta" }));
 
-    expect(await screen.findByText("Kuryerga biriktirib bo'lmaydi: №588 — topilmadi.")).toBeInTheDocument();
+    expect(await screen.findByText("Kuryerga biriktirib bo'lmaydi: №EL-100588 — topilmadi.")).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(screen.queryByText("№588")).not.toBeInTheDocument();
+    expect(screen.queryByText("№EL-100588")).not.toBeInTheDocument();
   });
 
   it("`/scan/:token` savatga qo'shgan buyurtma sahifada tanlangan holda turadi — qayta so'ralmaydi", async () => {
@@ -764,8 +764,8 @@ describe("DispatchPage — skanerlash va biriktirish", () => {
     });
     renderWithProviders(<DispatchPage />, { preloadedState: hqRegistrator });
 
-    expect(await screen.findByText("№10316")).toBeInTheDocument();
-    expect(screen.getByRole("checkbox", { name: "№10316 ni tanlash" })).toBeChecked();
+    expect(await screen.findByText("№EL-110316")).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "№EL-110316 ni tanlash" })).toBeChecked();
     expect(mocks.fetchScanDetail).not.toHaveBeenCalled();
   });
 
@@ -777,19 +777,19 @@ describe("DispatchPage — skanerlash va biriktirish", () => {
     const { unmount } = renderWithProviders(<DispatchPage />, { preloadedState: hqRegistrator });
 
     await scan("tok-1");
-    expect(await screen.findByText("№10285")).toBeInTheDocument();
+    expect(await screen.findByText("№EL-110285")).toBeInTheDocument();
     await scan("tok-2");
-    expect(await screen.findByText("№10282")).toBeInTheDocument();
-    await user.click(screen.getByRole("checkbox", { name: "№10282 ni tanlash" }));
+    expect(await screen.findByText("№EL-110282")).toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox", { name: "№EL-110282 ni tanlash" }));
     unmount();
 
     // Yangi sessiya (sahifa yangilandi): xotira tozalangan, savat qurilmadan o'qiladi.
     resetDispatchBaskets();
     renderWithProviders(<DispatchPage />, { preloadedState: hqRegistrator });
 
-    expect(await screen.findByText("№10285")).toBeInTheDocument();
-    expect(screen.getByRole("checkbox", { name: "№10285 ni tanlash" })).toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "№10282 ni tanlash" })).not.toBeChecked();
+    expect(await screen.findByText("№EL-110285")).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "№EL-110285 ni tanlash" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "№EL-110282 ni tanlash" })).not.toBeChecked();
     expect(screen.getByRole("button", { name: "Kuryerga biriktirish — 1 ta" })).toBeEnabled();
   });
 
@@ -805,9 +805,9 @@ describe("DispatchPage — skanerlash va biriktirish", () => {
     renderWithProviders(<DispatchPage />, { preloadedState: hqRegistrator });
 
     expect(screen.getByText("Hali buyurtma qo'shilmagan")).toBeInTheDocument();
-    expect(screen.queryByText("№10200")).not.toBeInTheDocument();
-    expect(screen.queryByText("№10201")).not.toBeInTheDocument();
-    expect(screen.queryByText("№10202")).not.toBeInTheDocument();
+    expect(screen.queryByText("№EL-110200")).not.toBeInTheDocument();
+    expect(screen.queryByText("№EL-110201")).not.toBeInTheDocument();
+    expect(screen.queryByText("№EL-110202")).not.toBeInTheDocument();
     // Eskirgani qurilmadan ham olib tashlandi.
     await waitFor(() => expect(window.localStorage.getItem(dispatchBasketStorageKey(HQ_SCOPE))).toBeNull());
   });
@@ -820,15 +820,15 @@ describe("DispatchPage — skanerlash va biriktirish", () => {
     renderWithProviders(<DispatchPage />, { preloadedState: hqRegistrator });
 
     await scan("tok-1");
-    expect(await screen.findByText("№10285")).toBeInTheDocument();
+    expect(await screen.findByText("№EL-110285")).toBeInTheDocument();
     await scan("tok-2");
-    expect(await screen.findByText("№10282")).toBeInTheDocument();
+    expect(await screen.findByText("№EL-110282")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Tanlovni bekor qilish" }));
     expect(screen.getByRole("button", { name: "Kuryerga biriktirish — 0 ta" })).toBeDisabled();
 
-    await user.click(screen.getByRole("button", { name: "№10285 ni ro'yxatdan olib tashlash" }));
-    expect(screen.queryByText("№10285")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "№EL-110285 ni ro'yxatdan olib tashlash" }));
+    expect(screen.queryByText("№EL-110285")).not.toBeInTheDocument();
     expect(screen.getByText("1 ta buyurtma qo'shilgan")).toBeInTheDocument();
   });
 });
@@ -887,20 +887,20 @@ describe("DispatchPage — kamera (markaziy «Skaner» tugmasi)", () => {
       await target().onScan("tok-10285", "camera");
     });
 
-    expect(await screen.findByText("№10285")).toBeInTheDocument();
+    expect(await screen.findByText("№EL-110285")).toBeInTheDocument();
     expect(mocks.fetchScanDetail).toHaveBeenCalledWith("tok-10285", expect.objectContaining({ fresh: false }));
     // «Ovozli xabar»: savatga qo'shildi — ekrandagi «Qo'shildi» bilan bir xil (2026-12-08).
-    expect(mocks.feedback).toHaveBeenLastCalledWith("success", "Qo'shildi №10285", undefined, { voice: "added" });
+    expect(mocks.feedback).toHaveBeenLastCalledWith("success", "Qo'shildi №EL-110285", undefined, { voice: "added" });
     await waitFor(() => expect(target().progress).toMatchObject({ done: 1, label: "ta skanerlandi · 1 tasi tanlangan" }));
     expect(target().context).toBe("Savatda 1 ta");
     expect(target().list?.[0]).toMatchObject({
       key: "order:10285",
-      title: "№10285 · Zarina Mirzayeva",
+      title: "№EL-110285 · Zarina Mirzayeva",
       tone: "success",
     });
 
     act(() => target().list![0].onUndo!());
-    await waitFor(() => expect(screen.queryByText("№10285")).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText("№EL-110285")).not.toBeInTheDocument());
     expect(target().list).toEqual([]);
   });
 

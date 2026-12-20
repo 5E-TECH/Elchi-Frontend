@@ -39,6 +39,7 @@ import {
   type CourierBulkSort,
 } from "../model/courierBulk";
 import { ResultControl } from "./ResultControl";
+import { formatOrderIdRef } from "../../../shared/lib/orderNumber";
 
 type CourierBulkOrdersProps = {
   query: QueryLike<CourierBulkOrder[]>;
@@ -134,7 +135,7 @@ export const CourierBulkOrders = ({
       layout={layout}
       value={getCourierBulkOrderAction(order.id, actions)}
       implicit={!isCourierBulkOrderMarked(order.id, actions)}
-      name={order.customer?.name ?? `№${order.id}`}
+      name={order.customer?.name ?? formatOrderIdRef(order.id)}
       disabled={busy}
       onChange={(action) => onSetAction(order, action)}
     />
@@ -182,7 +183,7 @@ export const CourierBulkOrders = ({
       sortTitle: t("list.sortByDate"),
       cell: (order) => (
         <>
-          <div className="whitespace-nowrap font-semibold text-text">№{order.id}</div>
+          <div className="whitespace-nowrap font-semibold text-text">{formatOrderIdRef(order.id)}</div>
           <div className="whitespace-nowrap text-[13px] text-text-muted">{dateTime(order)}</div>
           {rowNote(order)}
         </>
@@ -241,7 +242,7 @@ export const CourierBulkOrders = ({
     <ul aria-label={t("list.label")} aria-busy={refreshing || undefined} className="flex min-w-0 flex-col">
       {visible.map((order) => {
         const place = districtOf(order);
-        const meta = [`№${order.id}`, order.customer?.phone_number ? formatPhone(order.customer.phone_number) : null, dateTime(order)]
+        const meta = [formatOrderIdRef(order.id), order.customer?.phone_number ? formatPhone(order.customer.phone_number) : null, dateTime(order)]
           .filter(Boolean)
           .join(" · ");
         return (

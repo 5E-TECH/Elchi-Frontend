@@ -14,6 +14,7 @@ import { useIsBelowLg, useIsBelowMd } from "../model/useViewport";
 import { ScanActionCard } from "./ScanActionCard";
 import { ScanResultHeader } from "./ScanResultHeader";
 import { ScanStickyBar } from "./ScanStickyBar";
+import { formatOrderIdRef } from "../../../shared/lib/orderNumber";
 
 /** Tashqi posilkalarni qabul qilish — manba (market) tanlash, keyin qop yorlig'i skanerlanadi. */
 const INCOMING_ROUTE = "/new-orders/incoming";
@@ -75,7 +76,7 @@ const ScanExternalBagDetail = ({ data, topNotice }: { data: unknown; topNotice?:
     {
       id: "order",
       header: t("table.order"),
-      cell: (row) => <span className="font-semibold whitespace-nowrap">{row.id ? `№${row.id}` : "—"}</span>,
+      cell: (row) => <span className="font-semibold whitespace-nowrap">{row.id ? formatOrderIdRef(row.id) : "—"}</span>,
     },
     {
       id: "qr",
@@ -141,7 +142,7 @@ const ScanExternalBagDetail = ({ data, topNotice }: { data: unknown; topNotice?:
                 renderCard={(row) => (
                   <div className="flex min-w-0 flex-col gap-1 px-4 py-3">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="min-w-0 truncate font-semibold text-text">{row.id ? `№${row.id}` : "—"}</span>
+                      <span className="min-w-0 truncate font-semibold text-text">{row.id ? formatOrderIdRef(row.id) : "—"}</span>
                       {row.status ? <OrderStatusBadge status={row.status} /> : null}
                     </div>
                     {row.token ? (

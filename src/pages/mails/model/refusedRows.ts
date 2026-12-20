@@ -3,6 +3,7 @@ import type { MailItem } from "../../../entities/mails";
 import { formatNumberLocalized } from "../../../shared/lib/formatMoney";
 import type { Tone } from "../../../shared/ui/primitives";
 import { isClosedMail, toMailListRow, type MailListRow } from "./mailsLists";
+import { formatOrderIdRef } from "../../../shared/lib/orderNumber";
 
 /**
  * Bekor pochta qatorini kim ko'ryapti: kuryer — o'zi jo'natganlari, `incoming` — menga qabulga kelganlari (filial,
@@ -45,7 +46,7 @@ const unreceivedIds = (mail: MailItem): string[] => [
   ...new Set((mail.unreceived_orders ?? []).map((item) => String(item?.order_id ?? "").trim()).filter(Boolean)),
 ];
 
-/** «2 tasi qabul qilinmadi: №101, №102» — kuryer qaysilari ekanini pochtani ochmasdan ko'radi. */
+/** «2 tasi qabul qilinmadi: №EL-100101, №EL-100102» — kuryer qaysilari ekanini pochtani ochmasdan ko'radi. */
 const unreceivedMark = (ids: readonly string[], t: TFunction, language: string) => ({
   tone: "warning" as const,
   label: t("mailsShell:refused.marks.unreceived", {
@@ -53,7 +54,7 @@ const unreceivedMark = (ids: readonly string[], t: TFunction, language: string) 
     orders:
       ids
         .slice(0, UNRECEIVED_SHOWN)
-        .map((id) => `№${id}`)
+        .map(formatOrderIdRef)
         .join(", ") + (ids.length > UNRECEIVED_SHOWN ? ` +${ids.length - UNRECEIVED_SHOWN}` : ""),
   }),
 });

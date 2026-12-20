@@ -89,8 +89,8 @@ describe("Topshirish partiyasi sahifasi", () => {
     const table = await screen.findByRole("table", { name: "Topshirilgan buyurtmalar" });
     const rows = within(table).getAllByRole("row").slice(1);
     // Sukut — yangi buyurtma tepada.
-    expect(within(rows[0]).getByRole("link", { name: "№12" })).toHaveAttribute("href", "/orders/edit/12");
-    expect(within(rows[1]).getByRole("link", { name: "№9" })).toHaveAttribute("href", "/orders/edit/9");
+    expect(within(rows[0]).getByRole("link", { name: "№EL-100012" })).toHaveAttribute("href", "/orders/edit/12");
+    expect(within(rows[1]).getByRole("link", { name: "№EL-100009" })).toHaveAttribute("href", "/orders/edit/9");
     expect(within(rows[1]).getByText("Malika Yusupova")).toBeInTheDocument();
   });
 

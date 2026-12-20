@@ -113,7 +113,7 @@ const renderApp = (route: string | { pathname: string; state?: unknown }) =>
 
 /** Faqat joriy №101 ro'yxatda, sobiq a'zo №102 — yo'q. */
 const expectOnlyCurrentOrders = async () => {
-  expect(await screen.findByRole("checkbox", { name: "№101 ni tanlash" })).toBeInTheDocument();
+  expect(await screen.findByRole("checkbox", { name: "№EL-100101 ni tanlash" })).toBeInTheDocument();
   expect(screen.queryByText("Mijoz 102")).not.toBeInTheDocument();
   expect(screen.getByTestId("mail-detail-sub")).toHaveTextContent(/1 ta buyurtma/);
 };
@@ -196,7 +196,7 @@ describe("MailDetailPage — view=current amal rejimlarida, eski pochtada server
     expect(await screen.findByText("Mijoz 102")).toBeInTheDocument();
     expect(screen.getByText("Mijoz 101")).toBeInTheDocument();
     expect(screen.getByTestId("mail-read-only")).toHaveTextContent("Faqat o'qish");
-    expect(screen.queryByRole("checkbox", { name: "№102 ni tanlash" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: "№EL-100102 ni tanlash" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Pochtani qabul qilish/ })).not.toBeInTheDocument();
     expect(detailCalls()).toEqual([[DETAIL_URL, { params: { view: "current" }, signal: expect.any(AbortSignal) }]]);
   });

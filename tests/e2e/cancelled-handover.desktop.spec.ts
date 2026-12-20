@@ -55,7 +55,7 @@ test.describe("Bekor qilinganlar — market QR bilan topshirish, 1440px", () => 
 
     // Topshirilganni qayta skanerlash — «Allaqachon topshirilgan», so'rov yo'q.
     await usbScan(page, "tok-10235");
-    await expect(page.getByText("Allaqachon topshirilgan №10235").first()).toBeVisible();
+    await expect(page.getByText("Allaqachon topshirilgan №EL-110235").first()).toBeVisible();
     expect(handovers).toHaveLength(2);
 
     await scanOrders(page, ["10220"], handovers);
@@ -112,8 +112,8 @@ test.describe("Bekor qilinganlar — market QR bilan topshirish, 1440px", () => 
     await expect(page.getByText("Market QR skanerlandi")).toBeVisible();
 
     const bar = page.getByRole("region", { name: "Tanlanganlar" });
-    await page.getByRole("checkbox", { name: "№10235 ni tanlash" }).check();
-    await page.getByRole("checkbox", { name: "№10213 ni tanlash" }).check();
+    await page.getByRole("checkbox", { name: "№EL-110235 ni tanlash" }).check();
+    await page.getByRole("checkbox", { name: "№EL-110213 ni tanlash" }).check();
     await expect(bar).toContainText("2 ta tanlandi");
     await bar.getByRole("button", { name: "Topshirish (2)" }).click();
 

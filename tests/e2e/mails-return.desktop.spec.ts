@@ -109,7 +109,7 @@ test.describe("Pochta → Qaytarish — 1440px", () => {
     await dialog.getByRole("button", { name: "7 tasini tasdiqlash" }).click();
     await expect(page.getByRole("alertdialog", { name: APPROVE_DIALOG })).toHaveCount(0);
     await expectToast(page, "6 ta tasdiqlandi, 1 tasi o'tkazib yuborildi", { tone: "warning" });
-    await expectToast(page, "№10236 ni shu orada boshqa xodim ko'rib chiqqan yoki holati o'zgargan.", { tone: "warning" });
+    await expectToast(page, "№EL-110236 ni shu orada boshqa xodim ko'rib chiqqan yoki holati o'zgargan.", { tone: "warning" });
     expect(actions.map((action) => action.body)).toEqual([{ order_ids: MAKET_IDS }]);
     expect(leaked).toEqual([]);
   });

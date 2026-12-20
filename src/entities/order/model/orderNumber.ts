@@ -1,3 +1,7 @@
+import { ORDER_NUMBER_OFFSET } from "../../../shared/lib/orderNumber";
+
+export { formatOrderIdRef, orderNumberFromId } from "../../../shared/lib/orderNumber";
+
 /**
  * MIJOZGA KO'RINADIGAN BUYURTMA RAQAMI (rwAy8Qyk). Backend har buyurtma javobida (`enrichOrders`) `order_number`
  * beradi — «EL-» + (id + 100000), masalan id 81 → «EL-100081». Yorliq va chekda shu raqam chiqadi
@@ -21,18 +25,7 @@ export const orderNumberOf = (order: OrderNumberSource, fallbackId?: string | nu
 export const formatOrderRef = (order: OrderNumberSource, fallbackId?: string | number): string =>
   `№${orderNumberOf(order, fallbackId)}`;
 
-/** Backend `formatOrderNumber`: «EL-» + (id + 100000) — deterministik, id'dan hosil qilinadi (migratsiyasiz). */
-const ORDER_NUMBER_OFFSET = 100_000;
 const ORDER_NUMBER_SEARCH = /^[#№]?\s*EL[-\s]?(\d{6,15})$/iu;
-
-/**
- * Ichki id'dan ko'rinadigan raqam («81» → «EL-100081») — javobda faqat id bo'lgan bog'liq buyurtma uchun (masalan
- * qisman sotuvning asosiy buyurtmasi, `parent_order_id`). Butun musbat son bo'lmasa — id o'zi (o'zgarishsiz).
- */
-export const orderNumberFromId = (id: string | number): string => {
-  const numeric = typeof id === "number" ? id : /^\d+$/u.test(id.trim()) ? Number(id.trim()) : Number.NaN;
-  return Number.isSafeInteger(numeric) && numeric > 0 ? `EL-${numeric + ORDER_NUMBER_OFFSET}` : String(id).trim();
-};
 
 /** Ko'rinadigan raqam («EL-100081», «#EL-100081», «№EL-100081», «el 100081») bo'lsa — uning ichki id'si, aks holda `null`. */
 export const orderIdFromSearch = (search: string): string | null => {

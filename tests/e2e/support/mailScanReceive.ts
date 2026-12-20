@@ -175,7 +175,7 @@ export const runMailScanReceive = async (page: Page, role: ScanReceiveRole) => {
   await expect.poll(() => receives).toEqual([{ order_ids: ["3101"], scan: true }]);
   await expect(page.getByText("Aliyev Vali").locator("visible=true")).toHaveCount(0);
   await expect(page.getByText("Karimova Nodira").locator("visible=true").first()).toBeVisible();
-  await expect(page.getByText("№3101 qabul qilindi · 1 ta qoldi").first()).toBeVisible();
+  await expect(page.getByText("№EL-103101 qabul qilindi · 1 ta qoldi").first()).toBeVisible();
   // Hech narsa belgilanmagan — qo'lda qabul tugmasi «0 ta».
   await expect(
     page.getByRole("button", { name: /Pochtani qabul qilish — 0 ta/ }).locator("visible=true").first(),
@@ -183,7 +183,7 @@ export const runMailScanReceive = async (page: Page, role: ScanReceiveRole) => {
 
   // Qayta skan — so'rovsiz.
   await usbScan(page, "qr-3101-e2e");
-  await expect(page.getByText("Allaqachon qabul qilingan №3101").first()).toBeVisible();
+  await expect(page.getByText("Allaqachon qabul qilingan №EL-103101").first()).toBeVisible();
   expect(receives).toHaveLength(1);
 
   await usbScan(page, "qr-3102-e2e");

@@ -233,7 +233,7 @@ export const runScopeUnavailableRetry = async (page: Page, { theme, label }: { t
   await expectFeedbackGone(page, "Filialingizni aniqlab bo'lmadi");
   await shot(page, `scan-foreign-${label}-${theme}`);
   await content(page).getByRole("button", { name: "Qayta urinish" }).click();
-  await expect(content(page).getByRole("heading", { level: 1, name: "Buyurtma №77050" })).toBeVisible({ timeout: 30_000 });
+  await expect(content(page).getByRole("heading", { level: 1, name: "Buyurtma №EL-177050" })).toBeVisible({ timeout: 30_000 });
   expect(lookups.filter((token) => token === "ORD-77050").length).toBeGreaterThanOrEqual(3);
   expect(leaked).toEqual([]);
 };

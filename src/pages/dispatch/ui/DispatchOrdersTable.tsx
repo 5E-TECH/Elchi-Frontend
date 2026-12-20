@@ -8,6 +8,7 @@ import { formatMoneyLocalized } from "../../../shared/lib/formatMoney";
 import { formatPhone } from "../../../shared/lib/formatPhone";
 import { Badge, DataTable, IconButton, type DataTableColumn } from "../../../shared/ui/primitives";
 import type { DispatchOrder } from "../model/dispatchModel";
+import { formatOrderIdRef, orderNumberFromId } from "../../../shared/lib/orderNumber";
 
 type DispatchOrdersTableProps = {
   rows: readonly DispatchOrder[];
@@ -46,7 +47,7 @@ export const DispatchOrdersTable = ({ rows, selectedIds, onToggle, onToggleAll, 
       <IconButton
         size={size}
         icon={X}
-        label={t("table.remove", { id: order.id })}
+        label={t("table.remove", { id: orderNumberFromId(order.id) })}
         onClick={() => onRemove(order.id)}
       />
     ),
@@ -60,7 +61,7 @@ export const DispatchOrdersTable = ({ rows, selectedIds, onToggle, onToggleAll, 
         header: t("table.order"),
         cell: (order) => (
           <>
-            <div className="whitespace-nowrap font-semibold text-text">№{order.id}</div>
+            <div className="whitespace-nowrap font-semibold text-text">{formatOrderIdRef(order.id)}</div>
             <div className="whitespace-nowrap text-[13px] text-text-muted">{dateTime(order.createdAt)}</div>
           </>
         ),
@@ -145,7 +146,7 @@ export const DispatchOrdersTable = ({ rows, selectedIds, onToggle, onToggleAll, 
               <span className="whitespace-nowrap text-[13px] text-text-muted">{formatPhone(order.phone)}</span>
             ) : null}
             <span className="text-[13px] text-text-muted">
-              №{order.id} · <span className="whitespace-nowrap">{dateTime(order.createdAt)}</span>
+              {formatOrderIdRef(order.id)} · <span className="whitespace-nowrap">{dateTime(order.createdAt)}</span>
             </span>
             {place ? <span className="text-[13px] text-text-muted">{place}</span> : null}
             <span className="flex flex-wrap gap-1.5">
@@ -173,7 +174,7 @@ export const DispatchOrdersTable = ({ rows, selectedIds, onToggle, onToggleAll, 
         onToggle: (order, checked) => onToggle(order.id, checked),
         onToggleAll,
         headerLabel: t("table.selectAll"),
-        rowLabel: (order) => t("table.selectRow", { id: order.id }),
+        rowLabel: (order) => t("table.selectRow", { id: orderNumberFromId(order.id) }),
       }}
       onRowClick={(order) => onToggle(order.id, !selectedIds.has(order.id))}
       renderCard={renderCard}

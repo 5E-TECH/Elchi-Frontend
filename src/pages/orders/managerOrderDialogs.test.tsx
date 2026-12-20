@@ -123,7 +123,7 @@ describe("Menejer ro'yxati — amal oynalari (dizayn v2)", () => {
 
     await user.click(rowAction("№10302 ni kutilmoqda holatiga qaytarish"));
     const dialog = await screen.findByRole("alertdialog", { name: "Buyurtmani qaytarish" });
-    expect(dialog).toHaveTextContent("№10302 · Chilonzor Market · Uygacha");
+    expect(dialog).toHaveTextContent("№EL-110302 · Chilonzor Market · Uygacha");
     expect(dialog).toHaveTextContent("Buyurtma «Kutilmoqda» holatiga qaytariladi. Davom etasizmi?");
     await pickRollbackReason(user, "Adashib bosildi", { scope: dialog });
     await user.click(within(dialog).getByRole("button", { name: "Ha, qaytarish" }));
@@ -133,7 +133,7 @@ describe("Menejer ro'yxati — amal oynalari (dizayn v2)", () => {
       expect.any(Object),
     );
     expect(await screen.findByText("Buyurtma «Kutilmoqda» holatiga qaytarildi")).toBeInTheDocument();
-    expect(screen.getByText("№10302 · Malika Yusupova")).toBeInTheDocument();
+    expect(screen.getByText("№EL-110302 · Malika Yusupova")).toBeInTheDocument();
   });
 
   it("qaytarish rad etilsa — oyna ochiq qoladi, sabab OYNA ICHIDA (BE #738), asosiy tugma o'chiq", async () => {
@@ -176,7 +176,7 @@ describe("Menejer ro'yxati — amal oynalari (dizayn v2)", () => {
       expect.any(Object),
     );
     expect(await screen.findByText("Buyurtma sotildi")).toBeInTheDocument();
-    expect(screen.getByText("№10293 · Sevara Tursunova")).toBeInTheDocument();
+    expect(screen.getByText("№EL-110293 · Sevara Tursunova")).toBeInTheDocument();
   });
 
   it("sotish oynasida «Marketga to'langan summa» maydoni yo'q (ega 2026-11-07) — so'rovda `paidAmount` yo'q", async () => {

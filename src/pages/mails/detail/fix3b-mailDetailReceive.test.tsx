@@ -203,7 +203,7 @@ describe("MailDetailPage — qisman qabul (fix3b LC-11)", () => {
       }),
     );
     expect(await screen.findByText("1 ta buyurtma qabul qilinmadi")).toBeInTheDocument();
-    expect(screen.getByText(/Hamon yo'lda: №102/)).toBeInTheDocument();
+    expect(screen.getByText(/Hamon yo'lda: №EL-100102/)).toBeInTheDocument();
     expect(screen.getByText("2 ta buyurtma qabul qilindi")).toBeInTheDocument();
     expect(screen.getByTestId("orders-ids")).toHaveTextContent(/^102$/);
   });

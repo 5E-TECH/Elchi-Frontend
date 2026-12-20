@@ -230,10 +230,10 @@ describe("CS-A — telefon bo'yicha mijoz taklifi (desktop)", () => {
     expect(alert).toHaveTextContent(
       "Shahnoza Abdullayeva uchun sizda yangi holatdagi 1 ta buyurtma bor. Takroriy buyurtma yaratmayotganingizni tekshiring.",
     );
-    const link = within(alert).getByRole("link", { name: "Buyurtma №10260 ni yangi oynada ochish" });
+    const link = within(alert).getByRole("link", { name: "Buyurtma №EL-110260 ni yangi oynada ochish" });
     expect(link).toHaveAttribute("href", "/new-orders/7/edit/10260");
     expect(link).toHaveAttribute("target", "_blank");
-    expect(link).toHaveTextContent("№10260 ni yangi oynada ochish");
+    expect(link).toHaveTextContent("№EL-110260 ni yangi oynada ochish");
   });
 
   it("⭐ P0: o'zgarmagan mavjud mijoz — POST /orders da `customer_id` (obyekt ham qoladi)", async () => {
@@ -304,7 +304,7 @@ describe("CS-A — telefon bo'yicha mijoz taklifi (desktop)", () => {
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Bu mijozda yangi buyurtma bor");
     expect(alert).toHaveTextContent("Shahnoza Abdullayeva uchun sizda yangi holatdagi 1 ta buyurtma bor.");
-    expect(within(alert).getByRole("link", { name: "Buyurtma №10260 ni yangi oynada ochish" })).toBeInTheDocument();
+    expect(within(alert).getByRole("link", { name: "Buyurtma №EL-110260 ni yangi oynada ochish" })).toBeInTheDocument();
     expect(screen.getByLabelText(/^Mijoz ismi/)).toHaveValue("");
     expect(screen.queryByText("Mavjud mijoz")).not.toBeInTheDocument();
   });

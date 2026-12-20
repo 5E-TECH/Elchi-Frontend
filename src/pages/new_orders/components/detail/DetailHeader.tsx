@@ -23,6 +23,7 @@ import { DetailStatusBadge } from "./DetailStatusBadge";
 import { CashHandoverBadge } from "../../../../entities/orders/ui/CashHandoverBadge";
 import type { OrderDetailLayout } from "./orderDetailAccess";
 import { readOrderCreatedAt, readOrderMarket, type OrderDetail } from "./orderDetailModel";
+import { orderNumberFromId } from "../../../../shared/lib/orderNumber";
 
 type DetailHeaderProps = {
   /** URL'dagi raqam — buyurtma hali yuklanmagan (yoki topilmagan) bo'lsa ham sarlavha. */
@@ -69,7 +70,7 @@ export const DetailHeader = ({
   const language = i18n.resolvedLanguage ?? i18n.language;
   // rwAy8Qyk: sarlavha va nusxa — yorliqdagi raqam (`order_number`, «№EL-100081»); hali yuklanmagan yoki eski
   // javobda — `№id` (URL'dagi).
-  const id = orderNumberOf(order, orderId);
+  const id = orderNumberOf(order, orderNumberFromId(orderId));
 
   const copy = () => {
     void copyToClipboard(id).then((copied) => {
@@ -155,7 +156,7 @@ export const DetailHeader = ({
     <PageHeader
       back={onBack}
       backLabel={backLabel ?? t("orders", { ns: "newOrders" })}
-      title={formatOrderRef(order, orderId)}
+      title={formatOrderRef(order, orderNumberFromId(orderId))}
       // Nusxalash faqat mavjud buyurtmada (D-13): topilmagan / hali kelmagan raqamni nusxalash ma'nosiz.
       titleAction={order ? <IconButton size="sm" icon={Copy} label={t("copyOrderNumber")} onClick={copy} /> : undefined}
       meta={meta}

@@ -24,6 +24,7 @@ import {
   QUICK_RECEIVE_RESCAN_MS,
   type QuickReceiveCode,
 } from "./quickReceiveModel";
+import { formatOrderIdRef } from "../../../../shared/lib/orderNumber";
 
 /**
  * «RAD ETILGAN → TEZKOR QABUL» (CY4FfGex, ega 2026-12-03) — HQ xodimi (`canQuickReceiveCancelled`).
@@ -90,7 +91,7 @@ const CancelledQuickReceive = () => {
   const titleOf = useCallback(
     (result: HqQuickReceiveResult, fallback: string) => {
       const order = result.order;
-      const number = order?.orderNumber ?? (result.orderId ? `#${result.orderId}` : fallback);
+      const number = order?.orderNumber ?? (result.orderId ? formatOrderIdRef(result.orderId) : fallback);
       const name = order?.customerName ?? order?.marketName;
       return name ? t("quick.entryTitle", { number, name }) : number;
     },

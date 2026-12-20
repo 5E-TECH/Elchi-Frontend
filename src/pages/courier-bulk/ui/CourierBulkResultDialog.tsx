@@ -6,6 +6,7 @@ import { getBackendErrorMessage } from "../../../shared/lib/backendError";
 import { cx } from "../../../shared/lib/cx";
 import { Badge, Button, ButtonIcon, Dialog, TONE_SOFT } from "../../../shared/ui/primitives";
 import type { CourierBulkFailure, CourierBulkOrder } from "../model/courierBulk";
+import { formatOrderIdRef, orderNumberFromId } from "../../../shared/lib/orderNumber";
 
 /**
  * «Kunni yakunlash» NATIJASI — xato bergan har bir buyurtma backend sababi bilan (j9KFyqlS).
@@ -83,7 +84,7 @@ export const CourierBulkResultDialog = ({ open, result, onClose, onExited }: Pro
 
       <ul aria-label={t("resultListLabel")} className="m-0 flex list-none flex-col rounded-xl bg-sunken p-0">
         {failures.map(({ order, action, error }, index) => {
-          const name = order.customer?.name?.trim() || `#${order.id}`;
+          const name = order.customer?.name?.trim() || formatOrderIdRef(order.id);
           const reason = getBackendErrorMessage(error) ?? getProofErrorMessage(error) ?? t("resultReasonUnknown");
           return (
             <li
@@ -96,7 +97,7 @@ export const CourierBulkResultDialog = ({ open, result, onClose, onExited }: Pro
               <span className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span className="min-w-0 text-sm font-semibold text-text">
-                    {t("orderLabel", { id: order.id, name })}
+                    {t("orderLabel", { id: orderNumberFromId(order.id), name })}
                   </span>
                   <Badge size="sm" tone={action === "cancel" ? "danger" : "success"}>
                     {t(action === "cancel" ? "actionCancel" : "actionSell")}

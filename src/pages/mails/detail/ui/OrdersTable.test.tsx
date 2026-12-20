@@ -60,7 +60,7 @@ describe("OrdersTable (v2)", () => {
     expect(within(card).getByText("QR kodni skanerlasangiz, buyurtma ro'yxatda avtomatik tanlanadi")).toBeInTheDocument();
     expect(within(card).getByRole("status")).toHaveTextContent("USB skaner tayyor");
     expect(headers()).toEqual(["", "Buyurtma", "Mijoz", "Tuman / manzil", "Market", "Holat", "Yetkazish", "Summa"]);
-    expect(within(table()).getByRole("link", { name: "№101" })).toHaveAttribute("href", "/orders/edit/101");
+    expect(within(table()).getByRole("link", { name: "№EL-100101" })).toHaveAttribute("href", "/orders/edit/101");
     expect(within(table()).getByText("Bekor · yo'lda")).toBeInTheDocument();
     expect(within(table()).getAllByText("Uygacha")).toHaveLength(2);
     expect(within(table()).getByText("Markazgacha")).toBeInTheDocument();
@@ -121,7 +121,7 @@ describe("OrdersTable (v2)", () => {
     const onToggleOne = vi.fn();
     const onToggleAll = vi.fn();
     renderWithProviders(<OrdersTable {...base} onToggleOne={onToggleOne} onToggleAll={onToggleAll} />);
-    await user.click(screen.getByRole("checkbox", { name: "№102 ni tanlash" }));
+    await user.click(screen.getByRole("checkbox", { name: "№EL-100102 ni tanlash" }));
     expect(onToggleOne).toHaveBeenCalledWith("102");
     await user.click(screen.getByRole("checkbox", { name: "Barcha buyurtmalarni tanlash" }));
     expect(onToggleAll).toHaveBeenCalledTimes(1);
@@ -132,10 +132,10 @@ describe("OrdersTable (v2)", () => {
     const onPrintOne = vi.fn();
     const onDeleteOne = vi.fn();
     renderWithProviders(<OrdersTable {...base} onPrintOne={onPrintOne} onDeleteOne={onDeleteOne} canDelete />);
-    await user.click(screen.getByRole("button", { name: "№101 ni chop etish" }));
+    await user.click(screen.getByRole("button", { name: "№EL-100101 ni chop etish" }));
     await user.click(screen.getByRole("menuitem", { name: /PDF yorliq \(100×60 mm\)/ }));
     expect(onPrintOne).toHaveBeenCalledWith(expect.objectContaining({ id: "101" }), "pdf_100x60");
-    await user.click(screen.getByRole("button", { name: "№103 ni pochtadan o'chirish" }));
+    await user.click(screen.getByRole("button", { name: "№EL-100103 ni pochtadan o'chirish" }));
     expect(onDeleteOne).toHaveBeenCalledWith("103");
   });
 
@@ -161,11 +161,11 @@ describe("OrdersTable (v2)", () => {
     );
     expect(within(table()).queryByRole("link")).toBeNull();
     expect(headers()).toEqual(["Buyurtma", "Mijoz", "Tuman", "Market", "Yetkazish", "Holat", "Summa"]);
-    const ids = () => within(table()).getAllByText(/^№\d+$/).map((el) => el.textContent);
+    const ids = () => within(table()).getAllByText(/^№EL-\d+$/).map((el) => el.textContent);
     await user.click(screen.getByRole("button", { name: "Summa" }));
-    expect(ids()).toEqual(["№102", "№101", "№103"]);
+    expect(ids()).toEqual(["№EL-100102", "№EL-100101", "№EL-100103"]);
     await user.click(screen.getByRole("button", { name: "Summa" }));
-    expect(ids()).toEqual(["№103", "№101", "№102"]);
+    expect(ids()).toEqual(["№EL-100103", "№EL-100101", "№EL-100102"]);
   });
 
   it("bo'sh — «Buyurtmalar topilmadi»; paket iste'moli: sarlavha, ustunlar va izoh", () => {
@@ -200,7 +200,7 @@ describe("OrdersTable (v2)", () => {
     await user.click(within(table()).getByText("Mijoz 102"));
     expect(onToggleOne).toHaveBeenCalledTimes(1);
     expect(onToggleOne).toHaveBeenLastCalledWith("102");
-    await user.click(within(table()).getByRole("checkbox", { name: "№101 ni tanlash" }));
+    await user.click(within(table()).getByRole("checkbox", { name: "№EL-100101 ni tanlash" }));
     expect(onToggleOne).toHaveBeenCalledTimes(2);
     expect(onToggleOne).toHaveBeenLastCalledWith("101");
     unmount();
@@ -245,7 +245,7 @@ describe("OrdersTable — paket ko'rinishi (`appearance=\"batch\"`, maket `*-bat
           columns={["order", "customer", "address", "delivery", "status", "amount"]}
         />,
       );
-      expect(screen.getByText("№101 · +998 91 452 18 30")).toBeInTheDocument();
+      expect(screen.getByText("№EL-100101 · +998 91 452 18 30")).toBeInTheDocument();
       expect(screen.getAllByText("Mustaqillik ko'chasi, 21")).toHaveLength(3);
       expect(screen.queryByText(/Baraka Shop/)).toBeNull();
       unmount();
@@ -258,7 +258,7 @@ describe("OrdersTable — paket ko'rinishi (`appearance=\"batch\"`, maket `*-bat
           columns={["order", "customer", "market", "address", "delivery", "status", "amount"]}
         />,
       );
-      expect(screen.getByText("№101 · Baraka Shop · +998 91 452 18 30")).toBeInTheDocument();
+      expect(screen.getByText("№EL-100101 · Baraka Shop · +998 91 452 18 30")).toBeInTheDocument();
       // Paketda telefon izoh qatorida — ism ostida alohida qator yo'q (takrorlanmaydi).
       expect(screen.queryByText("+998 91 452 18 30")).toBeNull();
     });
@@ -285,7 +285,7 @@ describe("OrdersTable — paket ko'rinishi (`appearance=\"batch\"`, maket `*-bat
 
     it("pochta ko'rinishi o'zgarmagan: «№X · tuman · market»; skaner belgisi telefonda faqat `scannerReadyOnPhone` bilan", () => {
       const { unmount } = renderWithProviders(<OrdersTable {...base} scannerReady />);
-      expect(screen.getByText("№101 · Qarshi sh. · Baraka Shop")).toBeInTheDocument();
+      expect(screen.getByText("№EL-100101 · Qarshi sh. · Baraka Shop")).toBeInTheDocument();
       expect(screen.getByRole("status")).toHaveClass("max-md:hidden");
       unmount();
 
@@ -462,15 +462,15 @@ describe("OrdersTable — qidiruv (MD-1)", () => {
         {...base}
         search={search()}
         alert={<div role="note">banner</div>}
-        duplicateNote={(item) => (item.id === "102" ? "Shu raqamga yana: №103" : null)}
+        duplicateNote={(item) => (item.id === "102" ? "Shu raqamga yana: №EL-100103" : null)}
       />,
     );
     const badge = within(table()).getByText("Takroriy raqam");
-    expect(badge.closest("[title]")).toHaveAttribute("title", "Shu raqamga yana: №103");
+    expect(badge.closest("[title]")).toHaveAttribute("title", "Shu raqamga yana: №EL-100103");
     // Maketdagi oddiy `.el-badge` (24 px), kichik emas.
     expect(badge.closest("[title]")).toHaveClass("h-6");
     expect(within(table()).getAllByText("Takroriy raqam")).toHaveLength(1);
-    const row = within(table()).getByRole("checkbox", { name: "№102 ni tanlash" }).closest("tr")!;
+    const row = within(table()).getByRole("checkbox", { name: "№EL-100102 ni tanlash" }).closest("tr")!;
     expect(row.className).toContain("shadow-[inset_3px_0_0_var(--color-warning)]");
     expect(screen.getByRole("note")).toHaveTextContent("banner");
   });
@@ -498,12 +498,12 @@ describe("OrdersTable — qidiruv (MD-1)", () => {
         <OrdersTable
           {...base}
           search={search()}
-          duplicateNote={(item) => (item.id === "101" ? "Shu raqamga yana: №102" : null)}
+          duplicateNote={(item) => (item.id === "101" ? "Shu raqamga yana: №EL-100102" : null)}
         />,
       );
       expect(screen.queryByRole("table")).toBeNull();
       expect(screen.getAllByText("Takroriy raqam")).toHaveLength(1);
-      const card = screen.getByRole("checkbox", { name: "№101 ni tanlash" }).closest("li")!;
+      const card = screen.getByRole("checkbox", { name: "№EL-100101 ni tanlash" }).closest("li")!;
       expect(card.className).toContain("[li&]:shadow-[inset_3px_0_0_var(--color-warning)]");
     });
   });
@@ -521,7 +521,7 @@ describe("OrdersTable — «kelmagan» qaytarish so'rovi (kuryer)", () => {
     orderHref: null,
     cardVariant: "courier" as const,
     onPrintOne: vi.fn(),
-    printLabel: (item: PostOrder) => `№${item.id} yorlig'ini chop etish`,
+    printLabel: (item: PostOrder) => `№EL-${Number(item.id) + 100000} yorlig'ini chop etish`,
   };
 
   it("jadval: «Kelmadi» / «Kelmagan — qaytarish» chop etishdan oldin; bosilsa — `onRequestReturn`, tanlov emas", async () => {
@@ -532,15 +532,15 @@ describe("OrdersTable — «kelmagan» qaytarish so'rovi (kuryer)", () => {
       <OrdersTable {...courierProps} onToggleOne={onToggleOne} onRequestReturn={onRequestReturn} />,
     );
     expect(headers().at(-1)).toBe("Amallar");
-    const button = within(table()).getByRole("button", { name: "№101 kelmagan — qaytarish so'rovi" });
+    const button = within(table()).getByRole("button", { name: "№EL-100101 kelmagan — qaytarish so'rovi" });
     expect(button).toHaveAttribute("aria-haspopup", "dialog");
     expect(within(button).getByText("Kelmadi")).toHaveClass("lg:hidden");
     expect(within(button).getByText("Kelmagan — qaytarish")).toHaveClass("max-lg:hidden");
     const cell = button.closest("td")!;
     const buttons = within(cell).getAllByRole("button");
     expect(buttons.map((item) => item.getAttribute("aria-label") ?? item.textContent)).toEqual([
-      "№101 kelmagan — qaytarish so'rovi",
-      "№101 yorlig'ini chop etish",
+      "№EL-100101 kelmagan — qaytarish so'rovi",
+      "№EL-100101 yorlig'ini chop etish",
     ]);
     // Matnli tugma — ustun qat'iy 56 px emas.
     expect(within(table()).getAllByRole("columnheader").at(-1)).toHaveClass("w-px");
@@ -554,8 +554,8 @@ describe("OrdersTable — «kelmagan» qaytarish so'rovi (kuryer)", () => {
     const { unmount } = renderWithProviders(
       <OrdersTable {...courierProps} onRequestReturn={vi.fn()} requestingOrderId="101" requestReturnDisabled />,
     );
-    expect(screen.getByRole("button", { name: "№101 kelmagan — qaytarish so'rovi" })).toHaveAttribute("aria-busy", "true");
-    expect(screen.getByRole("button", { name: "№102 kelmagan — qaytarish so'rovi" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "№EL-100101 kelmagan — qaytarish so'rovi" })).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByRole("button", { name: "№EL-100102 kelmagan — qaytarish so'rovi" })).toBeDisabled();
     unmount();
 
     renderWithProviders(<OrdersTable {...courierProps} />);
@@ -589,15 +589,15 @@ describe("OrdersTable — «kelmagan» qaytarish so'rovi (kuryer)", () => {
         <OrdersTable {...courierProps} onToggleOne={onToggleOne} onRequestReturn={onRequestReturn} />,
       );
       expect(screen.queryByRole("table")).toBeNull();
-      const button = screen.getByRole("button", { name: "№101: bu buyurtma kelmagan — qaytarish so'rovi" });
+      const button = screen.getByRole("button", { name: "№EL-100101: bu buyurtma kelmagan — qaytarish so'rovi" });
       expect(button).toHaveTextContent(/^Bu buyurtma kelmagan — qaytarish so'rovi$/);
       expect(button).toHaveClass("w-full");
-      const card = screen.getByRole("checkbox", { name: "№101 ni tanlash" }).closest("li")!;
+      const card = screen.getByRole("checkbox", { name: "№EL-100101 ni tanlash" }).closest("li")!;
       expect(within(card).getAllByRole("button").map((item) => item.getAttribute("aria-label"))).toEqual([
-        "№101 yorlig'ini chop etish",
-        "№101: bu buyurtma kelmagan — qaytarish so'rovi",
+        "№EL-100101 yorlig'ini chop etish",
+        "№EL-100101: bu buyurtma kelmagan — qaytarish so'rovi",
       ]);
-      expect(within(card).queryByRole("button", { name: "№101 kelmagan — qaytarish so'rovi" })).toBeNull();
+      expect(within(card).queryByRole("button", { name: "№EL-100101 kelmagan — qaytarish so'rovi" })).toBeNull();
 
       await user.click(button);
       expect(onRequestReturn).toHaveBeenCalledWith(expect.objectContaining({ id: "101" }));

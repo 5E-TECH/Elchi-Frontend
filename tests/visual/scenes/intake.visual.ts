@@ -17,10 +17,10 @@ defineScene({
   api: {
     "GET orders/markets/7/new": fixture("market-new-orders/orders.json"),
   },
-  // Sukut — hammasi tanlangan (ega 2026-12-20): maketdagidek bittasi (№10320) tanlovdan chiqariladi →
+  // Sukut — hammasi tanlangan (ega 2026-12-20): maketdagidek bittasi (№EL-110320) tanlovdan chiqariladi →
   // «5 ta buyurtma tanlandi».
   act: async (page) => {
-    const row = page.getByRole("checkbox", { name: "№10320 ni tanlash" });
+    const row = page.getByRole("checkbox", { name: "№EL-110320 ni tanlash" });
     await expect(row).toBeChecked();
     await row.uncheck();
     await expect(row).not.toBeChecked();
@@ -40,7 +40,7 @@ defineScene({
   },
   act: async (page) => {
     for (const id of ["10331", "10327"]) {
-      const box = page.getByRole("checkbox", { name: `№${id} ni tanlash` }).first();
+      const box = page.getByRole("checkbox", { name: `№EL-${Number(id) + 100_000} ni tanlash` }).first();
       await box.check();
       await expect(box).toBeChecked();
     }

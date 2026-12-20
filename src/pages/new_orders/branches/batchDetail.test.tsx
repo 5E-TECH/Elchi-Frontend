@@ -151,7 +151,7 @@ const renderPage = (role = "admin") =>
 
 const table = () => screen.getByRole("table", { name: "Buyurtmalar" });
 const bodyRows = () => within(table()).getAllByRole("row").slice(1);
-const rowOf = (id: string) => bodyRows().find((row) => row.textContent?.includes(`№${id}`)) as HTMLElement;
+const rowOf = (id: string) => bodyRows().find((row) => row.textContent?.includes(`№EL-${Number(id) + 100_000}`)) as HTMLElement;
 const selectionTitle = () =>
   within(screen.getByRole("region", { name: "Tanlanganlar" })).getByText(/tanlandi|tanlanmagan/);
 const receiveButton = () => screen.getByRole("button", { name: /^Qabul qilish —/ });
@@ -214,7 +214,7 @@ describe("Paket tafsiloti — jadval (G2: sana, tuman, viloyat)", () => {
     await waitFor(() => expect(bodyRows()).toHaveLength(3));
 
     const row = rowOf("10173");
-    expect(within(row).getByRole("link", { name: "№10173" })).toHaveAttribute("href", "/orders/edit/10173");
+    expect(within(row).getByRole("link", { name: "№EL-110173" })).toHaveAttribute("href", "/orders/edit/10173");
     expect(row).toHaveTextContent("04.10.2026, 11:20");
     expect(row).toHaveTextContent("Otabek Normatov");
     expect(row).toHaveTextContent("+998 91 362 47 15");
@@ -233,7 +233,7 @@ describe("Paket tafsiloti — jadval (G2: sana, tuman, viloyat)", () => {
     const row = rowOf("10171");
     const cells = within(row).getAllByRole("cell");
     // [belgi, buyurtma, mijoz, joy, holat, yetkazish, summa]
-    expect(cells[1]).toHaveTextContent("№1017104.10.2026, 15:50");
+    expect(cells[1]).toHaveTextContent("№EL-11017104.10.2026, 15:50");
     expect(cells[2]).toHaveTextContent("——");
     expect(cells[3]).toHaveTextContent("—");
     expect(cells[6]).toHaveTextContent("95 000 so'm");
@@ -265,14 +265,15 @@ describe("Paket tafsiloti — USB skaner", () => {
     expect(scanned("10172").qr_code_token).toBe("qr-10172-token");
 
     act(() => mocks.scanner!.onMatch(scanned("10172"), "qr-10172-token"));
-    expect(screen.getByRole("checkbox", { name: "№10172 ni tanlash" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "№EL-110172 ni tanlash" })).toBeChecked();
     expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("success", expect.any(String), undefined, {
       voice: "selected",
     });
 
     act(() => mocks.scanner!.onMatch(scanned("10172"), "qr-10172-token"));
     expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("duplicate", "Allaqachon topilgan");
-    expect(await screen.findByText("#10172")).toBeInTheDocument();
+    // Jadvaldagi qator va ogohlantirish izohi — bir xil raqam.
+    await waitFor(() => expect(screen.getAllByText("№EL-110172").length).toBeGreaterThan(1));
 
     act(() => mocks.scanner!.onMissing("qr-boshqa-paket"));
     expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("missing", expect.any(String));
@@ -301,7 +302,7 @@ describe("Paket tafsiloti — USB skaner", () => {
     expect(mocks.scanner?.camera?.list?.map((item) => item.key)).toEqual(["10173", "10172", "10171"]);
 
     act(() => mocks.scanner!.camera!.list![0].onUndo!());
-    expect(screen.getByRole("checkbox", { name: "№10173 ni tanlash" })).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "№EL-110173 ni tanlash" })).not.toBeChecked();
     expect(mocks.scanner?.camera?.progress).toMatchObject({ done: 2, total: 3 });
   });
 });
@@ -313,8 +314,8 @@ describe("Paket tafsiloti — qabul", () => {
     renderPage();
     await waitFor(() => expect(bodyRows()).toHaveLength(3));
 
-    await user.click(screen.getByRole("checkbox", { name: "№10173 ni tanlash" }));
-    await user.click(screen.getByRole("checkbox", { name: "№10171 ni tanlash" }));
+    await user.click(screen.getByRole("checkbox", { name: "№EL-110173 ni tanlash" }));
+    await user.click(screen.getByRole("checkbox", { name: "№EL-110171 ni tanlash" }));
     await user.click(receiveButton());
 
     await waitFor(() => expect(mocks.post).toHaveBeenCalledTimes(1));
@@ -334,7 +335,7 @@ describe("Paket tafsiloti — qabul", () => {
     renderPage();
     await waitFor(() => expect(bodyRows()).toHaveLength(4));
 
-    await user.click(screen.getByRole("checkbox", { name: "№10199 ni tanlash" }));
+    await user.click(screen.getByRole("checkbox", { name: "№EL-110199 ni tanlash" }));
     await user.click(receiveButton());
 
     await waitFor(() => expect(mocks.post).toHaveBeenCalledTimes(1));
@@ -347,7 +348,7 @@ describe("Paket tafsiloti — qabul", () => {
     renderPage();
     await waitFor(() => expect(bodyRows()).toHaveLength(3));
 
-    await user.click(screen.getByRole("checkbox", { name: "№10173 ni tanlash" }));
+    await user.click(screen.getByRole("checkbox", { name: "№EL-110173 ni tanlash" }));
     await user.click(receiveButton());
 
     expect(await screen.findByText("Qabul qilishda xatolik")).toBeInTheDocument();
@@ -399,9 +400,9 @@ describe("Paket tafsiloti — telefon (< 768): kartalar", () => {
 
     const list = await screen.findByRole("list", { name: "Buyurtmalar" });
     const [first] = within(list).getAllByRole("listitem");
-    expect(within(first).getByRole("checkbox", { name: "№10173 ni tanlash" })).toBeInTheDocument();
+    expect(within(first).getByRole("checkbox", { name: "№EL-110173 ni tanlash" })).toBeInTheDocument();
     const link = within(first).getByRole("link");
     expect(link).toHaveAttribute("href", "/orders/edit/10173");
-    expect(link).toHaveTextContent("Otabek Normatov185 000 so'm№10173 · Jizzax sh. · +998 91 362 47 15Yo'ldaUygacha");
+    expect(link).toHaveTextContent("Otabek Normatov185 000 so'm№EL-110173 · Jizzax sh. · +998 91 362 47 15Yo'ldaUygacha");
   });
 });
