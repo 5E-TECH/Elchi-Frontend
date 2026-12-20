@@ -96,7 +96,7 @@ const renderDetail = (role: string) =>
   );
 
 const pendingTable = () => screen.getByRole("table", { name: "Bekor qilingan buyurtmalar" });
-const pendingRow = (id: string) => within(pendingTable()).queryByRole("link", { name: `№${id}` });
+const pendingRow = (id: string) => within(pendingTable()).queryByRole("link", { name: `№EL-${Number(id) + 100000}` });
 const bar = () => screen.getByRole("region", { name: "Tanlanganlar" });
 
 const scanMarketQr = async () => {
@@ -126,7 +126,7 @@ describe("Bekor qilinganlarni belgilab topshirish (2026-12-08)", () => {
     expect(
       within(bar()).getByText("Topshirish uchun avval market QR'ini skanerlang yoki PIN kodni kiriting"),
     ).toBeInTheDocument();
-    await user.click(screen.getByRole("checkbox", { name: "№501 ni tanlash" }));
+    await user.click(screen.getByRole("checkbox", { name: "№EL-100501 ni tanlash" }));
 
     expect(within(bar()).getByText(/^1 ta tanlandi · /)).toBeInTheDocument();
     const submit = within(bar()).getByRole("button", { name: "Topshirish (1)" });
@@ -154,7 +154,7 @@ describe("Bekor qilinganlarni belgilab topshirish (2026-12-08)", () => {
     });
     expect(await screen.findByText("3 ta buyurtma marketga topshirildi")).toBeInTheDocument();
     expect(screen.getByText("Hammasi topshirildi")).toBeInTheDocument();
-    expect(within(screen.getByTestId("handed-over-card")).getByRole("link", { name: "№502" })).toBeInTheDocument();
+    expect(within(screen.getByTestId("handed-over-card")).getByRole("link", { name: "№EL-100502" })).toBeInTheDocument();
   });
 
   it("QR talab qilinmaydigan market (registrator): tanlanganlar tokensiz, sabab so'ralmaydi", async () => {
@@ -163,7 +163,7 @@ describe("Bekor qilinganlarni belgilab topshirish (2026-12-08)", () => {
     renderDetail("registrator");
 
     expect(within(bar()).getByText("Market QR talab qilmaydi — belgilanganlar darhol topshiriladi")).toBeInTheDocument();
-    await user.click(screen.getByRole("checkbox", { name: "№502 ni tanlash" }));
+    await user.click(screen.getByRole("checkbox", { name: "№EL-100502 ni tanlash" }));
     await user.click(within(bar()).getByRole("button", { name: "Topshirish (1)" }));
 
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -186,8 +186,8 @@ describe("Bekor qilinganlarni belgilab topshirish (2026-12-08)", () => {
     expect(
       within(bar()).getByText("Market QR'i yo'q. Superadmin sabab ko'rsatib QR'siz topshira oladi"),
     ).toBeInTheDocument();
-    await user.click(screen.getByRole("checkbox", { name: "№501 ni tanlash" }));
-    await user.click(screen.getByRole("checkbox", { name: "№503 ni tanlash" }));
+    await user.click(screen.getByRole("checkbox", { name: "№EL-100501 ni tanlash" }));
+    await user.click(screen.getByRole("checkbox", { name: "№EL-100503 ni tanlash" }));
     await user.click(within(bar()).getByRole("button", { name: "QR'siz topshirish (2)" }));
 
     const dialog = await screen.findByRole("dialog", { name: "QR'siz topshirish" });
@@ -224,8 +224,8 @@ describe("Bekor qilinganlarni belgilab topshirish (2026-12-08)", () => {
     renderDetail("manager");
     await scanMarketQr();
 
-    await user.click(screen.getByRole("checkbox", { name: "№501 ni tanlash" }));
-    await user.click(screen.getByRole("checkbox", { name: "№502 ni tanlash" }));
+    await user.click(screen.getByRole("checkbox", { name: "№EL-100501 ni tanlash" }));
+    await user.click(screen.getByRole("checkbox", { name: "№EL-100502 ni tanlash" }));
     await user.click(within(bar()).getByRole("button", { name: "Topshirish (2)" }));
 
     expect(await screen.findByText("2 ta buyurtma topshirilmadi")).toBeInTheDocument();

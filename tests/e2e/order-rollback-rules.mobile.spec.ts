@@ -44,7 +44,7 @@ test("⭐ ruxsat bor karta: 44px «Qaytarish» → pastki varaqa → muvaffaqiya
   const { state, leaked } = await mockRollbackApi(page, rows(), { onRolledBack: markRolledBack });
   await openList(page);
 
-  const button = cardOf(page, "Malika Yusupova").getByRole("button", { name: "№10302 ni kutilmoqda holatiga qaytarish" });
+  const button = cardOf(page, "Malika Yusupova").getByRole("button", { name: "№EL-10302 ni kutilmoqda holatiga qaytarish" });
   const box = (await button.boundingBox())!;
   expect(box.height).toBeGreaterThanOrEqual(44);
   await button.click();
@@ -95,7 +95,7 @@ test("`rollback: null` — zaxira tugma; 503 → oynada «pul ko'chmadi» va «Q
   });
   await openList(page);
 
-  await cardOf(page, "Nodira Saidova").getByRole("button", { name: "№10298 ni kutilmoqda holatiga qaytarish" }).click();
+  await cardOf(page, "Nodira Saidova").getByRole("button", { name: "№EL-10298 ni kutilmoqda holatiga qaytarish" }).click();
   const dialog = page.getByRole("alertdialog", { name: "Buyurtmani qaytarish" });
   await pickRollbackReason(dialog);
   await dialog.getByRole("button", { name: "Ha, qaytarish" }).click();

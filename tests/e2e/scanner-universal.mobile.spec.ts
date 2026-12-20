@@ -32,14 +32,14 @@ test.describe("Universal skaner rejimlari, 390px", () => {
 
     const [first, second] = Object.keys(COURIER_TOKENS);
     await enterScanCode(page, camera, first, "Olish");
-    await expect(page.getByText("№10191 · Lobar Yusupova")).toBeVisible();
+    await expect(page.getByText("№EL-110191 · Lobar Yusupova")).toBeVisible();
     await enterScanCode(page, camera, second, "Olish");
-    await expect(page.getByText("№10172 · Sardor Qodirov")).toBeVisible();
+    await expect(page.getByText("№EL-110172 · Sardor Qodirov")).toBeVisible();
     expect(api.assigns).toEqual([first, second]);
 
     await page.getByRole("button", { name: "Ro'yxat" }).click();
     const list = page.getByRole("dialog", { name: "Skanerlanganlar" });
-    await expect(list.getByText("№10191 · Lobar Yusupova")).toBeVisible();
+    await expect(list.getByText("№EL-110191 · Lobar Yusupova")).toBeVisible();
     await expect(list.getByText("Sizga biriktirildi · Mirzo Ulug'bek tumani")).toBeVisible();
     await list.getByRole("button", { name: "Davom etish" }).click();
     await expect(list).toBeHidden();
@@ -107,7 +107,7 @@ test.describe("Universal skaner — pochta va topshirish rejimlari (vNcGDnNh), 3
     await expect(dialog.getByText("Pochta №2483 · Qashqadaryo")).toBeVisible();
 
     await enterCode(page, dialog, SEND_ORDER_TOKEN);
-    await expect(dialog.getByText("№10212 · Shoxrux Rahmonov")).toBeVisible();
+    await expect(dialog.getByText("№EL-110212 · Shoxrux Rahmonov")).toBeVisible();
     await dialog.getByRole("button", { name: "Tugatish" }).click();
     await expect(dialog).toBeHidden();
     // Jo'natish — sahifaning o'z tugmasi va «Manzilni tanlang» oynasi.

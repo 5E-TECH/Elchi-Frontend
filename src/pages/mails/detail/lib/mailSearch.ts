@@ -1,4 +1,5 @@
 import type { PostOrder } from "../../../../entities/mails";
+import { orderNumberFromId } from "../../../../shared/lib/orderNumber";
 import { formatPhone, parseUzbekPhone } from "../../../../shared/lib/formatPhone";
 
 /**
@@ -6,7 +7,7 @@ import { formatPhone, parseUzbekPhone } from "../../../../shared/lib/formatPhone
  * `*-mails-detail-duplicates`, menejerda `manager-mails-detail-receive-*`). Hammasi klient tomonda — sahifa
  * pochtaning barcha buyurtmalarini yuklaydi (backend maydoni kerak emas, ega S1–S4).
  *
- *  - qidiruv: № (`№10207`, `#10207`, `10207`), mijoz ismi (registr va apostrof turlari farqsiz: `o'`, `o‘`,
+ *  - qidiruv: № (`EL-100207`, `100207`, `№100207`, ichki id `207`), mijoz ismi (registr va apostrof turlari farqsiz: `o'`, `o‘`,
  *    `oʻ`), telefon (`+998 90 …`, `998…`, `90 233 51 79`, raqam qismi — `parseUzbekPhone`), tuman, market (S3);
  *  - takroriy telefon: faqat shu pochta ichida (S2), raqam `parseUzbekPhone` bilan normallashadi
  *    (`+998` siz yozilgani ham bir xil).
@@ -89,10 +90,14 @@ export type MailSearchQuery = {
 };
 
 const DIGIT_LIKE = /^[+№#]?\s*\(?\d[\d\s().\-‐-―]*$/;
+/** Yorliqdagi raqam: `EL-100686`, `№EL-100686`, `el 100686` — faqat buyurtma raqami bo'yicha. */
+const VISIBLE_NUMBER_LIKE = /^[№#]?\s*el[\s\-‐-―]*(\d*)$/i;
 
 export const parseMailSearch = (raw: string): MailSearchQuery => {
   const trimmed = raw.trim();
   const text = normalizeSearchText(trimmed);
+  const visibleNumber = VISIBLE_NUMBER_LIKE.exec(trimmed)?.[1];
+  if (visibleNumber) return { text, digits: visibleNumber, numberOnly: true, phone: null };
   const numberOnly = /^[№#]/.test(trimmed);
   const digits = DIGIT_LIKE.test(trimmed) ? trimmed.replace(/\D/g, "") : null;
   return {
@@ -103,12 +108,21 @@ export const parseMailSearch = (raw: string): MailSearchQuery => {
   };
 };
 
+/**
+ * Ekranda va yorliqda «EL-100686» turadi — uning boshi yoki oxiri bilan ham topiladi. 4 xonadan qisqa so'rov faqat ichki
+ * id bo'yicha: aks holda «100» har qanday buyurtmaga mos kelib, telefon qidiruvini buzardi.
+ */
+const matchesVisibleNumber = (id: string | number, digits: string) => {
+  const visible = orderNumberFromId(id).replace(/\D/g, "");
+  return digits.length >= 4 && (visible.startsWith(digits) || visible.endsWith(digits));
+};
+
 /** Buyurtma so'rovga mos keladimi — qaysi maydon bo'yicha (birinchi mos kelgani) yoki `null`. */
 export const matchMailOrder = (order: PostOrder, query: MailSearchQuery): MailSearchField | null => {
   if (!query.text) return null;
 
   if (query.digits) {
-    if (String(order.id).includes(query.digits)) return "number";
+    if (String(order.id).includes(query.digits) || matchesVisibleNumber(order.id, query.digits)) return "number";
     if (query.numberOnly) return null;
     const key = phoneKey(readCustomerPhone(order));
     if (key) {
@@ -206,7 +220,9 @@ export const isPhoneQuery = (raw: string, group: DuplicatePhoneGroup) => {
 export const looksLikeTypedSearch = (orders: readonly PostOrder[], raw: string) => {
   if (raw.includes("/")) return false;
   const query = parseMailSearch(raw);
-  if (!query.text || query.digits !== null) return false;
+  // «EL-100207» — skaner kodi emas, yorliqdan ko'chirilgan raqam: shu pochtada topilsa Enter ham qidiruv.
+  const typedNumber = query.digits !== null && VISIBLE_NUMBER_LIKE.test(raw.trim());
+  if (!query.text || (query.digits !== null && !typedNumber)) return false;
   return orders.some((order) => matchMailOrder(order, query) !== null);
 };
 

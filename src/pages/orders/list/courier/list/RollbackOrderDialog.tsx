@@ -38,6 +38,7 @@ import { OrderCustomerSummary } from "./OrderActionParts";
 import { getDeliveryLabelKey, type ActionOrder, type OrderActionVariant } from "./orderActionModel";
 import { useActionDialogSession } from "./useActionDialogSession";
 import type { RollbackDialogError } from "./useRollbackOrderFlow";
+import { formatOrderIdRef } from "../../../../../shared/lib/orderNumber";
 
 /**
  * BUYURTMANI QAYTARISH (rollback) TASDIG'I — sotilgan yoki bekor qilingan buyurtma «Kutilmoqda»
@@ -198,7 +199,7 @@ const RollbackDialog = ({
   if (isManager) {
     const district = order.district?.name?.trim() || null;
     const deliveryKey = getDeliveryLabelKey(order.where_deliver);
-    const subtitle = [`№${order.id}`, order.market?.name, deliveryKey ? t(deliveryKey) : null]
+    const subtitle = [formatOrderIdRef(order.id), order.market?.name, deliveryKey ? t(deliveryKey) : null]
       .filter(Boolean)
       .join(" · ");
     return (
@@ -266,7 +267,7 @@ const RollbackDialog = ({
         amountLabel={null}
         meta={
           <>
-            <span className="whitespace-nowrap">№{order.id}</span>
+            <span className="whitespace-nowrap">{formatOrderIdRef(order.id)}</span>
             {phone ? <span className="whitespace-nowrap">{phone}</span> : null}
           </>
         }

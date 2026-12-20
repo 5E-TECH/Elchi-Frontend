@@ -2,6 +2,7 @@ import type { TFunction } from "i18next";
 import { Boxes, Mail, Package, PackageOpen, Undo2, type LucideIcon } from "lucide-react";
 import { formatNumberLocalized } from "../../../shared/lib/formatMoney";
 import type { ScanHistoryEntry, ScanHistoryKind } from "./scanHistory";
+import { orderNumberFromId } from "../../../shared/lib/orderNumber";
 
 /** Tarix qatori ikonkasi (maket «Oxirgi skanerlar»: buyurtma — quti, paket — qutilar, pochta — konvert). */
 export const SCAN_HISTORY_ICON: Record<ScanHistoryKind, LucideIcon> = {
@@ -17,7 +18,7 @@ export const scanHistoryTitle = (t: TFunction<"scan">, entry: ScanHistoryEntry, 
   const ref = entry.ref ?? "—";
   switch (entry.kind) {
     case "order":
-      return t("scanner.entry.order", { ref });
+      return t("scanner.entry.order", { ref: orderNumberFromId(ref) });
     case "package":
       return t("scanner.entry.package", { ref });
     case "returned-package":

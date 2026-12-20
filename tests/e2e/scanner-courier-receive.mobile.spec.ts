@@ -24,7 +24,7 @@ test.describe("Kuryer skani = qabul, 390px", () => {
     await expectNoHorizontalScroll(page);
 
     await enterScanCode(page, page.locator("body"), TRANSFER_TOKEN, "Olish");
-    await expect(page.getByText("№10401 · Dilnoza Karimova")).toBeVisible();
+    await expect(page.getByText("№EL-110401 · Dilnoza Karimova")).toBeVisible();
     expect(api.assigns).toEqual([TRANSFER_TOKEN]);
 
     await page.goto("/orders");

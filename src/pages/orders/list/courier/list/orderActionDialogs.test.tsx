@@ -43,7 +43,7 @@ describe("SellModal — menejer varianti (manager-orders-sell-dialog)", () => {
   it("sarlavha «Buyurtmani sotish», izoh «№ · market · yetkazish», mijoz bloki formatlangan", () => {
     renderManagerSell();
     const dialog = screen.getByRole("dialog", { name: "Buyurtmani sotish" });
-    expect(dialog).toHaveTextContent("№10297 · Baraka Shop · Markazgacha");
+    expect(dialog).toHaveTextContent("№EL-110297 · Baraka Shop · Markazgacha");
     const customer = within(dialog).getByRole("group", { name: "Mijoz" });
     expect(customer).toHaveTextContent("Farrux Yo'ldoshev");
     expect(customer).toHaveTextContent("+998 91 507 23 64");
@@ -166,7 +166,7 @@ describe("CancelModal — menejer varianti (manager-orders-cancel-dialog)", () =
       <CancelModal order={{ ...order, where_deliver: "address" }} open variant="manager" onClose={vi.fn()} onCancel={vi.fn()} />,
     );
     const dialog = screen.getByRole("dialog", { name: "Buyurtmani bekor qilish" });
-    expect(dialog).toHaveTextContent("№10297 · Baraka Shop · Uygacha");
+    expect(dialog).toHaveTextContent("№EL-110297 · Baraka Shop · Uygacha");
     expect(within(dialog).getByRole("group", { name: "Mijoz" })).toHaveTextContent("+998 91 507 23 64");
     expect(within(dialog).getAllByRole("button", { name: /^Bekor qilish$/ }).at(-1)).toBeDisabled();
   });
@@ -192,7 +192,7 @@ describe("RollbackOrderDialog", () => {
     const dialog = screen.getByRole("alertdialog", { name: "Holatni qayta tiklash" });
     expect(dialog).toHaveAccessibleDescription("Ushbu buyurtmani kutilayotgan holatga qayta tiklaysizmi?");
     expect(dialog).toHaveTextContent("Aziz Rahimov");
-    expect(dialog).toHaveTextContent("№10237");
+    expect(dialog).toHaveTextContent("№EL-110237");
     expect(dialog).toHaveTextContent("+998 90 552 17 08");
     expect(dialog).toHaveTextContent(/365\D000 so'm/);
     expect(within(dialog).getByText("Sotilgan holatidan Kutilmoqda holatiga")).toBeInTheDocument();
@@ -216,7 +216,7 @@ describe("RollbackOrderDialog", () => {
 
     const dialog = screen.getByRole("alertdialog", { name: "Buyurtmani qaytarish" });
     expect(dialog).toHaveAccessibleDescription(
-      "№10237 · Chilonzor Market · Uygacha Buyurtma «Kutilmoqda» holatiga qaytariladi. Davom etasizmi?",
+      "№EL-110237 · Chilonzor Market · Uygacha Buyurtma «Kutilmoqda» holatiga qaytariladi. Davom etasizmi?",
     );
     expect(within(dialog).getByRole("group", { name: "Mijoz" })).toHaveTextContent(/Jami summa\s*365\D000 so'm/);
     expect(screen.getByRole("button", { name: "Ha, qaytarish" })).toBeDisabled();
@@ -330,7 +330,7 @@ describe("notifyOrderActionDone — bajarilgan amal xabari", () => {
     renderWithProviders(<div />);
     act(() => notifyOrderActionDone(kind, { id: "10239", customer: { name: "Laylo Hasanova" } }));
     expect(await screen.findByText(title)).toBeInTheDocument();
-    expect(screen.getByText("№10239 · Laylo Hasanova")).toBeInTheDocument();
+    expect(screen.getByText("№EL-110239 · Laylo Hasanova")).toBeInTheDocument();
   });
 });
 

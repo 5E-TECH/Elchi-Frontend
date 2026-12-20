@@ -22,7 +22,7 @@ test.describe("Biriktirish — kamera va qurilmadagi savat, 390px", () => {
     await expect(camera.getByText("Toshkent HQ · savatda 0 ta")).toBeVisible();
 
     await enterCode(page, camera, "tok-10285");
-    await expect(camera.getByText("Qo'shildi №10285")).toBeVisible();
+    await expect(camera.getByText("Qo'shildi №EL-110285")).toBeVisible();
     await expect(camera.getByText("Toshkent HQ · savatda 1 ta")).toBeVisible();
 
     // Paket QR — so'rovsiz rad, kamera ochiq qoladi.
@@ -34,13 +34,13 @@ test.describe("Biriktirish — kamera va qurilmadagi savat, 390px", () => {
 
     await camera.getByRole("button", { name: "Tugatish" }).click();
     await expect(camera).toBeHidden();
-    await page.getByRole("checkbox", { name: "№10316 ni tanlash" }).click();
+    await page.getByRole("checkbox", { name: "№EL-110316 ni tanlash" }).click();
 
     // Savat qurilmada: sahifa yangilansa ham buyurtmalar va tanlov joyida, qayta so'ralmaydi.
     await page.reload();
     await expect(page.getByRole("heading", { level: 1, name: "Kuryerga biriktirish" })).toBeVisible({ timeout: 60_000 });
-    await expect(page.getByRole("checkbox", { name: "№10285 ni tanlash" })).toBeChecked();
-    await expect(page.getByRole("checkbox", { name: "№10316 ni tanlash" })).not.toBeChecked();
+    await expect(page.getByRole("checkbox", { name: "№EL-110285 ni tanlash" })).toBeChecked();
+    await expect(page.getByRole("checkbox", { name: "№EL-110316 ni tanlash" })).not.toBeChecked();
     expect(api.lookups).toEqual(["tok-10285", "tok-10316"]);
 
     await page.getByRole("button", { name: "Kuryerga biriktirish — 1 ta", exact: true }).click();
@@ -50,8 +50,8 @@ test.describe("Biriktirish — kamera va qurilmadagi savat, 390px", () => {
     await expect(toast(page, "1 ta buyurtma Sardor Aliyevga biriktirildi")).toBeVisible();
     expect(api.assigns).toEqual([{ courier_id: "263", order_ids: ["10285"] }]);
     // Biriktirilgani savatdan olindi, tanlanmagani qoldi.
-    await expect(page.getByText("№10285")).toHaveCount(0);
-    await expect(page.getByRole("checkbox", { name: "№10316 ni tanlash" })).toBeVisible();
+    await expect(page.getByText("№EL-110285")).toHaveCount(0);
+    await expect(page.getByRole("checkbox", { name: "№EL-110316 ni tanlash" })).toBeVisible();
     await expectNoHorizontalScroll(page);
     expect(api.leaked).toEqual([]);
   });

@@ -1,4 +1,5 @@
 import type { TFunction } from "i18next";
+import { formatOrderIdRef } from "./orderNumber";
 
 /**
  * QISMAN NATIJA (2026-12-19): ko'p buyurtmali amalda bittasi yozilmasa qolganlari bajarilaveradi, backend bajarilmaganini
@@ -58,7 +59,7 @@ type DescribeOptions = {
   total?: number;
 };
 
-/** «№588 — shu orada o'zgardi; №589 — yozilmay qoldi; +3» (`t` — `common` yuklangan tarjimachi). */
+/** «№EL-100588 — shu orada o'zgardi; №EL-100589 — yozilmay qoldi; +3» (`t` — `common` yuklangan tarjimachi). */
 export const describeOrderIssues = (
   t: TFunction,
   issues: readonly OrderIssue[],
@@ -66,7 +67,7 @@ export const describeOrderIssues = (
 ): string => {
   const rest = Math.max(total, issues.length) - Math.min(issues.length, ISSUES_SHOWN);
   return [
-    ...issues.slice(0, ISSUES_SHOWN).map((issue) => `№${issue.orderId} — ${textOf(issue)}`),
+    ...issues.slice(0, ISSUES_SHOWN).map((issue) => `${formatOrderIdRef(issue.orderId)} — ${textOf(issue)}`),
     ...(rest > 0 ? [`+${rest}`] : []),
   ].join("; ");
 };

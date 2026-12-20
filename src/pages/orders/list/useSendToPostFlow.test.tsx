@@ -101,7 +101,7 @@ describe("useSendToPostFlow — javob kelguncha sahifadan chiqib ketilgan", () =
     );
     expect(await screen.findByText("1 ta buyurtma jo'natilmadi")).toBeInTheDocument();
     expect(
-      screen.getByText("2 ta buyurtma Bosh ofisga jo'natildi. №3 — Yozilmay qoldi — qayta jo'nating"),
+      screen.getByText("2 ta buyurtma Bosh ofisga jo'natildi. №EL-100003 — Yozilmay qoldi — qayta jo'nating"),
     ).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByRole("button", { name: "Ochish" })).toBeInTheDocument();
@@ -123,7 +123,7 @@ describe("useSendToPostFlow — javob kelguncha sahifadan chiqib ketilgan", () =
       request.reject(httpError(400, { reason: "nothing_eligible", details: { skipped: rejectedRows(50) } })),
     );
     expect(await screen.findByText("83 ta buyurtma jo'natilmadi")).toBeInTheDocument();
-    expect(screen.getByText(/^№1 — Shu orada boshqa xodim o'zgartirdi.+; \+78$/)).toBeInTheDocument();
+    expect(screen.getByText(/^№EL-100001 — Shu orada boshqa xodim o'zgartirdi.+; \+78$/)).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

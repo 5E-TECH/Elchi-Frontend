@@ -44,6 +44,7 @@ import { DispatchAlert } from "./ui/DispatchAlert";
 import { DispatchOrdersTable } from "./ui/DispatchOrdersTable";
 import { DispatchStats } from "./ui/DispatchStats";
 import { FULL_LIST_LIMIT } from "../../shared/config/listLimits";
+import { formatOrderIdRef, orderNumberFromId } from "../../shared/lib/orderNumber";
 
 /** Skan xabari: takror — ogohlantirish, qolganlari — xato (maket «Sahifa holatlari»). */
 type ScanNotice = {
@@ -252,7 +253,7 @@ const DispatchPage = () => {
           setScanNotice({ tone: "warning", text: t("scanErrors.duplicate") });
           void playScanFeedback("duplicate", t("scanErrors.duplicate"));
         } else {
-          void playScanFeedback("success", t("camera.added", { id: nextOrder.id }), undefined, { voice: "added" });
+          void playScanFeedback("success", t("camera.added", { id: orderNumberFromId(nextOrder.id) }), undefined, { voice: "added" });
         }
         return true;
       } catch (error) {
@@ -296,7 +297,7 @@ const DispatchPage = () => {
         at: item.addedAt,
         item: {
           key: `order:${item.order.id}`,
-          title: [`№${item.order.id}`, item.order.name].filter(Boolean).join(" · "),
+          title: [formatOrderIdRef(item.order.id), item.order.name].filter(Boolean).join(" · "),
           subtitle: [item.order.district, formatMoneyLocalized(item.order.amount, { language })].filter(Boolean).join(" · "),
           tone: item.selected ? "success" : "neutral",
           // Server amali hali yo'q — «Bekor qilish» buyurtmani savatdan oladi.

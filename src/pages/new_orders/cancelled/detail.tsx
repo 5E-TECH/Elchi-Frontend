@@ -82,6 +82,7 @@ import { HandoverStatusAlert } from "./ui/HandoverStatusAlert";
 import { ManualConfirmDialog } from "./ui/ManualConfirmDialog";
 import { MarketPinDialog } from "./ui/MarketPinDialog";
 import { MarketQrDialog } from "./ui/MarketQrDialog";
+import { formatOrderIdRef, orderNumberFromId } from "../../../shared/lib/orderNumber";
 
 /** Ochiq topshirish sahifasida bekorlar ro'yxatini yangilash oralig'i (skan auditi #94). */
 const CANCELLED_LIST_POLL_MS = 20_000;
@@ -364,7 +365,7 @@ const CancelledMarketDetail = () => {
       // So'rov hali ketmoqda (darhol ko'chirilgan bo'lsa ham) — «topshirilgan» deb aytilmaydi (409/403 bilan
       // qaytishi mumkin); yakuniy natijani ketayotgan so'rovning o'zi aytadi. Ikkinchi so'rov yuborilmaydi.
       if (handingRef.current.has(orderId)) {
-        const message = t("cancelled.camera.handing", { id: orderId });
+        const message = t("cancelled.camera.handing", { id: orderNumberFromId(orderId) });
         // Kamera ochiq bo'lsa toast jim (`scanNotify`) — xabar kamera qatorida, ovozsiz (natija ovozi keyin keladi).
         if (isScannerCameraMounted()) {
           void playScanFeedback("duplicate", message, undefined, { silent: true, step: true });
@@ -374,7 +375,7 @@ const CancelledMarketDetail = () => {
         return;
       }
       if (sentRef.current.has(orderId)) {
-        const message = t("cancelled.camera.alreadyHanded", { id: orderId });
+        const message = t("cancelled.camera.alreadyHanded", { id: orderNumberFromId(orderId) });
         void playScanFeedback("duplicate", message);
         if (!isManual) scanNotify.warning(message, { duration: 2000 });
         return;
@@ -399,7 +400,7 @@ const CancelledMarketDetail = () => {
       setHandingIds(new Set(handingRef.current));
       if (optimistic) {
         markHanded(order, handover, true);
-        void playScanFeedback("success", t("cancelled.camera.handed", { id: orderId }), undefined, { voice: "handed" });
+        void playScanFeedback("success", t("cancelled.camera.handed", { id: orderNumberFromId(orderId) }), undefined, { voice: "handed" });
       }
       try {
         const send = () =>
@@ -416,23 +417,23 @@ const CancelledMarketDetail = () => {
         // Skan auditi #38: server «allaqachon topshirilgan» dedi (oldingi urinish javobi yo'qolgan/kechikkan, yoki
         // boshqa xodim topshirgan) — posilka marketda, xato emas.
         if (readAlreadyHandedIds(result).has(orderId)) {
-          const message = t("cancelled.camera.alreadyHanded", { id: orderId });
+          const message = t("cancelled.camera.alreadyHanded", { id: orderNumberFromId(orderId) });
           void playScanFeedback("duplicate", message);
           if (isManual) notify.warning(message, { duration: 3000 });
           else scanNotify.warning(message, { duration: 2000 });
         } else if (isManual) {
           notify.success(t("cancelled.manual.success"), {
-            description: `#${orderId} · ${getManualReasonLabel(manualReasonCode)}`,
+            description: `${formatOrderIdRef(orderId)} · ${getManualReasonLabel(manualReasonCode)}`,
             duration: 3000,
           });
         } else if (!optimistic) {
-          void playScanFeedback("success", t("cancelled.camera.handed", { id: orderId }), undefined, {
+          void playScanFeedback("success", t("cancelled.camera.handed", { id: orderNumberFromId(orderId) }), undefined, {
             voice: "handed",
           });
         }
       } catch (error: unknown) {
         if (optimistic) undoHanded(orderId);
-        const title = t("cancelled.notify.handError", { id: orderId });
+        const title = t("cancelled.notify.handError", { id: orderNumberFromId(orderId) });
         const message = getBackendErrorMessage(error) ?? title;
         // Faqat SHU so'rovning tokeni hali joriy bo'lsa: eski (muddati o'tgan) tokenning kechikkan 403 javobi
         // keyin skanerlangan yangi market QR / PIN ruxsatini o'chirmasin (market QR bir martalik).
@@ -701,20 +702,20 @@ const CancelledMarketDetail = () => {
       const scannedMarketId = String(scanned.market_id ?? scanned.market?.id ?? "").trim();
       const status = String(scanned.status ?? "").trim().toLowerCase();
       if (scannedMarketId && scannedMarketId !== String(marketId)) {
-        const message = t("cancelled.notify.otherMarket", { id: scannedId });
+        const message = t("cancelled.notify.otherMarket", { id: orderNumberFromId(scannedId) });
         void playScanFeedback("error", message);
         scanNotify.error(message, { duration: 3000 });
         return;
       }
       if (status === "returned_to_market") {
-        const message = t("cancelled.camera.alreadyHanded", { id: scannedId });
+        const message = t("cancelled.camera.alreadyHanded", { id: orderNumberFromId(scannedId) });
         void playScanFeedback("duplicate", message);
         scanNotify.warning(message, { duration: 2000 });
         return;
       }
       const message = status === "cancelled"
-        ? t("cancelled.notify.notReady", { id: scannedId })
-        : t("cancelled.notify.notCancelled", { id: scannedId });
+        ? t("cancelled.notify.notReady", { id: orderNumberFromId(scannedId) })
+        : t("cancelled.notify.notCancelled", { id: orderNumberFromId(scannedId) });
       void playScanFeedback("error", message);
       scanNotify.warning(message, {
         description: status === "cancelled" ? t("cancelled.notify.notReadyDescription") : undefined,
@@ -833,8 +834,8 @@ const CancelledMarketDetail = () => {
             onToggleAll: (checked) =>
               setSelectedIds(checked ? new Set(selectableRows.map((row) => String(row.id))) : new Set()),
             headerLabel: t("cancelled.bulk.selectAllLabel"),
-            rowLabel: (row) => t("cancelled.bulk.selectRowLabel", { id: row.id }),
-            disabledRowLabel: (row) => t("cancelled.bulk.handingRowLabel", { id: row.id }),
+            rowLabel: (row) => t("cancelled.bulk.selectRowLabel", { id: orderNumberFromId(row.id) }),
+            disabledRowLabel: (row) => t("cancelled.bulk.handingRowLabel", { id: orderNumberFromId(row.id) }),
           }
         : undefined,
     [canBulkSelect, handingIds, selectableRows, selectedIds, t],
@@ -973,7 +974,7 @@ const CancelledMarketDetail = () => {
         const isManual = handover.method === "manual";
         return {
           key: String(order.id),
-          title: [`№${order.id}`, card.customer?.name?.trim()].filter(Boolean).join(" · "),
+          title: [formatOrderIdRef(order.id), card.customer?.name?.trim()].filter(Boolean).join(" · "),
           subtitle: isManual
             ? t("cancelled.camera.manualRow")
             : [card.district?.name?.trim() || card.region?.name?.trim(), formatMoneyLocalized(card.total_price, { language })]

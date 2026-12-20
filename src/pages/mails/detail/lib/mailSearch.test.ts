@@ -44,6 +44,19 @@ describe("mailSearch — qidiruv (MD-1)", () => {
     expect(ids("10209")).toEqual(["10209"]);
   });
 
+  it("yorliqdagi raqam: «EL-110207», «№EL-110207», «el 110207» va raqamning o'zi", () => {
+    expect(ids("EL-110207")).toEqual(["10207"]);
+    expect(ids("№EL-110207")).toEqual(["10207"]);
+    expect(ids("el 110207")).toEqual(["10207"]);
+    expect(ids("110207")).toEqual(["10207"]);
+    // Faqat «el» — raqam emas, ism / manzil qidiruvi.
+    expect(parseMailSearch("el")).toMatchObject({ digits: null, text: "el" });
+  });
+
+  it("qisqa raqam ko'rinadigan «1…» boshiga ilinmaydi — aks holda hamma qator chiqardi", () => {
+    expect(ids("110")).toEqual([]);
+  });
+
   it("telefon: +998 bilan va siz, bo'shliqlar bilan, raqam qismi (parseUzbekPhone)", () => {
     expect(ids("+998 90 233 51 79")).toEqual(["10207", "10192"]);
     expect(ids("902335179")).toEqual(["10207", "10192"]);
@@ -142,6 +155,8 @@ describe("looksLikeTypedSearch — qidiruvga tez yozib Enter (USB skanerga o'xsh
     expect(looksLikeTypedSearch(ORDERS, "Baraka")).toBe(true);
     expect(looksLikeTypedSearch(ORDERS, "Laylo Hasanova")).toBe(true);
     expect(looksLikeTypedSearch(ORDERS, "kitob tumani")).toBe(true);
+    expect(looksLikeTypedSearch(ORDERS, "EL-110207")).toBe(true);
+    expect(looksLikeTypedSearch(ORDERS, "EL-999999")).toBe(false);
   });
 
   it("raqam, havola, topilmaydigan token — skan («Bu pochtada yo'q»)", () => {

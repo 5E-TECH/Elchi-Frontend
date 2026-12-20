@@ -40,8 +40,8 @@ defineScene({
       await page.clock.setFixedTime(FIXED_NOW_MS + (index + 1) * 1000);
       await page.keyboard.type(token);
       await page.keyboard.press("Enter");
-      const id = String(ORDERS[token].id);
-      await expect(page.getByText(`№${id}`).first()).toBeVisible();
+      const id = Number(ORDERS[token].id) + 100_000;
+      await expect(page.getByText(`№EL-${id}`).first()).toBeVisible();
     }
     await page.clock.setFixedTime(FIXED_NOW_MS);
     await expect(page.getByText(`${TOKENS.length} ta buyurtma tanlandi`).first()).toBeVisible();

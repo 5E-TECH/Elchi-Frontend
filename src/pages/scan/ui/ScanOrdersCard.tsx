@@ -6,6 +6,7 @@ import { formatMoneyLocalized, formatNumberLocalized } from "../../../shared/lib
 import { formatPhone } from "../../../shared/lib/formatPhone";
 import { Badge, Card, DataTable, EmptyState, type DataTableColumn } from "../../../shared/ui/primitives";
 import type { ScanListOrderRow } from "../model/scanBatchView";
+import { formatOrderIdRef } from "../../../shared/lib/orderNumber";
 
 type ScanOrdersCardProps = {
   title: string;
@@ -15,7 +16,7 @@ type ScanOrdersCardProps = {
   emptyText: string;
 };
 
-const orderNo = (id: string) => (id.startsWith("#") ? id : `№${id}`);
+const orderNo = (id: string) => (id.startsWith("#") ? id : formatOrderIdRef(id));
 
 /**
  * «Paket ichidagi buyurtmalar» / «Pochtadagi buyurtmalar» — `DataTable` (Buyurtma · Mijoz + telefon ·

@@ -345,7 +345,7 @@ describe("ReturnMails — tasdiq oynasi va natija (u5HTJtqK)", () => {
     expect(await screen.findByText("6 ta tasdiqlandi, 1 tasi o'tkazib yuborildi")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "6 ta buyurtma bosh ofisga qaytarildi. №9004 ni shu orada boshqa xodim ko'rib chiqqan yoki holati o'zgargan.",
+        "6 ta buyurtma bosh ofisga qaytarildi. №EL-109004 ni shu orada boshqa xodim ko'rib chiqqan yoki holati o'zgargan.",
       ),
     ).toBeInTheDocument();
   });
@@ -364,7 +364,7 @@ describe("ReturnMails — tasdiq oynasi va natija (u5HTJtqK)", () => {
     expect(await screen.findByText("2 ta tasdiqlandi, 5 tasi o'tkazib yuborildi")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "2 ta buyurtma bosh ofisga qaytarildi. №9001, №9002, №9003 va yana 2 tasini shu orada boshqa xodim ko'rib chiqqan yoki holati o'zgargan.",
+        "2 ta buyurtma bosh ofisga qaytarildi. №EL-109001, №EL-109002, №EL-109003 va yana 2 tasini shu orada boshqa xodim ko'rib chiqqan yoki holati o'zgargan.",
       ),
     ).toBeInTheDocument();
   });
@@ -378,7 +378,7 @@ describe("ReturnMails — tasdiq oynasi va natija (u5HTJtqK)", () => {
     await user.click(within(dialog).getByRole("button", { name: "7 tasini tasdiqlash" }));
 
     expect(await screen.findByText("0 ta tasdiqlandi, 1 tasi o'tkazib yuborildi")).toBeInTheDocument();
-    expect(screen.getByText("№9004 ni shu orada boshqa xodim ko'rib chiqqan yoki holati o'zgargan.")).toBeInTheDocument();
+    expect(screen.getByText("№EL-109004 ni shu orada boshqa xodim ko'rib chiqqan yoki holati o'zgargan.")).toBeInTheDocument();
     expect(screen.queryByText(/qaytarildi\./)).not.toBeInTheDocument();
   });
 
@@ -527,7 +527,7 @@ describe("ReturnMails — tasdiq oynasi va natija (u5HTJtqK)", () => {
     expect(await screen.findByText("6 ta rad etildi, 1 tasi o'tkazib yuborildi")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Buyurtmalar kuryerda «Kutilmoqda» (yoki filial pochtasida) qoldi. №9004 ni shu orada boshqa xodim ko'rib chiqqan yoki holati o'zgargan.",
+        "Buyurtmalar kuryerda «Kutilmoqda» (yoki filial pochtasida) qoldi. №EL-109004 ni shu orada boshqa xodim ko'rib chiqqan yoki holati o'zgargan.",
       ),
     ).toBeInTheDocument();
   });
@@ -579,7 +579,7 @@ describe("ReturnMails — tasdiq oynasi va natija (u5HTJtqK)", () => {
     await approveAll();
     expect(
       await screen.findByText(
-        "Returned to HQ: 5. №9001, №9002: another employee reviewed them meanwhile or their status changed.",
+        "Returned to HQ: 5. №EL-109001, №EL-109002: another employee reviewed them meanwhile or their status changed.",
       ),
     ).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
@@ -587,7 +587,7 @@ describe("ReturnMails — tasdiq oynasi va natija (u5HTJtqK)", () => {
     await approveAll();
     expect(
       await screen.findByText(
-        "Returned to HQ: 2. №9001, №9002, №9003 and 2 more: another employee reviewed them meanwhile or their status changed.",
+        "Returned to HQ: 2. №EL-109001, №EL-109002, №EL-109003 and 2 more: another employee reviewed them meanwhile or their status changed.",
       ),
     ).toBeInTheDocument();
   });

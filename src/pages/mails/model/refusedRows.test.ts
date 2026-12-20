@@ -70,11 +70,11 @@ describe("refusedRows", () => {
   it("⭐ qabul qilinmaganlari — soni va raqamlari bilan; hech biri olinmagan bo'lsa «qabul qildi» deyilmaydi", () => {
     const unreceived_orders = [1, 2, 3, 4, 5, 6, 7].map((id) => ({ order_id: String(100 + id), at: "2026-12-20T09:00:00Z" }));
     const partly = row("courier", { status: "canceled_received", unreceived_orders: unreceived_orders.slice(0, 2) });
-    expect(labels(partly.marks)).toEqual(["mailsShell:refused.marks.unreceived:2:№101, №102"]);
+    expect(labels(partly.marks)).toEqual(["mailsShell:refused.marks.unreceived:2:№EL-100101, №EL-100102"]);
     expect(partly.status?.label).toBe("mailsShell:refused.status.branchReceived");
 
     const none = row("outgoing", { status: "canceled_received", order_quantity: 0, unreceived_orders });
-    expect(labels(none.marks)).toEqual(["mailsShell:refused.marks.unreceived:7:№101, №102, №103, №104, №105 +2"]);
+    expect(labels(none.marks)).toEqual(["mailsShell:refused.marks.unreceived:7:№EL-100101, №EL-100102, №EL-100103, №EL-100104, №EL-100105 +2"]);
     expect(none.status).toEqual({ tone: "warning", label: "mailsShell:refused.status.noneReceived" });
 
     // Hammasi «Filialga qaytarish» bilan qaytgan (boshqa pochtada) — «Bosh ofis qabul qildi · 0 ta» emas.
@@ -87,7 +87,7 @@ describe("refusedRows", () => {
 
     // Bir qismi qaytgan, qolgani hali pochtada — ikkala belgi ham.
     expect(labels(row("outgoing", { unreceived_orders: unreceived_orders.slice(0, 1) }).marks)).toEqual([
-      "mailsShell:refused.marks.unreceived:1:№101",
+      "mailsShell:refused.marks.unreceived:1:№EL-100101",
       "mailsShell:refused.marks.waiting:5",
     ]);
   });

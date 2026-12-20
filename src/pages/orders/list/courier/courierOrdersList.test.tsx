@@ -637,7 +637,7 @@ describe("Kuryer buyurtmalari — bekor qilinganlarni pochtaga yuborish (v2)", (
     });
     expect(screen.getByRole("checkbox", { name: "№2001 ni tanlash" })).toBeChecked();
     await waitFor(() =>
-      expect(getActiveScanTarget()?.list?.[0]).toMatchObject({ key: "order:2001", title: "№2001 · Malika Yusupova" }),
+      expect(getActiveScanTarget()?.list?.[0]).toMatchObject({ key: "order:2001", title: "№EL-102001 · Malika Yusupova" }),
     );
     expect(getActiveScanTarget()?.progress).toMatchObject({ done: 1, total: 2 });
 
@@ -733,7 +733,7 @@ describe("Kuryer buyurtmalari — bekor qilinganlarni pochtaga yuborish (v2)", (
         params: { status: "cancelled", search: "EL-102050", page: 1, limit: 10 },
         failFast: true,
       });
-      expect(getActiveScanTarget()?.list?.[0]).toMatchObject({ key: "order:2050", title: "№2050 · Malika Yusupova" });
+      expect(getActiveScanTarget()?.list?.[0]).toMatchObject({ key: "order:2050", title: "№EL-102050 · Malika Yusupova" });
 
       await user.click(within(bar).getByRole("button", { name: "Tanlanganlarni jo'natish — 1 ta" }));
       expect(sendToPost).toHaveBeenCalledWith(["2050"]);

@@ -17,6 +17,7 @@ import { isOutcomeUnknown } from "../../../../shared/lib/unknownOutcome";
 import { useIsStillHere } from "../../../../shared/lib/useIsStillHere";
 import { BRANCH_CANCELLED_ORDERS_PATH } from "../../lib/navigation";
 import { extractNotReceivedOrderIds } from "../lib/receiveResult";
+import { formatOrderIdRef } from "../../../../shared/lib/orderNumber";
 
 /**
  * Nima qabul qilinyapti: `post` — yangi pochta (kuryer, filial menejeri), `refusedBranch` — kuryerning bekor pochtasi
@@ -69,7 +70,7 @@ const MAX_LISTED_IDS = 10;
 export const listOrderIds = (ids: readonly string[]) =>
   ids
     .slice(0, MAX_LISTED_IDS)
-    .map((id) => `№${id}`)
+    .map(formatOrderIdRef)
     .join(", ") + (ids.length > MAX_LISTED_IDS ? ` +${ids.length - MAX_LISTED_IDS}` : "");
 
 /**

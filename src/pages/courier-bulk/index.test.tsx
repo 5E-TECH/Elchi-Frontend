@@ -208,14 +208,14 @@ describe("CourierBulkPage — «Kunni yakunlash» (BeePost modeli)", () => {
     await user.click(resultOf("Ali", "Bekor"));
     await user.click(resultOf("Vali", "Ertaga"));
     await user.click(resultOf("Gani", "Sotildi"));
-    // Soli (№12) — belgilanmagan → sotiladi.
+    // Soli (№EL-100012) — belgilanmagan → sotiladi.
 
     const dialog = await openFinalize(user);
     expect(dialog).toHaveTextContent("4 ta buyurtma: quyidagilar bajariladi");
     expect(dialog).toHaveTextContent("2 ta sotilgan deb belgilanadi");
     expect(dialog).toHaveTextContent("1 tasi belgilanmagan (skanerlanmagan)");
     expect(dialog).toHaveTextContent("1 ta bekor qilinadi");
-    expect(dialog).toHaveTextContent("№10 · Ali — bekor qilingan holatiga o'tadi");
+    expect(dialog).toHaveTextContent("№EL-100010 · Ali — bekor qilingan holatiga o'tadi");
     expect(dialog).toHaveTextContent("1 tasi ertaga qoladi");
     expect(within(dialog).getByRole("note")).toHaveTextContent("3 ta buyurtma holati darhol o'zgaradi.");
     await user.click(within(dialog).getByRole("checkbox", { name: "Belgilanmagan 1 ta buyurtma SOTILISHINI tushunaman" }));
@@ -510,7 +510,7 @@ describe("CourierBulkPage — kamera (markaziy «Skaner» tugmasi)", () => {
     await act(async () => {
       await target().onScan("tok-10-qr", "camera");
     });
-    expect(mocks.feedback).toHaveBeenLastCalledWith("success", "Bekor qilishga belgilandi №10 · Ali", undefined, {
+    expect(mocks.feedback).toHaveBeenLastCalledWith("success", "Bekor qilishga belgilandi №EL-100010 · Ali", undefined, {
       voice: "selected",
     });
     expect(resultOf("Ali", "Bekor")).toBeChecked();
@@ -520,7 +520,7 @@ describe("CourierBulkPage — kamera (markaziy «Skaner» tugmasi)", () => {
     await act(async () => {
       await target().onScan("tok-11-qr", "manual");
     });
-    expect(mocks.feedback).toHaveBeenLastCalledWith("success", "Ertaga qoldirishga belgilandi №11 · Vali", undefined, {
+    expect(mocks.feedback).toHaveBeenLastCalledWith("success", "Ertaga qoldirishga belgilandi №EL-100011 · Vali", undefined, {
       voice: "selected",
     });
 
@@ -531,7 +531,7 @@ describe("CourierBulkPage — kamera (markaziy «Skaner» tugmasi)", () => {
       ["11", "warning"],
       ["10", "danger"],
     ]);
-    expect(target().list?.[1]).toMatchObject({ title: "№10 · Ali", subtitle: "Bekor · Toshkent tumani · 310 000 so'm" });
+    expect(target().list?.[1]).toMatchObject({ title: "№EL-100010 · Ali", subtitle: "Bekor · Toshkent tumani · 310 000 so'm" });
 
     // «Bekor qilish» — belgi olinadi: Ali yana belgilanmagan (sukut «Sotildi»), qayta skanerlash mumkin.
     act(() => target().list![1].onUndo!());
@@ -541,7 +541,7 @@ describe("CourierBulkPage — kamera (markaziy «Skaner» tugmasi)", () => {
     await act(async () => {
       await target().onScan("tok-10-qr", "camera");
     });
-    expect(mocks.feedback).toHaveBeenLastCalledWith("success", "Ertaga qoldirishga belgilandi №10 · Ali", undefined, {
+    expect(mocks.feedback).toHaveBeenLastCalledWith("success", "Ertaga qoldirishga belgilandi №EL-100010 · Ali", undefined, {
       voice: "selected",
     });
   });
@@ -610,7 +610,7 @@ describe("CourierBulkPage — ro'yxatda yo'q kod serverdan tekshiriladi (skan au
     await scan("tok-77-qr");
 
     expect(await screen.findByTestId("courier-bulk-scan-error")).toHaveTextContent(
-      "№77 kutilayotgan buyurtmalaringiz ichida emas",
+      "№EL-100077 kutilayotgan buyurtmalaringiz ichida emas",
     );
   });
 

@@ -9,6 +9,7 @@ import { Button, Dialog } from "../../../../shared/ui/primitives";
 import { DetailAlert } from "../../components/detail/DetailAlert";
 import { readOrderDistrict, readProductLines, type MarketOrder } from "../../components/marketOrders/marketOrdersModel";
 import { CANCELLED_MANUAL_REASONS } from "../utils";
+import { formatOrderIdRef } from "../../../../shared/lib/orderNumber";
 
 /**
  * «QR buzilganini tasdiqlash» oynasi (maket `*-cancelled-manual-dialog`; telefonda pastki varaqa).
@@ -37,7 +38,7 @@ export const ManualConfirmDialog = ({ order, reason, onReasonChange, onCancel, o
 
   const district = order ? (readOrderDistrict(order) ?? order.address) : null;
   const phone = order ? formatPhone(order.customer?.phone_number) : "";
-  const sub = order ? [`№${order.id}`, district, phone].filter(Boolean).join(" · ") : "";
+  const sub = order ? [formatOrderIdRef(order.id), district, phone].filter(Boolean).join(" · ") : "";
   const products = order ? readProductLines(order) : [];
 
   return (

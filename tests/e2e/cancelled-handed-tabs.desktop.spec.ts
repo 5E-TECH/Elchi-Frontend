@@ -54,7 +54,7 @@ test.describe("Bekor qilinganlar — Kutilmoqda | Topshirilgan, 1440px", () => {
     await expect(page).toHaveURL(new RegExp(`/new-orders/cancelled/handovers/${BATCHES[1].id}$`));
     await expect(page.getByRole("heading", { level: 1, name: "Nur Market" })).toBeVisible();
     await expect(page.getByText("Topshirdi: Malika Rasulova")).toBeVisible();
-    await expect(page.getByRole("table", { name: "Topshirilgan buyurtmalar" }).getByRole("link", { name: "№10235" })).toHaveAttribute(
+    await expect(page.getByRole("table", { name: "Topshirilgan buyurtmalar" }).getByRole("link", { name: "№EL-110235" })).toHaveAttribute(
       "href",
       "/orders/edit/10235",
     );

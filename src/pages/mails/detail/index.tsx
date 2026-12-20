@@ -128,6 +128,7 @@ import {
 import { useMailDetailState } from "./model/useMailDetailState";
 import { resolveReceiveAccess } from "./model/receiveAccess";
 import { useReceiveFlow, type RestReturnTarget } from "./model/useReceiveFlow";
+import { formatOrderIdRef, orderNumberFromId } from "../../../shared/lib/orderNumber";
 
 /**
  * POCHTA TAFSILOTI — `/mails/:id` (dizayn v2, sahifa shell ichida).
@@ -739,7 +740,7 @@ const MailDetailPage = () => {
     (order: PostOrder) => {
       const siblings = duplicateMap.get(String(order.id));
       return siblings?.length
-        ? t("detailPage.duplicates.rowBadgeTitle", { ids: siblings.map((siblingId) => `№${siblingId}`).join(", ") })
+        ? t("detailPage.duplicates.rowBadgeTitle", { ids: siblings.map(formatOrderIdRef).join(", ") })
         : null;
     },
     [duplicateMap, t],
@@ -926,7 +927,7 @@ const MailDetailPage = () => {
   const selectScannedOrder = useCallback((order: PostOrder) => {
     if (selectedIds.has(order.id)) {
       void playScanFeedback("duplicate", t("common:scannerFeedbackDuplicate"));
-      scanNotify.warning(t("common:scannerFeedbackDuplicate"), { description: `#${order.id}`, duration: 2000 });
+      scanNotify.warning(t("common:scannerFeedbackDuplicate"), { description: formatOrderIdRef(order.id), duration: 2000 });
       return;
     }
 
@@ -944,9 +945,9 @@ const MailDetailPage = () => {
     }
     selectOne(order.id);
     touchRecentScan(`order:${order.id}`);
-    void playScanFeedback("success", t("detailPage.cameraSelected", { id: order.id }), undefined, { voice: "selected" });
+    void playScanFeedback("success", t("detailPage.cameraSelected", { id: orderNumberFromId(order.id) }), undefined, { voice: "selected" });
     scanNotify.success(t("orderSelected"), {
-      description: reclaimed ? t("detailPage.requestReturn.scannedRequested", { id: order.id }) : `#${order.id}`,
+      description: reclaimed ? t("detailPage.requestReturn.scannedRequested", { id: orderNumberFromId(order.id) }) : formatOrderIdRef(order.id),
       duration: reclaimed ? 4000 : 2000,
     });
   }, [requestedOrderIds, selectOne, selectedIds, t, touchRecentScan]);
@@ -1174,13 +1175,13 @@ const MailDetailPage = () => {
         queuedOrderIdsRef.current.has(orderId) ||
         (String(order.status ?? "").toLowerCase() === "waiting" && !withdrawsRequest)
       ) {
-        const message = t("detailPage.scanReceive.duplicate", { id: orderId });
+        const message = t("detailPage.scanReceive.duplicate", { id: orderNumberFromId(orderId) });
         void playScanFeedback("duplicate", message, source);
         scanNotify.warning(message, { duration: 2000 });
         return;
       }
       if (!withdrawsRequest && !isScanReceivableStatus(order.status)) {
-        const message = t("detailPage.scanReceive.notReceivable", { id: orderId });
+        const message = t("detailPage.scanReceive.notReceivable", { id: orderNumberFromId(orderId) });
         void playScanFeedback("error", message, source);
         scanNotify.error(message, { duration: 3000 });
         return;
@@ -1196,11 +1197,11 @@ const MailDetailPage = () => {
         (row) => !pending.has(row.id) && !received.has(row.id) && !queuedOrderIdsRef.current.has(row.id),
       ).length;
       const leftValue = count(left);
-      void playScanFeedback("success", t("detailPage.scanReceive.received", { id: orderId }), source, {
+      void playScanFeedback("success", t("detailPage.scanReceive.received", { id: orderNumberFromId(orderId) }), source, {
         voice: "received",
         text: t("detailPage.scanReceive.left", { value: leftValue, count: left }),
       });
-      scanNotify.success(t("detailPage.scanReceive.toast", { id: orderId, value: leftValue, count: left }), {
+      scanNotify.success(t("detailPage.scanReceive.toast", { id: orderNumberFromId(orderId), value: leftValue, count: left }), {
         duration: 2000,
       });
 
@@ -1214,7 +1215,7 @@ const MailDetailPage = () => {
           return next;
         });
         setScanLog((prev) => ({ ...prev, [orderId]: { order, status: "failed" } }));
-        const title = heading ?? t("detailPage.scanReceive.failed", { id: orderId });
+        const title = heading ?? t("detailPage.scanReceive.failed", { id: orderNumberFromId(orderId) });
         void playScanFeedback("error", title, undefined, reason ? { text: reason } : {});
         scanNotify.error(title, { description: reason ?? undefined, duration: sticky ? undefined : 6000 });
       };
@@ -1252,8 +1253,8 @@ const MailDetailPage = () => {
               fail(
                 t("detailPage.scanReceive.takenByCourierText"),
                 name
-                  ? t("detailPage.scanReceive.takenByCourier", { id: orderId, name })
-                  : t("detailPage.scanReceive.takenByCourierNoName", { id: orderId }),
+                  ? t("detailPage.scanReceive.takenByCourier", { id: orderNumberFromId(orderId), name })
+                  : t("detailPage.scanReceive.takenByCourierNoName", { id: orderNumberFromId(orderId) }),
               );
               void refetchRegularDetail();
               return;
@@ -1302,7 +1303,7 @@ const MailDetailPage = () => {
             scanPendingRef.current.has(scannedId) ||
             (toText(scanned.post_id) === String(postId) && toText(scanned.status).toLowerCase() === "waiting"));
         if (alreadyReceived) {
-          const message = t("detailPage.scanReceive.duplicate", { id: scannedId });
+          const message = t("detailPage.scanReceive.duplicate", { id: orderNumberFromId(scannedId) });
           void playScanFeedback("duplicate", message, source);
           scanNotify.warning(message, { duration: 2000 });
           return;
@@ -1337,7 +1338,7 @@ const MailDetailPage = () => {
         .filter(Boolean)
         .join(" · ");
     const orderTitle = (order: PostOrder) =>
-      [`№${order.id}`, order.customer?.name?.trim()].filter(Boolean).join(" · ");
+      [formatOrderIdRef(order.id), order.customer?.name?.trim()].filter(Boolean).join(" · ");
     // Skan-qabul: qabul qilinganlar (bekor qilib bo'lmaydi — server amali) va qabul qilinmaganlar; tanlash rejimi —
     // tanlanganlar («Bekor qilish» tanlovdan chiqaradi).
     const orderItems = isScanReceive
@@ -1610,13 +1611,13 @@ const MailDetailPage = () => {
       title: t("detailPage.requestReturn.title"),
       description: t(
         isOwnBranchTransferPost ? "detailPage.requestReturn.descriptionBranch" : "detailPage.requestReturn.description",
-        { id: orderId },
+        { id: orderNumberFromId(orderId) },
       ),
       details: (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
           <div className="flex min-w-0 flex-[1_1_180px] flex-col gap-0.5">
             <span className="font-semibold">
-              №{orderId} · {order.customer?.name?.trim() || "—"}
+              {formatOrderIdRef(orderId)} · {order.customer?.name?.trim() || "—"}
             </span>
             {place.length > 0 ? <span className="text-text-muted">{place.join(" · ")}</span> : null}
           </div>
@@ -1681,7 +1682,7 @@ const MailDetailPage = () => {
         : result.remainingReceivable + reclaimedLeft;
     const title = t(
       result.alreadyRequested ? "detailPage.requestReturn.alreadyRequested" : "detailPage.requestReturn.success",
-      { id: orderId },
+      { id: orderNumberFromId(orderId) },
     );
     const description = remaining === 0 ? t("detailPage.requestReturn.successLast") : undefined;
     if (result.alreadyRequested) notify.info(title, { description });
@@ -2447,7 +2448,7 @@ const MailDetailPage = () => {
               <span className="min-w-0" data-testid="mail-requested-notice">
                 {t(isOwnBranchTransferPost ? "detailPage.requestReturn.noticeBranch" : "detailPage.requestReturn.notice", {
                   value: count(requestedOrders.length),
-                  ids: requestedOrders.map((order) => `№${order.id}`).join(", "),
+                  ids: requestedOrders.map((order) => formatOrderIdRef(order.id)).join(", "),
                 })}
               </span>
             </>
@@ -2458,7 +2459,7 @@ const MailDetailPage = () => {
         requestReturnDisabled={receivePost.isPending || requestOrderReturn.isPending || isScanQueueBusy}
         phoneHeaderAction={isReadOnlyRefused && isPhone && orders.length > 0 ? printAll : undefined}
         phoneSelectionAction={isCourier && isPhone ? renderPrintSelected("shrink-0", true) : undefined}
-        printLabel={isCourier ? (order) => t("detailPage.printRowLabel", { id: order.id }) : undefined}
+        printLabel={isCourier ? (order) => t("detailPage.printRowLabel", { id: orderNumberFromId(order.id) }) : undefined}
         search={
           searchMode && orders.length > 0
             ? {

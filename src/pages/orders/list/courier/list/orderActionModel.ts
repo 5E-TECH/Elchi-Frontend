@@ -2,6 +2,7 @@ import i18n from "../../../../../i18n";
 import { ORDER_STATUS_NS, ORDER_STATUS_REGISTRY } from "../../../../../entities/order";
 import { ROLLBACK_TARGET_STATUS, type RollbackTarget } from "../../../../../entities/orders/rollbackTarget";
 import { notify } from "../../../../../shared/lib/notify";
+import { orderNumberFromId } from "../../../../../shared/lib/orderNumber";
 
 /**
  * BUYURTMA AMALLARI OYNALARI (sotish, qisman sotish, bekor qilish, qaytarish) — umumiy model.
@@ -118,8 +119,8 @@ export const notifyOrderActionDone = (
   const name = order.customer?.name?.trim();
   notify.success(i18n.t(`orders:${DONE_TITLE_KEYS[kind]}`), {
     description: name
-      ? i18n.t("orders:orderActionDoneDescription", { id: order.id, name })
-      : i18n.t("orders:orderNumberShort", { id: order.id }),
+      ? i18n.t("orders:orderActionDoneDescription", { id: orderNumberFromId(order.id), name })
+      : i18n.t("orders:orderNumberShort", { id: orderNumberFromId(order.id) }),
   });
 };
 
@@ -151,8 +152,8 @@ export const notifyRollbackDone = (
   const notes = getRollbackResultNotes(response);
   const name = order.customer?.name?.trim();
   const reference = name
-    ? i18n.t("orders:orderActionDoneDescription", { id: order.id, name })
-    : i18n.t("orders:orderNumberShort", { id: order.id });
+    ? i18n.t("orders:orderActionDoneDescription", { id: orderNumberFromId(order.id), name })
+    : i18n.t("orders:orderNumberShort", { id: orderNumberFromId(order.id) });
   notify.success(i18n.t("orders:orderRolledBackTitle", { status }), {
     description: notes ? `${reference}. ${notes}` : reference,
     ...(notes ? { duration: 10_000 } : {}),

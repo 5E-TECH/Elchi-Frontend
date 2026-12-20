@@ -97,8 +97,8 @@ const NavProbe = () => {
   return <output data-testid="location">{location.pathname}</output>;
 };
 
-const checkbox = (id: string) => screen.queryByRole("checkbox", { name: `№${id} ni tanlash` });
-const requestButton = (id: string) => screen.queryByRole("button", { name: `№${id} kelmagan — qaytarish so'rovi` });
+const checkbox = (id: string) => screen.queryByRole("checkbox", { name: `№EL-${Number(id) + 100000} ni tanlash` });
+const requestButton = (id: string) => screen.queryByRole("button", { name: `№EL-${Number(id) + 100000} kelmagan — qaytarish so'rovi` });
 
 describe("MailDetailPage — skan-qabul navbati (haqiqiy `useReceivePost`, `scope`)", () => {
   /** «Server»: qabul qilingan buyurtma — `waiting`. */

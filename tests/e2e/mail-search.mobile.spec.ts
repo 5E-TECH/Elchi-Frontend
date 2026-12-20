@@ -28,14 +28,14 @@ test.describe("Pochta ichida qidiruv — 390px", () => {
     // Chiplar raqam tartibida (maket): birinchisi «+998 90 233 51 79».
     await chips.first().click();
     await expect(page).toHaveURL(/\?q=%2B998\+90\+233\+51\+79$/);
-    await expect(page.getByRole("checkbox", { name: /^№\d+ ni tanlash$/ })).toHaveCount(2);
+    await expect(page.getByRole("checkbox", { name: /^№EL-\d+ ni tanlash$/ })).toHaveCount(2);
 
     await search.fill("Dilshod");
     const clear = page.getByRole("button", { name: "Qidiruvni tozalash" }).last();
     expect((await clear.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
     await clear.click();
-    await expect(page.getByRole("checkbox", { name: /^№\d+ ni tanlash$/ })).toHaveCount(9);
+    await expect(page.getByRole("checkbox", { name: /^№EL-\d+ ni tanlash$/ })).toHaveCount(9);
   });
 
   test("⭐ rad etilgan pochta: qidiruv maydoni ≥ 44px, topadi, gorizontal skroll yo'q", async ({ page }) => {
@@ -46,7 +46,7 @@ test.describe("Pochta ichida qidiruv — 390px", () => {
     const field = await search.evaluate((el) => el.parentElement!.getBoundingClientRect().height);
     expect(field).toBeGreaterThanOrEqual(44);
     await expect(page.getByTestId("mail-duplicate-phones")).toHaveCount(0);
-    await expect(page.getByRole("checkbox", { name: /^№\d+ ni tanlash$/ })).toHaveCount(2);
+    await expect(page.getByRole("checkbox", { name: /^№EL-\d+ ni tanlash$/ })).toHaveCount(2);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   });
 });

@@ -193,7 +193,7 @@ describe("ScanPage — universal skaner (desktop)", () => {
     // Ichki (24 hex) token kichik harfga keltiriladi — Caps Lock yoqiq skaner ham topadi.
     expect(fetchMock).toHaveBeenCalledWith(TOKEN, expect.objectContaining({ notFound: expect.any(Object) }));
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith(`/scan/${TOKEN}`));
-    expect(feedbackMock).toHaveBeenCalledWith("success", "№10226 · Buyurtma topildi", "keyboard", { voice: false });
+    expect(feedbackMock).toHaveBeenCalledWith("success", "№EL-110226 · Buyurtma topildi", "keyboard", { voice: false });
   });
 
   it("skan auditi #97: birinchi kod ochilayotganda kelgan BOSHQA kod rad etilmaydi — oxirgi skan ochiladi", async () => {
@@ -387,7 +387,7 @@ describe("ScanPage — universal skaner (desktop)", () => {
     renderScan();
 
     hidScan("PARCEL-OK");
-    await waitFor(() => expect(feedbackMock).toHaveBeenCalledWith("success", "№10226 · Buyurtma topildi", "keyboard", { voice: false }));
+    await waitFor(() => expect(feedbackMock).toHaveBeenCalledWith("success", "№EL-110226 · Buyurtma topildi", "keyboard", { voice: false }));
     hidScan("PARCEL-OK");
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -504,7 +504,7 @@ describe("ScanPage — telefon (to'liq ekran kamera)", () => {
     });
     renderScan("courier", { mode: "info" });
 
-    const link = screen.getByRole("link", { name: /Oxirgi: №10241 · Buyurtma/ });
+    const link = screen.getByRole("link", { name: /Oxirgi: №EL-110241 · Buyurtma/ });
     expect(link).toHaveAttribute("href", `/scan/${TOKEN}`);
     expect(within(link).getByText(/Dilnoza Karimova · Bugun/)).toBeInTheDocument();
   });
@@ -960,14 +960,14 @@ describe("ScanPage — kuryer «O'zimga olish» (telefon)", () => {
 
     await enterManual(user, TOKEN, "Olish");
     await waitFor(() => expect(assignMock).toHaveBeenCalledWith(TOKEN));
-    expect(await screen.findByText("№10191 · Lobar Yusupova")).toBeInTheDocument();
+    expect(await screen.findByText("№EL-110191 · Lobar Yusupova")).toBeInTheDocument();
     expect(screen.getByText("Sizga biriktirildi · Yunusobod tumani")).toBeInTheDocument();
     // «Ovozli xabar»: kuryer o'ziga oldi — «Biriktirildi».
-    expect(feedbackMock).toHaveBeenCalledWith("success", "№10191 sizga biriktirildi", undefined, { voice: "assigned" });
+    expect(feedbackMock).toHaveBeenCalledWith("success", "№EL-110191 sizga biriktirildi", undefined, { voice: "assigned" });
 
     await enterManual(user, OTHER_TOKEN, "Olish");
     await waitFor(() => expect(assignMock).toHaveBeenCalledTimes(2));
-    expect(await screen.findByText("№10172 · Sardor Qodirov")).toBeInTheDocument();
+    expect(await screen.findByText("№EL-110172 · Sardor Qodirov")).toBeInTheDocument();
     expect(screen.getByText("Allaqachon sizda · Yunusobod tumani")).toBeInTheDocument();
     // Hisoblagich faqat yangi biriktirilganlarni sanaydi («Allaqachon sizda» — yo'q).
     expect(screen.getByText("ta biriktirildi").parentElement).toHaveTextContent(/^1\s*ta biriktirildi$/);
@@ -991,28 +991,28 @@ describe("ScanPage — kuryer «O'zimga olish» (telefon)", () => {
     await enterManual(user, TOKEN, "Olish");
 
     expect(await screen.findByText("Boshqa kuryerda: Sherzod Nazarov")).toBeInTheDocument();
-    expect(screen.getByText("№10251 · Gulnora Tojiboyeva")).toBeInTheDocument();
+    expect(screen.getByText("№EL-110251 · Gulnora Tojiboyeva")).toBeInTheDocument();
     // Maket `courier-scan-other-courier`: sarlavha + izoh; raqam va kuryer aniqlangach izoh ovozsiz yangilanadi.
     expect(feedbackMock).toHaveBeenCalledWith("error", "Boshqa kuryerga biriktirilgan", undefined, {
       text: "Menejerga xabar bering.",
     });
     await waitFor(() =>
       expect(feedbackMock).toHaveBeenCalledWith("error", "Boshqa kuryerga biriktirilgan", undefined, {
-        text: "№10251 · Sherzod Nazarov. Menejerga xabar bering.",
+        text: "№EL-110251 · Sherzod Nazarov. Menejerga xabar bering.",
         silent: true,
       }),
     );
-    expect(await screen.findByText("№10251 · Sherzod Nazarov. Menejerga xabar bering.")).toBeInTheDocument();
+    expect(await screen.findByText("№EL-110251 · Sherzod Nazarov. Menejerga xabar bering.")).toBeInTheDocument();
 
     // Boshqa kod, keyin yana o'sha kod — buyurtma qayta o'qilmaydi, izoh darhol to'liq.
     await enterManual(user, OTHER_TOKEN, "Olish");
-    await screen.findByText("№10191 · Lobar Yusupova");
+    await screen.findByText("№EL-110191 · Lobar Yusupova");
     feedbackMock.mockClear();
     await enterManual(user, TOKEN, "Olish");
     await waitFor(() => expect(assignMock).toHaveBeenCalledTimes(3));
     await waitFor(() =>
       expect(feedbackMock).toHaveBeenCalledWith("error", "Boshqa kuryerga biriktirilgan", undefined, {
-        text: "№10251 · Sherzod Nazarov. Menejerga xabar bering.",
+        text: "№EL-110251 · Sherzod Nazarov. Menejerga xabar bering.",
       }),
     );
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -1054,7 +1054,7 @@ describe("ScanPage — kuryer «O'zimga olish» (telefon)", () => {
       hidScan(tokenOf(index));
       await waitFor(() => expect(assignMock).toHaveBeenCalledTimes(index));
     }
-    await screen.findByText(`№${30000 + COUNT} · Mijoz ${COUNT}`);
+    await screen.findByText(`№EL-${130000 + COUNT} · Mijoz ${COUNT}`);
 
     await user.click(screen.getByRole("button", { name: "Tugatish" }));
     const summary = await screen.findByRole("dialog", { name: "Skanerlash yakunlandi" });
@@ -1070,7 +1070,7 @@ describe("ScanPage — kuryer «O'zimga olish» (telefon)", () => {
     renderScan("courier");
 
     await enterManual(user, TOKEN, "Olish");
-    await screen.findByText("№10191 · Lobar Yusupova");
+    await screen.findByText("№EL-110191 · Lobar Yusupova");
     await enterManual(user, OTHER_TOKEN, "Olish");
     await screen.findAllByText("Boshqa kuryerga biriktirilgan");
     // Raqam aniqlanmadi (404) — xom token emas, «Buyurtma».
@@ -1159,9 +1159,9 @@ describe("ScanPage — skan-qabul sikli («Pochtadan qabul», telefon)", () => {
     await waitFor(() => expect(patchSpy).toHaveBeenCalledWith("post/receive/p-7", { order_ids: ["10191"], scan: true }));
     // Faqat buyurtma (#68): 404 da qop zaxirasi so'ralmaydi.
     expect(fetchMock).toHaveBeenCalledWith(TOKEN, expect.objectContaining({ orderOnly: true }));
-    expect(await screen.findByText("№10191 · Lobar Yusupova")).toBeInTheDocument();
+    expect(await screen.findByText("№EL-110191 · Lobar Yusupova")).toBeInTheDocument();
     expect(screen.getByText("Qabul qilindi · Yunusobod tumani")).toBeInTheDocument();
-    expect(feedbackMock).toHaveBeenCalledWith("success", "№10191 qabul qilindi", "manual", { voice: "received" });
+    expect(feedbackMock).toHaveBeenCalledWith("success", "№EL-110191 qabul qilindi", "manual", { voice: "received" });
     expect(screen.getByText("ta qabul qilindi").parentElement).toHaveTextContent(/^1\s*ta qabul qilindi$/);
     // Kamera sahifasi yopilmaydi — natija sahifasiga o'tilmaydi.
     expect(navigateMock).not.toHaveBeenCalled();
@@ -1172,10 +1172,10 @@ describe("ScanPage — skan-qabul sikli («Pochtadan qabul», telefon)", () => {
     renderReceive();
 
     await enterManual(user, TOKEN, "Qabul qilish");
-    await screen.findByText("№10191 · Lobar Yusupova");
+    await screen.findByText("№EL-110191 · Lobar Yusupova");
     await enterManual(user, TOKEN, "Qabul qilish");
 
-    expect(feedbackMock).toHaveBeenCalledWith("duplicate", "№10191 allaqachon qabul qilindi", "manual");
+    expect(feedbackMock).toHaveBeenCalledWith("duplicate", "№EL-110191 allaqachon qabul qilindi", "manual");
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(patchSpy).toHaveBeenCalledTimes(1);
     expect(navigateMock).not.toHaveBeenCalled();
@@ -1190,7 +1190,7 @@ describe("ScanPage — skan-qabul sikli («Pochtadan qabul», telefon)", () => {
       renderReceive();
 
       await enterManual(user, TOKEN, "Qabul qilish");
-      await screen.findByText("№10191 · Lobar Yusupova");
+      await screen.findByText("№EL-110191 · Lobar Yusupova");
       // Server holati endi «kutilmoqda» (qabul qilingan).
       fetchMock.mockResolvedValue({ type: "order", data: { ...ROAD, status: "waiting" } });
       shift = RECEIVED_RESCAN_COOLDOWN_MS + 500;
@@ -1199,7 +1199,7 @@ describe("ScanPage — skan-qabul sikli («Pochtadan qabul», telefon)", () => {
       await waitFor(() => expect(navigateMock).toHaveBeenCalledWith(`/scan/${TOKEN}`));
       expect(fetchMock).toHaveBeenCalledTimes(2);
       expect(patchSpy).toHaveBeenCalledTimes(1);
-      expect(feedbackMock).not.toHaveBeenCalledWith("duplicate", "№10191 allaqachon qabul qilindi", "manual");
+      expect(feedbackMock).not.toHaveBeenCalledWith("duplicate", "№EL-110191 allaqachon qabul qilindi", "manual");
     } finally {
       nowSpy.mockRestore();
     }
@@ -1213,7 +1213,7 @@ describe("ScanPage — skan-qabul sikli («Pochtadan qabul», telefon)", () => {
       renderReceive();
 
       await decodeFrame(TOKEN);
-      await screen.findByText("№10191 · Lobar Yusupova");
+      await screen.findByText("№EL-110191 · Lobar Yusupova");
       feedbackMock.mockClear();
       // Darhol keyingi kadr — kamera darvozasi (1,8 s) o'zi jim qiladi.
       await decodeFrame(TOKEN);
@@ -1256,11 +1256,11 @@ describe("ScanPage — skan-qabul sikli («Pochtadan qabul», telefon)", () => {
       renderReceive();
 
       await decodeFrame(TOKEN);
-      await screen.findByText("№10191 · Lobar Yusupova");
+      await screen.findByText("№EL-110191 · Lobar Yusupova");
       states.set(TOKEN, { ...ROAD, status: "waiting" });
       shift = 1_000;
       await decodeFrame(OTHER_TOKEN);
-      await screen.findByText("№10192 · Aziz Rahimov");
+      await screen.findByText("№EL-110192 · Aziz Rahimov");
       states.set(OTHER_TOKEN, { ...SECOND, status: "waiting" });
       // Kamera darvozasi faqat oxirgi kodni eslaydi — ikkala yorliq navbatma-navbat o'qiladi.
       for (const [at, code] of [
@@ -1324,7 +1324,7 @@ describe("ScanPage — skan-qabul sikli («Pochtadan qabul», telefon)", () => {
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith(`/scan/${TOKEN}`));
     expect(feedbackMock).toHaveBeenCalledWith(
       "success",
-      "№10191 qabul qilingan — sotish yoki bekor qilish",
+      "№EL-110191 qabul qilingan — sotish yoki bekor qilish",
       "manual",
       { voice: false },
     );
@@ -1367,7 +1367,7 @@ describe("ScanPage — skan-qabul sikli («Pochtadan qabul», telefon)", () => {
 
     expect(await screen.findByText("Qabul qilindi · Yunusobod tumani")).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(feedbackMock).toHaveBeenCalledWith("success", "№10191 qabul qilindi", "manual", { voice: "received" });
+    expect(feedbackMock).toHaveBeenCalledWith("success", "№EL-110191 qabul qilindi", "manual", { voice: "received" });
     // Ibora (`voice`) 4-argumentda — shu tur va manbadagi hech qanday chaqiruv yo'q.
     expect(feedbackMock.mock.calls.filter(([type, , source]) => type === "error" && source === "manual")).toEqual([]);
   });
@@ -1382,7 +1382,7 @@ describe("ScanPage — skan-qabul sikli («Pochtadan qabul», telefon)", () => {
     await enterManual(user, TOKEN, "Qabul qilish");
 
     await waitFor(() =>
-      expect(feedbackMock).toHaveBeenCalledWith("error", "№10191 qabul qilinmadi — qayta skanerlang", "manual"),
+      expect(feedbackMock).toHaveBeenCalledWith("error", "№EL-110191 qabul qilinmadi — qayta skanerlang", "manual"),
     );
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(screen.queryByText("Qabul qilindi · Yunusobod tumani")).not.toBeInTheDocument();
@@ -1422,9 +1422,9 @@ describe("ScanPage — skan-qabul sikli («Pochtadan qabul», telefon)", () => {
     await enterManual(user, TOKEN, "Olish");
 
     await waitFor(() =>
-      expect(feedbackMock).toHaveBeenCalledWith("success", "№10172 sizga biriktirildi", undefined, { voice: "assigned" }),
+      expect(feedbackMock).toHaveBeenCalledWith("success", "№EL-110172 sizga biriktirildi", undefined, { voice: "assigned" }),
     );
-    expect(await screen.findByText("№10172 · Sardor Qodirov")).toBeInTheDocument();
+    expect(await screen.findByText("№EL-110172 · Sardor Qodirov")).toBeInTheDocument();
     expect(screen.queryByText(/«Qabul qilish» rejimida/)).not.toBeInTheDocument();
     expect(patchSpy).not.toHaveBeenCalled();
   });
@@ -1481,9 +1481,9 @@ describe("ScanPage — menejer «Pochtadan qabul» (telefon, 2026-11-07)", () =>
       await enterManual(user, TOKEN, "Qabul qilish");
 
       await waitFor(() => expect(patchSpy).toHaveBeenCalledWith("post/receive/74", { order_ids: ["405"], scan: true }));
-      expect(await screen.findByText("№405 · Dilnoza Karimova")).toBeInTheDocument();
+      expect(await screen.findByText("№EL-100405 · Dilnoza Karimova")).toBeInTheDocument();
       expect(screen.getByText("Qabul qilindi · Chilonzor tumani")).toBeInTheDocument();
-      expect(feedbackMock).toHaveBeenCalledWith("success", "№405 qabul qilindi", "manual", { voice: "received" });
+      expect(feedbackMock).toHaveBeenCalledWith("success", "№EL-100405 qabul qilindi", "manual", { voice: "received" });
       expect(navigateMock).not.toHaveBeenCalled();
 
       // Yana o'sha posilka: endi «kutilmoqda» — natija sahifasi (sotish / bekor), qayta qabul yo'q.
@@ -1494,7 +1494,7 @@ describe("ScanPage — menejer «Pochtadan qabul» (telefon, 2026-11-07)", () =>
       await waitFor(() => expect(navigateMock).toHaveBeenCalledWith(`/scan/${TOKEN}`));
       expect(feedbackMock).toHaveBeenCalledWith(
         "success",
-        "№405 qabul qilingan — sotish yoki bekor qilish",
+        "№EL-100405 qabul qilingan — sotish yoki bekor qilish",
         "manual",
         { voice: false },
       );
@@ -1612,7 +1612,7 @@ describe("ScanPage — menejer «Pochtadan qabul» (telefon, 2026-11-07)", () =>
       expect(feedbackMock).toHaveBeenCalledWith("error", "Bu buyurtma sizning filialingizda emas", "manual"),
     );
     expect(screen.queryByText("backend matni")).not.toBeInTheDocument();
-    expect(screen.queryByText(/№405/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/№EL-100405/)).not.toBeInTheDocument();
     expect(patchSpy).not.toHaveBeenCalled();
     expect(navigateMock).not.toHaveBeenCalled();
   });

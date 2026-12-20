@@ -123,6 +123,7 @@ import {
   summarizeMarketConfirm,
   type MarketConfirmDecision,
 } from "../../entities/orders/marketConfirm";
+import { formatOrderIdRef, orderNumberFromId } from "../../shared/lib/orderNumber";
 
 /** Eksport natijasi xabari bitta: yangi natija eskisining o'rnini oladi (xWsCAA5N). */
 const EXPORT_TOAST_ID = "orders-export";
@@ -880,27 +881,27 @@ const Orders = () => {
     (order: Record<string, unknown>, id: string) => {
       const kind = classifyScannedCancelled(order, myBranchId);
       if (kind === "sent") {
-        const description = t("scanAlreadySentDescription", { id });
+        const description = t("scanAlreadySentDescription", { id: orderNumberFromId(id) });
         scanNotify.warning(t("scanAlreadySentTitle"), { description, duration: 3000 });
-        rejectScannedCode(`№${id}`, t("ordersList.cameraReasonSent"), description);
+        rejectScannedCode(formatOrderIdRef(id), t("ordersList.cameraReasonSent"), description);
         return;
       }
       if (kind === "elsewhere") {
-        const description = t("scanNotInBranchDescription", { id });
+        const description = t("scanNotInBranchDescription", { id: orderNumberFromId(id) });
         scanNotify.warning(t("scanNotInBranchTitle"), { description, duration: 3000 });
-        rejectScannedCode(`№${id}`, t("ordersList.cameraReasonElsewhere"), description);
+        rejectScannedCode(formatOrderIdRef(id), t("ordersList.cameraReasonElsewhere"), description);
         return;
       }
-      const description = t("scanNotCancelledDescription", { id, status: statusLabel(order.status) });
+      const description = t("scanNotCancelledDescription", { id: orderNumberFromId(id), status: statusLabel(order.status) });
       scanNotify.warning(t("scanNotCancelledTitle"), { description, duration: 3000 });
-      rejectScannedCode(`№${id}`, t("ordersList.cameraReasonNotSendable"), description);
+      rejectScannedCode(formatOrderIdRef(id), t("ordersList.cameraReasonNotSendable"), description);
     },
     [myBranchId, rejectScannedCode, statusLabel, t],
   );
 
   /** `picked` — sahifada yo'q, skan javobidan olingan buyurtma (kamera ro'yxati va qayta skan uchun eslab qolinadi). */
   const selectScannedCancelledOrder = useCallback((order: OrderListItem, picked = false) => {
-    const name = order.customer?.name ?? `№${order.id}`;
+    const name = order.customer?.name ?? formatOrderIdRef(order.id);
     if (!isUnsentCancelledOrder(order)) {
       rejectUnsendableScan(order as unknown as Record<string, unknown>, String(order.id));
       return;
@@ -920,9 +921,9 @@ const Orders = () => {
     if (picked) setScanPickedRows((previous) => new Map(previous).set(order.id, order));
     touchRecentScan(`order:${order.id}`);
     scanNotify.success(t("scanSelectedTitle"), {
-      description: t("ordersList.scanSelected", { name: order.customer?.name ?? "—", id: order.id }),
+      description: t("ordersList.scanSelected", { name: order.customer?.name ?? "—", id: orderNumberFromId(order.id) }),
     });
-    void playScanFeedback("success", t("ordersList.cameraSelected", { id: order.id }), undefined, { voice: "selected" });
+    void playScanFeedback("success", t("ordersList.cameraSelected", { id: orderNumberFromId(order.id) }), undefined, { voice: "selected" });
   }, [isUnsentCancelledOrder, rejectUnsendableScan, selectedCancelledIds, t, touchRecentScan]);
 
   /** Server ham tanimagan kod (404, paket / pochta kodi) — haqiqiy «topilmadi». */
@@ -978,9 +979,9 @@ const Orders = () => {
         return;
       }
       if (!selectedCancelledIds.has(scannedId) && !fitsListFilters(scannedOrder, apiParams)) {
-        const description = t("scanFilterMismatchDescription", { id: scannedId });
+        const description = t("scanFilterMismatchDescription", { id: orderNumberFromId(scannedId) });
         scanNotify.warning(t("scanFilterMismatchTitle"), { description, duration: 3000 });
-        rejectScannedCode(`№${scannedId}`, t("ordersList.cameraReasonFilter"), description);
+        rejectScannedCode(formatOrderIdRef(scannedId), t("ordersList.cameraReasonFilter"), description);
         return;
       }
       selectScannedCancelledOrder(
@@ -1047,7 +1048,7 @@ const Orders = () => {
       const order = pageOrders.get(id) ?? scanPickedRows.get(id);
       return {
         key: `order:${id}`,
-        title: [`№${id}`, order?.customer?.name?.trim()].filter(Boolean).join(" · "),
+        title: [formatOrderIdRef(id), order?.customer?.name?.trim()].filter(Boolean).join(" · "),
         ...(order
           ? {
               subtitle: [order.district?.name?.trim(), formatMoneyLocalized(Number(order.total_price) || 0, { language })]
