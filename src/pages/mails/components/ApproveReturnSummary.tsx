@@ -4,6 +4,7 @@ import { Building2, Lock, User } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { MailItem } from "../../../entities/mails";
 import { formatNumberLocalized } from "../../../shared/lib/formatMoney";
+import { orderNumberFromId } from "../../../shared/lib/orderNumber";
 import { Badge } from "../../../shared/ui/primitives";
 import {
   getRequestId,
@@ -152,7 +153,7 @@ export const ApproveReturnSummary = ({
                   {group.orders.slice(0, VISIBLE_ORDERS).map((item) => (
                     <li key={getRequestId(item)} className="flex min-w-0 items-center justify-between gap-2">
                       <span className="min-w-0 truncate text-[13px] text-text">
-                        {t("return.dialog.orderNumber", { id: getReturnOrderId(item) })}
+                        {t("return.dialog.orderNumber", { id: orderNumberFromId(getReturnOrderId(item)) })}
                       </span>
                       <span className="whitespace-nowrap text-xs text-text-muted">{stateLabel(item)}</span>
                     </li>
