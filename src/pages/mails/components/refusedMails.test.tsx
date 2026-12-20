@@ -458,6 +458,33 @@ describe("RefusedMails — filial menejeri: «Qabul qilish kerak | Bosh ofisga j
     expect(state).not.toHaveProperty("type");
   });
 
+  it("⭐ filial registratori ham ko'radi (jadvalda, jo'natgani bilan); filiali noma'lum yoki Bosh ofis registratori — yo'q", async () => {
+    const user = userEvent.setup();
+    const registratorState = (branchType: string | null) => {
+      const state = managerState(branchType ?? "");
+      const branch = branchType ? { id: "16", type: branchType } : null;
+      return { ...roleState("registrator"), user: { ...state.user, user: { ...state.user.user, role: "registrator", branch } } };
+    };
+    getRefusedMailsMock.mockReturnValue(loaded([MAILS[1]]));
+    getOutgoingMock.mockReturnValue(loaded(SENT));
+
+    const { unmount } = renderRefused("card", "registrator", registratorState("REGIONAL"));
+    await user.click(screen.getByRole("radio", { name: "Bosh ofisga jo'natilgan · 1" }));
+    const table = screen.getByRole("table");
+    expect(within(table).getByText("Qabul kutilmoqda")).toBeInTheDocument();
+    expect(within(table).getByText("Bosh ofis qabul qildi")).toBeInTheDocument();
+    expect(within(table).getByText("Dilshod Rahimov")).toBeInTheDocument();
+    unmount();
+
+    for (const branchType of ["HQ", null]) {
+      getOutgoingMock.mockClear();
+      const view = renderRefused("card", "registrator", registratorState(branchType));
+      expect(getOutgoingMock).toHaveBeenCalledWith({ enabled: false });
+      expect(screen.queryByRole("radio", { name: /Bosh ofisga jo'natilgan/ })).not.toBeInTheDocument();
+      view.unmount();
+    }
+  });
+
   it("jo'natilgani yo'q — nima ko'rinishi aytiladi; Bosh ofis xodimida guruh ham, so'rov ham yo'q", async () => {
     const user = userEvent.setup();
     getRefusedMailsMock.mockReturnValue(loaded(MAILS));
