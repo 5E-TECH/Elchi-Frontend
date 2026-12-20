@@ -16,3 +16,15 @@ export const selectMailsCardView = (state: RootState): boolean => {
 };
 
 export const useMailsCardView = (): boolean => useSelector(selectMailsCardView);
+
+/**
+ * «Bosh ofisga jo'natilgan» bekor pochtalari kimga ko'rinadi: HQ bo'lmagan filial menejeri va registratori
+ * (registrator ham filialdagi pochtani qabul qiladi — jo'natilgani qayerda turganini ko'rishi kerak; jadvalda).
+ * Filial turi noma'lum registrator — ko'rsatilmaydi (Bosh ofis xodimi bo'lishi mumkin).
+ */
+export const selectSeesSentRefused = (state: RootState): boolean => {
+  const role = state.role.role;
+  const branchType = branchTypeOf(state);
+  if (role === "registrator") return Boolean(branchType) && branchType !== "HQ";
+  return role === "manager" && branchType !== "HQ";
+};
