@@ -470,6 +470,8 @@ const MailDetailPage = () => {
   /** Hozir pochtadagi qatorlar (#618: `view=all` dagi sobiq a'zolarsiz) — amal rejimlarining yagona manbasi. */
   const currentOrdersFromPost = useMemo(() => regularOrdersFromPost.filter(isInPostNow), [regularOrdersFromPost]);
   const postMeta = regularResponse?.data?.post ?? null;
+  // Pochtaning o'zi: rad etilgan rejimda — yordamchi so'rovdan, holatsiz havolada — asosiy tafsilotdan.
+  const refusedPostMeta = isRefusedDetail ? (refusedMetaResponse?.data?.post ?? null) : postMeta;
   const refusedOrdersFromPost = useMemo<PostOrder[]>(() => refusedResponse?.data ?? [], [refusedResponse]);
   /**
    * fix3b LC-11: eski yozuvlarda filial/kuryer qabulidan keyin pochta RECEIVED
@@ -541,10 +543,16 @@ const MailDetailPage = () => {
     !isHqRefusedReceiver &&
     (navState?.direction === "outgoing" ||
       (postBranchId !== "" && viewerBranchId !== "" && postBranchId !== viewerBranchId));
-  /** Admin «Filiallarda kutmoqda» ro'yxatidan ochdi (2026-12-20): posilkalar filialda — qabulni filial qiladi. */
-  const isBranchWaitingRefused = isEffectiveRefusedDetail && isHqRefusedReceiver && navState?.direction === "branches";
+  /**
+   * Bosh ofis xodimi filialda kutayotgan bekor pochtani ochdi (2026-12-20): «Filiallarda kutmoqda» ro'yxatidan yoki
+   * havoladan (server belgisi) — posilkalar filialda, qabulni filial qiladi (Bosh ofisga server 403 beradi).
+   */
+  const isBranchWaitingRefused =
+    isEffectiveRefusedDetail &&
+    isHqRefusedReceiver &&
+    (navState?.direction === "branches" || (refusedPostMeta ?? postMeta)?.awaiting_branch_receipt === true);
   /** Bekor pochtani jo'natgan odam (kuryer yoki jo'natgan filial) yoki kuzatayotgan admin ko'ryapti — faqat o'qish. */
-  const isReadOnlyRefused = (isCourier && isRefusedDetail) || isOutgoingRefused || isBranchWaitingRefused;
+  const isReadOnlyRefused = (isCourier && isEffectiveRefusedDetail) || isOutgoingRefused || isBranchWaitingRefused;
   const canReceiveRefusedPost =
     (isCourierLikeReceiver || isHqRefusedReceiver) && !isOutgoingRefused && !isBranchWaitingRefused;
   const shouldReceiveCurrentPost = isEffectiveRefusedDetail ? canReceiveRefusedPost : receiveAccess.canReceive;
@@ -866,8 +874,6 @@ const MailDetailPage = () => {
   // ─── HQ: rad etilgan pochta → «Filialga qaytarish» ────────────────────────
   /** HQ qabul qiluvchisi rad etilgan pochtada: tanlanmaganlar pochtada qoladi, qaytarish — alohida amal. */
   const isHqRefusedFlow = isEffectiveRefusedDetail && isHqRefusedReceiver && !isOldDetail && !isBranchWaitingRefused;
-  // Pochtaning o'zi: rad etilgan rejimda — yordamchi so'rovdan, holatsiz havolada — asosiy tafsilotdan.
-  const refusedPostMeta = isRefusedDetail ? (refusedMetaResponse?.data?.post ?? null) : postMeta;
   const senderBranchId = toText(refusedPostMeta?.branch?.id);
   const senderBranchName = refusedPostMeta?.branch?.name?.trim() || null;
   /**

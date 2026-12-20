@@ -26,6 +26,7 @@ import type { MailsTabLayout } from "../model/mailsLayout";
 import {
   buildReturnPayload,
   getRequestId,
+  getReturnOrderId,
   groupReturnRequests,
   isBranchTransfer,
   isCourierlessGroup,
@@ -37,7 +38,7 @@ import {
   type ReturnGroup,
 } from "../model/returnRequests";
 import { ApproveReturnSummary } from "./ApproveReturnSummary";
-import { orderNumberFromId } from "../../../shared/lib/orderNumber";
+import { formatOrderIdRef, orderNumberFromId } from "../../../shared/lib/orderNumber";
 
 /**
  * «Pochta → Qaytarish» — kuryerlarning qaytarish so'rovlari (maket `superadmin-mails-return`; admin, menejer va
@@ -525,7 +526,10 @@ const ReturnMails = ({ layout = "card" }: ReturnMailsProps) => {
                   <td className={cx(TD, CHECK_CELL)}>{rowCheckbox(item)}</td>
                   <td className={TD}>
                     <div className="whitespace-nowrap font-semibold text-text">{customerOf(item)}</div>
-                    <div className={cx(SUB, "whitespace-nowrap")}>{phoneOf(item)}</div>
+                    {/* Yorliqdagi raqam — posilkani so'rov bilan solishtirish uchun (staging 2026-12-20). */}
+                    <div className={cx(SUB, "whitespace-nowrap")}>
+                      {formatOrderIdRef(getReturnOrderId(item))} · {phoneOf(item)}
+                    </div>
                   </td>
                   <td className={TD}>
                     <div className="whitespace-nowrap">{item.district?.name || "—"}</div>
@@ -585,7 +589,9 @@ const ReturnMails = ({ layout = "card" }: ReturnMailsProps) => {
                     <span className="min-w-0 truncate font-semibold text-text">{customerOf(item)}</span>
                     <span className="whitespace-nowrap text-sm font-semibold text-text">{money(item.post_total_price)}</span>
                   </span>
-                  <span className={SUB}>{[phoneOf(item), area].filter(Boolean).join(" · ")}</span>
+                  <span className={SUB}>
+                    {[formatOrderIdRef(getReturnOrderId(item)), phoneOf(item), area].filter(Boolean).join(" · ")}
+                  </span>
                   <span className="flex flex-wrap gap-1.5">
                     {stateBadge(item)}
                     {destinationBadge(item)}

@@ -49,6 +49,16 @@ describe("readBackendRejection", () => {
     expect(result.orderIds).toEqual(["12", "13", "14"]);
   });
 
+  it("message dagi yorliq raqami «№EL-100012» — buyurtma id'siga aylanadi (2026-12-20)", () => {
+    const result = readBackendRejection(
+      rejection(403, {
+        message: "Boshqa viloyat buyurtmasi — kuryerga berilmaydi: №EL-100012, №EL-101261 va yana 3 ta",
+        data: { reason: "district_not_served_by_branch" },
+      }),
+    );
+    expect(result.orderIds).toEqual(["12", "1261"]);
+  });
+
   it("50 talik cheklov: details dagi 50 ta id saqlanadi, message dagi «va yana N ta» aralashmaydi", () => {
     const ids = Array.from({ length: 50 }, (_, index) => 100 + index);
     const message = `Buyurtma chiquvchi partiyada — kuryerga berilmaydi: ${ids.slice(0, 10).map((id) => `#${id}`).join(", ")} va yana 70 ta`;
