@@ -829,6 +829,117 @@ describe("FinanceHistoryDetailPopup — «Qayerdan» filial va karta (2026-11-14
     expect(within(dialog).queryByText("Qaysi kartaga", { selector: "dt" })).not.toBeInTheDocument();
   });
 
+  // (2026-12-21, Dilshod) «A marketga Humo kartadan 5 000 000 o'tkazdim — market tarixidagi −5 000 000 ni bosganda qaysi
+  // kartadan ekani ham chiqsin», «Superadmin bn admin ga ko'rinsin». Backend `card` + `card_leg` ni faqat SA/admin'ga
+  // beradi; yorliq `card_leg.operation_type` (HQ qatori yo'nalishi) dan.
+  const humo = {
+    id: "8",
+    name: "Humo",
+    is_default: false,
+    bank_name: "Kapitalbank",
+    card_network: "Humo",
+    last4: "4821",
+    holder_name: "Elchi MCHJ",
+  };
+
+  it.each(["superadmin", "admin"])(
+    "⭐ %s — market kassasidagi HQ to'lovi (chiqim): «Qaysi kartadan: Humo» (card_leg — HQ chiqim qatori)",
+    async (role) => {
+      detailState.result = {
+        data: {
+          data: {
+            id: "419",
+            amount: 5_000_000,
+            cashbox_id: "9",
+            cashbox: { id: "9", cashbox_type: "markets" },
+            source_user: { id: "629", name: "A market", role: "market" },
+            card: humo,
+            card_leg: { id: "418", operation_type: "expense" },
+          },
+        },
+        isLoading: false,
+        isError: false,
+      };
+      open(
+        {
+          id: "419",
+          amount: 5_000_000,
+          operation_type: "expense",
+          source_type: "market_payment",
+          cashbox_id: "9",
+          cashbox_type: "markets",
+          payment_method: "click",
+        },
+        role,
+      );
+
+      const dialog = await screen.findByRole("dialog", { name: "Chiqim operatsiyasi" });
+      const card = valueOf(dialog, "Qaysi kartadan");
+      expect(card).toHaveTextContent("Humo");
+      expect(card).toHaveTextContent("Kapitalbank · Humo · •••• 4821 · Elchi MCHJ");
+      expect(within(dialog).queryByText("Qaysi kartaga", { selector: "dt" })).not.toBeInTheDocument();
+    },
+  );
+
+  it("⭐ kuryer HQ kartasiga topshirgan: kuryer qatori CHIQIM, lekin karta pul TUSHGAN joy — «Qaysi kartaga» (card_leg income)", async () => {
+    detailState.result = {
+      data: {
+        data: {
+          id: "625",
+          amount: 300_000,
+          cashbox_id: "12",
+          cashbox: { id: "12", cashbox_type: "couriers" },
+          card: humo,
+          card_leg: { id: "626", operation_type: "income" },
+        },
+      },
+      isLoading: false,
+      isError: false,
+    };
+    open({
+      id: "625",
+      amount: 300_000,
+      operation_type: "expense",
+      source_type: "courier_payment",
+      cashbox_id: "12",
+      cashbox_type: "couriers",
+      payment_method: "click",
+    });
+
+    const dialog = await screen.findByRole("dialog", { name: "Chiqim operatsiyasi" });
+    expect(valueOf(dialog, "Qaysi kartaga")).toHaveTextContent("Humo");
+    expect(within(dialog).queryByText("Qaysi kartadan", { selector: "dt" })).not.toBeInTheDocument();
+  });
+
+  it("qaytarilgan market to'lovi (market kirim, HQ kirim): «Qaysi kartaga» — pul kartaga qaytgan", async () => {
+    detailState.result = {
+      data: {
+        data: {
+          id: "431",
+          amount: 5_000_000,
+          cashbox_id: "9",
+          cashbox: { id: "9", cashbox_type: "markets" },
+          card: humo,
+          card_leg: { id: "430", operation_type: "income" },
+        },
+      },
+      isLoading: false,
+      isError: false,
+    };
+    open({
+      id: "431",
+      amount: 5_000_000,
+      operation_type: "income",
+      source_type: "payment_reversal",
+      cashbox_id: "9",
+      cashbox_type: "markets",
+      payment_method: "click",
+    });
+
+    const dialog = await screen.findByRole("dialog", { name: "Kirim operatsiyasi" });
+    expect(valueOf(dialog, "Qaysi kartaga")).toHaveTextContent("Humo");
+  });
+
   // P0 63HO6cBU (ega 2026-11-17): filial kassasi bitta jami — filial oyog'ida karta va o'tkazma manbasi ma'nosiz. Backend
   // ularni olib tashlaydi; FE ham himoyalangan (eski / tuzatilmagan javob kelsa ham chizilmaydi).
   const cardBlock = {

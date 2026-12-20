@@ -121,6 +121,12 @@ export interface FinanceHistoryDetail {
   /** Karta to'lovida pul tushgan / chiqqan karta (MAIN / BRANCH kassada; `id: null` — Asosiy karta yozuvsiz). */
   card?: FinanceHistoryCard | null;
   /**
+   * (2026-12-21, Dilshod) Faqat superadmin / admin: kuryer / market qatoridagi `card` o'tkazmaning qaysi HQ (MAIN)
+   * qatoridan olingani — `operation_type` o'sha qator yo'nalishi (`expense` — «Qaysi kartadan», `income` — «Qaysi
+   * kartaga»). Boshqa qatorda `null`; boshqa rollarda va eski backendda kalit yo'q.
+   */
+  card_leg?: FinanceHistoryCardLeg | null;
+  /**
    * P0 63HO6cBU (BE PR-A): filial kassasi oyog'i (filial qatori yoki kuryer → filial to'lovining kuryer qatori). Filial
    * kassasi bitta jami — bunday qatorda karta va o'tkazma manbasi ma'nosiz (ko'rsatilmaydi).
    */
@@ -190,6 +196,12 @@ export interface FinanceHistoryCard {
   card_network?: string | null;
   last4?: string | null;
   holder_name?: string | null;
+}
+
+/** Kuryer / market qatoridagi karta olingan HQ qatori (`card_leg`). */
+export interface FinanceHistoryCardLeg {
+  id: string;
+  operation_type: "income" | "expense";
 }
 
 export interface FinanceHistoryDetailResponse {
