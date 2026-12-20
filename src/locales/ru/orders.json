@@ -31,6 +31,7 @@
     "cancelStage": {
       "label": "По этапу возврата",
       "all": "Все",
+      "onHand": "На руках",
       "courier": "У курьера",
       "in_transit": "В пути",
       "branch": "В филиале",

@@ -13,6 +13,12 @@ const CHIP =
 type CancelStageChipsProps = {
   value: CancelReturnStage | "";
   onChange: (stage: CancelReturnStage | "") => void;
+  /**
+   * Filial xodimi (menejer, registrator): bosqichsiz ro'yxat — HAMMASI emas, faqat qo'ldagi, qaytarish pochtasiga
+   * qo'shilmagan bekorlar (backend «bekor inventari», bir bosishda jo'natish ham shundan). «Barchasi» deyilsa
+   * kuryerdagi va yo'ldagilari yo'qolgandek ko'rinardi (staging sinovi P41, 2026-12-20).
+   */
+  onHandOnly?: boolean;
 };
 
 /**
@@ -22,7 +28,7 @@ type CancelStageChipsProps = {
  * (`status-counts` bosqich bo'yicha bermaydi) — sonsiz. Telefonda qator gorizontal suriladi (skroll chizig'i yashirin,
  * `OrderFilters` chiplaridek).
  */
-const CancelStageChips = ({ value, onChange }: CancelStageChipsProps) => {
+const CancelStageChips = ({ value, onChange, onHandOnly = false }: CancelStageChipsProps) => {
   const { t } = useTranslation("orders");
   const items: Array<CancelReturnStage | ""> = ["", ...CANCEL_RETURN_STAGE_ORDER];
   return (
@@ -41,7 +47,7 @@ const CancelStageChips = ({ value, onChange }: CancelStageChipsProps) => {
             className={CHIP}
             onClick={() => onChange(stage)}
           >
-            {t(`ordersList.cancelStage.${stage || "all"}`)}
+            {t(`ordersList.cancelStage.${stage || (onHandOnly ? "onHand" : "all")}`)}
           </Pressable>
         ))}
       </div>

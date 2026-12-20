@@ -31,6 +31,7 @@
     "cancelStage": {
       "label": "By return stage",
       "all": "All",
+      "onHand": "On hand",
       "courier": "With courier",
       "in_transit": "In transit",
       "branch": "At branch",
