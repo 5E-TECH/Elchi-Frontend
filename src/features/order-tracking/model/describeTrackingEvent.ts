@@ -210,7 +210,9 @@ const getNameForIdKey = (event: TrackingEvent, key: string, value: unknown, cont
   const nameKeys = ID_NAME_PREFIXES[prefix] ?? [`${prefix}_name`, `${prefix}Name`];
   for (const source of getEventSources(event)) {
     const name = readNameByKeys(source, nameKeys);
-    if (name) return name;
+    // Filial nomi «Urgut filiali (UR, ID: 12)» yoki olinmagan bo'lsa «branch ID: 12» bo'lib yozilgan — faqat nomi.
+    const label = prefix.includes("branch") ? (cleanBranchLabel(name) ?? "") : name;
+    if (label) return label;
   }
   return "";
 };
@@ -292,7 +294,8 @@ const getAdditionalDetails = (event: TrackingEvent, t: T, context?: TrackingCont
         (isRecord(value)
           ? asDisplayString(value.name ?? value.full_name ?? value.fullName ?? value.title ?? value.id)
           : asDisplayString(value));
-      const displayValue = rawValue && !resolvedValue ? formatMetadataValue(t, normalizedKey, rawValue) : rawValue;
+      const shownValue = normalizedKey.includes("branch") ? (cleanBranchLabel(rawValue) ?? "") : rawValue;
+      const displayValue = shownValue && !resolvedValue ? formatMetadataValue(t, normalizedKey, shownValue) : shownValue;
       if (!displayValue) continue;
 
       // Ombor e2e 2026-12-16: yorlig'i tarjima qilinmagan kalit (`tracking.field.*` da yo'q) ko'rsatilmaydi — xom

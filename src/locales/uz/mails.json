@@ -405,6 +405,7 @@
       "noOtherBranch": "Bu viloyatda boshqa faol filial yo'q."
     },
     "outgoingRefusedNote": "Bosh ofisga jo'natilgan — uni Bosh ofis qabul qiladi, sizda faqat ko'rish.",
+    "branchWaitingRefusedNote": "Filial hali qabul qilmagan — uni filial qabul qiladi, sizda faqat ko'rish.",
     "refusedAlertTitleHqReturned": "Bosh ofis qaytargan buyurtmalarning QR kodini skanerlang.",
     "refusedNoAccessTitle": "Bu pochtani siz qabul qila olmaysiz",
     "refusedNoAccessText": "Bekor pochtani filial menejeri qabul qiladi. Posilkalar kelgan bo'lsa, menejerga shu pochta raqamini ayting.",

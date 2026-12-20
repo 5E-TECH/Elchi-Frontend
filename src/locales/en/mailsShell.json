@@ -72,6 +72,7 @@
     "hint": "Mail returned by couriers. Open the mail and receive the orders by scanning them.",
     "hintHq": "Cancelled orders sent by branches and couriers. Open the mail and receive the orders by scanning them.",
     "hintSent": "Mail you sent to HQ — HQ does the receiving. Received mail stays here for 14 days.",
+    "hintBranches": "Mail couriers sent to a branch that the branch has not received yet — longest waiting first. The branch receives it.",
     "openStats": "Mail waiting to be received",
     "open": "Open refused mail {{id}}",
     "cardLabel": "Refused mail {{id}}, {{region}}, {{date}}, {{orders}}, {{amount}} — open",
@@ -86,7 +87,9 @@
       "incoming": "To receive",
       "incomingShort": "Incoming",
       "sent": "Sent to HQ",
-      "sentShort": "Sent"
+      "sentShort": "Sent",
+      "branches": "Waiting at branches",
+      "branchesShort": "At branches"
     },
     "status": {
       "branchReceived": "Received by the branch",
@@ -112,6 +115,8 @@
     },
     "empty": {
       "sentTitle": "Nothing has been sent to HQ",
+      "branchesTitle": "No mail is waiting at branches",
+      "branches": "Cancelled mail sent by a courier stays here until the branch receives it.",
       "courier": "When you send cancelled orders to the branch, the mail appears here. Mail the branch has received stays for 14 days, then moves to “Old”.",
       "courierHq": "When you send cancelled orders to HQ, the mail appears here. Mail HQ has received stays for 14 days, then moves to “Old”.",
       "incoming": "When a courier sends cancelled orders to the branch, the mail appears here.",

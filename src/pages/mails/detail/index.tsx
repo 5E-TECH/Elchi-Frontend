@@ -334,7 +334,10 @@ const MailDetailPage = () => {
     fromSearch?: string;
     fallbackRegionId?: string;
     fallbackRegionName?: string;
-    /** `outgoing` — filialim Bosh ofisga jo'natgan bekor pochta (ro'yxatdagi «Bosh ofisga jo'natilgan»): faqat ko'rish. */
+    /**
+     * `outgoing` — filialim Bosh ofisga jo'natgan bekor pochta (ro'yxatdagi «Bosh ofisga jo'natilgan»); `branches` —
+     * admin «Filiallarda kutmoqda»dan ochgan, filial qabul qiladigan pochta. Ikkalasi ham faqat ko'rish.
+     */
     direction?: string;
     /** Bosh ofis qaytargan bekor pochta: kuryeri yo'q — «Kuryerga qaytarish» taklif qilinmaydi. */
     returnedByHq?: boolean;
@@ -537,9 +540,12 @@ const MailDetailPage = () => {
     !isHqRefusedReceiver &&
     (navState?.direction === "outgoing" ||
       (postBranchId !== "" && viewerBranchId !== "" && postBranchId !== viewerBranchId));
-  /** Bekor pochtani jo'natgan odam ko'ryapti (kuryer yoki jo'natgan filial) — faqat o'qish. */
-  const isReadOnlyRefused = (isCourier && isRefusedDetail) || isOutgoingRefused;
-  const canReceiveRefusedPost = (isCourierLikeReceiver || isHqRefusedReceiver) && !isOutgoingRefused;
+  /** Admin «Filiallarda kutmoqda» ro'yxatidan ochdi (2026-12-20): posilkalar filialda — qabulni filial qiladi. */
+  const isBranchWaitingRefused = isEffectiveRefusedDetail && isHqRefusedReceiver && navState?.direction === "branches";
+  /** Bekor pochtani jo'natgan odam (kuryer yoki jo'natgan filial) yoki kuzatayotgan admin ko'ryapti — faqat o'qish. */
+  const isReadOnlyRefused = (isCourier && isRefusedDetail) || isOutgoingRefused || isBranchWaitingRefused;
+  const canReceiveRefusedPost =
+    (isCourierLikeReceiver || isHqRefusedReceiver) && !isOutgoingRefused && !isBranchWaitingRefused;
   const shouldReceiveCurrentPost = isEffectiveRefusedDetail ? canReceiveRefusedPost : receiveAccess.canReceive;
   /**
    * Filial menejeri: o'z filialiga jo'natilgan o'tkazma pochtasi (kuryersiz, `post.branch_id` — menejer filiali).
@@ -858,7 +864,7 @@ const MailDetailPage = () => {
 
   // ─── HQ: rad etilgan pochta → «Filialga qaytarish» ────────────────────────
   /** HQ qabul qiluvchisi rad etilgan pochtada: tanlanmaganlar pochtada qoladi, qaytarish — alohida amal. */
-  const isHqRefusedFlow = isEffectiveRefusedDetail && isHqRefusedReceiver && !isOldDetail;
+  const isHqRefusedFlow = isEffectiveRefusedDetail && isHqRefusedReceiver && !isOldDetail && !isBranchWaitingRefused;
   // Pochtaning o'zi: rad etilgan rejimda — yordamchi so'rovdan, holatsiz havolada — asosiy tafsilotdan.
   const refusedPostMeta = isRefusedDetail ? (refusedMetaResponse?.data?.post ?? null) : postMeta;
   const senderBranchId = toText(refusedPostMeta?.branch?.id);
@@ -1071,7 +1077,8 @@ const MailDetailPage = () => {
 
   // Ro'yxatdan kelingan bo'lsa — uning oxirgi holatiga (filtr, sahifa, skroll), aks holda tab manziliga.
   const handleBack = useCallback(() => {
-    const search = fromSearch || (navState?.direction === "outgoing" ? "?view=sent" : "");
+    const viewSearch: Record<string, string> = { outgoing: "?view=sent", branches: "?view=branches" };
+    const search = fromSearch || (viewSearch[navState?.direction ?? ""] ?? "");
     returnTo(`${getMailTabPath(normalizeMailTab(fromTab))}${search}`);
   }, [fromSearch, fromTab, navState?.direction, returnTo]);
 
@@ -2074,7 +2081,7 @@ const MailDetailPage = () => {
       : [mailNumber, ordersCountText]
   ).filter((part): part is string => Boolean(part));
   const showStatusBadge = !isCourier && headerStatus !== null;
-  const showReadOnlyBadge = !isCourier && (isOldDetail || isOutgoingRefused);
+  const showReadOnlyBadge = !isCourier && (isOldDetail || isReadOnlyRefused);
 
   // ─── Rejimlar (maket) ─────────────────────────────────────────────────────
   const isManager = role === "manager";
@@ -2425,7 +2432,13 @@ const MailDetailPage = () => {
             <>
               <Info aria-hidden="true" size={16} className="shrink-0 text-text-subtle" />
               <span className="min-w-0">
-                {t(isOutgoingRefused ? "detailPage.outgoingRefusedNote" : "detailPage.courierRefusedNote")}
+                {t(
+                  isOutgoingRefused
+                    ? "detailPage.outgoingRefusedNote"
+                    : isBranchWaitingRefused
+                      ? "detailPage.branchWaitingRefusedNote"
+                      : "detailPage.courierRefusedNote",
+                )}
               </span>
             </>
           ) : requestedOrders.length > 0 ? (

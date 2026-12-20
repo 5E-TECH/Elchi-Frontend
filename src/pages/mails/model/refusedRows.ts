@@ -6,9 +6,9 @@ import { isClosedMail, toMailListRow, type MailListRow } from "./mailsLists";
 
 /**
  * Bekor pochta qatorini kim ko'ryapti: kuryer — o'zi jo'natganlari, `incoming` — menga qabulga kelganlari (filial,
- * Bosh ofis), `outgoing` — filialim Bosh ofisga jo'natganlari.
+ * Bosh ofis), `outgoing` — filialim Bosh ofisga jo'natganlari, `branches` — admin: filiallar hali qabul qilmaganlari.
  */
-export type RefusedAudience = "courier" | "incoming" | "outgoing";
+export type RefusedAudience = "courier" | "incoming" | "outgoing" | "branches";
 
 const DAY_MS = 86_400_000;
 
@@ -71,7 +71,7 @@ const statusOf = (
     const key = unreceivedIds(mail).length > 0 ? "noneReceived" : "allReturned";
     return { tone: "warning", label: t(`mailsShell:refused.status.${key}`) };
   }
-  if (audience === "outgoing") {
+  if (audience === "outgoing" || audience === "branches") {
     return closed
       ? { tone: "success", label: t("mailsShell:refused.status.hqReceived") }
       : { tone: "warning", label: t("mailsShell:refused.status.hqWaiting") };
@@ -112,7 +112,9 @@ export const toRefusedRow = (
           },
         ]),
   ];
-  const sender = { branch: mail.sender?.branch?.name?.trim() || null, name: mail.sender?.name?.trim() || null };
+  // Admin uchun muhimi — pochta QAYSI filialda kutayotgani (jo'natuvchining filiali emas: Bosh ofis qaytargani ham bor).
+  const branch = audience === "branches" ? mail.destination_branch : mail.sender?.branch;
+  const sender = { branch: branch?.name?.trim() || null, name: mail.sender?.name?.trim() || null };
   return {
     ...toMailListRow(mail, {
       status: statusOf(mail, audience, toHq, t),

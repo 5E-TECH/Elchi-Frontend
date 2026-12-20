@@ -688,6 +688,17 @@ describe("MailDetailPage — filial: kuryerning bekor pochtasi", () => {
     ).toBeInTheDocument();
   });
 
+  it("⭐ admin «Filiallarda kutmoqda»dan ochsa — faqat ko'rish: filial o'rniga qabul qilib yubormaydi", () => {
+    setup(["101", "102"]);
+    renderPage("admin", "HQ", { direction: "branches" });
+
+    expect(screen.queryByRole("button", { name: /Pochtani qabul qilish|Hech biri kelmadi|Filialga qaytarish/ })).toBeNull();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(
+      screen.getByText("Filial hali qabul qilmagan — uni filial qabul qiladi, sizda faqat ko'rish."),
+    ).toBeInTheDocument();
+  });
+
   it("⭐ bo'sh pochta — begona buyurtmalar emas, sababi va «Ro'yxatga qaytish»", async () => {
     const user = userEvent.setup();
     setup([]);
