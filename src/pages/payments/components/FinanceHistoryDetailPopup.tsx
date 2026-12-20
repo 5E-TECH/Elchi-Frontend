@@ -394,6 +394,9 @@ const FinanceHistoryDetailPopup = memo(({ row, onClose, hideCashboxType = false,
   const transferUserPhone = transferUser?.phone_number?.trim() || transferUser?.phone?.trim() || "";
   // Karta to'lovi: pul qaysi kartaga tushdi / qaysi kartadan chiqdi (MAIN / BRANCH kassa, backend `card`).
   const card = hidesCardDetails ? null : (detail?.card ?? null);
+  // (2026-12-21) Kuryer / market qatorida karta o'tkazmaning HQ qatoridan (`card_leg`, faqat SA/admin) — yorliq o'sha
+  // qator yo'nalishidan: kuryer qatori chiqim, lekin pul HQ kartasiga TUSHGAN («Qaysi kartaga»).
+  const cardDirection = detail?.card_leg?.operation_type ?? direction;
   const cardName = card ? (card.is_default ? t("mainCard") : card.name?.trim() || `#${card.id ?? ""}`) : "";
   const cardMeta = card
     ? [card.bank_name?.trim(), card.card_network?.trim(), card.last4 ? `•••• ${card.last4}` : null, card.holder_name?.trim()]
@@ -615,7 +618,7 @@ const FinanceHistoryDetailPopup = memo(({ row, onClose, hideCashboxType = false,
           : null}
         {cardName
           ? kvRow(
-              t(direction === "expense" ? "v2HistoryDetail.fromCard" : "v2HistoryDetail.toCard"),
+              t(cardDirection === "expense" ? "v2HistoryDetail.fromCard" : "v2HistoryDetail.toCard"),
               <span data-history-card="">
                 <span className="block">{cardName}</span>
                 {cardMeta ? (
