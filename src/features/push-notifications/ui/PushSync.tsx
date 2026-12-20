@@ -36,7 +36,7 @@ interface PushPayload {
 
 type WorkerMessage =
   | { type: "elchi:push"; payload?: PushPayload; shown?: boolean }
-  | { type: "elchi:open"; link?: string | null; id?: string }
+  | { type: "elchi:open"; link?: string | null; id?: string; priority?: NotificationPriority | null }
   | { type: "elchi:push-subscription-changed" };
 
 const PushSync = () => {

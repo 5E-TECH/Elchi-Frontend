@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../../test/test-utils";
 import type { AppSettings } from "../../../entities/settings";
 import { markNotificationShown, resetShownNotifications, wasNotificationShown } from "../../../entities/notification-inbox/lib/shownToasts";
+import { queryKeys } from "../../../shared/config/queryKeys";
 import { readPushChoice, writePushChoice } from "../lib/deviceChoice";
 import { installPushEnv, uninstallPushEnv } from "../test/pushEnv";
 import PushPermissionButton from "./PushPermissionButton";
@@ -372,6 +373,17 @@ describe("PushSync — Service Worker xabarlari", () => {
     expect(port.postMessage).toHaveBeenCalledWith({ ok: true });
     await waitFor(() => expect(screen.getByTestId("path")).toHaveTextContent("/orders/7"));
     expect(api.patch).toHaveBeenCalledWith("notifications/inbox/7/read", { read: true });
+  });
+
+  it("⭐ muhim tizim bildirishnomasi bosildi — server javobini kutmasdan ikkala son ham kamayadi", async () => {
+    const env = installPushEnv();
+    api.patch.mockReturnValue(new Promise(() => undefined));
+    const { queryClient } = renderWithProviders(<PushSync />, { preloadedState: loggedIn });
+    queryClient.setQueryData(queryKeys.notificationsInbox.unreadCount, { unread: 4, important_unread: 2 });
+    act(() => env.emitMessage({ type: "elchi:open", link: "/inbox", id: "7", priority: "high" }, { postMessage: vi.fn() }));
+    await waitFor(() =>
+      expect(queryClient.getQueryData(queryKeys.notificationsInbox.unreadCount)).toEqual({ unread: 3, important_unread: 1 }),
+    );
   });
 
   it("kirilmagan tab bosishga javob bermaydi — sahifani SW o'zi ochadi", () => {
