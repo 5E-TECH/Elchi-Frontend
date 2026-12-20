@@ -265,10 +265,10 @@ describe("vOczoOUE 2-bosqich — joy qatori backend `cancel_return` dan, «N kun
     cancel_return: { stage: "hq", place_type: "HQ", place_name: "Toshkent HQ", received_at: daysAgo(days) },
     ...extra,
   });
-  const renderPlace = (order: unknown, withHandoverFlags = false) =>
+  const renderPlace = (order: unknown, withNotified = false) =>
     render(
       <I18nextProvider i18n={i18n}>
-        <OrderReturnPlace order={order} withHandoverFlags={withHandoverFlags} />
+        <OrderReturnPlace order={order} withNotified={withNotified} />
       </I18nextProvider>,
     );
 
@@ -301,25 +301,23 @@ describe("vOczoOUE 2-bosqich — joy qatori backend `cancel_return` dan, «N kun
     expect(place).toHaveTextContent(/^Samarqand filiali · 03\.10\.2026, \d\d:\d\d · Parol orqali$/);
   });
 
-  it("xodim ro'yxatida: «Eskalatsiya» (qizil) va «Marketga eslatildi (sana)»", () => {
-    renderPlace(
+  it("⭐ xodim ro'yxatida «Marketga eslatildi (sana)»; «Eskalatsiya» yo'q — eski belgi serverdan kelsa ham (ega 2026-12-20)", () => {
+    const { container } = renderPlace(
       hqOrder(8, { handover_notified_at: "2026-10-21T10:05:00+05:00", handover_escalated_at: "2026-10-25T10:05:00+05:00" }),
       true,
     );
-    const badge = screen.getByTestId("cancel-return-escalated");
-    expect(badge).toHaveTextContent("Eskalatsiya");
-    expect(classesOf(badge.className)).toEqual(expect.arrayContaining(classesOf(TONE_SOFT.danger)));
     expect(screen.getByTestId("cancel-return-notified")).toHaveTextContent("Marketga eslatildi (21.10.2026)");
+    expect(screen.getByTestId("cancel-return-age").dataset.level).toBe("alert");
+    expect(container).toHaveTextContent(/^Toshkent HQ · 8 kun\s*Marketga eslatildi \(21\.10\.2026\)$/);
   });
 
-  it("market tomonida (`withHandoverFlags` yo'q) va filial/HQ'dan boshqa bosqichda — BG7 belgilari yo'q", () => {
-    const flags = { handover_notified_at: "2026-10-21T10:05:00+05:00", handover_escalated_at: "2026-10-25T10:05:00+05:00" };
-    renderPlace(hqOrder(8, flags));
-    expect(screen.queryByTestId("cancel-return-escalated")).toBeNull();
+  it("market tomonida (`withNotified` yo'q) va filial/HQ'dan boshqa bosqichda — «Marketga eslatildi» yo'q", () => {
+    const notified = { handover_notified_at: "2026-10-21T10:05:00+05:00" };
+    renderPlace(hqOrder(8, notified));
     expect(screen.queryByTestId("cancel-return-notified")).toBeNull();
     cleanup();
-    renderPlace({ status: "returned_to_market", cancel_return: { stage: "market", place_name: "Toshkent HQ" }, ...flags }, true);
-    expect(screen.queryByTestId("cancel-return-escalated")).toBeNull();
+    renderPlace({ status: "returned_to_market", cancel_return: { stage: "market", place_name: "Toshkent HQ" }, ...notified }, true);
+    expect(screen.queryByTestId("cancel-return-notified")).toBeNull();
   });
 });
 

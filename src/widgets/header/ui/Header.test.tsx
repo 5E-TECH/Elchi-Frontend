@@ -298,13 +298,91 @@ describe("Header notifications bell", () => {
     expect(bell).toHaveAttribute("aria-expanded", "true");
     const list = await within(panel).findByRole("list", { name: "So'nggi bildirishnomalar" });
     expect(within(list).getAllByRole("listitem")).toHaveLength(3);
-    expect(within(list).getByText("Muhim")).toBeInTheDocument();
+    expect(within(list).getByText("Shoshilinch")).toBeInTheDocument();
     expect(within(list).getAllByText("O'qilmagan:")).toHaveLength(2);
     expect(within(panel).getByRole("link", { name: /Barchasini ko'rish/ })).toHaveAttribute("href", "/inbox");
 
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog", { name: "Bildirishnomalar" })).not.toBeInTheDocument();
     expect(bell).toHaveFocus();
+  });
+
+  describe("2026-12-20: muhimlar tepada", () => {
+    const importantCalls = () =>
+      mocks.get.mock.calls.filter(
+        ([url, config]) => url === "notifications/inbox" && (config as { params?: { important?: boolean } })?.params?.important,
+      );
+    /** Yangi backend: sanoqda `important_unread`, ro'yxatda `important=true` filtri. */
+    const mockImportant = ({ items, count = items.length, fail = false }: { items: unknown[]; count?: number; fail?: boolean }) => {
+      const base = mocks.get.getMockImplementation()!;
+      mocks.get.mockImplementation(async (url: string, ...rest: unknown[]) => {
+        if (url === "notifications/inbox/unread-count") return envelope({ unread: mocks.unread, important_unread: count });
+        if (url === "notifications/inbox" && (rest[0] as { params?: { important?: boolean } })?.params?.important) {
+          if (fail) throw Object.assign(new Error("400"), { response: { status: 400 } });
+          return envelope({ items, unread: mocks.unread, meta: { page: 1, limit: 3, total: count, totalPages: 1 } });
+        }
+        return base(url, ...(rest as []));
+      });
+    };
+    const openPanel = async (name: string | RegExp) => {
+      await userEvent.click(await screen.findByRole("button", { name }));
+      return screen.getByRole("dialog", { name: "Bildirishnomalar" });
+    };
+
+    it("⭐ 1 ta muhim, 50 ta oddiy — muhimi panelda birinchi, so'nggilari ostida", async () => {
+      mocks.unread = 51;
+      mocks.inbox = ["1", "2", "3", "4", "5"].map((id) => notification(id));
+      mockImportant({ items: [notification("old", { priority: "high" })] });
+      renderHeader();
+      const panel = await openPanel("Bildirishnomalar, 51 ta yangi");
+      const important = await within(panel).findByRole("list", { name: "Muhim · 1 ta o'qilmagan" });
+      expect(within(important).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/orders/old"]);
+      const latest = within(panel).getByRole("list", { name: "So'nggi bildirishnomalar" });
+      expect(within(latest).getAllByRole("link")).toHaveLength(5);
+      expect(within(panel).getAllByRole("list")).toEqual([important, latest]);
+      expect(importantCalls()[0][1]).toMatchObject({ params: { important: true, is_read: false, page: 1, limit: 3 } });
+    });
+
+    it("muhimi so'nggilar orasida ham bo'lsa — takrorlanmaydi; o'qilsa guruhdan chiqadi va son kamayadi", async () => {
+      mocks.unread = 2;
+      const important = notification("7", { priority: "critical", link: null });
+      mocks.inbox = [important, notification("8")];
+      mockImportant({ items: [important] });
+      mocks.patch.mockReturnValue(new Promise(() => undefined));
+      renderHeader();
+      const panel = await openPanel("Bildirishnomalar, 2 ta yangi");
+      await within(panel).findByRole("list", { name: "Muhim · 1 ta o'qilmagan" });
+      expect(within(panel).getAllByText("Xabar 7")).toHaveLength(1);
+
+      // Javob hali kelmagan — sonlar darhol o'zgaradi.
+      await userEvent.click(within(panel).getByText("Xabar 7"));
+      const bell = await screen.findByRole("button", { name: "Bildirishnomalar, 1 ta yangi" });
+      if (bell.getAttribute("aria-expanded") === "false") await userEvent.click(bell);
+      const after = screen.getByRole("dialog", { name: "Bildirishnomalar" });
+      expect(within(after).queryByRole("heading", { name: /Muhim/ })).not.toBeInTheDocument();
+      expect(within(after).getByRole("list", { name: "So'nggi bildirishnomalar" })).toHaveTextContent("Xabar 7");
+    });
+
+    it("eski backend (`important_unread` yo'q) yoki muhimi yo'q — eski ko'rinish, ortiqcha so'rov ketmaydi", async () => {
+      mocks.unread = 1;
+      mocks.inbox = [notification("1", { priority: "high" })];
+      renderHeader();
+      const panel = await openPanel("Bildirishnomalar, 1 ta yangi");
+      expect(await within(panel).findAllByRole("list")).toHaveLength(1);
+      expect(within(panel).queryByRole("heading", { name: /Muhim/ })).not.toBeInTheDocument();
+      expect(importantCalls()).toHaveLength(0);
+    });
+
+    it("muhimlar so'rovi yiqilsa — so'nggi bildirishnomalar baribir ko'rinadi, xato xabari yo'q", async () => {
+      mocks.unread = 2;
+      mocks.inbox = [notification("1"), notification("2")];
+      mockImportant({ items: [], count: 1, fail: true });
+      renderHeader();
+      const panel = await openPanel("Bildirishnomalar, 2 ta yangi");
+      const list = await within(panel).findByRole("list", { name: "So'nggi bildirishnomalar" });
+      expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+      expect(within(panel).queryByRole("alert")).not.toBeInTheDocument();
+    });
   });
 
   it("marks a notification read and follows its link", async () => {

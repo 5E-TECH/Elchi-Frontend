@@ -8,6 +8,7 @@ import { loginSuccess, logout } from "../../entities/user/model/slice";
 import { queryKeys } from "../../shared/config/queryKeys";
 import { BASE_URL } from "../../shared/const";
 import { notify, toastStore } from "../../shared/lib/notify";
+import { markNotificationShown, resetShownNotifications } from "../../entities/notification-inbox/lib/shownToasts";
 import {
   isRealtimeConnected,
   OFFLINE_POLL_MS,
@@ -66,6 +67,14 @@ const socketMock = vi.hoisted(() => {
 
 vi.mock("socket.io-client", () => ({ io: socketMock.io }));
 
+/** «Ochish» xabarni o'qilgan deb belgilaydi — serverga haqiqiy so'rov ketmaydi. */
+const markReadRequest = vi.hoisted(() => vi.fn());
+vi.mock("../../shared/api/instance", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../shared/api/instance")>();
+  vi.spyOn(actual.api, "patch").mockImplementation(markReadRequest);
+  return actual;
+});
+
 const authState = (token: string | null) => ({
   user: {
     user: null,
@@ -85,13 +94,15 @@ const AiAssistantProbe = () => {
   return <div>{`ai-sahifasi ${search}`}</div>;
 };
 
+const InboxProbe = () => <div>{`inbox-sahifasi ${useLocation().search}`.trim()}</div>;
+
 const renderSync = (token: string | null = "tok-1") =>
   renderWithProviders(
     <>
       <RealtimeSync />
       <Routes>
         <Route path="/orders/:id" element={<div>buyurtma-sahifasi</div>} />
-        <Route path="/inbox" element={<div>inbox-sahifasi</div>} />
+        <Route path="/inbox" element={<InboxProbe />} />
         <Route path="/ai-assistant" element={<AiAssistantProbe />} />
         <Route path="*" element={null} />
       </Routes>
@@ -106,6 +117,8 @@ describe("RealtimeSync — jonli bildirishnomalar (uRkw6lk0)", () => {
     socketMock.state.sockets.length = 0;
     visibility = "visible";
     Object.defineProperty(document, "visibilityState", { configurable: true, get: () => visibility });
+    resetShownNotifications();
+    markReadRequest.mockReset().mockResolvedValue({ data: {} });
   });
 
   afterEach(() => {
@@ -148,6 +161,68 @@ describe("RealtimeSync — jonli bildirishnomalar (uRkw6lk0)", () => {
     expect(screen.getByText("Buyurtma · №10225 · Baraka Shop")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Ochish" }));
     expect(await screen.findByText("buyurtma-sahifasi")).toBeInTheDocument();
+    expect(markReadRequest).toHaveBeenCalledWith("notifications/inbox/n-77/read", { read: true });
+  });
+
+  describe("2026-12-20: muhimlik va push bilan takror", () => {
+    const NOTE = { id: "p-1", title: "To'lov keldi", body: "Baraka Shop", category: "finance", link: "/inbox" };
+    const openToasts = () => toastStore.getSnapshot().filter((toast) => !toast.closing);
+    const ready = () => waitFor(() => expect(socketMock.state.sockets).toHaveLength(1));
+    /** Yig'ish oynasi (400 ms) tugadi — xabar chiqmaganini tekshirish uchun. */
+    const flushed = () => act(() => new Promise((resolve) => setTimeout(resolve, 450)));
+
+    it("⭐ past muhimlikdagi (`low`) qator — xabar yo'q, ro'yxat va sanoq yangilanadi", async () => {
+      const { queryClient } = renderSync();
+      const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+      await ready();
+      invalidate.mockClear();
+      act(() => lastSocket().fire("notification:new", { ...NOTE, priority: "low" }));
+      await flushed();
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.notificationsInbox.all });
+      expect(openToasts()).toEqual([]);
+    });
+
+    it("⭐ muhim qator «N ta yangi»ga qo'shilmaydi — alohida sariq xabar", async () => {
+      renderSync();
+      await ready();
+      act(() => {
+        for (const id of ["o-1", "o-2", "o-3"]) lastSocket().fire("notification:new", { ...NOTE, id, title: id, priority: "normal" });
+        lastSocket().fire("notification:new", { ...NOTE, id: "h-1", title: "Kassa to'lovi qaytarildi", priority: "high" });
+      });
+      expect(await screen.findByText("3 ta yangi bildirishnoma")).toBeInTheDocument();
+      expect(screen.getByText("Kassa to'lovi qaytarildi")).toBeInTheDocument();
+      expect(openToasts()).toEqual(
+        expect.arrayContaining([expect.objectContaining({ id: "elchi-push-h-1", tone: "warning" })]),
+      );
+      expect(openToasts()).toHaveLength(2);
+    });
+
+    it("bir nechta muhim — bitta «N ta muhim bildirishnoma»; «Ochish» — o'qilmagan muhimlar", async () => {
+      const user = userEvent.setup();
+      renderSync();
+      await ready();
+      act(() => {
+        lastSocket().fire("notification:new", { ...NOTE, id: "h-1", title: "Birinchi", priority: "high" });
+        lastSocket().fire("notification:new", { ...NOTE, id: "h-2", title: "Ikkinchi", priority: "critical" });
+      });
+      expect(await screen.findByText("2 ta muhim bildirishnoma")).toBeInTheDocument();
+      expect(openToasts()).toEqual([expect.objectContaining({ id: "elchi-realtime-important", tone: "warning" })]);
+      await user.click(screen.getByRole("button", { name: "Ochish" }));
+      expect(await screen.findByText("inbox-sahifasi ?important=1&unread=1")).toBeInTheDocument();
+    });
+
+    it("⭐ push shu xabarni ko'rsatgan — socket takror xabar chiqarmaydi; matni yangilangan qator chiqadi", async () => {
+      renderSync();
+      await ready();
+      markNotificationShown(NOTE);
+      act(() => lastSocket().fire("notification:new", NOTE));
+      await flushed();
+      expect(openToasts()).toEqual([]);
+
+      // Guruhlangan qator (kunlik jamlanma) ayni `id` bilan yangi matnda qayta keladi.
+      act(() => lastSocket().fire("notification:new", { ...NOTE, body: "Yana 2 ta" }));
+      expect(await screen.findByText("Moliya · Yana 2 ta")).toBeInTheDocument();
+    });
   });
 
   it("bir vaqtda ko'p xabar (ketma-ket holatlar) — bitta yangilash so'rovi va bitta «N ta yangi bildirishnoma»", async () => {
@@ -353,6 +428,14 @@ describe("RealtimeSync — jonli bildirishnomalar (uRkw6lk0)", () => {
       expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.aiAdvisor.alertLists, refetchType: "active" });
       expect(invalidate).toHaveBeenCalledTimes(3);
       expect(screen.queryByRole("region", { name: "Bildirishnomalar" })).not.toBeInTheDocument();
+    });
+
+    it("push tizim bildirishnomasini ko'rsatgan bo'lsa ham jiddiy ogohlantirish chiqadi (yopilguncha turishi shart)", async () => {
+      renderSync();
+      await waitFor(() => expect(socketMock.state.sockets).toHaveLength(1));
+      markNotificationShown(ADVISOR_ROW);
+      act(() => lastSocket().fire("notification:new", ADVISOR_ROW));
+      expect(await screen.findByText("Jiddiy ogohlantirish")).toBeInTheDocument();
     });
 
     it("boshqa xabarlar bilan birga — jiddiy ogohlantirish «N ta yangi»ga qo'shilmaydi, alohida turadi", async () => {

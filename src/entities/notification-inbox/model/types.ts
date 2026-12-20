@@ -15,6 +15,10 @@ export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
 export const NOTIFICATION_PRIORITIES = ["low", "normal", "high", "critical"] as const;
 export type NotificationPriority = (typeof NOTIFICATION_PRIORITIES)[number];
 
+/** «Muhim» — critical + high: backend `important=true` filtri va `important_unread` sanog'i bilan bir xil. */
+export const isImportantPriority = (priority: NotificationPriority | null | undefined): boolean =>
+  priority === "critical" || priority === "high";
+
 export interface InboxNotification {
   id: string;
   /** Fine-grained event key, convention `{domain}.{event}` e.g. `order.sold`. */
@@ -51,6 +55,13 @@ export interface InboxCounts {
   categories: Record<NotificationCategory, { total: number; unread: number }>;
   unread: number;
   important_unread: number;
+}
+
+/** Qo'ng'iroqcha sanog'i (`GET inbox/unread-count`). */
+export interface InboxUnread {
+  unread: number;
+  /** O'qilmaganlardan muhimlari; eski backend bermaydi — `null` (qo'ng'iroqcha eski ko'rinishda). */
+  important_unread: number | null;
 }
 
 export interface InboxListResult {

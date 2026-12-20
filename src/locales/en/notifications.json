@@ -45,8 +45,8 @@
   "priority": {
     "low": "Low",
     "normal": "Normal",
-    "high": "High",
-    "critical": "Critical"
+    "high": "Important",
+    "critical": "Urgent"
   },
   "inboxTitle": "Notifications",
   "inboxDescription": "Notifications you have received",
@@ -65,7 +65,9 @@
     "listLabel": "Notification list",
     "actions": "Notification actions",
     "unreadPrefix": "Unread: ",
-    "pagination": "{{from}}–{{to}} of {{total}} notifications"
+    "pagination": "{{from}}–{{to}} of {{total}} notifications",
+    "importantUnread": "Unread important: {{count}}",
+    "importantShow": "Show"
   },
   "dispatch": {
     "pageDescription": "Notification to users of the system and to customers",
@@ -356,6 +358,7 @@
   },
   "realtime": {
     "manyNew": "{{count}} new notifications",
+    "manyImportant": "{{count}} important notifications",
     "shiftAutoClosed": "Shift closed automatically — {{time}}",
     "shiftAutoOpened": "Shift opened automatically — {{time}}"
   },

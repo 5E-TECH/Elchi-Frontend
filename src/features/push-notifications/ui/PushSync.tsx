@@ -2,7 +2,8 @@ import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { toInAppLink } from "../../../entities/notification-inbox";
+import { toInAppLink, type NotificationPriority } from "../../../entities/notification-inbox";
+import { markNotificationShown, wasNotificationShown } from "../../../entities/notification-inbox/lib/shownToasts";
 // Aniq fayldan (barrel emas): bu komponent boshlang'ich faylda.
 import { useMarkInboxRead } from "../../notification-inbox/api/useInboxMutations";
 import { queryKeys } from "../../../shared/config/queryKeys";
@@ -18,7 +19,8 @@ import { usePushDevice } from "../model/pushDevice";
  *   tanlov yoki brauzer ruxsati o'zgarsa, brauzer obunani almashtirsa — qayta tekshiradi.
  * - `elchi:push` → qo'ng'iroqcha va quti darhol yangilanadi. Tizim bildirishnomasi ko'rsatilmagan bo'lsa
  *   (`shown: false` — foydalanuvchi shu tabda ishlayapti) ilova ichida toast chiqadi; ko'rsatilgan bo'lsa toast yo'q,
- *   bir xabar ikki marta chiqmasin.
+ *   bir xabar ikki marta chiqmasin. Jonli kanal (`RealtimeSync`) shu xabarni allaqachon ko'rsatgan bo'lsa ham toast
+ *   yo'q (umumiy ro'yxat — `shownToasts`). Past muhimlikdagi (`low`) xabar toast bermaydi.
  * - `elchi:open` → tizim bildirishnomasi bosildi: ilova qayta yuklanmasdan kerakli sahifaga o'tadi, xabar o'qilgan
  *   bo'ladi. Javob (`ports[0]`) bo'lmasa SW sahifani o'zi ochadi.
  */
@@ -29,6 +31,7 @@ interface PushPayload {
   link?: string | null;
   id?: string;
   tag?: string | null;
+  priority?: NotificationPriority | null;
 }
 
 type WorkerMessage =
@@ -46,8 +49,8 @@ const PushSync = () => {
 
   useEffect(() => {
     if (!isPushSupported()) return;
-    const open = (link: string | null | undefined, id: string | undefined) => {
-      if (id) markRead({ id, read: true });
+    const open = ({ link, id, priority }: Pick<PushPayload, "link" | "id" | "priority">) => {
+      if (id) markRead({ id, read: true, priority: priority ?? undefined });
       navigate(toInAppLink(link));
     };
     const onMessage = (event: MessageEvent) => {
@@ -55,20 +58,28 @@ const PushSync = () => {
       if (message?.type === "elchi:push") {
         void queryClient.invalidateQueries({ queryKey: queryKeys.notificationsInbox.all });
         const payload = message.payload ?? {};
-        if (payload.title && !message.shown && document.visibilityState === "visible") {
+        if (message.shown) {
+          markNotificationShown(payload);
+        } else if (
+          payload.title &&
+          payload.priority !== "low" &&
+          document.visibilityState === "visible" &&
+          !wasNotificationShown(payload)
+        ) {
+          markNotificationShown(payload);
           // Bir xil `id` — qayta kelgan push yangi xabar qo'shmaydi, borini yangilaydi.
           notify.info(payload.title, {
             id: `elchi-push-${payload.id ?? payload.tag ?? payload.title}`,
             description: payload.body || undefined,
             duration: 6000,
-            action: { label: t("push.toastOpen"), onClick: () => open(payload.link, payload.id) },
+            action: { label: t("push.toastOpen"), onClick: () => open(payload) },
           });
         }
       }
       // Kirilmagan tab javob bermaydi — SW sahifani to'liq ochadi, sessiya o'zi tiklanadi.
       if (message?.type === "elchi:open" && userId) {
         event.ports[0]?.postMessage({ ok: true });
-        open(message.link, message.id);
+        open(message);
       }
       if (message?.type === "elchi:push-subscription-changed") refresh();
     };

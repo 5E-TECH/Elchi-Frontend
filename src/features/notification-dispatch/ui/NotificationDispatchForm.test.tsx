@@ -330,7 +330,7 @@ describe("NotificationDispatchForm — channels, preview, confirm", () => {
     renderForm();
 
     await fillContent(user, "Yangi tarif", "1-oktabrdan");
-    await pickOption(user, screen.getByRole("combobox", { name: "Muhimlik" }), "Yuqori");
+    await pickOption(user, screen.getByRole("combobox", { name: "Muhimlik" }), "Muhim");
 
     expect(screen.getByTestId("preview-card")).toHaveTextContent(
       "Yangi tarif|1-oktabrdan|system|high",

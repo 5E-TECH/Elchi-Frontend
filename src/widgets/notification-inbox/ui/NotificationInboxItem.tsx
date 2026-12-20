@@ -16,7 +16,12 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { toInAppLink, type InboxNotification, type NotificationCategory } from "../../../entities/notification-inbox";
+import {
+  isImportantPriority,
+  toInAppLink,
+  type InboxNotification,
+  type NotificationCategory,
+} from "../../../entities/notification-inbox";
 import { useDeleteInboxNotification, useMarkInboxRead } from "../../../features/notification-inbox";
 import { cx } from "../../../shared/lib/cx";
 import { formatDateTimeLocalized } from "../../../shared/lib/formatDateTime";
@@ -51,7 +56,7 @@ const STAT_ICON =
 
 /**
  * BILDIRISHNOMA QATORI — maket `common-inbox` (`.el-list-item`): o'qilmagan nuqta (`info`), kategoriya ikonkasi
- * (telefonda yo'q), sarlavha (o'qilmagan — qalin) + muhimlik badge'i («Muhim» danger = critical, «Yuqori»
+ * (telefonda yo'q), sarlavha (o'qilmagan — qalin) + muhimlik badge'i («Shoshilinch» danger = critical, «Muhim»
  * warning = high), matn, «<Kategoriya> · <vaqt>»; o'ngda «O'qilgan deb belgilash» (faqat o'qilmaganda, desktop)
  * va «…» menyusi («O'qilgan/O'qilmagan deb belgilash», «O'chirish» — tasdiq bilan).
  *
@@ -66,7 +71,7 @@ const NotificationInboxItem = ({ notification, preview = false }: NotificationIn
 
   const isUnread = !notification.is_read;
   const Icon = CATEGORY_ICON[notification.category] ?? Bell;
-  const important = notification.priority === "critical" || notification.priority === "high";
+  const important = isImportantPriority(notification.priority);
 
   const handleToggleRead = async () => {
     try {

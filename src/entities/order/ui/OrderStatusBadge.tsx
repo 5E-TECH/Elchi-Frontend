@@ -1,13 +1,12 @@
-import { ShieldAlert, TriangleAlert } from "lucide-react";
+import { TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cx } from "../../../shared/lib/cx";
 import { formatDateLocalized } from "../../../shared/lib/formatDateTime";
-import { Badge } from "../../../shared/ui/primitives/Badge";
 import { StatusBadge, type StatusBadgeProps } from "../../../shared/ui/primitives/StatusBadge";
 import {
   cancelStageMetaFor,
   isReturnedToWarehouseStatus,
-  readCancelHandoverFlags,
+  readCancelHandoverNotifiedAt,
   RETURNED_TO_WAREHOUSE,
   resolveCancelReturnPlace,
   resolveCancelReturnStage,
@@ -151,32 +150,28 @@ const CancelReturnAge = ({ text, level }: { text: string; level: CancelReturnAge
  * alohida qator. Ma'lumot yo'q bo'lsa — hech narsa chizilmaydi. Joy, «N kun» (3/7 kunda ogohlantirish) va
  * «Marketga topshirildi» vaqti + usuli backend `cancel_return` dan (BG1/BG2; yo'q bo'lsa — zaxira hisob).
  *
- * `withHandoverFlags` (xodim ro'yxatlari; market tomonida yo'q) — BG7: `handover_escalated_at` → qizil
- * «Eskalatsiya» belgisi, `handover_notified_at` → «Marketga eslatildi (sana)». Faqat filial / HQ bosqichida.
+ * `withNotified` (xodim ro'yxatlari; market tomonida yo'q) — BG7: `handover_notified_at` → «Marketga eslatildi
+ * (sana)». Faqat filial / HQ bosqichida.
  */
 export const OrderReturnPlace = ({
   order,
   stage,
   className,
-  withHandoverFlags = false,
+  withNotified = false,
 }: {
   order: unknown;
   stage?: CancelReturnStage | null;
   className?: string;
-  withHandoverFlags?: boolean;
+  withNotified?: boolean;
 }) => {
   const { t, i18n } = useTranslation(ORDER_STATUS_NS);
   const language = i18n.resolvedLanguage ?? i18n.language;
   const format = useCancelReturnPlaceText();
   const resolvedStage = stage === undefined ? resolveCancelReturnStage(order) : stage;
   const text = format(resolveCancelReturnPlace(order, resolvedStage));
-  const flags =
-    withHandoverFlags && (resolvedStage === "branch" || resolvedStage === "hq")
-      ? readCancelHandoverFlags(order)
-      : null;
-  const escalated = flags?.escalatedAt != null;
-  const notifiedAt = flags?.notifiedAt ?? null;
-  if (!text && !escalated && notifiedAt === null) return null;
+  const notifiedAt =
+    withNotified && (resolvedStage === "branch" || resolvedStage === "hq") ? readCancelHandoverNotifiedAt(order) : null;
+  if (!text && notifiedAt === null) return null;
 
   const parts = text
     ? [
@@ -199,18 +194,9 @@ export const OrderReturnPlace = ({
           ))}
         </span>
       ) : null}
-      {escalated || notifiedAt !== null ? (
-        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-text-muted">
-          {escalated ? (
-            <Badge tone="danger" size="sm" icon={ShieldAlert} data-testid="cancel-return-escalated">
-              {t("cancelReturn.escalated")}
-            </Badge>
-          ) : null}
-          {notifiedAt !== null ? (
-            <span data-testid="cancel-return-notified">
-              {t("cancelReturn.notified", { date: formatDateLocalized(notifiedAt, { language }) })}
-            </span>
-          ) : null}
+      {notifiedAt !== null ? (
+        <span data-testid="cancel-return-notified" className="text-[13px] text-text-muted">
+          {t("cancelReturn.notified", { date: formatDateLocalized(notifiedAt, { language }) })}
         </span>
       ) : null}
     </>

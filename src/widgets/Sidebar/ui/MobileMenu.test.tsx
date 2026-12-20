@@ -46,7 +46,7 @@ vi.mock("../../../shared/lib/useLogout", () => ({
 const unread = vi.hoisted(() => ({ count: 0 }));
 vi.mock("../../../entities/notification-inbox/api/inboxApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../entities/notification-inbox/api/inboxApi")>()),
-  getInboxUnreadCount: vi.fn(async () => unread.count),
+  getInboxUnread: vi.fn(async () => ({ unread: unread.count, important_unread: 0 })),
 }));
 
 // GaBIPi3Z: «Qabul va yaratish» badge'i (`GET /orders/status-counts` → `new_incoming`) — haqiqiy so'rov ketmaydi,

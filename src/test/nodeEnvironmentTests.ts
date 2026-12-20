@@ -61,6 +61,7 @@ export const NODE_ENVIRONMENT_TESTS: string[] = [
   "src/entities/notification-dispatch/api/sentApi.test.ts",
   "src/entities/notification-dispatch/model/status.test.ts",
   "src/entities/notification-inbox/api/inboxApi.test.ts",
+  "src/entities/notification-inbox/lib/shownToasts.test.ts",
   "src/entities/notification/lib/inactiveReason.test.ts",
   "src/entities/operator-payment/api/operatorPaymentApi.test.ts",
   "src/entities/order-intake/model.test.ts",

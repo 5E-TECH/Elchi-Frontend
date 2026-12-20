@@ -67,6 +67,7 @@
       "labelUnread": "Bildirishnomalar, {{count}} ta yangi",
       "labelMany": "Bildirishnomalar, 99 dan ortiq yangi",
       "list": "So'nggi bildirishnomalar",
+      "important": "Muhim · {{count}} ta o'qilmagan",
       "unread": "O'qilmagan:",
       "viewAll": "Barchasini ko'rish",
       "close": "Bildirishnomalarni yopish",
