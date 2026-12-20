@@ -190,7 +190,7 @@ const renderDetail = (preloadedState = staffState("admin")) =>
 /** Hali topshirilmaganlar jadvalidagi qator (topshirilgani ro'yxatdan chiqadi). */
 const pendingRow = (id: string) => {
   const table = screen.queryByRole("table", { name: "Bekor qilingan buyurtmalar" });
-  return table ? within(table).queryByRole("link", { name: `№${id}` }) : null;
+  return table ? within(table).queryByRole("link", { name: `№EL-${Number(id) + 100000}` }) : null;
 };
 const handedTable = () => within(screen.getByTestId("handed-over-card")).getByRole("table", { name: "Topshirilgan buyurtmalar" });
 
@@ -304,8 +304,8 @@ describe("Bekor qilinganlarni topshirish — market QR (biznes qoida)", () => {
     expect(pendingRow("501")).toBeNull();
     expect(pendingRow("502")).not.toBeNull();
     expect(screen.getByText("1 ta bekor qilingan buyurtma")).toBeInTheDocument();
-    expect(within(handedTable()).getByRole("link", { name: "№501" })).toHaveAttribute("href", "/orders/edit/501");
-    expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("success", "Topshirildi №501", undefined, { voice: "handed" });
+    expect(within(handedTable()).getByRole("link", { name: "№EL-100501" })).toHaveAttribute("href", "/orders/edit/501");
+    expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("success", "Topshirildi №EL-100501", undefined, { voice: "handed" });
 
     await scan("tok-502");
     expect(mocks.handoverMutateAsync).toHaveBeenCalledTimes(2);
@@ -328,7 +328,7 @@ describe("Bekor qilinganlarni topshirish — market QR (biznes qoida)", () => {
     expect(card).toHaveTextContent(/jami 341\s000 so'm/);
     expect(within(card).getByTestId("handed-over-total-phone")).toHaveTextContent(/jami 341\s000 so'm/);
     const links = within(handedTable()).getAllByRole("link");
-    expect(links.map((link) => link.textContent)).toEqual(["№502", "№501"]);
+    expect(links.map((link) => link.textContent)).toEqual(["№EL-100502", "№EL-100501"]);
     expect(within(handedTable()).getAllByText("Marketga topshirildi")).toHaveLength(2);
     expect(within(handedTable()).getAllByText("QR orqali")).toHaveLength(2);
   });
@@ -343,8 +343,8 @@ describe("Bekor qilinganlarni topshirish — market QR (biznes qoida)", () => {
     await scan("tok-501");
 
     expect(mocks.handoverMutateAsync).toHaveBeenCalledTimes(1);
-    expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("duplicate", "Allaqachon topshirilgan №501");
-    expect(await screen.findByText("Allaqachon topshirilgan №501")).toBeInTheDocument();
+    expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("duplicate", "Allaqachon topshirilgan №EL-100501");
+    expect(await screen.findByText("Allaqachon topshirilgan №EL-100501")).toBeInTheDocument();
   });
 
   it("⭐ skan — DARHOL natija: so'rov javobini kutmasdan ovoz va «Topshirildi» («Topshirilmoqda…» belgisi bilan); takror skani yuborilmaydi, boshqasi — yuboriladi", async () => {
@@ -358,20 +358,20 @@ describe("Bekor qilinganlarni topshirish — market QR (biznes qoida)", () => {
     await scan("tok-501");
     // Server hali javob bermadi — qator allaqachon «Topshirildi» da, ovoz chiqdi (BeePost naqshi).
     expect(pendingRow("501")).toBeNull();
-    expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("success", "Topshirildi №501", undefined, { voice: "handed" });
-    const handedRow = within(handedTable()).getByRole("link", { name: "№501" }).closest("tr") as HTMLElement;
+    expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("success", "Topshirildi №EL-100501", undefined, { voice: "handed" });
+    const handedRow = within(handedTable()).getByRole("link", { name: "№EL-100501" }).closest("tr") as HTMLElement;
     expect(within(handedRow).getByRole("status")).toHaveTextContent("Topshirilmoqda…");
     // Skan = topshirish: so'rov ketayotganda skaner TO'XTAMAYDI.
     expect(mocks.scanner.current!.paused).toBe(false);
 
     // So'rov hali ketmoqda — «Allaqachon topshirilgan» deb aytilmaydi (409/403 bilan qaytishi mumkin): ovoz yo'q,
-    // neytral «Topshirilmoqda №501…», ikkinchi so'rov yo'q.
+    // neytral «Topshirilmoqda №EL-100501…», ikkinchi so'rov yo'q.
     const feedbackCalls = mocks.playScanFeedback.mock.calls.length;
     await scan("tok-501");
     expect(mocks.handoverMutateAsync).toHaveBeenCalledTimes(1);
     expect(mocks.playScanFeedback).toHaveBeenCalledTimes(feedbackCalls);
-    expect(await screen.findByText("Topshirilmoqda №501…")).toBeInTheDocument();
-    expect(screen.queryByText("Allaqachon topshirilgan №501")).toBeNull();
+    expect(await screen.findByText("Topshirilmoqda №EL-100501…")).toBeInTheDocument();
+    expect(screen.queryByText("Allaqachon topshirilgan №EL-100501")).toBeNull();
 
     await scan("tok-502");
     expect(mocks.handoverMutateAsync).toHaveBeenCalledTimes(2);
@@ -384,7 +384,7 @@ describe("Bekor qilinganlarni topshirish — market QR (biznes qoida)", () => {
     // Tasdiqlandi — belgi olinadi, qayta ovoz yo'q.
     await waitFor(() =>
       expect(
-        within(within(handedTable()).getByRole("link", { name: "№501" }).closest("tr") as HTMLElement).queryByRole("status"),
+        within(within(handedTable()).getByRole("link", { name: "№EL-100501" }).closest("tr") as HTMLElement).queryByRole("status"),
       ).toBeNull(),
     );
     expect(pendingRow("501")).toBeNull();
@@ -400,7 +400,7 @@ describe("Bekor qilinganlarni topshirish — market QR (biznes qoida)", () => {
 
     await scan("tok-501");
     expect(pendingRow("501")).toBeNull();
-    expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("success", "Topshirildi №501", undefined, { voice: "handed" });
+    expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("success", "Topshirildi №EL-100501", undefined, { voice: "handed" });
 
     await act(async () => {
       first.reject({ response: { status: 409, data: { statusCode: 409, message: "Buyurtma holati o'zgargan" } } });
@@ -409,7 +409,7 @@ describe("Bekor qilinganlarni topshirish — market QR (biznes qoida)", () => {
     await waitFor(() => expect(pendingRow("501")).not.toBeNull());
     expect(screen.queryByTestId("handed-over-card")).toBeNull();
     expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("error", "Buyurtma holati o'zgargan");
-    expect(await screen.findByText("№501 ni marketga topshirib bo'lmadi")).toBeInTheDocument();
+    expect(await screen.findByText("№EL-100501 ni marketga topshirib bo'lmadi")).toBeInTheDocument();
     // 4xx — qayta urinilmaydi.
     expect(mocks.handoverMutateAsync).toHaveBeenCalledTimes(1);
   });
@@ -427,13 +427,13 @@ describe("Bekor qilinganlarni topshirish — market QR (biznes qoida)", () => {
     await waitFor(() => expect(mocks.handoverMutateAsync).toHaveBeenCalledTimes(2), { timeout: 3000 });
     await waitFor(() =>
       expect(
-        within(within(handedTable()).getByRole("link", { name: "№501" }).closest("tr") as HTMLElement).queryByRole("status"),
+        within(within(handedTable()).getByRole("link", { name: "№EL-100501" }).closest("tr") as HTMLElement).queryByRole("status"),
       ).toBeNull(),
     );
     expect(pendingRow("501")).toBeNull();
     // Ibora (`voice`) 4-argumentda — shu turdagi hech qanday chaqiruv yo'q.
     expect(mocks.playScanFeedback.mock.calls.filter(([type]) => type === "error")).toEqual([]);
-    expect(screen.queryByText("№501 ni marketga topshirib bo'lmadi")).toBeNull();
+    expect(screen.queryByText("№EL-100501 ni marketga topshirib bo'lmadi")).toBeNull();
   });
 
   it("internet yo'q (navigator.onLine = false) — darhol natija yo'q: qator «Topshirilmoqda…», javob kutiladi", async () => {
@@ -448,9 +448,9 @@ describe("Bekor qilinganlarni topshirish — market QR (biznes qoida)", () => {
 
       await scan("tok-501");
       const table = screen.getByRole("table", { name: "Bekor qilingan buyurtmalar" });
-      const row = within(table).getByRole("link", { name: "№501" }).closest("tr") as HTMLElement;
+      const row = within(table).getByRole("link", { name: "№EL-100501" }).closest("tr") as HTMLElement;
       expect(within(row).getByRole("status")).toHaveTextContent("Topshirilmoqda…");
-      expect(mocks.playScanFeedback).not.toHaveBeenCalledWith("success", "Topshirildi №501", undefined, {
+      expect(mocks.playScanFeedback).not.toHaveBeenCalledWith("success", "Topshirildi №EL-100501", undefined, {
         voice: "handed",
       });
 
@@ -459,7 +459,7 @@ describe("Bekor qilinganlarni topshirish — market QR (biznes qoida)", () => {
         await first.promise;
       });
       await waitFor(() => expect(pendingRow("501")).toBeNull());
-      expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("success", "Topshirildi №501", undefined, { voice: "handed" });
+      expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("success", "Topshirildi №EL-100501", undefined, { voice: "handed" });
     } finally {
       online.mockRestore();
     }
@@ -478,18 +478,18 @@ describe("Bekor qilinganlarni topshirish — market QR (biznes qoida)", () => {
     try {
       await scan("tok-501");
       expect(mocks.handoverMutateAsync).toHaveBeenCalledTimes(1);
-      expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("duplicate", "Topshirilmoqda №501…", undefined, {
+      expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("duplicate", "Topshirilmoqda №EL-100501…", undefined, {
         silent: true,
         step: true,
       });
       // Kamera ochiq — toast yo'q (natija kamera ichida).
-      expect(screen.queryByText("Topshirilmoqda №501…")).toBeNull();
+      expect(screen.queryByText("Topshirilmoqda №EL-100501…")).toBeNull();
     } finally {
       unmount();
     }
 
     // Natija ovozi skan paytida chiqqan (darhol natija); tasdiq kelganda qayta ovoz yo'q.
-    expect(mocks.playScanFeedback).toHaveBeenCalledWith("success", "Topshirildi №501", undefined, { voice: "handed" });
+    expect(mocks.playScanFeedback).toHaveBeenCalledWith("success", "Topshirildi №EL-100501", undefined, { voice: "handed" });
     const feedbackCalls = mocks.playScanFeedback.mock.calls.length;
     await act(async () => {
       first.resolve({ data: {} });
@@ -525,7 +525,7 @@ describe("Bekor qilinganlarni topshirish — market QR (biznes qoida)", () => {
     await scan("tok-501");
     expect(pendingRow("501")).not.toBeNull();
     expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("error", "Buyurtma HQ'da turmagan");
-    expect(await screen.findByText("№501 ni marketga topshirib bo'lmadi")).toBeInTheDocument();
+    expect(await screen.findByText("№EL-100501 ni marketga topshirib bo'lmadi")).toBeInTheDocument();
     expect(screen.getByText("Market QR skanerlandi")).toBeInTheDocument();
 
     mocks.handoverMutateAsync.mockRejectedValueOnce({
@@ -551,9 +551,9 @@ describe("Bekor qilinganlarni topshirish — market QR (biznes qoida)", () => {
     await scan("MCR-baraka-201");
     await screen.findByText("Market QR skanerlandi");
 
-    // №501 — sekin tarmoq, javob hali yo'q (token auth-1).
+    // №EL-100501 — sekin tarmoq, javob hali yo'q (token auth-1).
     await scan("tok-501");
-    // №502 — 403: auth-1 tugagan, sahifa «Market QR kerak» ga qaytadi.
+    // №EL-100502 — 403: auth-1 tugagan, sahifa «Market QR kerak» ga qaytadi.
     mocks.handoverMutateAsync.mockRejectedValueOnce({
       response: { status: 403, data: { statusCode: 403, message: "5 daqiqalik topshirish ruxsati tugagan" } },
     });
@@ -564,7 +564,7 @@ describe("Bekor qilinganlarni topshirish — market QR (biznes qoida)", () => {
     await scan("MCR-baraka-201-new");
     await screen.findByText("Market QR skanerlandi");
 
-    // №501 ning kechikkan 403 javobi (auth-1) yangi ruxsatni o'chirmaydi.
+    // №EL-100501 ning kechikkan 403 javobi (auth-1) yangi ruxsatni o'chirmaydi.
     await act(async () => {
       slow.reject({
         response: { status: 403, data: { statusCode: 403, message: "5 daqiqalik topshirish ruxsati tugagan" } },
@@ -612,7 +612,7 @@ describe("Bekor qilinganlarni topshirish — market QR (biznes qoida)", () => {
 
     await scan("tok-501");
 
-    expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("duplicate", "Allaqachon topshirilgan №501");
+    expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("duplicate", "Allaqachon topshirilgan №EL-100501");
     await waitFor(() => expect(pendingRow("501")).toBeNull());
   });
 
@@ -626,7 +626,7 @@ describe("Bekor qilinganlarni topshirish — market QR (biznes qoida)", () => {
     await scan("tok-777");
 
     await waitFor(() =>
-      expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("duplicate", "Allaqachon topshirilgan №777"),
+      expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("duplicate", "Allaqachon topshirilgan №EL-100777"),
     );
     expect(mocks.fetchScanDetail).toHaveBeenCalledWith(
       "tok-777",
@@ -662,7 +662,7 @@ describe("Bekor qilinganlarni topshirish — market QR (biznes qoida)", () => {
 
     await scan("tok-778");
 
-    expect(await screen.findByText("№778 hali topshirishga tayyor emas")).toBeInTheDocument();
+    expect(await screen.findByText("№EL-100778 hali topshirishga tayyor emas")).toBeInTheDocument();
   });
 
   it("tekshiruv tarmoq xatosi — «Tekshirib bo'lmadi», «QR topilmadi» emas", async () => {
@@ -807,12 +807,12 @@ describe("Bekor qilinganlarni topshirish — skaner (QR talab qilinmaydi)", () =
       manualOverrides: [],
     });
     expect(pendingRow("501")).toBeNull();
-    const row = within(handedTable()).getByRole("link", { name: "№501" }).closest("tr") as HTMLElement;
+    const row = within(handedTable()).getByRole("link", { name: "№EL-100501" }).closest("tr") as HTMLElement;
     expect(row).toHaveTextContent("QR'siz (market sozlamasi)");
 
     await scan("tok-501");
     expect(mocks.handoverMutateAsync).toHaveBeenCalledTimes(1);
-    expect(mocks.playScanFeedback).toHaveBeenCalledWith("duplicate", "Allaqachon topshirilgan №501");
+    expect(mocks.playScanFeedback).toHaveBeenCalledWith("duplicate", "Allaqachon topshirilgan №EL-100501");
 
     await scan("nomalum-qr-123");
     await waitFor(() =>
@@ -838,9 +838,9 @@ describe("Bekor qilinganlarni topshirish — skaner (QR talab qilinmaydi)", () =
       manualOverrides: [{ order_id: "502", reason: "Label yo'qolgan" }],
     });
     expect(await screen.findByText("Buyurtma qo'lda topshirildi")).toBeInTheDocument();
-    expect(screen.getByText("#502 · Yorliq yo'qolgan")).toBeInTheDocument();
+    expect(screen.getByText("№EL-100502 · Yorliq yo'qolgan")).toBeInTheDocument();
     expect(pendingRow("502")).toBeNull();
-    const row = within(handedTable()).getByRole("link", { name: "№502" }).closest("tr") as HTMLElement;
+    const row = within(handedTable()).getByRole("link", { name: "№EL-100502" }).closest("tr") as HTMLElement;
     expect(row).toHaveTextContent("Qo'lda tasdiq — Yorliq yo'qolgan");
     // Qo'lda topshirilgani skanerlansa ham — «Allaqachon topshirilgan».
     await scan("tok-502");

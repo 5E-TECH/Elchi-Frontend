@@ -163,8 +163,8 @@ describe("CourierBulkPage — isbot qadami (j9KFyqlS)", () => {
 
     const dialog = await screen.findByRole("dialog", { name: "Isbot yuklang" });
     expect(dialog).toHaveTextContent("1 ta buyurtma uchun market rasm yoki video isbot talab qiladi");
-    expect(within(dialog).getByRole("group", { name: "№10 · Ali" })).toBeInTheDocument();
-    expect(within(dialog).queryByRole("group", { name: "№11 · Vali" })).not.toBeInTheDocument();
+    expect(within(dialog).getByRole("group", { name: "№EL-100010 · Ali" })).toBeInTheDocument();
+    expect(within(dialog).queryByRole("group", { name: "№EL-100011 · Vali" })).not.toBeInTheDocument();
     expect(dialog).toHaveTextContent("Qolgan 1 ta buyurtma isbotsiz yakunlanadi.");
     expect(within(dialog).getByRole("button", { name: "Yakunlash" })).toBeDisabled();
     // Isbot tanlanmaguncha hech narsa yuborilmaydi (isbotsizlar ham).
@@ -186,7 +186,7 @@ describe("CourierBulkPage — isbot qadami (j9KFyqlS)", () => {
 
     await confirmFinalize(user);
     const dialog = await screen.findByRole("dialog", { name: "Isbot yuklang" });
-    const group = within(dialog).getByRole("group", { name: "№10 · Ali" });
+    const group = within(dialog).getByRole("group", { name: "№EL-100010 · Ali" });
     const proof = image("isbot_10.jpg");
     await user.upload(proofInput(group), proof);
 
@@ -243,18 +243,18 @@ describe("CourierBulkPage — isbot qadami (j9KFyqlS)", () => {
 
     const dialog = await screen.findByRole("dialog", { name: "Isbot yuklang" });
     expect(dialog).toHaveTextContent("2 ta buyurtma uchun market rasm yoki video isbot talab qiladi");
-    expect(within(dialog).getByRole("group", { name: "№10 · Ali" })).toBeInTheDocument();
-    expect(within(dialog).getByRole("group", { name: "№11 · Vali" })).toBeInTheDocument();
-    expect(within(dialog).queryByRole("group", { name: "№12 · Gani" })).not.toBeInTheDocument();
-    expect(within(dialog).queryByRole("group", { name: "№13 · Hasan" })).not.toBeInTheDocument();
+    expect(within(dialog).getByRole("group", { name: "№EL-100010 · Ali" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("group", { name: "№EL-100011 · Vali" })).toBeInTheDocument();
+    expect(within(dialog).queryByRole("group", { name: "№EL-100012 · Gani" })).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole("group", { name: "№EL-100013 · Hasan" })).not.toBeInTheDocument();
     expect(dialog).toHaveTextContent("Qolgan 1 ta buyurtma isbotsiz yakunlanadi.");
     expect(dialog).toHaveTextContent("Isbot tanlandi: 0 / 2");
 
     const proof10 = image("isbot_10.jpg");
     const proof11 = image("isbot_11.jpg");
-    await user.upload(proofInput(within(dialog).getByRole("group", { name: "№10 · Ali" })), proof10);
+    await user.upload(proofInput(within(dialog).getByRole("group", { name: "№EL-100010 · Ali" })), proof10);
     expect(within(dialog).getByRole("button", { name: "Yakunlash" })).toBeDisabled();
-    await user.upload(proofInput(within(dialog).getByRole("group", { name: "№11 · Vali" })), proof11);
+    await user.upload(proofInput(within(dialog).getByRole("group", { name: "№EL-100011 · Vali" })), proof11);
     expect(dialog).toHaveTextContent("Isbot tanlandi: 2 / 2");
     await user.click(within(dialog).getByRole("button", { name: "Yakunlash" }));
 
@@ -322,7 +322,7 @@ describe("CourierBulkPage — isbot qadami (j9KFyqlS)", () => {
 
     await confirmFinalize(user);
     const dialog = await screen.findByRole("dialog", { name: "Isbot yuklang" });
-    const group = within(dialog).getByRole("group", { name: "№10 · Ali" });
+    const group = within(dialog).getByRole("group", { name: "№EL-100010 · Ali" });
     const big = new File(["x"], "video.mp4", { type: "video/mp4" });
     Object.defineProperty(big, "size", { value: 81 * 1024 * 1024 });
     await user.upload(proofInput(group), big);
@@ -349,9 +349,9 @@ describe("CourierBulkPage — isbot qadami (j9KFyqlS)", () => {
     await confirmFinalize(user);
     const dialog = await screen.findByRole("dialog", { name: "Isbot yuklang" });
     // #10 — sotiladi, market faqat bekor qilishda isbot so'raydi → isbotsiz.
-    expect(within(dialog).queryByRole("group", { name: "№10 · Ali" })).not.toBeInTheDocument();
-    const cancelGroup = within(dialog).getByRole("group", { name: "№11 · Vali" });
-    const sellGroup = within(dialog).getByRole("group", { name: "№12 · Gani" });
+    expect(within(dialog).queryByRole("group", { name: "№EL-100010 · Ali" })).not.toBeInTheDocument();
+    const cancelGroup = within(dialog).getByRole("group", { name: "№EL-100011 · Vali" });
+    const sellGroup = within(dialog).getByRole("group", { name: "№EL-100012 · Gani" });
     expect(cancelGroup).toHaveTextContent("Bekor qilish");
     expect(cancelGroup).toHaveTextContent("Market bekor qilishda isbot talab qiladi");
     expect(sellGroup).toHaveTextContent("Market sotishda isbot talab qiladi");
@@ -409,7 +409,7 @@ describe("CourierBulkPage — isbot qadami (j9KFyqlS)", () => {
 
     const dialog = await screen.findByRole("dialog", { name: "Isbot yuklang" });
     for (const { id } of proofOrders) {
-      const group = within(dialog).getByRole("group", { name: `№${id} · Mijoz ${id}` });
+      const group = within(dialog).getByRole("group", { name: `№EL-${Number(id) + 100000} · Mijoz ${id}` });
       await user.upload(proofInput(group), image(`isbot_${id}.jpg`));
     }
     await user.click(within(dialog).getByRole("button", { name: "Yakunlash" }));
@@ -449,7 +449,7 @@ describe("CourierBulkPage — isbot qadami (j9KFyqlS)", () => {
 
     await confirmFinalize(user);
     const proofDialog = await screen.findByRole("dialog", { name: "Isbot yuklang" });
-    await user.upload(proofInput(within(proofDialog).getByRole("group", { name: "№11 · Vali" })), image("isbot_11.jpg"));
+    await user.upload(proofInput(within(proofDialog).getByRole("group", { name: "№EL-100011 · Vali" })), image("isbot_11.jpg"));
     await user.click(within(proofDialog).getByRole("button", { name: "Yakunlash" }));
 
     const dialog = await screen.findByRole("dialog", { name: "Yakunlashda xatolik" });
@@ -458,9 +458,9 @@ describe("CourierBulkPage — isbot qadami (j9KFyqlS)", () => {
     const list = within(dialog).getByRole("list", { name: "Yakunlanmagan buyurtmalar" });
     const rows = within(list).getAllByRole("listitem");
     expect(rows).toHaveLength(2);
-    expect(rows[0]).toHaveTextContent("№11 · Vali");
+    expect(rows[0]).toHaveTextContent("№EL-100011 · Vali");
     expect(rows[0]).toHaveTextContent("Buyurtma holati sotishga mos emas");
-    expect(rows[1]).toHaveTextContent("№12 · Gani");
+    expect(rows[1]).toHaveTextContent("№EL-100012 · Gani");
     expect(rows[1]).toHaveTextContent("Server sababini ko'rsatmadi");
     expect(screen.queryByText("Kun yakunlandi")).not.toBeInTheDocument();
     // 400 — qayta yuborilmaydi: bitta bulk so'rov (#10, #12).

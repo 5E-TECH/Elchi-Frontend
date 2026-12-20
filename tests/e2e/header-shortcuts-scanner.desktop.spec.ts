@@ -76,7 +76,7 @@ test.describe("Sarlavha tezkor tugmalari va USB skaner — 1440px", () => {
     // Buyurtma QR'i ham «…go…g5o…» (kartadagi takrorlash): sahifa joyida, buyurtma tanlanadi — skan = topshirish.
     await usbScan(page, ORDER_TOKEN_WITH_GO);
     await expect(pendingOrder(page, "10235")).toHaveCount(0);
-    await expect(page.getByTestId("handed-over-card").getByText(/№10235(?!\d)/).first()).toBeVisible();
+    await expect(page.getByTestId("handed-over-card").getByText(/№EL-110235(?!\d)/).first()).toBeVisible();
     expect(handovers.map((body) => body.order_ids)).toEqual([["10235"]]);
     await expect(page).toHaveURL(/\/new-orders\/cancelled\/201$/);
     expect(leaked).toEqual([]);

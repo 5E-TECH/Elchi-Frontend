@@ -92,6 +92,7 @@ import { ScanAgainLink, ScanResultHeader } from "./ScanResultHeader";
 import { ScanStickyBar } from "./ScanStickyBar";
 import { lazy } from "../../../shared/lib/lazy";
 import LazyOverlay from "../../../shared/ui/LazyOverlay";
+import { orderNumberFromId } from "../../../shared/lib/orderNumber";
 
 /** Og'ir qismlar alohida chunk'da: kuryer telefoni tarix va sotish/bekor oynalarini yuklamaydi (spec G3 §8). */
 const ScanTrackingCard = lazy(() => import("./ScanTrackingCard"));
@@ -704,7 +705,7 @@ export const ScanOrderResult = ({
   const header = (
     <ScanResultHeader
       icon={CircleCheck}
-      title={t("order.title", { id: view.id })}
+      title={t("order.title", { id: orderNumberFromId(view.id) })}
       phoneTitle={t("order.phoneTitle", { id: view.id })}
       phoneSub={t("order.phoneSub")}
       sub={t("order.sub")}

@@ -228,7 +228,7 @@ describe("CourierBulkPage — almashtirish buyurtmasi", () => {
     expect(dialog).toHaveTextContent("1 ta sotilgan deb belgilanadi");
     expect(dialog).toHaveTextContent("Sotilgan holatiga o'tadi — 1 tasi belgilanmagan (skanerlanmagan)");
     expect(dialog).toHaveTextContent("1 ta bekor qilinadi");
-    expect(dialog).toHaveTextContent("№11 · Vali — bekor qilingan holatiga o'tadi");
+    expect(dialog).toHaveTextContent("№EL-100011 · Vali — bekor qilingan holatiga o'tadi");
     expect(dialog).not.toHaveTextContent("almashtirish buyurtmasi sotilmaydi");
     expect(dialog).not.toHaveTextContent("ertaga qoladi");
 

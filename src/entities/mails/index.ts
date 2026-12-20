@@ -288,6 +288,12 @@ export interface MailItem {
   courier_id: string;
   post_total_price: number;
   order_quantity: number;
+  /**
+   * Yo'ldagi (`sent`) pochtada hali qabul qilinmagan buyurtmalar soni va summasi (2026-12-20): `order_quantity` —
+   * jo'natilgandagi jami, qisman qabuldan keyin kamaymaydi. Boshqa holatda, son olinmaganda yoki eski backend — yo'q.
+   */
+  remaining_count?: number | null;
+  remaining_total_price?: number | null;
   qr_code_token: string;
   region_id: string;
   region: Region;
@@ -489,6 +495,16 @@ export const outgoingRefusedMailsQueryOptions = ({ role, branchId }: MailsScope)
     api.get(API_ENDPOINTS.POSTS.REJECTED, { params: { direction: "outgoing" } }).then((res) => res.data),
 });
 
+/**
+ * Filiallar hali qabul qilmagan bekor pochtalar — `GET post/rejected?direction=branches` (2026-12-20), eng ko'p kutgani
+ * tepada. Faqat admin/superadmin (boshqaga 403): ilgari filialda yotib qolgan pochta ularning hech qaysi ro'yxatida yo'q edi.
+ */
+export const branchWaitingRefusedMailsQueryOptions = ({ role, branchId }: MailsScope) => ({
+  queryKey: [MAILS_KEY, "refused", role, branchId, "branches"] as const,
+  queryFn: () =>
+    api.get(API_ENDPOINTS.POSTS.REJECTED, { params: { direction: "branches" } }).then((res) => res.data),
+});
+
 // ─── Hooks ────────────────────────────────────────────────────────────────────
 export const useMails = () => {
   const queryClient = useQueryClient();
@@ -555,6 +571,14 @@ export const useMails = () => {
   const useGetOutgoingRefusedMails = (options?: { enabled?: boolean }) =>
     useQuery({
       ...outgoingRefusedMailsQueryOptions({ role, branchId }),
+      enabled: options?.enabled ?? true,
+      refetchOnMount: "always",
+      refetchOnWindowFocus: true,
+    });
+
+  const useGetBranchWaitingRefusedMails = (options?: { enabled?: boolean }) =>
+    useQuery({
+      ...branchWaitingRefusedMailsQueryOptions({ role, branchId }),
       enabled: options?.enabled ?? true,
       refetchOnMount: "always",
       refetchOnWindowFocus: true,
@@ -670,6 +694,7 @@ export const useMails = () => {
     useGetNewMails,
     useGetRefusedMails,
     useGetOutgoingRefusedMails,
+    useGetBranchWaitingRefusedMails,
     useGetReturnMails,
     approveReturnRequests,
     rejectReturnRequests,

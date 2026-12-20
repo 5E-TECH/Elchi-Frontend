@@ -8,6 +8,7 @@ import { formatDateTimeLocalized } from "../../../shared/lib/formatDateTime";
 const getRefusedMailsMock = vi.fn();
 const getRefusedMailsCourierMock = vi.fn();
 const getOutgoingMock = vi.fn();
+const getBranchWaitingMock = vi.fn();
 /** Jo'natilmagan bekorlar: `unsent` — server aynan jo'natadigani (`null` — olib bo'lmadi), `courier` — tab soni. */
 const unsentMocks = vi.hoisted(() => ({ courier: 0, unsent: null as number | null }));
 
@@ -25,6 +26,7 @@ vi.mock("../../../entities/order/api/unsentCancelledCount", () => ({
 vi.mock("../../../entities/mails", () => ({
   useMails: () => ({
     useGetOutgoingRefusedMails: getOutgoingMock,
+    useGetBranchWaitingRefusedMails: getBranchWaitingMock,
     useGetRefusedMails: getRefusedMailsMock,
     useGetRefusedMailsCourier: getRefusedMailsCourierMock,
   }),
@@ -123,6 +125,7 @@ beforeEach(() => {
   getRefusedMailsMock.mockReturnValue(idle);
   getRefusedMailsCourierMock.mockReturnValue(idle);
   getOutgoingMock.mockReturnValue(idle);
+  getBranchWaitingMock.mockReturnValue(idle);
 });
 
 afterEach(() => {
@@ -343,6 +346,23 @@ describe("RefusedMails", () => {
     expect(screen.getByRole("link", { name: "Jo'natishga o'tish" })).toHaveAttribute("href", "/orders?status=cancelled");
   });
 
+  it("Bosh ofis kuryeri: hamma matnda filial emas — Bosh ofis", () => {
+    unsentMocks.unsent = 4;
+    const base = managerState("HQ");
+    const hqCourier = { ...roleState("courier"), user: { ...base.user, user: { ...base.user.user, role: "courier" } } };
+    getRefusedMailsCourierMock.mockReturnValue(loaded([{ ...MAILS[0], status: "canceled_received" }]));
+    const { unmount } = renderRefused("page", "courier", hqCourier);
+    expect(screen.getByText("Sizda 4 ta bekor buyurtma turibdi — hali Bosh ofisga jo'natilmagan.")).toBeInTheDocument();
+    expect(screen.getByText(/^Bosh ofisga jo'natgan bekor buyurtmalaringiz\./)).toBeInTheDocument();
+    expect(screen.getByText("Faqat ko'rish uchun — qabulni Bosh ofis bajaradi")).toBeInTheDocument();
+    expect(screen.getByText("Bosh ofis qabul qildi")).toBeInTheDocument();
+    unmount();
+
+    getRefusedMailsCourierMock.mockReturnValue(loaded([]));
+    renderRefused("page", "courier", hqCourier);
+    expect(screen.getByText(/^Bekor buyurtmalarni Bosh ofisga jo'natsangiz/)).toBeInTheDocument();
+  });
+
   it("⭐ eslatma soni — server aynan jo'natadigani: kuryerda ham tab soni emas, hammasi jo'natilgan bo'lsa eslatma yo'q", () => {
     unsentMocks.courier = 12;
     unsentMocks.unsent = 9;
@@ -499,6 +519,47 @@ describe("RefusedMails — filial menejeri: «Qabul qilish kerak | Bosh ofisga j
     renderRefused("card", "manager", managerState("HQ"));
     expect(getOutgoingMock).toHaveBeenCalledWith({ enabled: false });
     expect(screen.queryByRole("radio", { name: /Bosh ofisga jo'natilgan/ })).not.toBeInTheDocument();
+  });
+});
+
+describe("RefusedMails — admin: «Filiallarda kutmoqda» (2026-12-20)", () => {
+  const WAITING = [{ ...MAILS[0], id: "2401", destination_branch: { id: "16", name: "Qiziltepa filiali" } }];
+
+  it.each(["admin", "superadmin"])("⭐ %s filial hali qabul qilmagan pochtani topadi va faqat ko'rish uchun ochadi", async (role) => {
+    const user = userEvent.setup();
+    getRefusedMailsMock.mockReturnValue(loaded(MAILS));
+    getBranchWaitingMock.mockReturnValue(loaded(WAITING));
+    renderRefused("card", role);
+
+    await user.click(screen.getByRole("radio", { name: "Filiallarda kutmoqda · 1" }));
+    expect(screen.getByTestId("location-search")).toHaveTextContent("?view=branches");
+    const table = within(screen.getByRole("table"));
+    expect(table.getByRole("columnheader", { name: "Filial" })).toBeInTheDocument();
+    expect(table.getByText("Qiziltepa filiali")).toBeInTheDocument();
+    expect(table.getByText("Sherzod Komilov")).toBeInTheDocument();
+    expect(table.queryByText("№2471")).not.toBeInTheDocument();
+
+    await user.click(table.getAllByRole("link", { name: /2401/ })[0]);
+    expect(screen.getByTestId("location")).toHaveTextContent("/mails/2401");
+    expect(JSON.parse(screen.getByTestId("location-state").textContent ?? "null")).toMatchObject({
+      type: "refused",
+      direction: "branches",
+    });
+  });
+
+  it("kutayotgani yo'q — nima ko'rinishi aytiladi; boshqa rolda guruh ham, so'rov ham yo'q", async () => {
+    const user = userEvent.setup();
+    getRefusedMailsMock.mockReturnValue(loaded(MAILS));
+    getBranchWaitingMock.mockReturnValue(loaded([]));
+    const { unmount } = renderRefused("card", "admin");
+    await user.click(screen.getByRole("radio", { name: "Filiallarda kutmoqda · 0" }));
+    expect(screen.getByText("Filiallarda kutayotgan pochta yo'q")).toBeInTheDocument();
+    unmount();
+
+    getBranchWaitingMock.mockClear();
+    renderRefused("card", "manager", managerState("HQ"));
+    expect(getBranchWaitingMock).toHaveBeenCalledWith({ enabled: false });
+    expect(screen.queryByRole("radio", { name: /Filiallarda/ })).not.toBeInTheDocument();
   });
 });
 

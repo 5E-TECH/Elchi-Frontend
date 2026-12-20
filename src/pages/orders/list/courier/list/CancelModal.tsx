@@ -35,6 +35,7 @@ import {
   type OrderActionVariant,
 } from "./orderActionModel";
 import { useActionDialogSession, useApprovalStateFocus } from "./useActionDialogSession";
+import { formatOrderIdRef } from "../../../../../shared/lib/orderNumber";
 
 /**
  * BUYURTMANI BEKOR QILISH — kuryer, menejer va buyurtma tafsilotida bitta oyna (`Dialog`: telefonda
@@ -169,7 +170,7 @@ const CancelDialog = ({
   };
 
   const deliveryKey = getDeliveryLabelKey(order.where_deliver);
-  const subtitle = [`№${order.id}`, order.market?.name, deliveryKey ? t(deliveryKey) : null].filter(Boolean).join(" · ");
+  const subtitle = [formatOrderIdRef(order.id), order.market?.name, deliveryKey ? t(deliveryKey) : null].filter(Boolean).join(" · ");
   const id = (suffix: string) => `${ids}-${suffix}`;
   const panelWidth = isManager ? "md:max-w-[520px]" : "md:max-w-[540px]";
 

@@ -178,8 +178,8 @@ describe("Orders — bekor qilinganlarni HQ'ga yuborish", () => {
     });
     await waitFor(() =>
       expect(getActiveScanTarget()?.list?.map((item) => [item.title, item.subtitle ?? "", item.tone])).toEqual([
-        ["№10295", "Rad etildi · allaqachon yuborilgan", "danger"],
-        ["№10298 · Bekzod Aliyev", "Urgut tumani · 96 000 so'm", "success"],
+        ["№EL-110295", "Rad etildi · allaqachon yuborilgan", "danger"],
+        ["№EL-110298 · Bekzod Aliyev", "Urgut tumani · 96 000 so'm", "success"],
       ]),
     );
 
@@ -198,7 +198,7 @@ describe("Orders — bekor qilinganlarni HQ'ga yuborish", () => {
     });
 
     expect(await screen.findByText("Allaqachon yuborilgan")).toBeInTheDocument();
-    expect(screen.getByText("№10295 bekor qilinganlar pochtasi bilan yuborilgan — qayta yuborilmaydi")).toBeInTheDocument();
+    expect(screen.getByText("№EL-110295 bekor qilinganlar pochtasi bilan yuborilgan — qayta yuborilmaydi")).toBeInTheDocument();
     expect(screen.queryByText("Buyurtma topilmadi")).not.toBeInTheDocument();
   });
 
@@ -304,7 +304,7 @@ describe("Orders — «Bekor qilingan» tabida skan: sahifadan mustaqil, faqat a
     expect(getActiveScanTarget()).toMatchObject({ progress: { done: 1, total: 3 } });
     expect(getActiveScanTarget()?.list?.[0]).toMatchObject({
       key: "order:10400",
-      title: "№10400 · Bekzod Aliyev",
+      title: "№EL-110400 · Bekzod Aliyev",
       subtitle: "Urgut tumani · 150 000 so'm",
       tone: "success",
     });
@@ -331,7 +331,7 @@ describe("Orders — «Bekor qilingan» tabida skan: sahifadan mustaqil, faqat a
 
     await waitFor(() =>
       expect(getActiveScanTarget()?.list?.map((item) => [item.title, item.subtitle])).toEqual([
-        ["№10400", "Rad etildi · yuborib bo'lmaydi"],
+        ["№EL-110400", "Rad etildi · yuborib bo'lmaydi"],
       ]),
     );
     expect(screen.getByRole("checkbox", { name: "№10298 ni tanlash" })).not.toBeChecked();
@@ -416,7 +416,7 @@ describe("Orders — «Bekor qilingan» tabida skan: sahifadan mustaqil, faqat a
 
     expect(await screen.findByRole("checkbox", { name: "№10500 ni tanlash" })).toBeInTheDocument();
     expect(within(screen.getByRole("region", { name: "Tanlangan buyurtmalar" })).getByText("1 ta buyurtma tanlandi")).toBeInTheDocument();
-    await waitFor(() => expect(getActiveScanTarget()?.list?.[0]).toMatchObject({ key: "order:10298", title: "№10298" }));
+    await waitFor(() => expect(getActiveScanTarget()?.list?.[0]).toMatchObject({ key: "order:10298", title: "№EL-110298" }));
   });
 
   it("butun tab bitta sahifada — ro'yxatdan chiqqan (boshqa qurilmada yuborilgan) buyurtma tanlovdan chiqadi", async () => {

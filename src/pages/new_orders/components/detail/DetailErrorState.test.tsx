@@ -15,7 +15,7 @@ describe("DetailErrorState — D-13", () => {
     );
 
     expect(screen.getByText("Buyurtma topilmadi")).toBeInTheDocument();
-    expect(screen.getByText(/№99999999 raqamli buyurtma yo'q/)).toBeInTheDocument();
+    expect(screen.getByText(/№EL-100099999 raqamli buyurtma yo'q/)).toBeInTheDocument();
     expect(screen.queryByText(/Order #/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Qayta urinish" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Buyurtmalarga qaytish" })).toHaveAttribute("href", "/orders");
@@ -31,7 +31,7 @@ describe("DetailErrorState — D-13", () => {
 describe("DetailHeader — nusxalash tugmasi", () => {
   it("⭐ D-13: buyurtma yo'q (topilmadi / yuklanmoqda) — nusxalash tugmasi yo'q", () => {
     renderWithProviders(<DetailHeader orderId="99999999" order={null} layout="default" onBack={vi.fn()} />);
-    expect(screen.getByRole("heading", { name: "№99999999" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "№EL-100099999" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Raqamni nusxalash" })).not.toBeInTheDocument();
   });
 

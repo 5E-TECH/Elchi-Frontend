@@ -680,7 +680,7 @@ describe("NewOrderUpdate — so'rov holatlari (dizayn v2)", () => {
     renderPage("manager");
     expect(screen.getByText("Buyurtma topilmadi")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Buyurtmalarga qaytish" })).toHaveAttribute("href", "/orders");
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("№1251175");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("№EL-1351175");
   });
 
   it("⭐ 404 — «Buyurtma topilmadi», backend matni yo'q, «Qayta urinish» o'rniga «Buyurtmalarga qaytish» (D-13)", () => {
@@ -695,7 +695,7 @@ describe("NewOrderUpdate — so'rov holatlari (dizayn v2)", () => {
     renderPage("admin");
 
     expect(screen.getByText("Buyurtma topilmadi")).toBeInTheDocument();
-    expect(screen.getByText(/№1251175 raqamli buyurtma yo'q/)).toBeInTheDocument();
+    expect(screen.getByText(/№EL-1351175 raqamli buyurtma yo'q/)).toBeInTheDocument();
     expect(screen.queryByText(/Order #/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Qayta urinish" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Buyurtmalarga qaytish" })).toHaveAttribute("href", "/orders");
@@ -1332,7 +1332,7 @@ describe("NewOrderUpdate — ombor buyurtmasi: qulf matnlari va o'chirish (hfkhY
     await user.click(screen.getByTestId("delete-order-button"));
     let dialog = await screen.findByRole("alertdialog", { name: "Buyurtmani o'chirish" });
     expect(dialog).toHaveTextContent("Buyurtma o'chiriladi, ombordagi band bo'shatiladi.");
-    expect(dialog).toHaveTextContent("№1251175 · Ali Valiyev");
+    expect(dialog).toHaveTextContent("№EL-1351175 · Ali Valiyev");
     expect(dialog).toHaveTextContent("Baraka Shop");
     expect(dialog).toHaveTextContent("Urgut tumani");
     expect(dialog).toHaveTextContent("100 000 so'm");
@@ -1346,7 +1346,7 @@ describe("NewOrderUpdate — ombor buyurtmasi: qulf matnlari va o'chirish (hfkhY
     dialog = await screen.findByRole("alertdialog", { name: "Buyurtmani o'chirish" });
     await user.click(within(dialog).getByRole("button", { name: "O'chirish" }));
     await waitFor(() => expect(deleteMutation.mutateAsync).toHaveBeenCalledWith("1251175"));
-    expect(await screen.findByText("Buyurtma №1251175 o'chirildi")).toBeInTheDocument();
+    expect(await screen.findByText("Buyurtma №EL-1351175 o'chirildi")).toBeInTheDocument();
     expect(await screen.findByText("ORDERS LIST")).toBeInTheDocument();
   });
 

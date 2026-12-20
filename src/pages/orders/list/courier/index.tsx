@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import type { RootState } from "../../../../app/config/store";
+import { isHqCourier } from "../../../../app/lib/access";
 import Tabs from "./list/tabs";
 import SellModal from "./list/SellModal";
 import CancelModal from "./list/CancelModal";
@@ -95,6 +96,7 @@ import {
 } from "../useOrdersRefresh";
 import { OrdersRefreshButton, OrdersRefreshDescription, OrdersRefreshTitleMeta } from "../OrdersRefreshMeta";
 import { OrdersRefreshAlert } from "../OrdersRefreshAlert";
+import { formatOrderIdRef, orderNumberFromId } from "../../../../shared/lib/orderNumber";
 
 /**
  * KURYER «BUYURTMALAR» (`/orders`, rol `courier`) — maketlar `courier-orders-pending` · `-all` ·
@@ -619,16 +621,16 @@ const CourierOrders = () => {
       const kind = classifyScannedCancelled(order);
       const [title, description, reason] =
         kind === "sent"
-          ? [t("scanAlreadySentTitle"), t("scanAlreadySentDescription", { id }), t("courierList.cameraReasonSent")]
+          ? [t("scanAlreadySentTitle"), t("scanAlreadySentDescription", { id: orderNumberFromId(id) }), t("courierList.cameraReasonSent")]
           : kind === "other"
             ? [
                 t("scanNotCancelledTitle"),
-                t("scanNotCancelledDescription", { id, status: statusLabel(order.status) }),
+                t("scanNotCancelledDescription", { id: orderNumberFromId(id), status: statusLabel(order.status) }),
                 t("courierList.cameraReasonNotSendable"),
               ]
-            : [t("scanNotYoursTitle"), t("scanNotYoursDescription", { id }), t("courierList.cameraReasonNotYours")];
+            : [t("scanNotYoursTitle"), t("scanNotYoursDescription", { id: orderNumberFromId(id) }), t("courierList.cameraReasonNotYours")];
       scanNotify.warning(title, { description, duration: 3000 });
-      rejectScannedCode(`№${id}`, reason, description);
+      rejectScannedCode(formatOrderIdRef(id), reason, description);
     },
     [rejectScannedCode, statusLabel, t],
   );
@@ -640,7 +642,7 @@ const CourierOrders = () => {
       return;
     }
 
-    const name = order.customer?.name ?? `#${order.id}`;
+    const name = order.customer?.name ?? formatOrderIdRef(order.id);
     if (selectedIds.has(order.id)) {
       scanNotify.warning(t("scanAlreadySelectedTitle"), {
         description: t("scanAlreadySelectedDescription", { name }),
@@ -661,7 +663,7 @@ const CourierOrders = () => {
       description: t("scanSelectedDescription", { name }),
       duration: 2000,
     });
-    void playScanFeedback("success", t("courierList.cameraSelected", { id: order.id }), undefined, { voice: "selected" });
+    void playScanFeedback("success", t("courierList.cameraSelected", { id: orderNumberFromId(order.id) }), undefined, { voice: "selected" });
   }, [activeTab, rejectUnsendableScan, selectedIds, t, touchRecentScan]);
 
   /**
@@ -702,7 +704,7 @@ const CourierOrders = () => {
       }
 
       if (selectedIds.has(scannedId)) {
-        const name = toText(asRecord(scannedOrder.customer).name) || `#${scannedId}`;
+        const name = toText(asRecord(scannedOrder.customer).name) || formatOrderIdRef(scannedId);
         scanNotify.warning(t("scanAlreadySelectedTitle"), {
           description: t("scanAlreadySelectedDescription", { name }),
           duration: 2500,
@@ -770,7 +772,7 @@ const CourierOrders = () => {
       return [
         {
           key: `order:${id}`,
-          title: [`№${id}`, order?.customer?.name?.trim()].filter(Boolean).join(" · "),
+          title: [formatOrderIdRef(id), order?.customer?.name?.trim()].filter(Boolean).join(" · "),
           ...(order
             ? {
                 subtitle: [order.district?.name?.trim(), formatMoneyLocalized(Number(order.total_price) || 0, { language })]
@@ -967,7 +969,8 @@ const CourierOrders = () => {
     setRejectedScans([]);
     clearRecentScans();
   };
-  const sendToBranch = useSendToPostFlow({ destination: "branch", mutation: SendToPost, onSent: handleSentToBranch });
+  const sendDestination = useSelector(isHqCourier) ? "courierHq" : "branch";
+  const sendToBranch = useSendToPostFlow({ destination: sendDestination, mutation: SendToPost, onSent: handleSentToBranch });
   // Sahifadagi yuboriladiganlar + sahifada yo'q tanlov (boshqa sahifada yoki skan bilan topilgan — o'zgargan bo'lsa
   // server uni sababi bilan qaytaradi, qolganlari ketaveradi).
   const handleSendSelected = () =>
@@ -990,7 +993,7 @@ const CourierOrders = () => {
   const sendBar =
     activeTab === "cancelled" ? (
       <SendToPostBar
-        destination="branch"
+        destination={sendDestination}
         total={unsentTotal}
         selectedCount={selectedSendableCount}
         pending={isSendingToPost}

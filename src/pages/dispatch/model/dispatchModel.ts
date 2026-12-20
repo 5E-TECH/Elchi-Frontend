@@ -7,6 +7,7 @@ import {
 import { readBackendRejection } from "../../../shared/lib/backendReason";
 import { digitsContain } from "../../../shared/lib/searchMatch";
 import { getBackendErrorMessage } from "../../scan/lib/scanResource";
+import { formatOrderIdRef, orderNumberFromId } from "../../../shared/lib/orderNumber";
 
 /**
  * «Kuryerga biriktirish» (`/dispatch`) — sof yordamchilar: skanerlangan buyurtma va kuryer javoblarini
@@ -194,7 +195,7 @@ export const describeStaleDispatchOrders = (t: TFunction, orders: readonly Stale
         : status === "other_branch"
           ? t("dispatch:assign.droppedOtherBranch")
           : dispatchStatusLabel(status, (labelKey) => t(labelKey, { ns: "status" }));
-    return label ? `№${id} — ${label}` : `№${id}`;
+    return label ? `${formatOrderIdRef(id)} — ${label}` : formatOrderIdRef(id);
   });
   const rest = orders.length - parts.length;
   return [...parts, ...(rest > 0 ? [t("dispatch:assign.droppedMore", { count: rest })] : [])].join("; ");
@@ -212,10 +213,10 @@ export const getDispatchStatusRejection = (
 ): string | null => {
   const block = getDispatchStatusBlock(order.status);
   if (!block) return null;
-  if (block === "sold") return t("dispatch:scanErrors.statusSold", { id: order.id });
-  if (block === "cancelled") return t("dispatch:scanErrors.statusCancelled", { id: order.id });
+  if (block === "sold") return t("dispatch:scanErrors.statusSold", { id: orderNumberFromId(order.id) });
+  if (block === "cancelled") return t("dispatch:scanErrors.statusCancelled", { id: orderNumberFromId(order.id) });
   return t("dispatch:scanErrors.statusOther", {
-    id: order.id,
+    id: orderNumberFromId(order.id),
     status: dispatchStatusLabel(order.status, (labelKey) => t(labelKey, { ns: "status" })),
   });
 };

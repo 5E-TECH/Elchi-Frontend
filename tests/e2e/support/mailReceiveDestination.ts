@@ -191,7 +191,7 @@ export const runDestinationManagerRejected = async (page: Page, { theme, label }
   await expect(page.getByText(HINT)).toHaveCount(0);
   await expect(page.getByTestId("mail-read-only")).toHaveCount(0);
 
-  await page.getByRole("checkbox", { name: "№10312 ni tanlash" }).locator("visible=true").first().check();
+  await page.getByRole("checkbox", { name: "№EL-110312 ni tanlash" }).locator("visible=true").first().check();
   await receive(1).click();
 
   // Qolgan 2 tasi belgilanmagan — oyna so'raydi, sukut «Qolgani keyin» (2026-12-19).

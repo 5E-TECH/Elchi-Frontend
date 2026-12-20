@@ -9,6 +9,7 @@ import type {
   EditableOrderSnapshot,
   OrderEditForm,
 } from "../newOrderUpdateRules";
+import { orderNumberFromId } from "../../../../shared/lib/orderNumber";
 
 /**
  * BUYURTMA TAFSILOTI (`/orders/edit/:orderId`) — TAHRIRLASH OYNALARINING UMUMIY MODELI.
@@ -57,8 +58,8 @@ export type EditDialogProps = {
 export const formatDialogSubtitle = (id: string | number, second?: string | null) => {
   const name = second?.trim();
   return name
-    ? i18n.t("orders:orderActionDoneDescription", { id, name })
-    : i18n.t("orders:orderNumberShort", { id });
+    ? i18n.t("orders:orderActionDoneDescription", { id: orderNumberFromId(id), name })
+    : i18n.t("orders:orderNumberShort", { id: orderNumberFromId(id) });
 };
 
 /** Buyurtmaning market nomi (`market` obyekti har xil kelishi mumkin — himoyalangan o'qish). */

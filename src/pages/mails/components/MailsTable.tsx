@@ -49,6 +49,8 @@ export type MailsTableProps<R extends MailsTableRow> = {
   showBranch?: boolean;
   /** «Kuryer» o'rnida «Kimdan» — jo'natgan filial va odam (`row.sender`; bekor pochtalar, Bosh ofis). */
   showSender?: boolean;
+  /** «Kimdan» o'rnidagi sarlavha (admin «Filiallarda kutmoqda»: «Filial» — pochta qaysi filialda turibdi). */
+  senderHeader?: string;
   /** Telefon kartasi: sarlavha = sana (kuryer maketlari). */
   courierCards?: boolean;
   /** Kuryer: Pochta (sana) / Buyurtmalar / Summa bo'yicha saralash, mijoz tomonida. */
@@ -99,6 +101,7 @@ export const MailsTable = <R extends MailsTableRow>({
   showCourier,
   showBranch = false,
   showSender = false,
+  senderHeader,
   courierCards = false,
   sortable = false,
   statusSortable = false,
@@ -198,7 +201,7 @@ export const MailsTable = <R extends MailsTableRow>({
     if (showParty) {
       list.push({
         id: showSender ? "sender" : showBranch ? "branch" : "courier",
-        header: t(showSender ? "table.sender" : showBranch ? "table.branch" : "table.courier"),
+        header: showSender ? (senderHeader ?? t("table.sender")) : t(showBranch ? "table.branch" : "table.courier"),
         hideBelow: "lg",
         className: "whitespace-nowrap",
         cell: (row) =>
@@ -278,6 +281,7 @@ export const MailsTable = <R extends MailsTableRow>({
     showBranch,
     showParty,
     showSender,
+    senderHeader,
     sortable,
     statusBadge,
     statusHeader,

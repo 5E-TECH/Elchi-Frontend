@@ -36,7 +36,7 @@ describe("coverageRejectionText", () => {
       fallbackTitle: "x",
     });
     expect(text.title).toBe("Boshqa viloyat buyurtmasi");
-    expect(text.description).toBe("Bu buyurtma boshqa viloyatga tegishli — kuryerga berilmaydi: №12, №13");
+    expect(text.description).toBe("Bu buyurtma boshqa viloyatga tegishli — kuryerga berilmaydi: №EL-100012, №EL-100013");
     expect(text.description).not.toContain("Backend matni");
   });
 
@@ -47,7 +47,7 @@ describe("coverageRejectionText", () => {
       fallbackTitle: "x",
     });
     expect(text.description).toBe(
-      "Bu buyurtmalar boshqa viloyatga tegishli — bu filialga jo'natilmaydi: №1, №2, №3, №4, №5, №6, №7, №8, №9, №10 va yana 3 ta. Ularni tanlovdan olib tashlang.",
+      "Bu buyurtmalar boshqa viloyatga tegishli — bu filialga jo'natilmaydi: №EL-100001, №EL-100002, №EL-100003, №EL-100004, №EL-100005, №EL-100006, №EL-100007, №EL-100008, №EL-100009, №EL-100010 va yana 3 ta. Ularni tanlovdan olib tashlang.",
     );
   });
 
@@ -103,7 +103,7 @@ describe("coverageRejectionText", () => {
   });
 
   it("formatCoverageIds — 10 tagacha to'liq", () => {
-    expect(formatCoverageIds(t, ["1", "2"])).toBe("№1, №2");
+    expect(formatCoverageIds(t, ["1", "2"])).toBe("№EL-100001, №EL-100002");
     expect(formatCoverageIds(t, [])).toBe("");
   });
 

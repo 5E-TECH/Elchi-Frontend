@@ -157,9 +157,9 @@ const renderPage = (preloadedState: never, state: Record<string, unknown> = { fr
     { route: { pathname: `/mails/${POST_ID}`, state }, preloadedState },
   );
 
-const requestButton = (id: string) => screen.queryByRole("button", { name: `№${id} kelmagan — qaytarish so'rovi` });
+const requestButton = (id: string) => screen.queryByRole("button", { name: `№EL-${Number(id) + 100000} kelmagan — qaytarish so'rovi` });
 const anyRequestButton = () => screen.queryAllByRole("button", { name: /kelmagan — qaytarish so'rovi/ });
-const checkbox = (id: string) => screen.queryByRole("checkbox", { name: `№${id} ni tanlash` });
+const checkbox = (id: string) => screen.queryByRole("checkbox", { name: `№EL-${Number(id) + 100000} ni tanlash` });
 
 describe("MailDetailPage — filial menejeri: «Bu buyurtma kelmagan — qaytarish so'rovi»", () => {
   beforeEach(() => {
@@ -186,7 +186,7 @@ describe("MailDetailPage — filial menejeri: «Bu buyurtma kelmagan — qaytari
     expect(checkbox("103")).toBeNull();
     // Menejer: so'rov HQ ro'yxatiga tushadi (filialning o'z «Qaytarish»ida yo'q) — izoh shuni aytadi.
     expect(screen.getByTestId("mail-requested-notice")).toHaveTextContent(
-      "1 ta buyurtma uchun qaytarish so'rovi yuborilgan: №103 — bosh ofis ko'rib chiqadi",
+      "1 ta buyurtma uchun qaytarish so'rovi yuborilgan: №EL-100103 — bosh ofis ko'rib chiqadi",
     );
     expect(screen.getByTestId("mail-requested-notice")).not.toHaveTextContent("«Qaytarish»da ko'rib chiqiladi");
     expect(screen.getByRole("region", { name: "Pochtadagi buyurtmalar" })).toHaveTextContent("2 ta");
@@ -215,9 +215,9 @@ describe("MailDetailPage — filial menejeri: «Bu buyurtma kelmagan — qaytari
     const dialog = await screen.findByRole("alertdialog", { name: "Buyurtma kelmadimi?" });
     expect(checkbox("101")).not.toBeChecked();
     expect(dialog).toHaveTextContent(
-      "№101 filialingizga kelmagan deb belgilanadi va qaytarish so'rovi yuboriladi.",
+      "№EL-100101 filialingizga kelmagan deb belgilanadi va qaytarish so'rovi yuboriladi.",
     );
-    expect(dialog).toHaveTextContent("№101 · Mijoz 101");
+    expect(dialog).toHaveTextContent("№EL-100101 · Mijoz 101");
     expect(dialog).toHaveTextContent(
       "So'rovni bosh ofis ko'rib chiqadi — tasdiqlansa buyurtma bosh ofisga qaytadi (filialingiz «Qaytarish» bo'limida ko'rinmaydi)",
     );
@@ -229,12 +229,12 @@ describe("MailDetailPage — filial menejeri: «Bu buyurtma kelmagan — qaytari
 
     await waitFor(() => expect(mocks.requestReturn).toHaveBeenCalledWith({ postId: POST_ID, orderId: "101" }));
     expect(mocks.requestReturn).toHaveBeenCalledTimes(1);
-    expect(await screen.findByText("№101 uchun qaytarish so'rovi yuborildi")).toBeInTheDocument();
+    expect(await screen.findByText("№EL-100101 uchun qaytarish so'rovi yuborildi")).toBeInTheDocument();
     await waitFor(() => expect(checkbox("101")).toBeNull());
     expect(checkbox("102")).toBeInTheDocument();
     expect(mocks.refetchDetail).toHaveBeenCalled();
     expect(screen.getByTestId("mail-requested-notice")).toHaveTextContent(
-      "1 ta buyurtma uchun qaytarish so'rovi yuborilgan: №101 — bosh ofis ko'rib chiqadi",
+      "1 ta buyurtma uchun qaytarish so'rovi yuborilgan: №EL-100101 — bosh ofis ko'rib chiqadi",
     );
     expect(screen.getByTestId("location")).toHaveTextContent(`/mails/${POST_ID}`);
   });
@@ -291,7 +291,7 @@ describe("MailDetailPage — filial menejeri: «Bu buyurtma kelmagan — qaytari
     expect(requestButton("101")).toBeDisabled();
     expect(requestButton("102")).toBeDisabled();
     expect(screen.getByRole("button", { name: "Pochtani qabul qilish — 1 ta" })).toBeDisabled();
-    // So'rovi bor №103 ro'yxatga «qaytib tanlanmaydi» — to'g'ridan qabulga ketdi, izohdan ham chiqdi.
+    // So'rovi bor №EL-100103 ro'yxatga «qaytib tanlanmaydi» — to'g'ridan qabulga ketdi, izohdan ham chiqdi.
     expect(checkbox("103")).toBeNull();
     expect(screen.queryByTestId("mail-requested-notice")).toBeNull();
 
@@ -313,7 +313,7 @@ describe("MailDetailPage — filial menejeri: «Bu buyurtma kelmagan — qaytari
     await user.click(requestButton("101")!);
     await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "So'rov yuborish" }));
 
-    expect(await screen.findByText("№101 uchun qaytarish so'rovi avval yuborilgan")).toBeInTheDocument();
+    expect(await screen.findByText("№EL-100101 uchun qaytarish so'rovi avval yuborilgan")).toBeInTheDocument();
     await waitFor(() => expect(checkbox("101")).toBeNull());
   });
 
@@ -333,7 +333,7 @@ describe("MailDetailPage — filial menejeri: «Bu buyurtma kelmagan — qaytari
     );
     expect(checkbox("103")).toBeNull();
     expect(screen.queryByTestId("mail-requested-notice")).toBeNull();
-    expect(await screen.findByText("№103 qabul qilindi · 1 ta qoldi")).toBeInTheDocument();
+    expect(await screen.findByText("№EL-100103 qabul qilindi · 1 ta qoldi")).toBeInTheDocument();
     expect(checkbox("101")).not.toBeChecked();
   });
 
@@ -398,7 +398,7 @@ describe("MailDetailPage — filial menejeri: «Bu buyurtma kelmagan — qaytari
 
     await user.click(requestButton("101")!);
     const dialog = await screen.findByRole("alertdialog", { name: "Buyurtma kelmadimi?" });
-    expect(dialog).toHaveTextContent("№101 sizga kelmagan deb belgilanadi va qaytarish so'rovi yuboriladi.");
+    expect(dialog).toHaveTextContent("№EL-100101 sizga kelmagan deb belgilanadi va qaytarish so'rovi yuboriladi.");
     expect(dialog).toHaveTextContent(
       "So'rov «Qaytarish» bo'limiga tushadi: tasdiqlansa buyurtma sizdan olinib omborga qaytadi, rad etilsa yoki hali ko'rilmagan bo'lsa — sizda qoladi va uni sota olasiz",
     );
@@ -413,7 +413,7 @@ describe("MailDetailPage — filial menejeri: «Bu buyurtma kelmagan — qaytari
     });
     renderPage(stateFor("courier", { id: COURIER_ID }));
     expect(screen.getByTestId("mail-requested-notice")).toHaveTextContent(
-      "1 ta buyurtma uchun qaytarish so'rovi yuborilgan: №103 — «Qaytarish»da ko'rib chiqiladi, hozircha sizda «Kutilmoqda». Topsangiz, QR'ini skanerlang",
+      "1 ta buyurtma uchun qaytarish so'rovi yuborilgan: №EL-100103 — «Qaytarish»da ko'rib chiqiladi, hozircha sizda «Kutilmoqda». Topsangiz, QR'ini skanerlang",
     );
   });
 
@@ -440,7 +440,7 @@ describe("MailDetailPage — filial menejeri: «Bu buyurtma kelmagan — qaytari
       setup(() => [order("101"), order("102")]);
       renderPage(manager());
 
-      const button = screen.getByRole("button", { name: "№101: bu buyurtma kelmagan — qaytarish so'rovi" });
+      const button = screen.getByRole("button", { name: "№EL-100101: bu buyurtma kelmagan — qaytarish so'rovi" });
       expect(button).toHaveTextContent(/^Bu buyurtma kelmagan — qaytarish so'rovi$/);
       expect(button).toHaveClass("w-full");
       expect(requestButton("101")).toBeNull();

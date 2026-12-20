@@ -16,6 +16,7 @@ import {
   normalizeScanToken,
   scanAssignOrder,
 } from "../lib/scanResource";
+import { formatOrderIdRef } from "../../../shared/lib/orderNumber";
 
 /**
  * KURYER «O'ZIMGA OLISH» — universal skaner rejimi (`/scan`, Trello v1eLN2tV 3-bosqich; maketlar
@@ -53,8 +54,8 @@ export const isOtherCourierError = (error: TgScanErrorInfo) =>
 /** Rad etilgan buyurtma raqami shu vaqt ichida aniqlansa — ekrandagi xabar izohi yangilanadi. */
 const OTHER_COURIER_DETAIL_MS = 4_000;
 
-/** «№10191» — backend raqami `#`/`№` bilan kelsa ham bitta belgi. */
-const orderRef = (value: string) => `№${value.replace(/^[#№]\s*/u, "")}`;
+/** «№EL-110191» — yorliqdagi raqam; backend raqami `#`/`№` bilan kelsa ham bitta belgi. */
+const orderRef = (value: string) => formatOrderIdRef(value.replace(/^[#№]\s*/u, ""));
 
 export type CourierTakeSummary = { assigned: number; already: number; failed: number };
 

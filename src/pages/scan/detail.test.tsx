@@ -82,7 +82,7 @@ const renderDetail = (
     },
   );
 
-const orderHeading = () => screen.findByRole("heading", { level: 1, name: "Buyurtma №1251175" });
+const orderHeading = () => screen.findByRole("heading", { level: 1, name: "Buyurtma №EL-1351175" });
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -819,7 +819,7 @@ describe("ScanDetailPage — yangi kod turlari (skaner 1-bosqich)", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Tashqi posilkalar qopi" })).toBeInTheDocument();
     expect(screen.getByText("2 ta posilka")).toBeInTheDocument();
     expect(screen.getByText("1 tasi qabul qilinmagan")).toBeInTheDocument();
-    expect(screen.getByText("№501")).toBeInTheDocument();
+    expect(screen.getByText("№EL-100501")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Kiruvchi posilkalarda ochish" })).toHaveAttribute(
       "href",
       "/new-orders/incoming",

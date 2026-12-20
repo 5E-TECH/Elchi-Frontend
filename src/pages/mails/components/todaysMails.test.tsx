@@ -407,6 +407,40 @@ describe("TodaysMails", () => {
     ]);
   });
 
+  it("⭐ qisman olingan pochta: «Qisman qabul qilingan» va qolgani; yangisi — «Yangi», jami son", () => {
+    const mail = (id: string, over: object) => ({
+      id,
+      createdAt: "2026-12-20T05:00:00.000Z",
+      region_id: "8",
+      region: { id: "8", name: "Samarqand" },
+      status: "sent",
+      order_quantity: 26,
+      post_total_price: 1_300_000,
+      ...over,
+    });
+    getNewMailsMock.mockReturnValue({
+      data: {
+        data: [
+          mail("257", { remaining_count: 11, remaining_total_price: 550_000 }),
+          mail("258", { remaining_count: 26, remaining_total_price: 1_300_000 }),
+        ],
+      },
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
+
+    renderToday("card", "manager", managerState("REGIONAL"));
+
+    const partly = screen.getByText("Pochta №257").closest("a") as HTMLElement;
+    for (const text of ["Qisman qabul qilingan", "26 tadan 11 tasi qoldi", "11 ta buyurtma"]) {
+      expect(within(partly).getByText(text)).toBeInTheDocument();
+    }
+    const fresh = screen.getByText("Pochta №258").closest("a") as HTMLElement;
+    for (const text of ["Yangi", "26 ta buyurtma"]) expect(within(fresh).getByText(text)).toBeInTheDocument();
+    expect(within(fresh).queryByText(/tasi qoldi/)).toBeNull();
+  });
+
   it("branch manager: card-shaped loading skeleton", () => {
     silenceManagerFallback();
     getNewMailsMock.mockReturnValue({ data: undefined, isLoading: true, isError: false, refetch: vi.fn() });

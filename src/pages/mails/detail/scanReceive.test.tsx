@@ -167,8 +167,8 @@ const renderPage = (preloadedState: never, state: Record<string, unknown> = { fr
     { route: { pathname: `/mails/${POST_ID}`, state }, preloadedState },
   );
 
-const checkbox = (id: string) => screen.queryByRole("checkbox", { name: `№${id} ni tanlash` });
-const requestButton = (id: string) => screen.queryByRole("button", { name: `№${id} kelmagan — qaytarish so'rovi` });
+const checkbox = (id: string) => screen.queryByRole("checkbox", { name: `№EL-${Number(id) + 100000} ni tanlash` });
+const requestButton = (id: string) => screen.queryByRole("button", { name: `№EL-${Number(id) + 100000} kelmagan — qaytarish so'rovi` });
 const receiveButton = () => screen.getByRole("button", { name: /^Pochtani qabul qilish — / });
 /** Skaner `onMatch` (USB yoki kamera aynan shu yo'l). */
 const scanRow = (row: Row, source: "keyboard" | "camera" = "keyboard") =>
@@ -221,11 +221,11 @@ describe("MailDetailPage — skan = darhol qabul (kuryer, o'z jo'natilgan pochta
 
     expect(checkbox("102")).toBeNull();
     expect(checkbox("101")).not.toBeChecked();
-    expect(mocks.playScanFeedback).toHaveBeenCalledWith("success", "№102 qabul qilindi", "keyboard", {
+    expect(mocks.playScanFeedback).toHaveBeenCalledWith("success", "№EL-100102 qabul qilindi", "keyboard", {
       voice: "received",
       text: "2 ta qoldi",
     });
-    expect(await screen.findByText("№102 qabul qilindi · 2 ta qoldi")).toBeInTheDocument();
+    expect(await screen.findByText("№EL-100102 qabul qilindi · 2 ta qoldi")).toBeInTheDocument();
     await waitFor(() =>
       expect(mocks.receive).toHaveBeenCalledWith({ postId: POST_ID, payload: { order_ids: ["102"], scan: true } }),
     );
@@ -298,15 +298,15 @@ describe("MailDetailPage — skan = darhol qabul (kuryer, o'z jo'natilgan pochta
     scanRow(rows[2]);
 
     await waitFor(() => expect(mocks.receive).toHaveBeenCalledTimes(1));
-    expect(mocks.playScanFeedback).toHaveBeenCalledWith("duplicate", "Allaqachon qabul qilingan №101", "keyboard");
-    expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("duplicate", "Allaqachon qabul qilingan №103", "keyboard");
+    expect(mocks.playScanFeedback).toHaveBeenCalledWith("duplicate", "Allaqachon qabul qilingan №EL-100101", "keyboard");
+    expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("duplicate", "Allaqachon qabul qilingan №EL-100103", "keyboard");
 
     await act(async () => {
       pending.resolve(ok(["101"]));
     });
     // Shu sessiyada qabul qilingan — yana «Allaqachon», so'rovsiz.
     scanRow(rows[0]);
-    expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("duplicate", "Allaqachon qabul qilingan №101", "keyboard");
+    expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("duplicate", "Allaqachon qabul qilingan №EL-100101", "keyboard");
     expect(mocks.receive).toHaveBeenCalledTimes(1);
   });
 
@@ -325,7 +325,7 @@ describe("MailDetailPage — skan = darhol qabul (kuryer, o'z jo'natilgan pochta
     mocks.fetchScanDetail.mockResolvedValue({ type: "order", data: { data: { id: "101", status: "waiting" } } });
     await scanMissing("token-101-aaaaaaaaaaaa");
     await waitFor(() =>
-      expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("duplicate", "Allaqachon qabul qilingan №101", "keyboard"),
+      expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("duplicate", "Allaqachon qabul qilingan №EL-100101", "keyboard"),
     );
 
     // Avval (boshqa ochilishda) qabul qilingan: skan javobi — shu pochta, kutilmoqda.
@@ -335,7 +335,7 @@ describe("MailDetailPage — skan = darhol qabul (kuryer, o'z jo'natilgan pochta
     });
     await scanMissing("token-150-aaaaaaaaaaaa");
     await waitFor(() =>
-      expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("duplicate", "Allaqachon qabul qilingan №150", "keyboard"),
+      expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("duplicate", "Allaqachon qabul qilingan №EL-100150", "keyboard"),
     );
 
     // Boshqa pochtadagi kutilayotgan buyurtma — avvalgidek «Bu pochtada yo'q».
@@ -359,10 +359,10 @@ describe("MailDetailPage — skan = darhol qabul (kuryer, o'z jo'natilgan pochta
     scanRow(rows[0]);
     expect(checkbox("101")).toBeNull();
 
-    expect(await screen.findByText("№101 qabul qilinmadi — qayta skanerlang")).toBeInTheDocument();
+    expect(await screen.findByText("№EL-100101 qabul qilinmadi — qayta skanerlang")).toBeInTheDocument();
     expect(screen.getByText("Buyurtma yo'lda emas — qabul qilib bo'lmaydi")).toBeInTheDocument();
     expect(checkbox("101")).toBeInTheDocument();
-    expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("error", "№101 qabul qilinmadi — qayta skanerlang", undefined, {
+    expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("error", "№EL-100101 qabul qilinmadi — qayta skanerlang", undefined, {
       text: "Buyurtma yo'lda emas — qabul qilib bo'lmaydi",
     });
 
@@ -388,7 +388,7 @@ describe("MailDetailPage — skan = darhol qabul (kuryer, o'z jo'natilgan pochta
 
     scanRow(rows[0]);
 
-    expect(await screen.findByText("№101 qabul qilinmadi — qayta skanerlang")).toBeInTheDocument();
+    expect(await screen.findByText("№EL-100101 qabul qilinmadi — qayta skanerlang")).toBeInTheDocument();
     expect(screen.getByText("Buyurtma holati o'zgardi")).toBeInTheDocument();
     expect(checkbox("101")).toBeInTheDocument();
   });
@@ -405,7 +405,7 @@ describe("MailDetailPage — skan = darhol qabul (kuryer, o'z jo'natilgan pochta
     await act(async () => {
       await Promise.resolve();
     });
-    expect(screen.queryByText("№101 qabul qilinmadi — qayta skanerlang")).toBeNull();
+    expect(screen.queryByText("№EL-100101 qabul qilinmadi — qayta skanerlang")).toBeNull();
     expect(mocks.playScanFeedback).not.toHaveBeenCalledWith("error", expect.anything(), undefined, expect.anything());
     expect(checkbox("101")).toBeNull();
     expect(screen.getByRole("progressbar", { name: "Qabul qilingan buyurtmalar" })).toHaveAttribute("aria-valuenow", "1");
@@ -433,7 +433,7 @@ describe("MailDetailPage — skan = darhol qabul (kuryer, o'z jo'natilgan pochta
     await waitFor(() => expect(receiveButton()).toBeEnabled());
     expect(requestButton("101")).toBeEnabled();
 
-    // Qo'lda qabul (`scan` yo'q): belgilanmagan №102 uchun oyna, sukut — pochtada qoladi.
+    // Qo'lda qabul (`scan` yo'q): belgilanmagan №EL-100102 uchun oyna, sukut — pochtada qoladi.
     await user.click(receiveButton());
     const dialog = await screen.findByRole("dialog", { name: "1 ta buyurtma belgilanmagan" });
     await user.click(within(dialog).getByRole("button", { name: "Qabul qilish — 1 ta" }));
@@ -492,7 +492,7 @@ describe("MailDetailPage — skan = darhol qabul (kuryer, o'z jo'natilgan pochta
     setup(() => [order("101"), requested]);
     mocks.receive.mockResolvedValue(ok(["103"]));
     renderPage(courier());
-    expect(screen.getByTestId("mail-requested-notice")).toHaveTextContent("№103");
+    expect(screen.getByTestId("mail-requested-notice")).toHaveTextContent("№EL-100103");
 
     scanRow(requested);
 
@@ -518,12 +518,12 @@ describe("MailDetailPage — kuryerdagi «topilmagan» so'rov (kutilmoqda + belg
     setup(() => [order("101"), found]);
     mocks.receive.mockResolvedValue(ok(["103"]));
     renderPage(courier());
-    expect(screen.getByTestId("mail-requested-notice")).toHaveTextContent("№103");
+    expect(screen.getByTestId("mail-requested-notice")).toHaveTextContent("№EL-100103");
     expect(checkbox("103")).toBeNull();
 
     scanRow(found);
 
-    expect(mocks.playScanFeedback).not.toHaveBeenCalledWith("duplicate", "Allaqachon qabul qilingan №103", "keyboard");
+    expect(mocks.playScanFeedback).not.toHaveBeenCalledWith("duplicate", "Allaqachon qabul qilingan №EL-100103", "keyboard");
     expect(screen.queryByTestId("mail-requested-notice")).toBeNull();
     await waitFor(() =>
       expect(mocks.receive).toHaveBeenCalledWith({ postId: POST_ID, payload: { order_ids: ["103"], scan: true } }),
@@ -538,7 +538,7 @@ describe("MailDetailPage — kuryerdagi «topilmagan» so'rov (kutilmoqda + belg
 
     scanRow(marketReturn);
 
-    expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("duplicate", "Allaqachon qabul qilingan №103", "keyboard");
+    expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("duplicate", "Allaqachon qabul qilingan №EL-100103", "keyboard");
     expect(mocks.receive).not.toHaveBeenCalled();
   });
 
@@ -549,7 +549,7 @@ describe("MailDetailPage — kuryerdagi «topilmagan» so'rov (kutilmoqda + belg
 
     scanRow(received);
 
-    expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("duplicate", "Allaqachon qabul qilingan №103", "keyboard");
+    expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("duplicate", "Allaqachon qabul qilingan №EL-100103", "keyboard");
     expect(mocks.receive).not.toHaveBeenCalled();
   });
 });
@@ -614,11 +614,11 @@ describe("MailDetailPage — skan-qabul qayerda (gating)", () => {
 
     scanRow(rows[0]);
 
-    expect(await screen.findByText("№101 kuryerda: Ali Valiyev")).toBeInTheDocument();
+    expect(await screen.findByText("№EL-100101 kuryerda: Ali Valiyev")).toBeInTheDocument();
     expect(screen.getByText("Kuryer uni skan bilan olgan — buyurtma endi bu pochtada emas")).toBeInTheDocument();
     expect(screen.queryByText(/qayta skanerlang/)).toBeNull();
     expect(screen.queryByText("backend matni")).toBeNull();
-    expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("error", "№101 kuryerda: Ali Valiyev", undefined, {
+    expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("error", "№EL-100101 kuryerda: Ali Valiyev", undefined, {
       text: "Kuryer uni skan bilan olgan — buyurtma endi bu pochtada emas",
     });
     expect(mocks.refetchDetail).toHaveBeenCalled();
@@ -634,7 +634,7 @@ describe("MailDetailPage — skan-qabul qayerda (gating)", () => {
 
     scanRow(rows[0]);
 
-    expect(await screen.findByText("№101 kuryerda")).toBeInTheDocument();
+    expect(await screen.findByText("№EL-100101 kuryerda")).toBeInTheDocument();
   });
 
   it("menejer, boshqa filial buyurtmasining QR'i (403 order_not_in_your_branch, #620) — lokal sarlavha, so'rovsiz", async () => {
@@ -743,7 +743,7 @@ describe("MailDetailPage — skan-qabul qayerda (gating)", () => {
     expect(mocks.scanner?.enabled).toBe(true);
     // Qayta skan — «Allaqachon qabul qilingan» (tanlov emas).
     scanRow(rows[1]);
-    expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("duplicate", "Allaqachon qabul qilingan №102", "keyboard");
+    expect(mocks.playScanFeedback).toHaveBeenLastCalledWith("duplicate", "Allaqachon qabul qilingan №EL-100102", "keyboard");
     // Pochta to'liq qabul qilindi — eski pochtalar ro'yxatiga qaytiladi.
     expect(await screen.findByText("Pochta to'liq qabul qilindi")).toBeInTheDocument();
     expect(await screen.findByTestId("old-list", undefined, { timeout: 3000 })).toBeInTheDocument();

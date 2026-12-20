@@ -5,6 +5,7 @@ import { formatNumberLocalized } from "../../../../shared/lib/formatMoney";
 import { Pressable } from "../../../../shared/ui/primitives";
 import { DetailAlert } from "../../../new_orders/components/detail/DetailAlert";
 import type { DuplicatePhoneGroup } from "../lib/mailSearch";
+import { formatOrderIdRef } from "../../../../shared/lib/orderNumber";
 
 /**
  * TAKRORIY TELEFON BANNERI (MD-1, ega S1–S2) — «Buyurtmalar» kartasida, sarlavha (qidiruv) ostida
@@ -61,7 +62,7 @@ export const DuplicatePhonesAlert = ({ groups, mode, activeKey, onToggle }: Dupl
               aria-label={t("detailPage.duplicates.chipLabel", {
                 phone: group.phone,
                 value: count(group.orderIds.length),
-                ids: group.orderIds.map((id) => `№${id}`).join(", "),
+                ids: group.orderIds.map(formatOrderIdRef).join(", "),
               })}
               className={CHIP}
               onClick={() => onToggle(group, active)}

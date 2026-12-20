@@ -36,7 +36,7 @@ defineScene({
   // Maketdagidek qisman tanlov (skanerlanganlar): 2 / 4 → «Pochtani qabul qilish — 2 ta» faol.
   act: async (page) => {
     for (const id of ["10252", "10247"]) {
-      const row = page.getByRole("checkbox", { name: `№${id} ni tanlash` });
+      const row = page.getByRole("checkbox", { name: `№EL-${Number(id) + 100_000} ni tanlash` });
       await row.check();
       await expect(row).toBeChecked();
     }

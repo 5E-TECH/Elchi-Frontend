@@ -24,7 +24,7 @@ test.describe("Biriktirish va Tezkor amal — 1440px", () => {
 
     for (const token of ["tok-10285", "tok-10316", "tok-10342"]) {
       await hidScan(page, token);
-      await expect(page.getByRole("checkbox", { name: `№${token.slice(4)} ni tanlash` })).toBeChecked();
+      await expect(page.getByRole("checkbox", { name: `№EL-${Number(token.slice(4)) + 100_000} ni tanlash` })).toBeChecked();
     }
     await expect(page.getByText("3 ta buyurtma tanlandi")).toBeVisible();
 
@@ -35,7 +35,7 @@ test.describe("Biriktirish va Tezkor amal — 1440px", () => {
     ).toBeVisible();
     expect(api.lookups).toEqual(["tok-10285", "tok-10316", "tok-10342"]);
 
-    await page.getByRole("checkbox", { name: "№10342 ni tanlash" }).uncheck();
+    await page.getByRole("checkbox", { name: "№EL-110342 ni tanlash" }).uncheck();
     await page.getByRole("button", { name: "Kuryerga biriktirish — 2 ta" }).click();
 
     const dialog = page.getByRole("dialog", { name: "Kuryerni tanlang" });
@@ -53,8 +53,8 @@ test.describe("Biriktirish va Tezkor amal — 1440px", () => {
     await expect(toast(page, "2 ta buyurtma Jasur Karimovga biriktirildi")).toBeVisible();
     expect(api.assigns).toEqual([{ courier_id: "264", order_ids: ["10285", "10316"] }]);
     // Biriktirilganlar ro'yxatdan chiqadi, tanlanmagani qoladi.
-    await expect(page.getByRole("checkbox", { name: "№10285 ni tanlash" })).toHaveCount(0);
-    await expect(page.getByRole("checkbox", { name: "№10342 ni tanlash" })).not.toBeChecked();
+    await expect(page.getByRole("checkbox", { name: "№EL-110285 ni tanlash" })).toHaveCount(0);
+    await expect(page.getByRole("checkbox", { name: "№EL-110342 ni tanlash" })).not.toBeChecked();
     expect(api.leaked).toEqual([]);
   });
 
@@ -74,7 +74,7 @@ test.describe("Biriktirish va Tezkor amal — 1440px", () => {
     // Keyingi to'g'ri skan odatdagidek qo'shiladi (rad etilgan skandan keyin sahifa darvozani 600 ms yopadi).
     await page.waitForTimeout(300);
     await hidScan(page, "tok-10285");
-    await expect(page.getByRole("checkbox", { name: "№10285 ni tanlash" })).toBeChecked();
+    await expect(page.getByRole("checkbox", { name: "№EL-110285 ni tanlash" })).toBeChecked();
     expect(api.leaked).toEqual([]);
   });
 
@@ -160,7 +160,7 @@ test.describe("Biriktirish va Tezkor amal — 1440px", () => {
     await expect(dialog).toContainText("1 ta buyurtma ertaga qoldirildi.");
     const rows = dialog.getByRole("list", { name: "Yakunlanmagan buyurtmalar" }).getByRole("listitem");
     await expect(rows).toHaveCount(1);
-    await expect(rows.first()).toContainText("№10402 · Ali Valiyev");
+    await expect(rows.first()).toContainText("№EL-110402 · Ali Valiyev");
     await expect(rows.first()).toContainText("Buyurtma holati bekor qilishga mos emas");
     expect(api.requests.every((request) => request.source === "courier-bulk")).toBe(true);
 

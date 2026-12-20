@@ -138,7 +138,7 @@ describe("useReceiveFlow — bekor pochta, qabul qilinmagani jo'natuvchiga", () 
     const user = await start({ mode: "refusedHq", selected: ["101"], target: BRANCH });
     const dialog = await screen.findByRole("dialog", { name: "2 ta buyurtma belgilanmagan" });
     expect(within(dialog).getByRole("radio", { name: "Qabul qilinmadi — filialga qaytsin" })).toBeChecked();
-    expect(within(dialog).getByTestId("receive-rest-orders")).toHaveTextContent("№102, №103");
+    expect(within(dialog).getByTestId("receive-rest-orders")).toHaveTextContent("№EL-100102, №EL-100103");
     expect(within(dialog).getByText(/Navoiy filiali ro'yxatidagi bekor buyurtmalarda/)).toBeInTheDocument();
     expect(receiveCanceled).not.toHaveBeenCalled();
 
@@ -214,7 +214,7 @@ describe("useReceiveFlow — bekor pochta, Bosh ofis", () => {
     });
     await start({ mode: "refusedHq", selected: ["101", "102"], target: null });
     expect(await screen.findByText("1 ta buyurtma qabul qilinmadi")).toBeInTheDocument();
-    expect(screen.getByText(/№102 — yozilmay qoldi/)).toBeInTheDocument();
+    expect(screen.getByText(/№EL-100102 — yozilmay qoldi/)).toBeInTheDocument();
     expect(screen.queryByText("Bu buyurtmalar avval qabul qilingan")).toBeNull();
     expect(screen.queryByText("Muvaffaqiyatli")).toBeNull();
     expect(onHandled).toHaveBeenCalledWith(["101"]);

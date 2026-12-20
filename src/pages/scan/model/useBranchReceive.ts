@@ -19,6 +19,7 @@ import {
   type ScanLookupOptions,
 } from "../lib/scanResource";
 import { getBranchReceiveDecision, isScanReceivableStatus, readOrderPostId, readScanReceiveResult } from "./courierReceive";
+import { formatOrderIdRef } from "../../../shared/lib/orderNumber";
 
 /**
  * SKAN = QABUL — universal skanerning menejer «Pochtadan qabul» rejimi (`/scan` `branchReceive`, 2026-11-07; andoza —
@@ -84,8 +85,8 @@ type FailedEntry = {
 
 type ReceiveEntry = ReceivedEntry | FailedEntry;
 
-/** «№10191» — backend raqami `#`/`№` bilan kelsa ham bitta belgi. */
-const orderRef = (value: string) => `№${value.replace(/^[#№]\s*/u, "")}`;
+/** «№EL-110191» — yorliqdagi raqam; backend raqami `#`/`№` bilan kelsa ham bitta belgi. */
+const orderRef = (value: string) => formatOrderIdRef(value.replace(/^[#№]\s*/u, ""));
 
 const textOf = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim() : null);
 

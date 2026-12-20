@@ -42,6 +42,7 @@ import {
   type OrderActionVariant,
 } from "./orderActionModel";
 import { useActionDialogSession, useApprovalStateFocus } from "./useActionDialogSession";
+import { formatOrderIdRef } from "../../../../../shared/lib/orderNumber";
 
 /**
  * SOTISH / QISMAN SOTISH — kuryer, menejer va buyurtma tafsilotida bitta oyna (`Dialog`: telefonda
@@ -382,7 +383,7 @@ const SellDialog = ({
   };
 
   const deliveryKey = getDeliveryLabelKey(order.where_deliver);
-  const subtitle = [`№${order.id}`, order.market?.name, deliveryKey ? t(deliveryKey) : null].filter(Boolean).join(" · ");
+  const subtitle = [formatOrderIdRef(order.id), order.market?.name, deliveryKey ? t(deliveryKey) : null].filter(Boolean).join(" · ");
   const showExtraNotice = approvalRequired && !isExtraCostBlocked && toAmount(extraCost) > 0;
 
   // ── Market tasdig'i kutilmoqda (maket `courier-orders-action-approval-pending`) ──────────────

@@ -8,6 +8,7 @@ import { formatMoneyLocalized } from "../../../../shared/lib/formatMoney";
 import { notify } from "../../../../shared/lib/notify";
 import { useConfirm } from "../../../../shared/ui/primitives";
 import { getDistrictName, readOrderMarket, type OrderDetail } from "./orderDetailModel";
+import { formatOrderIdRef, orderNumberFromId } from "../../../../shared/lib/orderNumber";
 
 /** `useOrders().deleteOrder` (`DELETE /orders/:id`) — sahifa o'zi beradi (ikkinchi `useOrders()` yaratilmaydi). */
 type DeleteOrderMutation = { mutateAsync: (orderId: string) => Promise<unknown> };
@@ -47,7 +48,7 @@ export const useDeleteWarehouseOrder = ({
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
           <div className="flex min-w-0 flex-[1_1_180px] flex-col gap-0.5">
             <span className="font-semibold">
-              №{id} · {order.customer.name || "—"}
+              {formatOrderIdRef(id)} · {order.customer.name || "—"}
             </span>
             {place.length > 0 ? (
               <span className="inline-flex flex-wrap gap-x-1 text-text-muted">
@@ -77,7 +78,7 @@ export const useDeleteWarehouseOrder = ({
     if (!ok) return;
     // Band bo'shadi — ombor qoldig'i, KPI va jurnal yangilansin (`deleteOrder` faqat buyurtmalar keshini yangilaydi).
     void queryClient.invalidateQueries({ queryKey: queryKeys.warehouses.all });
-    notify.success(t("orderDetail.deleted", { id }), { description: t("orderDetail.deletedWarehouseDescription") });
+    notify.success(t("orderDetail.deleted", { id: orderNumberFromId(id) }), { description: t("orderDetail.deletedWarehouseDescription") });
     onDeleted();
   }, [confirm, deleteOrder, language, onDeleted, order, queryClient, t]);
 };

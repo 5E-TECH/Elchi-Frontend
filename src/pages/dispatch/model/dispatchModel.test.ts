@@ -149,7 +149,7 @@ describe("dispatchModel", () => {
 });
 
 describe("eskirgan savat — biriktirib bo'lmaydigan buyurtmalar", () => {
-  const rejection = (data: unknown) => ({ response: { status: 400, data: { message: "Buyurtma №588 …", data } } });
+  const rejection = (data: unknown) => ({ response: { status: 400, data: { message: "Buyurtma №EL-100588 …", data } } });
   const t = ((key: string, options?: { count?: number }) =>
     options?.count === undefined ? key : `${key}:${options.count}`) as unknown as TFunction;
 
@@ -177,8 +177,8 @@ describe("eskirgan savat — biriktirib bo'lmaydigan buyurtmalar", () => {
       status,
     }));
     const text = describeStaleDispatchOrders(t, orders);
-    expect(text).toContain("№2 — dispatch:assign.droppedDeleted; №3 — dispatch:assign.droppedOtherBranch; №4; №5 — ");
-    expect(text).not.toContain("№6");
+    expect(text).toContain("№EL-100002 — dispatch:assign.droppedDeleted; №EL-100003 — dispatch:assign.droppedOtherBranch; №EL-100004; №EL-100005 — ");
+    expect(text).not.toContain("№EL-100006");
     expect(text.endsWith("dispatch:assign.droppedMore:2")).toBe(true);
   });
 });

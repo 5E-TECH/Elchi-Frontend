@@ -185,7 +185,7 @@ const renderPage = (role: string, branchType?: string, navState: Record<string, 
   );
 
 const selectRow = (user: ReturnType<typeof userEvent.setup>, id: string) =>
-  user.click(screen.getByRole("checkbox", { name: `№${id} ni tanlash` }));
+  user.click(screen.getByRole("checkbox", { name: `№EL-${Number(id) + 100000} ni tanlash` }));
 
 const returnButton = () => screen.queryByRole("button", { name: /^Filialga qaytarish/ });
 
@@ -220,9 +220,9 @@ describe("MailDetailPage — HQ: rad etilgan pochtani qisman qabul qilish", () =
     expect(
       await screen.findByText("1 ta buyurtma qabul qilindi. 2 tasi shu pochtada qoldi."),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("checkbox", { name: "№101 ni tanlash" })).toBeNull();
-    expect(screen.getByRole("checkbox", { name: "№102 ni tanlash" })).toBeInTheDocument();
-    expect(screen.getByRole("checkbox", { name: "№103 ni tanlash" })).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: "№EL-100101 ni tanlash" })).toBeNull();
+    expect(screen.getByRole("checkbox", { name: "№EL-100102 ni tanlash" })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "№EL-100103 ni tanlash" })).toBeInTheDocument();
     expect(screen.getByTestId("location")).toHaveTextContent(`/mails/${POST_ID}`);
     expect(mocks.returnOrders).not.toHaveBeenCalled();
   });
@@ -405,7 +405,7 @@ describe("MailDetailPage — HQ: «Filialga qaytarish»", () => {
     setup(["101", "102"], null, true);
     renderPage("admin");
 
-    expect(screen.getByRole("checkbox", { name: "№101 ni tanlash" })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "№EL-100101 ni tanlash" })).toBeInTheDocument();
     expect(screen.queryByText("Ma'lumotlarni yuklab bo'lmadi")).toBeNull();
     expect(
       screen.getByRole("button", { name: "Pochtani qabul qilish — 0 ta" }),
@@ -455,9 +455,9 @@ describe("MailDetailPage — HQ: «Filialga qaytarish»", () => {
       await screen.findByText("1 ta buyurtma «Samarqand filiali» filialiga qaytarildi."),
     ).toBeInTheDocument();
     await waitFor(() =>
-      expect(screen.queryByRole("checkbox", { name: "№102 ni tanlash" })).toBeNull(),
+      expect(screen.queryByRole("checkbox", { name: "№EL-100102 ni tanlash" })).toBeNull(),
     );
-    expect(screen.getByRole("checkbox", { name: "№101 ni tanlash" })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "№EL-100101 ni tanlash" })).toBeInTheDocument();
     expect(screen.getByTestId("location")).toHaveTextContent(`/mails/${POST_ID}`);
     expect(mocks.receive).not.toHaveBeenCalled();
   });
@@ -481,7 +481,7 @@ describe("MailDetailPage — HQ: «Filialga qaytarish»", () => {
     const user = userEvent.setup();
     setup(["101", "102"]);
     mocks.returnOrders.mockRejectedValue({
-      response: { status: 409, data: { message: "Buyurtma №101 shu orada qabul qilingan" } },
+      response: { status: 409, data: { message: "Buyurtma №EL-100101 shu orada qabul qilingan" } },
     });
     renderPage("admin");
 
@@ -491,10 +491,10 @@ describe("MailDetailPage — HQ: «Filialga qaytarish»", () => {
     await user.click(within(dialog).getByRole("button", { name: "Qaytarish" }));
 
     expect(
-      await within(dialog).findByText("Buyurtma №101 shu orada qabul qilingan"),
+      await within(dialog).findByText("Buyurtma №EL-100101 shu orada qabul qilingan"),
     ).toBeInTheDocument();
     expect(screen.getByRole("alertdialog")).toBeInTheDocument();
-    expect(screen.getByRole("checkbox", { name: "№101 ni tanlash" })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "№EL-100101 ni tanlash" })).toBeInTheDocument();
   });
 
   it("⭐ bir qismi qaytmadi (`failed`) — yashirin qolmaydi: raqami va sababi aytiladi, o'sha qator tanlangan turadi", async () => {
@@ -517,13 +517,13 @@ describe("MailDetailPage — HQ: «Filialga qaytarish»", () => {
     expect(await screen.findByText("1 ta buyurtma filialga qaytarilmadi")).toBeInTheDocument();
     expect(
       screen.getByText(
-        /^№102 — yozilmay qoldi.*\. Ular tanlangan holda qoldi — qayta urinib ko'ring\. 1 ta buyurtma «Samarqand filiali» filialiga qaytarildi\.$/,
+        /^№EL-100102 — yozilmay qoldi.*\. Ular tanlangan holda qoldi — qayta urinib ko'ring\. 1 ta buyurtma «Samarqand filiali» filialiga qaytarildi\.$/,
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText("Muvaffaqiyatli")).toBeNull();
-    await waitFor(() => expect(screen.queryByRole("checkbox", { name: "№101 ni tanlash" })).toBeNull());
-    expect(screen.getByRole("checkbox", { name: "№102 ni tanlash" })).toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "№103 ni tanlash" })).not.toBeChecked();
+    await waitFor(() => expect(screen.queryByRole("checkbox", { name: "№EL-100101 ni tanlash" })).toBeNull());
+    expect(screen.getByRole("checkbox", { name: "№EL-100102 ni tanlash" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "№EL-100103 ni tanlash" })).not.toBeChecked();
     expect(screen.getByRole("button", { name: "Filialga qaytarish — 1 ta" })).toBeEnabled();
   });
 
@@ -612,8 +612,8 @@ describe("MailDetailPage — filial: kuryerning bekor pochtasi", () => {
     expect(await screen.findByText("1 ta buyurtma qabul qilindi")).toBeInTheDocument();
     expect(screen.getByText(/1 tasi shu pochtada qoldi\./)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Bosh ofisga jo'natish" })).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByRole("checkbox", { name: "№101 ni tanlash" })).toBeNull());
-    expect(screen.getByRole("checkbox", { name: "№102 ni tanlash" })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("checkbox", { name: "№EL-100101 ni tanlash" })).toBeNull());
+    expect(screen.getByRole("checkbox", { name: "№EL-100102 ni tanlash" })).toBeInTheDocument();
     expect(screen.getByTestId("location")).toHaveTextContent(`/mails/${POST_ID}`);
   });
 
@@ -655,8 +655,8 @@ describe("MailDetailPage — filial: kuryerning bekor pochtasi", () => {
     await user.click(screen.getByRole("button", { name: "Pochtani qabul qilish — 2 ta" }));
 
     expect(await screen.findByText("1 ta buyurtma qabul qilinmadi")).toBeInTheDocument();
-    expect(screen.getByText(/№102 — shu orada boshqa xodim o'zgartirdi\./)).toBeInTheDocument();
-    expect(screen.getByRole("checkbox", { name: "№102 ni tanlash" })).toBeInTheDocument();
+    expect(screen.getByText(/№EL-100102 — shu orada boshqa xodim o'zgartirdi\./)).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "№EL-100102 ni tanlash" })).toBeInTheDocument();
   });
 
   it("Bosh ofis qaytargan pochta: kuryer yo'q — oynasiz qabul, qolgani pochtada", async () => {
@@ -688,6 +688,17 @@ describe("MailDetailPage — filial: kuryerning bekor pochtasi", () => {
     ).toBeInTheDocument();
   });
 
+  it("⭐ admin «Filiallarda kutmoqda»dan ochsa — faqat ko'rish: filial o'rniga qabul qilib yubormaydi", () => {
+    setup(["101", "102"]);
+    renderPage("admin", "HQ", { direction: "branches" });
+
+    expect(screen.queryByRole("button", { name: /Pochtani qabul qilish|Hech biri kelmadi|Filialga qaytarish/ })).toBeNull();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(
+      screen.getByText("Filial hali qabul qilmagan — uni filial qabul qiladi, sizda faqat ko'rish."),
+    ).toBeInTheDocument();
+  });
+
   it("⭐ bo'sh pochta — begona buyurtmalar emas, sababi va «Ro'yxatga qaytish»", async () => {
     const user = userEvent.setup();
     setup([]);
@@ -704,8 +715,8 @@ describe("MailDetailPage — rad etilgan pochtada qidiruv", () => {
   const searchbox = () => screen.getByRole("searchbox", { name: "Pochtadagi buyurtmalarni qidirish" });
   const rowIds = () =>
     within(screen.getByRole("table"))
-      .queryAllByRole("checkbox", { name: /^№\d+ ni tanlash$/ })
-      .map((box) => box.getAttribute("aria-label")?.replace(/^№(\d+) ni tanlash$/, "$1"));
+      .queryAllByRole("checkbox", { name: /^№EL-\d+ ni tanlash$/ })
+      .map((box) => String(Number(box.getAttribute("aria-label")?.match(/^№EL-(\d+) ni tanlash$/)?.[1]) - 100_000));
 
   beforeEach(() => {
     mocks.receive.mockReset();
@@ -735,7 +746,7 @@ describe("MailDetailPage — rad etilgan pochtada qidiruv", () => {
     await user.click(screen.getByRole("button", { name: "Pochtani qabul qilish — 1 ta" }));
     // Qidiruvda yashiringan belgilanmaganlar ham oynada raqami bilan sanaladi.
     const dialog = await screen.findByRole("dialog", { name: "2 ta buyurtma belgilanmagan" });
-    expect(within(dialog).getByTestId("receive-rest-orders")).toHaveTextContent("№101, №102");
+    expect(within(dialog).getByTestId("receive-rest-orders")).toHaveTextContent("№EL-100101, №EL-100102");
     await user.click(within(dialog).getByRole("radio", { name: "Qolgani pochtada tursin" }));
     await user.click(within(dialog).getByRole("button", { name: "Qabul qilish — 1 ta" }));
     await waitFor(() =>

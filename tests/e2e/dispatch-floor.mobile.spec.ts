@@ -29,9 +29,9 @@ test.describe("Biriktirish va Tezkor amal — 390px", () => {
     await openDispatch(page);
 
     await hidScan(page, "tok-10285");
-    await expect(page.getByRole("checkbox", { name: "№10285 ni tanlash" })).toBeChecked();
+    await expect(page.getByRole("checkbox", { name: "№EL-110285 ni tanlash" })).toBeChecked();
     await hidScan(page, "tok-10316");
-    await expect(page.getByRole("checkbox", { name: "№10316 ni tanlash" })).toBeChecked();
+    await expect(page.getByRole("checkbox", { name: "№EL-110316 ni tanlash" })).toBeChecked();
 
     await expectAboveBottomNav(page, "Kuryerga biriktirish — 2 ta");
     await page.getByRole("button", { name: "Kuryerga biriktirish — 2 ta", exact: true }).click();
@@ -100,7 +100,7 @@ test.describe("Biriktirish va Tezkor amal — 390px", () => {
     await expect.poll(async () => (await submit.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
 
     await dialog
-      .getByRole("group", { name: "№10402 · Ali Valiyev" })
+      .getByRole("group", { name: "№EL-110402 · Ali Valiyev" })
       .locator('input[type="file"]')
       .setInputFiles({ name: "isbot_10402.jpg", mimeType: "image/jpeg", buffer: Buffer.from("e2e") });
     await expect(dialog).toContainText("Isbot tanlandi: 1 / 1");

@@ -405,6 +405,7 @@
       "noOtherBranch": "There is no other active branch in this region."
     },
     "outgoingRefusedNote": "Sent to HQ — HQ receives it, you can only view it.",
+    "branchWaitingRefusedNote": "The branch has not received it yet — the branch receives it, you can only view.",
     "refusedAlertTitleHqReturned": "Scan the QR codes of the orders returned by HQ.",
     "refusedNoAccessTitle": "You can't receive this mail",
     "refusedNoAccessText": "Refused mail is received by the branch manager. If the parcels have arrived, give the manager this mail number.",

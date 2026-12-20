@@ -12,6 +12,7 @@ import { formatMoneyLocalized } from "../../../../shared/lib/formatMoney";
 import { Badge, Card, EmptyState, QueryBoundary, SkeletonList } from "../../../../shared/ui/primitives";
 import type { ApiOrder } from "../../../new_orders/model/apiOrder";
 import { toApiList } from "../model/orderCreateForm";
+import { formatOrderIdRef } from "../../../../shared/lib/orderNumber";
 
 type TodayOrdersCardProps = {
   marketId: string | number;
@@ -32,7 +33,7 @@ const TodayOrderRow = ({ order, href }: { order: ApiOrder; href: string }) => {
   const { t, i18n } = useTranslation("orders");
   const language = i18n.resolvedLanguage ?? i18n.language;
   const district = order.customer?.district?.name ?? order.district?.name;
-  const meta = [`№${order.id}`, district, formatDateTimeLocalized(order.createdAt, { language })].filter(Boolean);
+  const meta = [formatOrderIdRef(order.id), district, formatDateTimeLocalized(order.createdAt, { language })].filter(Boolean);
 
   return (
     <li>

@@ -10,7 +10,7 @@ test.describe("Kuryer bekor qilish oynasi — 1440px", () => {
     const { cancels, leaked } = await mockCourierCancelApi(page);
     const dialog = await openCancelDialog(page);
 
-    await expect(dialog).toContainText("№10234 · Ipak Yo'li Savdo · Uygacha");
+    await expect(dialog).toContainText("№EL-110234 · Ipak Yo'li Savdo · Uygacha");
     // uguUEhin: bekor qilishda «To'langan summa» yo'q.
     await expect(dialog.getByLabel("To'langan summa")).toHaveCount(0);
     const submit = dialog.getByRole("button", { name: "Bekor qilish", exact: true });

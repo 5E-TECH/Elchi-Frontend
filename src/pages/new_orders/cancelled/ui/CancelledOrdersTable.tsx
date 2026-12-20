@@ -23,6 +23,7 @@ import {
   type MarketOrder,
 } from "../../components/marketOrders/marketOrdersModel";
 import { readCancelReceivedAt } from "../cancelledModel";
+import { formatOrderIdRef } from "../../../../shared/lib/orderNumber";
 
 /**
  * Bekor qilingan buyurtmalar jadvali (`.el-table`, telefonda `.el-list` kartalari).
@@ -156,10 +157,10 @@ export const CancelledOrdersTable = (props: CancelledOrdersTableProps) => {
             to={`/orders/edit/${order.id}`}
             className="whitespace-nowrap font-semibold text-text hover:text-action-fg hover:underline"
           >
-            №{order.id}
+            {formatOrderIdRef(order.id)}
           </Link>
         ) : (
-          <div className="whitespace-nowrap font-semibold text-text">№{order.id}</div>
+          <div className="whitespace-nowrap font-semibold text-text">{formatOrderIdRef(order.id)}</div>
         )}
         <div className="whitespace-nowrap text-[13px] text-text-muted">{orderDate(order)}</div>
       </>
@@ -263,7 +264,7 @@ export const CancelledOrdersTable = (props: CancelledOrdersTableProps) => {
             <span className="whitespace-nowrap text-[13px] text-text-muted">{formatPhone(order.customer.phone_number)}</span>
           ) : null}
           <span className="text-[13px] text-text-muted">
-            №{order.id}
+            {formatOrderIdRef(order.id)}
             {district ? ` · ${district}` : null}
             {" · "}
             <span className="whitespace-nowrap">{orderDate(order)}</span>

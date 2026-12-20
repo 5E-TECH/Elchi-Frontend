@@ -37,6 +37,7 @@ import {
   type ReturnGroup,
 } from "../model/returnRequests";
 import { ApproveReturnSummary } from "./ApproveReturnSummary";
+import { orderNumberFromId } from "../../../shared/lib/orderNumber";
 
 /**
  * «Pochta → Qaytarish» — kuryerlarning qaytarish so'rovlari (maket `superadmin-mails-return`; admin, menejer va
@@ -230,7 +231,7 @@ const ReturnMails = ({ layout = "card" }: ReturnMailsProps) => {
   const skippedReason = (skippedOrderIds: string[]) => {
     const listed = skippedOrderIds
       .slice(0, SKIPPED_LISTED)
-      .map((id) => t("mailsArchive:return.dialog.orderNumber", { id }))
+      .map((id) => t("mailsArchive:return.dialog.orderNumber", { id: orderNumberFromId(id) }))
       .join(", ");
     const rest = skippedOrderIds.length - SKIPPED_LISTED;
     // Son bo'yicha alohida kalit: uz «… va yana 2 tasini», ru/en — birlik/ko'plik (plural qo'shimchasiz).

@@ -49,6 +49,7 @@ import {
   sumBatchOrdersTotal,
   toDeliveryKind,
 } from "./branchBatchesModel";
+import { formatOrderIdRef, orderNumberFromId } from "../../../shared/lib/orderNumber";
 
 const known = (value: string | null | undefined) => (value && value.trim() && value !== "—" ? value : null);
 
@@ -201,7 +202,7 @@ const BranchBatchDetailPage = () => {
     (order: BatchOrder) => {
       if (selectedRef.current.has(order.id)) {
         void playScanFeedback("duplicate", t("common:scannerFeedbackDuplicate"));
-        scanNotify.warning(t("common:scannerFeedbackDuplicate"), { description: `#${order.id}`, duration: 2000 });
+        scanNotify.warning(t("common:scannerFeedbackDuplicate"), { description: formatOrderIdRef(order.id), duration: 2000 });
         return;
       }
       selectedRef.current = new Set(selectedRef.current).add(order.id);
@@ -211,7 +212,7 @@ const BranchBatchDetailPage = () => {
         return next;
       });
       touchRecentScan(order.id);
-      void playScanFeedback("success", t("branchBatches.detail.cameraSelected", { id: order.id }), undefined, {
+      void playScanFeedback("success", t("branchBatches.detail.cameraSelected", { id: orderNumberFromId(order.id) }), undefined, {
         voice: "selected",
       });
     },
@@ -237,7 +238,7 @@ const BranchBatchDetailPage = () => {
     () =>
       selectedForCamera.map((order) => ({
         key: order.id,
-        title: [`№${order.id}`, known(order.receiver)].filter(Boolean).join(" · "),
+        title: [formatOrderIdRef(order.id), known(order.receiver)].filter(Boolean).join(" · "),
         subtitle: [order.district ?? known(order.address), formatMoneyLocalized(order.price, { language })]
           .filter(Boolean)
           .join(" · "),
@@ -311,7 +312,7 @@ const BranchBatchDetailPage = () => {
         }),
       onToggleAll: (checked) => setSelectedOrderIds(checked ? new Set(orders.map((order) => order.id)) : new Set()),
       headerLabel: t("marketOrders.selectAllLabel"),
-      rowLabel: (order) => t("marketOrders.selectRow", { id: order.id }),
+      rowLabel: (order) => t("marketOrders.selectRow", { id: orderNumberFromId(order.id) }),
     }),
     [orders, selectedOrderIds, t],
   );
@@ -327,7 +328,7 @@ const BranchBatchDetailPage = () => {
               to={orderHref(order)}
               className="whitespace-nowrap font-semibold text-text hover:text-action-fg hover:underline"
             >
-              №{order.id}
+              {formatOrderIdRef(order.id)}
             </Link>
             <div className="whitespace-nowrap text-[13px] text-text-muted">{dateOf(order)}</div>
           </>
@@ -385,7 +386,7 @@ const BranchBatchDetailPage = () => {
             <span className="whitespace-nowrap font-semibold">{money(order.price)}</span>
           </span>
           <span className="text-[13px] text-text-muted">
-            №{order.id}
+            {formatOrderIdRef(order.id)}
             {place ? ` · ${place}` : null}
             {order.phone ? (
               <>

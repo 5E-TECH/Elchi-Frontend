@@ -285,7 +285,8 @@ const OrdersTable = ({
     const renderActions = useCallback(
         (order: OrderListItem, place: "table" | "card"): ReactNode => {
             if (!hasActions) return null;
-            const id = order.id;
+            // Yorliqdagi raqam — qatorda ko'rinib turgani bilan bir xil.
+            const id = orderNumberOf(order);
             const size = place === "table" ? "sm" : "md";
             const grow = place === "card" ? "flex-1" : undefined;
             const isRollbackRow = ROLLBACK_STATUSES.has(order.status);
@@ -637,14 +638,14 @@ const OrdersTable = ({
                       onToggle: (order: OrderListItem, checked: boolean) => onSelectChange(order.id, checked),
                       onToggleAll: onSelectAll,
                       headerLabel: selectAllLabel ?? t("ordersList.selectPage"),
-                      rowLabel: (order: OrderListItem) => t("ordersList.selectOrder", { id: order.id }),
+                      rowLabel: (order: OrderListItem) => t("ordersList.selectOrder", { id: orderNumberOf(order) }),
                       // Jo'natilmagan, lekin tanlab bo'lmaydi — posilka kuryerda yoki boshqa joyda.
                       disabledRowLabel: (order: OrderListItem) =>
                           t(
                               order.status !== "cancelled" || isCancelledSentOrder(order) || hasCancelPost(order)
                                   ? "ordersList.alreadySent"
                                   : "ordersList.heldElsewhere",
-                              { id: order.id },
+                              { id: orderNumberOf(order) },
                           ),
                   }
                 : undefined,

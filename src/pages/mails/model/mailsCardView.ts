@@ -28,3 +28,10 @@ export const selectSeesSentRefused = (state: RootState): boolean => {
   if (role === "registrator") return Boolean(branchType) && branchType !== "HQ";
   return role === "manager" && branchType !== "HQ";
 };
+
+/**
+ * «Filiallarda kutmoqda» (2026-12-20) — faqat admin va superadmin: kuryer jo'natib, filial hali qabul qilmagan bekor
+ * pochtalar. Bosh ofis registratori va menejeriga backend 403 beradi.
+ */
+export const selectSeesBranchWaitingRefused = (state: RootState): boolean =>
+  state.role.role === "admin" || state.role.role === "superadmin";

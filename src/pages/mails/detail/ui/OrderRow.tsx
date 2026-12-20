@@ -10,6 +10,7 @@ import { cx } from "../../../../shared/lib/cx";
 import type { OrderPrintMode } from "../lib/printMode";
 import type { OrderRowView } from "../model/useOrderRowView";
 import { useMailPrintOptions } from "./printOptions";
+import { formatOrderIdRef } from "../../../../shared/lib/orderNumber";
 
 /**
  * Pochta buyurtmasi qatorining telefon kartasi (`.el-list-item`, dizayn v2). Matnlar —
@@ -100,8 +101,8 @@ const OrderRow = memo((props: OrderRowProps) => {
   const market = view.market(order);
   const isContact = meta === "contact" && !courier;
   const metaLine = isContact
-    ? [`№${order.id}`, showMarket ? market : null, view.customerPhone(order)].filter(Boolean).join(" · ")
-    : [`№${order.id}`, place, market].filter(Boolean).join(" · ");
+    ? [formatOrderIdRef(order.id), showMarket ? market : null, view.customerPhone(order)].filter(Boolean).join(" · ")
+    : [formatOrderIdRef(order.id), place, market].filter(Boolean).join(" · ");
   const addressLine = isContact ? (view.address(order) ?? view.district(order)) : null;
   // Kuryer: qabul va tarix maketlarida vaqt badge'lar qatorining o'ng chetida (`courier-mails-detail-receive`,
   // `-old`), faqat o'qiladigan rad etilgan pochtada — telefon raqami yonida (`courier-mails-detail-refused`).

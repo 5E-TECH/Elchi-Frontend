@@ -11,6 +11,7 @@ import {
   type CourierBulkOrder,
   type CourierBulkProofs,
 } from "../model/courierBulk";
+import { formatOrderIdRef, orderNumberFromId } from "../../../shared/lib/orderNumber";
 
 /**
  * «Kunni yakunlash» — ISBOT QADAMI (j9KFyqlS). Market sotish/bekor qilishda rasm yoki video
@@ -40,7 +41,7 @@ type Props = {
   onExited?: () => void;
 };
 
-const getCustomerName = (order: CourierBulkOrder) => order.customer?.name?.trim() || `#${order.id}`;
+const getCustomerName = (order: CourierBulkOrder) => order.customer?.name?.trim() || formatOrderIdRef(order.id);
 
 const getPlace = (order: CourierBulkOrder) =>
   [order.district?.name ?? order.region?.name, order.market?.name].filter(Boolean).join(" · ");
@@ -105,13 +106,13 @@ export const CourierBulkProofDialog = ({
             <li
               key={proofKey}
               role="group"
-              aria-label={t("orderLabel", { id: order.id, name })}
+              aria-label={t("orderLabel", { id: orderNumberFromId(order.id), name })}
               className="flex min-w-0 flex-col gap-3 border-t border-border pt-4 first:border-t-0 first:pt-0"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex min-w-0 flex-col gap-0.5">
                   <span className="truncate text-sm font-semibold text-text">
-                    {t("orderLabel", { id: order.id, name })}
+                    {t("orderLabel", { id: orderNumberFromId(order.id), name })}
                   </span>
                   {place ? <span className="text-[13px] text-text-muted">{place}</span> : null}
                 </div>

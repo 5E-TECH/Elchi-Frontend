@@ -324,12 +324,14 @@
     "selectedShort": "Send — {{value}}",
     "allHintHq": "Cancelled orders at your branch not sent yet: {{value}}.",
     "allHintBranch": "Cancelled orders with you not sent to the branch yet: {{value}}.",
+    "allHintCourierHq": "Cancelled orders with you not sent to HQ yet: {{value}}.",
     "barLabel": "Unsent cancelled orders",
     "confirm": {
       "titleHq": "Send {{value}} orders to HQ",
       "titleBranch": "Send {{value}} orders to the branch",
       "textHq": "All cancelled orders at your branch go into one post, including those on other pages. Send the parcels with it.",
       "textBranch": "All cancelled orders you hold go into one post, including those on other pages. Hand the parcels over to the branch.",
+      "textCourierHq": "All cancelled orders you hold go into one post, including those on other pages. Hand the parcels over to HQ.",
       "filterNote": "The current filter and search are ignored.",
       "submit": "Send all",
       "back": "Back"

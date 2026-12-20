@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
 import { readBackendRejection, type BackendRejection } from "./backendReason";
+import { formatOrderIdRef } from "./orderNumber";
 
 /**
  * FILIAL QAMROVI RAD SABABLARI (Elchi-Backend #620/#621, Trello anKpzwxk, PlIPwpQY).
@@ -59,9 +60,9 @@ export type CoverageContext = "assign" | "scan" | "dispatch" | "reassign" | "qr"
 /** Matnda ko'rsatiladigan id'lar soni; qolgani «va yana N ta». */
 export const COVERAGE_IDS_SHOWN = 10;
 
-/** `№12, №13 … va yana N ta` (ko'pi bilan {@link COVERAGE_IDS_SHOWN} ta raqam). */
+/** `№EL-100012, №EL-100013 … va yana N ta` (ko'pi bilan {@link COVERAGE_IDS_SHOWN} ta raqam). */
 export const formatCoverageIds = (t: TFunction, ids: readonly string[]): string => {
-  const shown = ids.slice(0, COVERAGE_IDS_SHOWN).map((id) => `№${id}`).join(", ");
+  const shown = ids.slice(0, COVERAGE_IDS_SHOWN).map(formatOrderIdRef).join(", ");
   const rest = ids.length - COVERAGE_IDS_SHOWN;
   return rest > 0 ? t("common:coverage.idsMore", { ids: shown, count: rest }) : shown;
 };

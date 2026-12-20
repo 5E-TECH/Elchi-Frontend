@@ -308,6 +308,12 @@ describe("useMails — «Bugungi» (menejer: barcha ochiq pochtalar)", () => {
     expect(apiMock.get).toHaveBeenCalledWith("post/rejected", { params: { direction: "outgoing" } });
   });
 
+  it("admin: filiallarda kutayotgan bekor pochtalar — `direction=branches`", async () => {
+    const { result } = renderHook(() => useMails().useGetBranchWaitingRefusedMails(), { wrapper: createWrapper("admin") });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(apiMock.get).toHaveBeenCalledWith("post/rejected", { params: { direction: "branches" } });
+  });
+
   it("other roles keep GET post/new", async () => {
     const { result } = renderHook(() => useMails().useGetNewMails(), { wrapper: createWrapper("admin") });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));

@@ -16,8 +16,8 @@ test.describe("Pochta ichida qidiruv — 150 qatorli pochta (desktop)", () => {
     const search = page.getByRole("searchbox", { name: "Pochtadagi buyurtmalarni qidirish" });
     const table = page.getByRole("table", { name: "Pochtadagi buyurtmalar" });
     const region = page.getByRole("region", { name: "Tanlangan buyurtmalar" });
-    const rowBoxes = table.getByRole("checkbox", { name: /^№\d+ ni tanlash$/ });
-    const box = (id: string) => table.getByRole("checkbox", { name: `№${id} ni tanlash` });
+    const rowBoxes = table.getByRole("checkbox", { name: /^№EL-\d+ ni tanlash$/ });
+    const box = (id: string) => table.getByRole("checkbox", { name: `№EL-${Number(id) + 100_000} ni tanlash` });
 
     await expect(rowBoxes).toHaveCount(150, { timeout: 30_000 });
 
