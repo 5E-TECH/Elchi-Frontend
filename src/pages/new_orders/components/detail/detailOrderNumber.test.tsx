@@ -36,10 +36,10 @@ describe("Buyurtma tafsiloti — raqam (rwAy8Qyk)", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("№81");
   });
 
-  it("buyurtma hali yuklanmagan — URL'dagi «№81», nusxalash yo'q", () => {
+  it("buyurtma hali yuklanmagan — URL'dagi id dan «№EL-100081», nusxalash yo'q", () => {
     renderWithProviders(<DetailHeader orderId="81" order={null} layout="default" onBack={vi.fn()} />);
 
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("№81");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("№EL-100081");
     expect(screen.queryByRole("button", { name: "Raqamni nusxalash" })).not.toBeInTheDocument();
   });
 });

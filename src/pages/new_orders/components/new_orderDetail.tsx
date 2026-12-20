@@ -65,6 +65,7 @@ import {
   type MarketOrder,
 } from "./marketOrders/marketOrdersModel";
 import { resolveReceiveMode } from "./newOrderReceiveRules";
+import { formatOrderIdRef, orderNumberFromId } from "../../../shared/lib/orderNumber";
 
 /**
  * MARKETNING BUGUNGI YANGI BUYURTMALARI — `/new-orders/:marketId`, dizayn v2.
@@ -248,7 +249,7 @@ const NewOrderDetail = () => {
 
   const showAlreadyReceivedFeedback = useCallback(
     (orderId?: string | number) => {
-      const title = orderId ? t("marketOrders.camera.alreadyReceived", { id: orderId }) : t("common:scannerFeedbackDuplicate");
+      const title = orderId ? t("marketOrders.camera.alreadyReceived", { id: orderNumberFromId(orderId) }) : t("common:scannerFeedbackDuplicate");
       void playScanFeedback("duplicate", title);
       scanNotify.warning(title, {
         description: orderId ? undefined : t("newOrderAlreadyReceivedDescription"),
@@ -263,7 +264,7 @@ const NewOrderDetail = () => {
   // Xabar `id` si bilan — natija (qabul qilindi / xato) shu xabarning o'rnini egallaydi.
   const showReceivingFeedback = useCallback(
     (orderId: string) => {
-      scanNotify.info(t("marketOrders.camera.receiving", { id: orderId }), { id: scanToastId(orderId), duration: 0 });
+      scanNotify.info(t("marketOrders.camera.receiving", { id: orderNumberFromId(orderId) }), { id: scanToastId(orderId), duration: 0 });
     },
     [t],
   );
@@ -298,7 +299,7 @@ const NewOrderDetail = () => {
         showReceivingFeedback(orderId);
         return;
       }
-      const message = t("marketOrders.camera.partialCode", { id: orderId });
+      const message = t("marketOrders.camera.partialCode", { id: orderNumberFromId(orderId) });
       void playScanFeedback("error", message, undefined, { voice: "invalid" });
       scanNotify.warning(message, { id: scanToastId(orderId), duration: 3000 });
     },
@@ -316,7 +317,7 @@ const NewOrderDetail = () => {
       if (bulkReceivingRef.current) {
         const message = t("marketOrders.camera.waitBulk");
         void playScanFeedback("error", message, undefined, { voice: "wait" });
-        scanNotify.warning(message, { description: `№${orderId}`, duration: 3000 });
+        scanNotify.warning(message, { description: formatOrderIdRef(orderId), duration: 3000 });
         return;
       }
 
@@ -341,7 +342,7 @@ const NewOrderDetail = () => {
       };
       const showReceived = () => {
         logReceived([order]);
-        void playScanFeedback("success", t("marketOrders.camera.received", { id: orderId }), undefined, {
+        void playScanFeedback("success", t("marketOrders.camera.received", { id: orderNumberFromId(orderId) }), undefined, {
           voice: "received",
         });
         scanNotify.success(t("newOrderReceiveSuccess"), {
@@ -373,7 +374,7 @@ const NewOrderDetail = () => {
           return { result: await receiveOnce() };
         } catch (error) {
           if (!isUncertainReceiveError(error)) throw error;
-          scanNotify.info(t("marketOrders.camera.verifying", { id: orderId }), {
+          scanNotify.info(t("marketOrders.camera.verifying", { id: orderNumberFromId(orderId) }), {
             id: scanToastId(orderId),
             duration: 0,
           });
@@ -513,7 +514,7 @@ const NewOrderDetail = () => {
             t("marketOrders.camera.otherMarketFallback");
           const message = t("marketOrders.camera.otherMarket", { market: otherName });
           void playScanFeedback("error", message);
-          scanNotify.error(message, { description: `№${scanned.id}`, duration: 3000 });
+          scanNotify.error(message, { description: formatOrderIdRef(scanned.id), duration: 3000 });
           return;
         }
 
@@ -574,7 +575,7 @@ const NewOrderDetail = () => {
   const cameraList = useMemo<ScanTargetListItem[]>(() => {
     const received = receivedLog.map<ScanTargetListItem>((order) => ({
       key: `received:${order.id}`,
-      title: [`№${order.id}`, order.customer?.name?.trim()].filter(Boolean).join(" · "),
+      title: [formatOrderIdRef(order.id), order.customer?.name?.trim()].filter(Boolean).join(" · "),
       subtitle: [readOrderDistrict(order) ?? readOrderRegion(order), cameraMoney(Number(order.total_price) || 0)]
         .filter(Boolean)
         .join(" · "),
@@ -589,7 +590,7 @@ const NewOrderDetail = () => {
     // Javobi kutilayotganlar — eng tepada (kamera ochiq bo'lsa xabarlar jim: skan «o'tdi»mi shu yerdan ko'rinadi).
     const pending = pendingLog.map<ScanTargetListItem>((order) => ({
       key: `pending:${order.id}`,
-      title: [`№${order.id}`, order.customer?.name?.trim()].filter(Boolean).join(" · "),
+      title: [formatOrderIdRef(order.id), order.customer?.name?.trim()].filter(Boolean).join(" · "),
       subtitle: t("marketOrders.camera.receivingShort"),
       tone: "neutral",
     }));
@@ -667,7 +668,7 @@ const NewOrderDetail = () => {
         updateSelection((next) => (checked ? next.add(order.id) : next.delete(order.id))),
       onToggleAll: toggleVisible,
       headerLabel: t("marketOrders.selectAllLabel"),
-      rowLabel: (order) => t("marketOrders.selectRow", { id: order.id }),
+      rowLabel: (order) => t("marketOrders.selectRow", { id: orderNumberFromId(order.id) }),
     }),
     [selectedIds, t, toggleVisible, updateSelection],
   );
@@ -906,7 +907,7 @@ const NewOrderDetail = () => {
               <li key={group.phone}>
                 <span className="font-semibold">{formatPhone(group.phone) || group.phone}</span>
                 {" — "}
-                {group.orders.map((order) => `№${order.id}`).join(", ")}
+                {group.orders.map((order) => formatOrderIdRef(order.id)).join(", ")}
                 {names.length > 0 ? ` · ${names.join(", ")}` : null}
               </li>
             );

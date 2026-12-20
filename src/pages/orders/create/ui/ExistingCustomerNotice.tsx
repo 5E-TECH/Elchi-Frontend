@@ -11,6 +11,7 @@ import { Badge, Button, buttonClasses } from "../../../../shared/ui/primitives";
 import type { OrderCreateFormValues } from "../model/orderCreateForm";
 import { CreateAlert } from "./CreateAlert";
 import type { CustomerSuggestScope } from "./CustomerPhoneSuggest";
+import { orderNumberFromId } from "../../../../shared/lib/orderNumber";
 
 type NewOrdersWarningProps = {
   isMarketRole: boolean;
@@ -40,10 +41,10 @@ const NewOrdersWarning = ({ isMarketRole, marketId, market, name, count, orderId
                 to={`/new-orders/${marketId}/edit/${id}`}
                 target="_blank"
                 rel="noopener"
-                aria-label={t("createCustomer.openOrderLabel", { id })}
+                aria-label={t("createCustomer.openOrderLabel", { id: orderNumberFromId(id) })}
                 className={buttonClasses({ variant: "link", size: "sm", className: "h-auto p-0 max-md:min-h-11" })}
               >
-                {t("createCustomer.openOrder", { id })}
+                {t("createCustomer.openOrder", { id: orderNumberFromId(id) })}
                 <ExternalLink size={16} aria-hidden="true" />
               </Link>
             ))}

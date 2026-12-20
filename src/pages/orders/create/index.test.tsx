@@ -231,7 +231,7 @@ describe("OrderCreate — rejim tablari", () => {
     const row = await within(card).findByRole("link", { name: /Ozoda Qayumova/ });
     expect(row).toHaveAttribute("href", "/new-orders/7/edit/10259");
     expect(row).toHaveTextContent("232 500 so'm");
-    expect(row).toHaveTextContent(/№10259 · Zangiota · /);
+    expect(row).toHaveTextContent(/№EL-110259 · Zangiota · /);
     expect(row).toHaveTextContent("Markazgacha");
     expect(within(card).getByText("Jami 1 ta")).toBeInTheDocument();
     expect(within(card).queryByRole("link", { name: /Eski Mijoz/ })).not.toBeInTheDocument();

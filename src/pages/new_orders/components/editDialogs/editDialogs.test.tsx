@@ -111,7 +111,7 @@ describe("EditAddressDialog (maket *-orders-detail-edit-address-dialog)", () => 
 
   it("sarlavha, «№ · mijoz» izohi, maydonlar joriy manzil bilan to'ldirilgan", () => {
     const { dialog } = renderAddress();
-    expect(dialog).toHaveAccessibleDescription("№10241 · Dilnoza Karimova");
+    expect(dialog).toHaveAccessibleDescription("№EL-110241 · Dilnoza Karimova");
     expect(within(dialog).getByRole("combobox", { name: /^Viloyat/ })).toHaveTextContent("Samarqand viloyati");
     expect(within(dialog).getByRole("combobox", { name: /^Tuman/ })).toHaveTextContent("Samarqand shahri");
     expect(within(dialog).getByLabelText("To'liq manzil")).toHaveValue("Lutfiy ko'chasi, 14-uy, 32-xonadon");
@@ -251,7 +251,7 @@ describe("EditCustomerDialog (maket *-orders-detail-edit-customer-dialog)", () =
 
   it("izoh «№ · market», ism va telefon (+998 alohida), profil eslatmasi", () => {
     const { dialog } = renderCustomer();
-    expect(dialog).toHaveAccessibleDescription("№10241 · Baraka Shop");
+    expect(dialog).toHaveAccessibleDescription("№EL-110241 · Baraka Shop");
     expect(within(dialog).getByLabelText(/^Ism/)).toHaveValue("Dilnoza Karimova");
     expect(within(dialog).getByLabelText(/^Ism/)).toHaveAttribute("placeholder", "Mijoz ismi");
     expect(within(dialog).getByLabelText(/^Telefon/)).toHaveValue("90 123 45 67");
@@ -263,7 +263,7 @@ describe("EditCustomerDialog (maket *-orders-detail-edit-customer-dialog)", () =
 
   it("market nomi bo'lmasa izohda faqat raqam", () => {
     const { dialog } = renderCustomer({ ...baseOrder, market: null });
-    expect(dialog).toHaveAccessibleDescription("№10241");
+    expect(dialog).toHaveAccessibleDescription("№EL-110241");
   });
 
   it.each([
@@ -358,7 +358,7 @@ describe("EditOrderDialog (maket *-orders-detail-edit-order-dialog, manager-…-
 
   it("mahsulot qatorlari, yetkazish turi «Uygacha», summa «so'm» bilan, izoh", () => {
     const { dialog } = renderOrder();
-    expect(dialog).toHaveAccessibleDescription("№10241 · Dilnoza Karimova");
+    expect(dialog).toHaveAccessibleDescription("№EL-110241 · Dilnoza Karimova");
     const list = within(dialog).getByRole("list", { name: "Mahsulotlar" });
     expect(within(list).getAllByRole("listitem")).toHaveLength(2);
     expect(within(list).getByRole("group", { name: "Smartfon A15, 128 GB soni" })).toHaveTextContent("1");

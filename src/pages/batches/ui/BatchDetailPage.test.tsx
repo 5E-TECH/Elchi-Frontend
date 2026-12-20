@@ -256,7 +256,7 @@ describe("BatchDetailPage — /batches/:id", () => {
     ).toBeInTheDocument();
 
     expect(within(ordersCard()).getByText("QR kodni skanerlang — buyurtma ro'yxatda tanlanadi")).toBeInTheDocument();
-    expect(within(ordersCard()).getByRole("checkbox", { name: "№10166 ni tanlash" })).toBeInTheDocument();
+    expect(within(ordersCard()).getByRole("checkbox", { name: "№EL-110166 ni tanlash" })).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "Bosh ofisga yuborish — 0 ta" })[0]).toBeDisabled();
     expect(mocks.scanner?.enabled).toBe(true);
     expect(await within(historyCard()).findByText("Tarix hozircha mavjud emas")).toBeInTheDocument();
@@ -270,8 +270,8 @@ describe("BatchDetailPage — /batches/:id", () => {
     renderPage("manager");
 
     await screen.findByRole("heading", { level: 1, name: "Paket B-172" });
-    await user.click(within(ordersCard()).getByRole("checkbox", { name: "№10166 ni tanlash" }));
-    await user.click(within(ordersCard()).getByRole("checkbox", { name: "№10163 ni tanlash" }));
+    await user.click(within(ordersCard()).getByRole("checkbox", { name: "№EL-110166 ni tanlash" }));
+    await user.click(within(ordersCard()).getByRole("checkbox", { name: "№EL-110163 ni tanlash" }));
     expect(within(ordersCard()).getByText("2 ta buyurtma tanlandi")).toBeInTheDocument();
 
     await user.click(screen.getAllByRole("button", { name: "Bosh ofisga yuborish — 2 ta" })[0]);
@@ -283,9 +283,9 @@ describe("BatchDetailPage — /batches/:id", () => {
     // Eski javobda qabul qiluvchi filial nomi yo'q — nomsiz matn.
     expect(screen.getByText("2 ta buyurtma bosh ofisga yuborildi")).toBeInTheDocument();
     await waitFor(() =>
-      expect(within(ordersCard()).queryByRole("checkbox", { name: "№10166 ni tanlash" })).not.toBeInTheDocument(),
+      expect(within(ordersCard()).queryByRole("checkbox", { name: "№EL-110166 ni tanlash" })).not.toBeInTheDocument(),
     );
-    expect(within(ordersCard()).getByRole("checkbox", { name: "№10165 ni tanlash" })).toBeInTheDocument();
+    expect(within(ordersCard()).getByRole("checkbox", { name: "№EL-110165 ni tanlash" })).toBeInTheDocument();
   });
 
   it("yuborish xatosi — backend xabari, tanlov saqlanadi", async () => {
@@ -295,12 +295,12 @@ describe("BatchDetailPage — /batches/:id", () => {
     renderPage("registrator");
 
     await screen.findByRole("heading", { level: 1, name: "Paket B-172" });
-    await user.click(within(ordersCard()).getByRole("checkbox", { name: "№10165 ni tanlash" }));
+    await user.click(within(ordersCard()).getByRole("checkbox", { name: "№EL-110165 ni tanlash" }));
     await user.click(screen.getAllByRole("button", { name: "Bosh ofisga yuborish — 1 ta" })[0]);
 
     expect(await screen.findByText("Paketni yuborishda xatolik bo'ldi")).toBeInTheDocument();
     expect(screen.getByText("Paket allaqachon yuborilgan")).toBeInTheDocument();
-    expect(within(ordersCard()).getByRole("checkbox", { name: "№10165 ni tanlash" })).toBeChecked();
+    expect(within(ordersCard()).getByRole("checkbox", { name: "№EL-110165 ni tanlash" })).toBeChecked();
   });
 
   it("USB skaner: tanlaydi, takrorni va topilmaganni aytadi", async () => {
@@ -310,8 +310,8 @@ describe("BatchDetailPage — /batches/:id", () => {
 
     act(() => mocks.scanner!.onMatch(scanned("10165"), "qr-10165"));
     expect(await screen.findByText("Buyurtma tanlandi")).toBeInTheDocument();
-    expect(within(ordersCard()).getByRole("checkbox", { name: "№10165 ni tanlash" })).toBeChecked();
-    expect(mocks.playScanFeedback).toHaveBeenCalledWith("success", "Tanlandi №10165", undefined, { voice: "selected" });
+    expect(within(ordersCard()).getByRole("checkbox", { name: "№EL-110165 ni tanlash" })).toBeChecked();
+    expect(mocks.playScanFeedback).toHaveBeenCalledWith("success", "Tanlandi №EL-110165", undefined, { voice: "selected" });
 
     act(() => mocks.scanner!.onMatch(scanned("10165"), "qr-10165"));
     expect(await screen.findByText("Allaqachon tanlangan")).toBeInTheDocument();
@@ -349,7 +349,7 @@ describe("BatchDetailPage — /batches/:id", () => {
     });
 
     act(() => mocks.scanner!.camera!.list![1].onUndo!());
-    expect(within(ordersCard()).getByRole("checkbox", { name: "№10165 ni tanlash" })).not.toBeChecked();
+    expect(within(ordersCard()).getByRole("checkbox", { name: "№EL-110165 ni tanlash" })).not.toBeChecked();
     expect(mocks.scanner?.camera?.progress).toMatchObject({ done: 0, total: 3 });
   });
 
@@ -400,7 +400,7 @@ describe("BatchDetailPage — /batches/:id", () => {
     // Qaytarish paketi: asosiy tugma faqat sarlavhada (telefonda ham), karta ostida takrorlanmaydi.
     expect(screen.getAllByRole("button", { name: "Bosh ofisga yuborish — 0 ta" })).toHaveLength(1);
     expect(within(screen.getByRole("banner")).getByRole("button", { name: "Bosh ofisga yuborish — 0 ta" })).toBeInTheDocument();
-    await user.click(within(ordersCard()).getByRole("checkbox", { name: "№10166 ni tanlash" }));
+    await user.click(within(ordersCard()).getByRole("checkbox", { name: "№EL-110166 ni tanlash" }));
     expect(within(ordersCard()).getByText("Faqat tanlanganlar bosh ofisga yuboriladi, qolganlari paketda qoladi")).toBeInTheDocument();
     expect(await within(historyCard()).findByText("Qaytarish paketi yaratildi")).toBeInTheDocument();
     expect(within(historyCard()).getByText("Ravshan Ortiqov")).toBeInTheDocument();

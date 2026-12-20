@@ -243,7 +243,7 @@ const DispatchPage = () => {
         const statusRejection = getDispatchStatusRejection(t, nextOrder);
         if (statusRejection) {
           setScanNotice({ tone: "danger", text: statusRejection });
-          rejectScan(normalizedToken, t("camera.rejectedOrder", { id: nextOrder.id }), statusRejection);
+          rejectScan(normalizedToken, t("camera.rejectedOrder", { id: orderNumberFromId(nextOrder.id) }), statusRejection);
           void playScanFeedback("error", statusRejection);
           return true;
         }

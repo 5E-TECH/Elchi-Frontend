@@ -87,7 +87,7 @@ test.describe("Buyurtma tafsiloti — tahrirlash oynalari (admin)", () => {
     await page.getByRole("button", { name: "Manzilni tahrirlash" }).click();
     const dialog = page.getByRole("dialog", { name: "Manzilni tahrirlash" });
     await expect(dialog).toBeVisible();
-    await expect(dialog).toContainText("№96 · Aliyev Vali");
+    await expect(dialog).toContainText("№EL-100096 · Aliyev Vali");
     const region = dialog.getByRole("combobox", { name: /^Viloyat/ });
     const district = dialog.getByRole("combobox", { name: /^Tuman/ });
     await expect(region).toHaveText("Toshkent shahri");
@@ -120,7 +120,7 @@ test.describe("Buyurtma tafsiloti — tahrirlash oynalari (admin)", () => {
 
     await page.getByRole("button", { name: "Mijoz ma'lumotini tahrirlash" }).click();
     const dialog = page.getByRole("dialog", { name: "Mijoz ma'lumotini tahrirlash" });
-    await expect(dialog).toContainText("№96 · Kimdur Kimdur");
+    await expect(dialog).toContainText("№EL-100096 · Kimdur Kimdur");
     await expect(dialog.getByLabel(/^Ism/)).toHaveValue("Aliyev Vali");
     const phone = dialog.getByLabel(/^Telefon/);
     await expect(phone).toHaveValue("90 123 45 67");

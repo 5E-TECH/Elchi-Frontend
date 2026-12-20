@@ -27,7 +27,7 @@ test.describe("Market yangi buyurtmalari — kamera, 390px", () => {
     await enterCode(page, dialog, OWN_TOKEN);
     await expect.poll(() => received).toEqual([["10254"]]);
     // Oxirgi skan qatori (barqaror) — 2–3 s lik natija qatori emas.
-    await expect(dialog.getByText(/№10254 · /).first()).toBeVisible();
+    await expect(dialog.getByText(/№EL-110254 · /).first()).toBeVisible();
 
     // Boshqa marketniki — server tekshiruvi, rad: qabul so'rovi yo'q.
     await enterCode(page, dialog, OTHER_TOKEN);

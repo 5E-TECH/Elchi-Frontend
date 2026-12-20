@@ -26,7 +26,7 @@ test.describe("Paketlar — telefon, 390px", () => {
     await expect(send).toBeDisabled();
     expect((await send.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 
-    await orders.getByRole("checkbox", { name: "№10165 ni tanlash" }).check();
+    await orders.getByRole("checkbox", { name: "№EL-110165 ni tanlash" }).check();
     await orders.getByRole("button", { name: "Bosh ofisga yuborish — 1 ta" }).click();
     await expect(page.getByText("Paket bosh ofisga yuborildi", { exact: true })).toBeVisible();
     expect(sends.map((entry) => entry.body)).toEqual([{ orderIds: ["10165"] }]);

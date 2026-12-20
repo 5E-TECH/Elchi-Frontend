@@ -17,6 +17,7 @@ import {
 } from "../../../../shared/ui/primitives";
 import { getDeliveryLabelKey } from "../../../orders/list/courier/list/orderActionModel";
 import { readOrderDistrict, readOrderRegion, readProductLines, type MarketOrder } from "./marketOrdersModel";
+import { formatOrderIdRef, orderNumberFromId } from "../../../../shared/lib/orderNumber";
 
 /**
  * Marketning bugungi yangi buyurtmalari jadvali (`.el-table`, telefonda `.el-list` kartalari).
@@ -137,7 +138,7 @@ export const MarketOrdersTable = memo(function MarketOrdersTable({
       <IconButton
         size={size}
         icon={Trash2}
-        label={t("marketOrders.deleteOrder", { id: order.id })}
+        label={t("marketOrders.deleteOrder", { id: orderNumberFromId(order.id) })}
         aria-haspopup="dialog"
         onClick={() => onDelete(order)}
       />
@@ -149,7 +150,7 @@ export const MarketOrdersTable = memo(function MarketOrdersTable({
     (order: MarketOrder, size: "sm" | "md") =>
       isStaff ? (
         <>
-          <RowIconLink to={editHref(order)} size={size} icon={Pencil} label={t("marketOrders.editOrder", { id: order.id })} />
+          <RowIconLink to={editHref(order)} size={size} icon={Pencil} label={t("marketOrders.editOrder", { id: orderNumberFromId(order.id) })} />
           {deleteButton(order, size)}
         </>
       ) : (
@@ -159,7 +160,7 @@ export const MarketOrdersTable = memo(function MarketOrdersTable({
             to={editHref(order)}
             size={size}
             icon={ChevronRight}
-            label={t("marketOrders.openOrder", { id: order.id })}
+            label={t("marketOrders.openOrder", { id: orderNumberFromId(order.id) })}
           />
         </>
       ),
@@ -181,7 +182,7 @@ export const MarketOrdersTable = memo(function MarketOrdersTable({
               to={editHref(order)}
               className="whitespace-nowrap font-semibold text-text hover:text-action-fg hover:underline"
             >
-              №{order.id}
+              {formatOrderIdRef(order.id)}
             </Link>
             <div className="whitespace-nowrap text-[13px] text-text-muted">{dateTime(order.createdAt)}</div>
           </>
@@ -300,7 +301,7 @@ export const MarketOrdersTable = memo(function MarketOrdersTable({
             </Badge>
           ) : null}
           <span className="text-[13px] text-text-muted">
-            №{order.id}
+            {formatOrderIdRef(order.id)}
             {district ? ` · ${district}` : null}
             {" · "}
             <span className="whitespace-nowrap">{dateTime(order.createdAt)}</span>
