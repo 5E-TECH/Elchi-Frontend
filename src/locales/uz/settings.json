@@ -129,7 +129,7 @@
   },
   "notifications": {
     "device_title": "Qurilma bildirishnomalari",
-    "device_hint": "Yangi buyurtma yoki muhim hodisa bo'lganda shu qurilmaga xabar keladi — ilova yopiq bo'lsa ham.",
+    "device_hint": "Muhim xabarlar shu qurilmaga keladi — ilova yopiq bo'lsa ham.",
     "footer": "Barcha xabarlar bildirishnomalar qutisida ham saqlanadi.",
     "open_inbox": "Qutini ochish",
     "app_title": "Ilova",

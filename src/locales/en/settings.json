@@ -129,7 +129,7 @@
   },
   "notifications": {
     "device_title": "Device notifications",
-    "device_hint": "When a new order or an important event happens, this device gets a notification — even when the app is closed.",
+    "device_hint": "Important messages arrive on this device — even when the app is closed.",
     "footer": "All notifications are also kept in the notifications inbox.",
     "open_inbox": "Open the inbox",
     "app_title": "App",
