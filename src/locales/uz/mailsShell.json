@@ -68,6 +68,7 @@
     "hint": "Kuryer qaytargan pochtalar. Pochtani oching va buyurtmalarni skanerlab qabul qiling.",
     "hintHq": "Filiallar va kuryerlar jo'natgan bekor buyurtmalar. Pochtani oching va buyurtmalarni skanerlab qabul qiling.",
     "hintSent": "Bosh ofisga jo'natgan pochtalaringiz — qabulni Bosh ofis bajaradi. Qabul qilinganlari 14 kun shu yerda turadi.",
+    "hintBranches": "Kuryerlar filialga jo'natgan, filial hali qabul qilmagan pochtalar — eng ko'p kutgani tepada. Qabulni filial bajaradi.",
     "openStats": "Qabul kutayotgan pochtalar",
     "open": "{{id}} rad etilgan pochtani ochish",
     "cardLabel": "Rad etilgan pochta {{id}}, {{region}}, {{date}}, {{orders}}, {{amount}} — ochish",
@@ -82,7 +83,9 @@
       "incoming": "Qabul qilish kerak",
       "incomingShort": "Kelgan",
       "sent": "Bosh ofisga jo'natilgan",
-      "sentShort": "Jo'natilgan"
+      "sentShort": "Jo'natilgan",
+      "branches": "Filiallarda kutmoqda",
+      "branchesShort": "Filiallarda"
     },
     "status": {
       "branchReceived": "Filial qabul qildi",
@@ -107,6 +110,8 @@
     },
     "empty": {
       "sentTitle": "Bosh ofisga jo'natilgan pochta yo'q",
+      "branchesTitle": "Filiallarda kutayotgan pochta yo'q",
+      "branches": "Kuryer filialga jo'natgan bekor pochta filial qabul qilguncha shu yerda turadi.",
       "courier": "Bekor buyurtmalarni filialga jo'natsangiz, pochtasi shu yerda ko'rinadi. Filial qabul qilganlari 14 kun turadi, keyin «Eski» bo'limida bo'ladi.",
       "courierHq": "Bekor buyurtmalarni Bosh ofisga jo'natsangiz, pochtasi shu yerda ko'rinadi. Bosh ofis qabul qilganlari 14 kun turadi, keyin «Eski» bo'limida bo'ladi.",
       "incoming": "Kuryer bekor buyurtmalarni filialga jo'natsa, pochtasi shu yerda chiqadi.",

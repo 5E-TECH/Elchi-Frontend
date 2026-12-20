@@ -11,9 +11,9 @@ import { cx } from "../../../shared/lib/cx";
 import { formatDateTimeLocalized } from "../../../shared/lib/formatDateTime";
 import { formatMoneyLocalized, formatNumberLocalized } from "../../../shared/lib/formatMoney";
 import { useUrlState } from "../../../shared/lib/urlState";
-import { selectSeesSentRefused, useMailsCardView } from "../model/mailsCardView";
+import { selectSeesBranchWaitingRefused, selectSeesSentRefused, useMailsCardView } from "../model/mailsCardView";
 import type { MailsTabBodyProps } from "../model/mailsLayout";
-import { useOutgoingRefusedMails, useRefusedMails, type MailListRow } from "../model/mailsLists";
+import { useBranchWaitingRefusedMails, useOutgoingRefusedMails, useRefusedMails, type MailListRow } from "../model/mailsLists";
 import { toRefusedRow } from "../model/refusedRows";
 import { buildRegionFilterOptions, regionSearchFilter } from "./lib/regionFilterOptions";
 import MailsListBody from "./MailsListBody";
@@ -22,10 +22,10 @@ import { UnsentCancelledNote } from "./UnsentCancelledNote";
 
 /**
  * Ichki tablar: «Pochtalar» — menga kelganlar; `quick` — HQ «Universal qabul» (CY4FfGex); `sent` — filial menejeri Bosh
- * ofisga jo'natganlari (2026-12-19).
+ * ofisga jo'natganlari (2026-12-19); `branches` — admin: filiallar hali qabul qilmaganlari (2026-12-20).
  */
-type RefusedView = "mails" | "quick" | "sent";
-/** URL: `/mails/refused?view=quick|sent` — yangilansa yoki havola ulashilsa ham o'sha tab. */
+type RefusedView = "mails" | "quick" | "sent" | "branches";
+/** URL: `/mails/refused?view=quick|sent|branches` — yangilansa yoki havola ulashilsa ham o'sha tab. */
 const VIEW_PARAM = "view";
 
 /**
@@ -38,6 +38,8 @@ const VIEW_PARAM = "view";
  *  - Bosh ofis xodimi (`card`, jadval): «Kimdan» ustuni — jo'natgan filial va odam. Ilgari «Filial» turardi va hamma
  *    qatorda bir xil «Bosh ofis» edi (2026-12-19). Ichki tab «Universal qabul» (`canQuickReceiveCancelled`, ega
  *    2026-12-03) — filialda turgan bekorni skanerlab darhol qabul qilish (`CancelledQuickReceive`);
+ *  - admin va superadmin: «Filiallarda kutmoqda» — kuryer jo'natib, filial hali qabul qilmagan pochtalar, eng ko'p
+ *    kutgani tepada (`selectSeesBranchWaitingRefused`). Faqat ko'rish — qabulni filial bajaradi;
  *  - filial menejeri (`card`, kartalar — ega qarori 2026-11-03) va registratori (jadval): ikki guruh «Qabul qilish
  *    kerak» (kuryerlar jo'natgani) va «Bosh ofisga jo'natilgan» (filial jo'natgani, faqat ko'rish). Ilgari filial
  *    jo'natgan pochtasini ko'ra olmasdi (`selectSeesSentRefused`);
@@ -59,13 +61,21 @@ const RefusedMails = ({ layout }: MailsTabBodyProps) => {
   const toHq = useSelector(isHqCourier);
   const hasSentView = useSelector(selectSeesSentRefused);
   const outgoing = useOutgoingRefusedMails(hasSentView);
+  const hasBranchesView = useSelector(selectSeesBranchWaitingRefused);
+  const atBranches = useBranchWaitingRefusedMails(hasBranchesView);
   const [regionId, setRegionId] = useUrlState("region", "");
   const [searchParams, setSearchParams] = useSearchParams();
   const viewParam = searchParams.get(VIEW_PARAM);
+  const allowedViews: Record<Exclude<RefusedView, "mails">, boolean> = {
+    quick: canQuick,
+    sent: hasSentView,
+    branches: hasBranchesView,
+  };
   const view: RefusedView =
-    canQuick && viewParam === "quick" ? "quick" : hasSentView && viewParam === "sent" ? "sent" : "mails";
+    (["quick", "sent", "branches"] as const).find((option) => option === viewParam && allowedViews[option]) ?? "mails";
   const isSentView = view === "sent";
-  const { mails, query } = isSentView ? outgoing : incoming;
+  const isBranchesView = view === "branches";
+  const { mails, query } = isSentView ? outgoing : isBranchesView ? atBranches : incoming;
   const setView = useCallback(
     (next: RefusedView) => {
       setSearchParams(
@@ -93,9 +103,9 @@ const RefusedMails = ({ layout }: MailsTabBodyProps) => {
   );
 
   const rows = useMemo(() => {
-    const audience = isCourier ? "courier" : isSentView ? "outgoing" : "incoming";
+    const audience = isCourier ? "courier" : isSentView ? "outgoing" : isBranchesView ? "branches" : "incoming";
     return filteredMails.map((mail) => toRefusedRow(mail, { audience, toHq, t, language }));
-  }, [filteredMails, isCourier, isSentView, language, t, toHq]);
+  }, [filteredMails, isBranchesView, isCourier, isSentView, language, t, toHq]);
 
   const linkOf = useCallback(
     (row: MailListRow) => ({
@@ -106,11 +116,11 @@ const RefusedMails = ({ layout }: MailsTabBodyProps) => {
         ...(row.closed ? { view: "old" } : { type: "refused" }),
         fallbackRegionId: row.regionId,
         fallbackRegionName: row.regionName,
-        ...(isSentView ? { direction: "outgoing" } : {}),
+        ...(isSentView ? { direction: "outgoing" } : isBranchesView ? { direction: "branches" } : {}),
         ...(row.returnedByHq ? { returnedByHq: true } : {}),
       },
     }),
-    [isSentView],
+    [isBranchesView, isSentView],
   );
   const openLabel = useCallback(
     (row: MailListRow) => t(isCourier ? "openCourierMail" : "refused.open", { id: row.displayId }),
@@ -158,7 +168,7 @@ const RefusedMails = ({ layout }: MailsTabBodyProps) => {
   /** Telefonda to'liq nom («Bosh ofisga jo'natilgan · 2») yarim kenglikka sig'maydi — qisqasi, ekran o'quvchiga to'liq. */
   const groupOption = (
     value: RefusedView,
-    key: "incoming" | "sent",
+    key: "incoming" | "sent" | "branches",
     list: { isLoaded: boolean; openCount: number },
   ): SegmentedOption<RefusedView> => {
     const withCount = (label: string) =>
@@ -170,6 +180,7 @@ const RefusedMails = ({ layout }: MailsTabBodyProps) => {
   const viewOptions: SegmentedOption<RefusedView>[] | null = canQuick
     ? [
         { value: "mails", label: t("refused.views.mails") },
+        ...(hasBranchesView ? [groupOption("branches", "branches", atBranches)] : []),
         { value: "quick", label: t("refused.views.quick") },
       ]
     : hasSentView
@@ -202,9 +213,11 @@ const RefusedMails = ({ layout }: MailsTabBodyProps) => {
       loadingLabel={t("refused.loading")}
       empty={{
         icon: TriangleAlert,
-        title: t(isSentView ? "refused.empty.sentTitle" : "mails:emptyRefused"),
+        title: t(
+          isSentView ? "refused.empty.sentTitle" : isBranchesView ? "refused.empty.branchesTitle" : "mails:emptyRefused",
+        ),
         description: t(
-          `refused.empty.${toHq ? "courierHq" : isCourier ? "courier" : isSentView ? "sent" : canQuick ? "hq" : "incoming"}`,
+          `refused.empty.${toHq ? "courierHq" : isCourier ? "courier" : isSentView ? "sent" : isBranchesView ? "branches" : canQuick ? "hq" : "incoming"}`,
         ),
       }}
       filterEmptyTitle={t("mails:refusedRegionFilterEmpty")}
@@ -213,7 +226,15 @@ const RefusedMails = ({ layout }: MailsTabBodyProps) => {
         <>
           <div className="min-w-0 flex-[0_1_260px] max-md:basis-full">{regionSelect("w-full")}</div>
           <p className="min-w-0 flex-[1_1_320px] text-[13px] text-text-muted">
-            {t(isSentView ? "refused.hintSent" : canQuick ? "refused.hintHq" : "refused.hint")}
+            {t(
+              isSentView
+                ? "refused.hintSent"
+                : isBranchesView
+                  ? "refused.hintBranches"
+                  : canQuick
+                    ? "refused.hintHq"
+                    : "refused.hint",
+            )}
           </p>
         </>
       }
@@ -229,6 +250,7 @@ const RefusedMails = ({ layout }: MailsTabBodyProps) => {
         idHeader: t("table.mail"),
         showCourier: false,
         showSender: !isCourier,
+        senderHeader: isBranchesView ? t("table.branch") : undefined,
         courierCards: isCourier,
         sortable: isCourier,
         linkOf,

@@ -16,7 +16,7 @@ const mail = (over: Partial<MailItem> = {}) =>
     status: "canceled",
     ...over,
   }) as MailItem;
-const row = (audience: "courier" | "incoming" | "outgoing", over: Partial<MailItem> = {}) =>
+const row = (audience: "courier" | "incoming" | "outgoing" | "branches", over: Partial<MailItem> = {}) =>
   toRefusedRow(mail(over), { audience, t, language: "uz", now: NOW });
 const labels = (marks: ReturnType<typeof row>["marks"]) => (marks ?? []).map((mark) => mark.label);
 
@@ -26,6 +26,17 @@ describe("refusedRows", () => {
     expect(getWaitingDays("xato", NOW)).toBeNull();
     expect(getWaitingDays("2026-12-19T09:59:00.000Z", NOW)).toBe(1);
     expect([1, 2, 3, 4, 30].map(waitingTone)).toEqual(["neutral", "warning", "warning", "danger", "danger"]);
+  });
+
+  it("admin «Filiallarda kutmoqda»: qaysi filialda kutayotgani va kim jo'natgani, «Qabul kutilmoqda»", () => {
+    const waiting = row("branches", {
+      sender: { id: "1", name: "Aziz", role: "registrator", branch: { id: "1", name: "Bosh ofis" } },
+      destination_branch: { id: "16", name: "Navoiy filiali" },
+      returned_from_post_id: "5",
+    } as Partial<MailItem>);
+    expect(waiting.sender).toEqual({ branch: "Navoiy filiali", name: "Aziz" });
+    expect(waiting.status).toEqual({ tone: "warning", label: "mailsShell:refused.status.hqWaiting" });
+    expect(labels(waiting.marks)).toEqual(["mailsShell:refused.marks.returnedByHq", "mailsShell:refused.marks.waiting:5"]);
   });
 
   it("holat va qaytganlik izohi ko'ruvchiga mos", () => {

@@ -291,6 +291,24 @@ describe("describeTrackingEvent — pochta qabuli va metadata (vbu7Wr3o)", () =>
     }
   });
 
+  it("jo'natuvchi filial — faqat nomi; nomi olinmagan eski yozuvda («branch ID: 6») xom matn chiqmaydi", () => {
+    const details = (source_branch: string) =>
+      describeTrackingEvent(
+        {
+          action: "cancelled_post_received",
+          changed_by_role: "registrator",
+          old_value: { status: "cancelled (sent)" },
+          new_value: { status: "cancelled" },
+          metadata: { source_type: "BRANCH", source_branch_id: "6", source_branch, received_by_hq: true },
+        } as unknown as TrackingEvent,
+        i18n.getFixedT("uz", "orders") as never,
+        null,
+      ).details;
+
+    expect(details("Navoiy filiali (NV, ID: 6)")).toContainEqual({ label: "Qayerdan", value: "Navoiy filiali" });
+    expect(JSON.stringify(details("branch ID: 6"))).not.toMatch(/branch|ID/);
+  });
+
   it("`*_courier` / `source_*` id kalitlari ismi bilan kelsa — o'zbekcha yorliq (Jo'natuvchi xodim, Saqlovchi kuryer)", () => {
     const v = view({
       action: "status_change",

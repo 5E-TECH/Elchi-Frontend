@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { useSelector } from "react-redux";
 import type { RootState } from "../../../app/config/store";
 import { canViewNewPosts } from "../../../app/lib/access";
@@ -365,13 +365,24 @@ export const useRefusedMails = (): MailsListResult => {
   };
 };
 
+type RefusedGroupResult = Pick<MailsListResult, "mails" | "isLoaded" | "openCount" | "query">;
+
 /**
  * «Bosh ofisga jo'natilgan» — filial menejeri jo'natgan bekor pochtalar (`post/rejected?direction=outgoing`): ochiqlari
  * va oxirgi 14 kunda qabul qilinganlari. Faqat ko'rish uchun.
  */
-export const useOutgoingRefusedMails = (enabled: boolean): Pick<MailsListResult, "mails" | "isLoaded" | "openCount" | "query"> => {
+export const useOutgoingRefusedMails = (enabled: boolean): RefusedGroupResult => {
   const { useGetOutgoingRefusedMails } = useMails();
-  const main = useGetOutgoingRefusedMails({ enabled });
+  return useRefusedGroup(useGetOutgoingRefusedMails({ enabled }));
+};
+
+/** «Filiallarda kutmoqda» — filiallar hali qabul qilmagan bekor pochtalar (admin/superadmin, faqat ko'rish). */
+export const useBranchWaitingRefusedMails = (enabled: boolean): RefusedGroupResult => {
+  const { useGetBranchWaitingRefusedMails } = useMails();
+  return useRefusedGroup(useGetBranchWaitingRefusedMails({ enabled }));
+};
+
+const useRefusedGroup = (main: UseQueryResult<unknown>): RefusedGroupResult => {
   const mails = useMemo(() => readMailItems(main.data), [main.data]);
   const isLoaded = main.data !== undefined;
   return {
