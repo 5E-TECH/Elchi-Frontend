@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 import { useSearchParams } from "../../../shared/lib/useSearchParams";
 import { canQuickReceiveCancelled, isHqCourier } from "../../../app/lib/access";
+import type { RootState } from "../../../app/config/store";
 import { SegmentedControl, Select, TONE_SOFT, type SegmentedOption, type SelectOption } from "../../../shared/ui/primitives";
 import { useIsPhone } from "../../../shared/ui/primitives/date/useIsPhone";
 import { cx } from "../../../shared/lib/cx";
@@ -60,6 +61,8 @@ const RefusedMails = ({ layout }: MailsTabBodyProps) => {
   const canQuick = useSelector(canQuickReceiveCancelled);
   const toHq = useSelector(isHqCourier);
   const hasSentView = useSelector(selectSeesSentRefused);
+  /** Filial registratori ro'yxatni ko'radi, lekin qabul qila olmaydi (server 403) — «qabul qiling» demaymiz. */
+  const isBranchRegistrator = useSelector((state: RootState) => state.role.role === "registrator") && hasSentView;
   const outgoing = useOutgoingRefusedMails(hasSentView);
   const hasBranchesView = useSelector(selectSeesBranchWaitingRefused);
   const atBranches = useBranchWaitingRefusedMails(hasBranchesView);
@@ -233,7 +236,9 @@ const RefusedMails = ({ layout }: MailsTabBodyProps) => {
                   ? "refused.hintBranches"
                   : canQuick
                     ? "refused.hintHq"
-                    : "refused.hint",
+                    : isBranchRegistrator
+                      ? "refused.hintManager"
+                      : "refused.hint",
             )}
           </p>
         </>
