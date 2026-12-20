@@ -42,6 +42,13 @@ describe("refusedRows", () => {
     expect(row("outgoing").status).toEqual({ tone: "warning", label: "mailsShell:refused.status.hqWaiting" });
   });
 
+  it("Bosh ofis kuryeri (`toHq`): qabulni filial emas, Bosh ofis qiladi", () => {
+    const hqRow = (over: Partial<MailItem>) =>
+      toRefusedRow(mail(over), { audience: "courier", toHq: true, t, language: "uz", now: NOW });
+    expect(hqRow({ status: "canceled_received" }).status?.label).toBe("mailsShell:refused.status.hqReceived");
+    expect(labels(hqRow({ returned_from_post_id: "5" }).marks)[0]).toBe("mailsShell:refused.marks.returnedToYouHq");
+  });
+
   it("qabul qilingani: yopiq, kutish va qaytganlik belgisisiz", () => {
     const received = row("courier", { status: "canceled_received", returned_from_post_id: "5" });
     expect(received).toMatchObject({ closed: true, marks: [], status: { tone: "success" } });
@@ -58,6 +65,14 @@ describe("refusedRows", () => {
     const none = row("outgoing", { status: "canceled_received", order_quantity: 0, unreceived_orders });
     expect(labels(none.marks)).toEqual(["mailsShell:refused.marks.unreceived:7:№101, №102, №103, №104, №105 +2"]);
     expect(none.status).toEqual({ tone: "warning", label: "mailsShell:refused.status.noneReceived" });
+
+    // Hammasi «Filialga qaytarish» bilan qaytgan (boshqa pochtada) — «Bosh ofis qabul qildi · 0 ta» emas.
+    for (const audience of ["outgoing", "courier"] as const) {
+      expect(row(audience, { status: "canceled_received", order_quantity: 0 }).status).toEqual({
+        tone: "warning",
+        label: "mailsShell:refused.status.allReturned",
+      });
+    }
 
     // Bir qismi qaytgan, qolgani hali pochtada — ikkala belgi ham.
     expect(labels(row("outgoing", { unreceived_orders: unreceived_orders.slice(0, 1) }).marks)).toEqual([

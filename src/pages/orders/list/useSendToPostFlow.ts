@@ -21,8 +21,16 @@ import { useIsStillHere } from "../../../shared/lib/useIsStillHere";
 import { useConfirm } from "../../../shared/ui/primitives";
 import type { SendToPostIssues } from "./SendToPostIssuesDialog";
 
-/** Qayerga: filial menejeri — Bosh ofisga, kuryer — o'z filialiga. */
-export type SendToPostDestination = "hq" | "branch";
+/** Kim va qayerga: filial menejeri — Bosh ofisga, kuryer — o'z filialiga, Bosh ofis kuryeri — Bosh ofisga. */
+export type SendToPostDestination = "hq" | "branch" | "courierHq";
+
+/** Matn kalitlari qo'shimchasi: `place` — qayerga jo'natilishi, `owner` — buyurtmalar kimda turgani ham aytiladigani. */
+export const sendToPostSuffix = (destination: SendToPostDestination) =>
+  ({
+    hq: { place: "Hq", owner: "Hq" },
+    branch: { place: "Branch", owner: "Branch" },
+    courierHq: { place: "Hq", owner: "CourierHq" },
+  })[destination];
 
 type Options = {
   destination: SendToPostDestination;
@@ -78,7 +86,7 @@ export const useSendToPostFlow = ({ destination, mutation, onSent }: Options) =>
   const { mutateAsync } = mutation;
   const isPending = useIsMutating({ mutationKey: SEND_TO_POST_MUTATION_KEY }) > 0 || mutation.isPending;
   const inFlightRef = useRef(false);
-  const suffix = destination === "hq" ? "Hq" : "Branch";
+  const suffix = sendToPostSuffix(destination);
   const count = useCallback((amount: number) => formatNumberLocalized(amount, { language }), [language]);
 
   /** Ketmaganlar: shu sahifada — oyna, chiqib ketilgan bo'lsa — xabar (soni, birinchi raqamlar va sababi). */
@@ -147,9 +155,9 @@ export const useSendToPostFlow = ({ destination, mutation, onSent }: Options) =>
 
       const sentText =
         sentCount === null
-          ? t(`sendToPost.sentPlain${suffix}`)
+          ? t(`sendToPost.sentPlain${suffix.place}`)
           : sentCount > 0
-            ? t(`sendToPost.sent${suffix}`, { value: count(sentCount) })
+            ? t(`sendToPost.sent${suffix.place}`, { value: count(sentCount) })
             : null;
       const someSent = sentText !== null || alreadySentCount > 0;
 
@@ -239,8 +247,8 @@ export const useSendToPostFlow = ({ destination, mutation, onSent }: Options) =>
       const confirmed = await confirm({
         tone: "primary",
         icon: Send,
-        title: t(`sendToPost.confirm.title${suffix}`, { value }),
-        description: t(`sendToPost.confirm.text${suffix}`),
+        title: t(`sendToPost.confirm.title${suffix.place}`, { value }),
+        description: t(`sendToPost.confirm.text${suffix.owner}`),
         ...(filtered ? { consequences: [{ text: t("sendToPost.confirm.filterNote"), tone: "info" as const }] } : {}),
         confirmLabel: t("sendToPost.confirm.submit"),
         confirmIcon: Send,

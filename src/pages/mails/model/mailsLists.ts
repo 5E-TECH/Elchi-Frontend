@@ -54,8 +54,15 @@ const toNumber = (value: unknown): number => {
   return Number.isFinite(parsed) ? parsed : 0;
 };
 
+/** Yo'ldagi pochtaning bir qismi qabul qilingan — nechtadan nechtasi qolgani; aks holda — `null`. */
+export const getPartlyReceived = (mail: MailItem): { total: number; remaining: number } | null => {
+  const total = toNumber(mail.order_quantity);
+  const remaining = toNumber(mail.remaining_count);
+  return remaining > 0 && remaining < total ? { total, remaining } : null;
+};
+
 /**
- * API pochtasi → jadval qatori. Viloyat nomi bo'lmasa — `regionFallback(id)` («Viloyat 12»), v1 dagidek.
+ * API pochtasi → jadval qatori. Son va summa — yo'ldagi pochtada hali qabul qilinmaganlariniki (`remaining_*`). Viloyat nomi bo'lmasa — `regionFallback(id)` («Viloyat 12»), v1 dagidek.
  * Kuryer — `courier.name` (rad etilganlarda backend beradi; bugungi YANGI pochtada kuryer hali yo'q).
  * Filial — `branchName(branch_id)` (`model/mailBranchNames.ts`; berilmasa yoki pochtada filial yo'q — `null`).
  */
@@ -77,8 +84,8 @@ export const toMailListRow = (
     regionName: mail.region?.name?.trim() || options.regionFallback(String(mail.region_id ?? regionId)),
     courierName: courierName || null,
     branchName: options.branchName?.(mail.branch_id) ?? null,
-    orders: toNumber(mail.order_quantity),
-    amount: toNumber(mail.post_total_price),
+    orders: toNumber(mail.remaining_count ?? mail.order_quantity),
+    amount: toNumber(mail.remaining_total_price ?? mail.post_total_price),
     status: options.status,
   };
 };

@@ -28,9 +28,11 @@ export const isReturnedByHq = (
 ): boolean => audience !== "courier" && Boolean(mail.returned_from_post_id) && mail.sender?.role !== "courier";
 
 /** Qabul qiluvchi olmagan, jo'natuvchiga qaytgan buyurtmalar pochtasi — kimga ko'rinsa, o'shaga mos izoh. */
-const returnedKey = (mail: MailItem, audience: RefusedAudience): string =>
+const returnedKey = (mail: MailItem, audience: RefusedAudience, toHq: boolean): string =>
   audience === "courier"
-    ? "refused.marks.returnedToYou"
+    ? toHq
+      ? "refused.marks.returnedToYouHq"
+      : "refused.marks.returnedToYou"
     : isReturnedByHq(mail, audience)
       ? "refused.marks.returnedByHq"
       : "refused.marks.returnedToCourier";
@@ -59,12 +61,15 @@ const unreceivedMark = (ids: readonly string[], t: TFunction, language: string) 
 const statusOf = (
   mail: MailItem,
   audience: RefusedAudience,
+  toHq: boolean,
   t: TFunction,
 ): { tone: Tone; label: string } => {
   const closed = isClosedMail(mail);
-  // Yopilgan, lekin hech biri olinmagan — «qabul qildi» emas.
-  if (closed && Number(mail.order_quantity ?? 0) === 0 && unreceivedIds(mail).length > 0) {
-    return { tone: "warning", label: t("mailsShell:refused.status.noneReceived") };
+  // Yopilgan, lekin hech biri olinmagan — «qabul qildi» emas: qabul qilinmay qolgan yoki hammasi «Filialga
+  // qaytarish» bilan boshqa pochtada qaytgan (yopilganda son — faqat qabul qilinganlar).
+  if (closed && Number(mail.order_quantity ?? 0) === 0) {
+    const key = unreceivedIds(mail).length > 0 ? "noneReceived" : "allReturned";
+    return { tone: "warning", label: t(`mailsShell:refused.status.${key}`) };
   }
   if (audience === "outgoing") {
     return closed
@@ -72,14 +77,23 @@ const statusOf = (
       : { tone: "warning", label: t("mailsShell:refused.status.hqWaiting") };
   }
   return closed
-    ? { tone: "success", label: t("mailsShell:refused.status.branchReceived") }
+    ? { tone: "success", label: t(`mailsShell:refused.status.${toHq ? "hqReceived" : "branchReceived"}`) }
     : { tone: "danger", label: t("mails:statusRejected") };
 };
 
-/** Bekor pochta → ro'yxat qatori: holat, «N kundan beri kutmoqda», qaytganlik izohi, kimdan va qayerga. */
+/**
+ * Bekor pochta → ro'yxat qatori: holat, «N kundan beri kutmoqda», qaytganlik izohi, kimdan va qayerga.
+ * `toHq` — ko'rayotgan kuryer Bosh ofisniki (bekorlarini filial emas, Bosh ofis qabul qiladi).
+ */
 export const toRefusedRow = (
   mail: MailItem,
-  { audience, t, language, now }: { audience: RefusedAudience; t: TFunction; language: string; now?: number },
+  {
+    audience,
+    toHq = false,
+    t,
+    language,
+    now,
+  }: { audience: RefusedAudience; toHq?: boolean; t: TFunction; language: string; now?: number },
 ): MailListRow => {
   const closed = isClosedMail(mail);
   const days = closed ? null : getWaitingDays(mail.createdAt, now);
@@ -87,7 +101,7 @@ export const toRefusedRow = (
   const marks = [
     ...(unreceived.length > 0 ? [unreceivedMark(unreceived, t, language)] : []),
     ...(!closed && mail.returned_from_post_id
-      ? [{ tone: "warning" as const, label: t(`mailsShell:${returnedKey(mail, audience)}`) }]
+      ? [{ tone: "warning" as const, label: t(`mailsShell:${returnedKey(mail, audience, toHq)}`) }]
       : []),
     ...(days === null
       ? []
@@ -101,7 +115,7 @@ export const toRefusedRow = (
   const sender = { branch: mail.sender?.branch?.name?.trim() || null, name: mail.sender?.name?.trim() || null };
   return {
     ...toMailListRow(mail, {
-      status: statusOf(mail, audience, t),
+      status: statusOf(mail, audience, toHq, t),
       regionFallback: (id) => t("mails:regionFallback", { id }),
     }),
     marks,

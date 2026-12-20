@@ -15,7 +15,7 @@ import { getMailTabPath } from "../lib/navigation";
 import { hasMailBranch, selectMailsBranchColumn, useMailBranchName } from "../model/mailBranchNames";
 import { useMailsCardView } from "../model/mailsCardView";
 import type { MailsTabBodyProps } from "../model/mailsLayout";
-import { toMailListRow, useTodayMails, type MailListRow } from "../model/mailsLists";
+import { getPartlyReceived, toMailListRow, useTodayMails, type MailListRow } from "../model/mailsLists";
 import { buildRegionFilterOptions, regionSearchFilter } from "./lib/regionFilterOptions";
 import MailsListBody from "./MailsListBody";
 
@@ -70,14 +70,22 @@ const TodaysMails = ({ layout }: MailsTabBodyProps) => {
   }, [t]);
   const rows = useMemo(
     () =>
-      filteredMails.map((mail) =>
-        toMailListRow(mail, {
-          status,
+      filteredMails.map((mail) => {
+        // Bir qismi olingan pochta «Yangi» emas: nechtadan nechtasi qolgani ko'rinadi.
+        const partly = getPartlyReceived(mail);
+        const row = toMailListRow(mail, {
+          status: partly ? { tone: "warning", label: t("today.partlyReceived") } : status,
           regionFallback: (id) => t("mails:regionFallback", { id }),
           branchName: branchColumn ? branchName : undefined,
-        }),
-      ),
-    [branchColumn, branchName, filteredMails, status, t],
+        });
+        if (!partly) return row;
+        const label = t("today.remainingOf", {
+          remaining: formatNumberLocalized(partly.remaining, { language }),
+          total: formatNumberLocalized(partly.total, { language }),
+        });
+        return { ...row, marks: [{ tone: "neutral" as const, label }] };
+      }),
+    [branchColumn, branchName, filteredMails, language, status, t],
   );
 
   const linkOf = useCallback(

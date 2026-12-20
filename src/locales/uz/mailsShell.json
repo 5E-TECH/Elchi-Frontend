@@ -59,7 +59,9 @@
   "today": {
     "loading": "Bugungi pochtalar yuklanmoqda",
     "courierTitle": "Qabul qilinishi kerak",
-    "courierDescription": "Pochtani oching, buyurtmalarni tekshirib qabul qiling"
+    "courierDescription": "Pochtani oching, buyurtmalarni tekshirib qabul qiling",
+    "partlyReceived": "Qisman qabul qilingan",
+    "remainingOf": "{{total}} tadan {{remaining}} tasi qoldi"
   },
   "refused": {
     "loading": "Rad etilgan pochtalar yuklanmoqda",
@@ -70,7 +72,9 @@
     "open": "{{id}} rad etilgan pochtani ochish",
     "cardLabel": "Rad etilgan pochta {{id}}, {{region}}, {{date}}, {{orders}}, {{amount}} — ochish",
     "courierNote": "Filialga jo'natgan bekor buyurtmalaringiz. Filial qabul qilganlari 14 kun shu yerda turadi, keyin «Eski» bo'limiga o'tadi.",
+    "courierNoteHq": "Bosh ofisga jo'natgan bekor buyurtmalaringiz. Bosh ofis qabul qilganlari 14 kun shu yerda turadi, keyin «Eski» bo'limiga o'tadi.",
     "courierDescription": "Faqat ko'rish uchun — qabulni filial bajaradi",
+    "courierDescriptionHq": "Faqat ko'rish uchun — qabulni Bosh ofis bajaradi",
     "views": {
       "label": "Rad etilganlar bo'limi",
       "mails": "Pochtalar",
@@ -84,11 +88,13 @@
       "branchReceived": "Filial qabul qildi",
       "hqWaiting": "Qabul kutilmoqda",
       "hqReceived": "Bosh ofis qabul qildi",
-      "noneReceived": "Hech biri qabul qilinmadi"
+      "noneReceived": "Hech biri qabul qilinmadi",
+      "allReturned": "Hammasi qaytarildi"
     },
     "marks": {
       "waiting": "{{value}} kundan beri kutmoqda",
       "returnedToYou": "Filial qabul qilmadi — sizda",
+      "returnedToYouHq": "Bosh ofis qabul qilmadi — sizda",
       "returnedToCourier": "Avval qabul qilinmagan — kuryerda",
       "returnedByHq": "Bosh ofis qaytargan",
       "unreceived": "{{value}} tasi qabul qilinmadi: {{orders}}"
@@ -96,11 +102,13 @@
     "unsent": {
       "toBranch": "Sizda {{value}} ta bekor buyurtma turibdi — hali filialga jo'natilmagan.",
       "toHq": "Filialingizda {{value}} ta bekor buyurtma turibdi — hali Bosh ofisga jo'natilmagan.",
+      "courierToHq": "Sizda {{value}} ta bekor buyurtma turibdi — hali Bosh ofisga jo'natilmagan.",
       "action": "Jo'natishga o'tish"
     },
     "empty": {
       "sentTitle": "Bosh ofisga jo'natilgan pochta yo'q",
       "courier": "Bekor buyurtmalarni filialga jo'natsangiz, pochtasi shu yerda ko'rinadi. Filial qabul qilganlari 14 kun turadi, keyin «Eski» bo'limida bo'ladi.",
+      "courierHq": "Bekor buyurtmalarni Bosh ofisga jo'natsangiz, pochtasi shu yerda ko'rinadi. Bosh ofis qabul qilganlari 14 kun turadi, keyin «Eski» bo'limida bo'ladi.",
       "incoming": "Kuryer bekor buyurtmalarni filialga jo'natsa, pochtasi shu yerda chiqadi.",
       "sent": "Bekor buyurtmalarni Bosh ofisga jo'natsangiz, pochtasi va qabul holati shu yerda ko'rinadi.",
       "hq": "Filial yoki kuryer bekor buyurtmalarni Bosh ofisga jo'natsa, pochtasi shu yerda chiqadi."

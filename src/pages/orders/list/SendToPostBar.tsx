@@ -3,7 +3,7 @@ import { Send } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { formatNumberLocalized } from "../../../shared/lib/formatMoney";
 import { Button } from "../../../shared/ui/primitives";
-import type { SendToPostDestination } from "./useSendToPostFlow";
+import { sendToPostSuffix, type SendToPostDestination } from "./useSendToPostFlow";
 
 type Props = {
   destination: SendToPostDestination;
@@ -35,13 +35,13 @@ export const SendToPostBar = ({
 }: Props) => {
   const { t, i18n } = useTranslation("orders");
   const count = (value: number) => formatNumberLocalized(value, { language: i18n.resolvedLanguage ?? i18n.language });
-  const suffix = destination === "hq" ? "Hq" : "Branch";
+  const suffix = sendToPostSuffix(destination);
   const hasSelection = selectedCount > 0;
   const showAll = total !== null && total > 0 && (!hasSelection || selectedCount < total);
   if (!hasSelection && !showAll) return null;
 
   const label = t(hasSelection ? "ordersList.selectionLabel" : "sendToPost.barLabel");
-  const allText = t(`sendToPost.allTo${suffix}`, { value: count(total ?? 0) });
+  const allText = t(`sendToPost.allTo${suffix.place}`, { value: count(total ?? 0) });
   const clearButton = hasSelection ? (
     <Button variant="ghost" size={phone ? "md" : "sm"} disabled={pending} onClick={onClear}>
       {t("ordersList.clearSelection")}
@@ -111,7 +111,7 @@ export const SendToPostBar = ({
     >
       <div className="flex min-w-0 flex-[1_1_280px] flex-col gap-0.5">
         <span className={`text-sm font-semibold ${hasSelection ? "text-action-fg" : "text-text"}`}>
-          {hasSelection ? selectedText : t(`sendToPost.allHint${suffix}`, { value: count(total ?? 0) })}
+          {hasSelection ? selectedText : t(`sendToPost.allHint${suffix.owner}`, { value: count(total ?? 0) })}
         </span>
         {destination === "hq" ? (
           <span className="text-xs text-text-muted">{t("ordersList.selectionHint")}</span>

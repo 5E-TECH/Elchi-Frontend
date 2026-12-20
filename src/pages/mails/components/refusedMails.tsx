@@ -4,7 +4,7 @@ import { Info, Map as MapIcon, MapPin, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 import { useSearchParams } from "../../../shared/lib/useSearchParams";
-import { canQuickReceiveCancelled } from "../../../app/lib/access";
+import { canQuickReceiveCancelled, isHqCourier } from "../../../app/lib/access";
 import { SegmentedControl, Select, TONE_SOFT, type SegmentedOption, type SelectOption } from "../../../shared/ui/primitives";
 import { useIsPhone } from "../../../shared/ui/primitives/date/useIsPhone";
 import { cx } from "../../../shared/lib/cx";
@@ -56,6 +56,7 @@ const RefusedMails = ({ layout }: MailsTabBodyProps) => {
   const cardView = useMailsCardView();
   const isPhone = useIsPhone();
   const canQuick = useSelector(canQuickReceiveCancelled);
+  const toHq = useSelector(isHqCourier);
   const hasSentView = useSelector(selectSeesSentRefused);
   const outgoing = useOutgoingRefusedMails(hasSentView);
   const [regionId, setRegionId] = useUrlState("region", "");
@@ -93,8 +94,8 @@ const RefusedMails = ({ layout }: MailsTabBodyProps) => {
 
   const rows = useMemo(() => {
     const audience = isCourier ? "courier" : isSentView ? "outgoing" : "incoming";
-    return filteredMails.map((mail) => toRefusedRow(mail, { audience, t, language }));
-  }, [filteredMails, isCourier, isSentView, language, t]);
+    return filteredMails.map((mail) => toRefusedRow(mail, { audience, toHq, t, language }));
+  }, [filteredMails, isCourier, isSentView, language, t, toHq]);
 
   const linkOf = useCallback(
     (row: MailListRow) => ({
@@ -149,7 +150,7 @@ const RefusedMails = ({ layout }: MailsTabBodyProps) => {
   const note = (
     <div role="note" className={cx("flex items-start gap-3 rounded-xl px-4 py-3", TONE_SOFT.info)}>
       <Info aria-hidden="true" size={18} strokeWidth={2} className="mt-px shrink-0" />
-      <p className="min-w-0 text-[13px] text-text">{t("refused.courierNote")}</p>
+      <p className="min-w-0 text-[13px] text-text">{t(toHq ? "refused.courierNoteHq" : "refused.courierNote")}</p>
     </div>
   );
 
@@ -203,7 +204,7 @@ const RefusedMails = ({ layout }: MailsTabBodyProps) => {
         icon: TriangleAlert,
         title: t(isSentView ? "refused.empty.sentTitle" : "mails:emptyRefused"),
         description: t(
-          `refused.empty.${isCourier ? "courier" : isSentView ? "sent" : canQuick ? "hq" : "incoming"}`,
+          `refused.empty.${toHq ? "courierHq" : isCourier ? "courier" : isSentView ? "sent" : canQuick ? "hq" : "incoming"}`,
         ),
       }}
       filterEmptyTitle={t("mails:refusedRegionFilterEmpty")}
@@ -219,7 +220,7 @@ const RefusedMails = ({ layout }: MailsTabBodyProps) => {
       statsLabel={t("refused.openStats")}
       courierHead={{
         title: t("tabs.refused.title"),
-        description: t("refused.courierDescription"),
+        description: t(toHq ? "refused.courierDescriptionHq" : "refused.courierDescription"),
         action: <div className="min-w-[200px] flex-[0_1_260px]">{regionSelect("w-full")}</div>,
       }}
       phoneTop={regionSelect("w-full")}

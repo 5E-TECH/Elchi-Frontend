@@ -324,12 +324,14 @@
     "selectedShort": "Jo'natish — {{value}}",
     "allHintHq": "Filialingizda turgan {{value}} ta bekor buyurtma hali jo'natilmagan.",
     "allHintBranch": "Sizda {{value}} ta bekor buyurtma turibdi — hali filialga jo'natilmagan.",
+    "allHintCourierHq": "Sizda {{value}} ta bekor buyurtma turibdi — hali Bosh ofisga jo'natilmagan.",
     "barLabel": "Jo'natilmagan bekor buyurtmalar",
     "confirm": {
       "titleHq": "{{value}} ta buyurtmani Bosh ofisga jo'natish",
       "titleBranch": "{{value}} ta buyurtmani filialga jo'natish",
       "textHq": "Filialingizda turgan hamma bekor buyurtmalar bitta pochtaga qo'shiladi — boshqa sahifadagilari ham. Posilkalarni ham birga jo'nating.",
       "textBranch": "Qo'lingizdagi hamma bekor buyurtmalar bitta pochtaga qo'shiladi — boshqa sahifadagilari ham. Posilkalarni filialga topshiring.",
+      "textCourierHq": "Qo'lingizdagi hamma bekor buyurtmalar bitta pochtaga qo'shiladi — boshqa sahifadagilari ham. Posilkalarni Bosh ofisga topshiring.",
       "filterNote": "Hozirgi filtr va qidiruv hisobga olinmaydi.",
       "submit": "Hammasini jo'natish",
       "back": "Orqaga"
