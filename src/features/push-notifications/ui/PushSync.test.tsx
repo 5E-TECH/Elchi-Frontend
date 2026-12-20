@@ -1,5 +1,6 @@
 import { act, screen, waitFor } from "@testing-library/react";
 import { useLocation } from "react-router-dom";
+import { onlineManager } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../../test/test-utils";
@@ -56,6 +57,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  onlineManager.setOnline(true);
   uninstallPushEnv();
   window.localStorage.clear();
 });
@@ -262,6 +264,27 @@ describe("PushSync — qurilma obunasi foydalanuvchining shu qurilmadagi tanlovi
     expect(subscription.unsubscribe).toHaveBeenCalled();
     expect(readPushChoice("42")).toBe("off");
     expect(api.patch).not.toHaveBeenCalled();
+  });
+
+  it("oflayn: o'chirish ham kutib qolmaydi — brauzer obunasi darhol o'chadi", async () => {
+    writePushChoice("42", "on");
+    const env = installPushEnv({ permission: "granted", subscribed: true });
+    const subscription = env.subscription!;
+    renderWithProviders(
+      <>
+        <PushSync />
+        <PushPermissionButton />
+      </>,
+      { preloadedState: loggedIn },
+    );
+    const off = await screen.findByRole("button", { name: "Bildirishnomalarni o'chirish" });
+    onlineManager.setOnline(false);
+    api.delete.mockRejectedValue(new Error("network"));
+
+    await userEvent.click(off);
+
+    expect(await screen.findByText("Bildirishnomalar shu qurilmada o'chirildi.")).toBeInTheDocument();
+    expect(subscription.unsubscribe).toHaveBeenCalled();
   });
 });
 

@@ -1,5 +1,6 @@
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { onlineManager } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../../test/test-utils";
 import { readPushChoice } from "../lib/deviceChoice";
@@ -31,6 +32,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  onlineManager.setOnline(true);
   uninstallPushEnv();
   window.localStorage.clear();
 });
@@ -140,6 +142,22 @@ describe("PushOfferCard", () => {
     await userEvent.click(turnOn());
     expect(await screen.findByText(/qurilma serverga ulanmadi/)).toBeInTheDocument();
     expect(readPushChoice("42")).toBe("on");
+  });
+
+  it("⭐ oflayn: «Yoqish» cheksiz aylanmaydi — sababi darhol yoziladi, internet qaytgach o'zi ulanadi", async () => {
+    installPushEnv({ permission: "granted" });
+    renderCard();
+    await screen.findByText(TITLE);
+    onlineManager.setOnline(false);
+    api.get.mockRejectedValue(new Error("network"));
+
+    await userEvent.click(turnOn());
+    expect(await screen.findByText(/qurilma serverga ulanmadi/)).toBeInTheDocument();
+    expect(api.post).not.toHaveBeenCalled();
+
+    api.get.mockResolvedValue({ data: { data: { enabled: true, public_key: "aGk_" } } });
+    act(() => onlineManager.setOnline(true));
+    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
   });
 
   it("slotda boshqa banner tursa karta yashirin — bir vaqtda bitta banner (`only:block`)", async () => {

@@ -24,7 +24,14 @@ export type PushDevice = { registered: boolean; connected: boolean };
 
 const NOT_CONNECTED: PushDevice = { registered: true, connected: false };
 
+/**
+ * Oflaynda so'rov internetni kutib turmaydi (sukut `online` rejimi), darhol yiqiladi: aks holda «Yoqish» bosilganda
+ * tugma cheksiz aylanar, tushuntirish oynasini yopib ham bo'lmasdi. Internet qaytgach o'zi takrorlanadi.
+ */
+const FAIL_OFFLINE = { networkMode: "always", refetchOnReconnect: true } as const;
+
 export const pushPublicKeyQuery = queryOptions({
+  ...FAIL_OFFLINE,
   queryKey: ["push", "public-key"],
   queryFn: fetchPushPublicKey,
   staleTime: Infinity,
@@ -98,6 +105,7 @@ export const usePushDevice = () => {
   const accountPush = settings.data?.notifications.push;
 
   const options = queryOptions({
+    ...FAIL_OFFLINE,
     queryKey: ["push", "device", userId],
     queryFn: () => inTurn(() => syncDevice(queryClient, userId ?? "", accountPush)),
     staleTime: Infinity,

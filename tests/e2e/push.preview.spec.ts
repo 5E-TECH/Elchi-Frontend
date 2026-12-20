@@ -527,6 +527,12 @@ test.describe("Push — prod build, haqiqiy Service Worker", () => {
     await page.goto("/");
     const card = page.locator("[data-push-offer]");
     await expect(card).toBeVisible({ timeout: 60_000 });
+    // Slotga boshqa banner (sessiya tugashi, yangi versiya) tushsa — taklif yashirinadi, u ketgach qaytadi.
+    const slot = page.locator('[data-shell-slot="banner"]');
+    await slot.evaluate((el) => el.appendChild(Object.assign(document.createElement("div"), { id: "e2e-banner" })));
+    await expect(card).toBeHidden();
+    await slot.evaluate((el) => el.querySelector("#e2e-banner")?.remove());
+    await expect(card).toBeVisible();
     await card.getByRole("button", { name: "Kerak emas" }).click();
     await expect(card).toHaveCount(0);
     await page.reload();
