@@ -292,6 +292,10 @@ describe("CourierBulkPage — «Kunni yakunlash» (BeePost modeli)", () => {
     // Vali (belgilanmagan) — tegilmadi, ro'yxatda qoldi.
     expect(screen.getByText("Vali")).toBeInTheDocument();
     expect(bulkCalls().some((call) => call.action === "sold")).toBe(false);
+    // Kun yopilmadi — xabar «Kun yakunlandi» demaydi (staging hajm sinovi, 2026-12-20).
+    expect(await screen.findByText("Bekorlar bajarildi")).toBeInTheDocument();
+    expect(screen.getByText("1 ta buyurtma bekor qilindi.")).toBeInTheDocument();
+    expect(screen.queryByText("Kun yakunlandi")).not.toBeInTheDocument();
   });
 
   it("hammasi «Ertaga» — so'rov ham, tasdiq oynasi ham yo'q", async () => {

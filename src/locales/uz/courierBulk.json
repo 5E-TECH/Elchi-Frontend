@@ -173,5 +173,7 @@
   "cancelOnlyDescription": "{{count}} ta buyurtma bekor qilinadi. Qolganlari o'zgarmaydi — ularni keyin «Kunni yakunlash» bilan yoping.",
   "cancelOnlyAction": "Bekor qilish",
   "cancelOnlyNothing": "Bekor qilishga belgilangan buyurtma yo'q.",
+  "cancelOnlySuccessTitle": "Bekorlar bajarildi",
+  "cancelOnlySuccessDescription": "{{count}} ta buyurtma bekor qilindi.",
   "finalizeProgress": "Bajarilmoqda: {{done}} / {{total}}"
 }

@@ -26,6 +26,8 @@ export type CourierBulkResult = {
    * qilinmagan.
    */
   keptNotes: readonly string[];
+  /** «Faqat bekorlar» — bajarilganlar «bekor qilindi» deb yoziladi (kun yopilmagan). */
+  mode?: "finalize" | "cancelOnly";
 };
 
 type Props = {
@@ -69,7 +71,9 @@ export const CourierBulkResultDialog = ({ open, result, onClose, onExited }: Pro
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             {succeededCount > 0 ? (
               <span className="text-sm font-semibold text-text">
-                {t("finalizeSuccessDescription", { count: succeededCount })}
+                {t(result?.mode === "cancelOnly" ? "cancelOnlySuccessDescription" : "finalizeSuccessDescription", {
+                  count: succeededCount,
+                })}
               </span>
             ) : null}
             {/* Ataylab qoldirilganlar (so'rovsiz) — xato emas, lekin «hammasi yopilmadi» savoliga javob. */}
