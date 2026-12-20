@@ -42,6 +42,8 @@ import { SKELETON, STAT_ICON } from "./styles";
  *     so'nggi 5 ta bildirishnoma, pastda «Barchasini ko'rish» → `/inbox`;
  *   - o'qilmagan MUHIM xabar bo'lsa (2026-12-20: muhimi ko'p xabar orasida yo'qolmasin) — ro'yxat tepasida
  *     «Muhim» guruhi (3 tagacha), ostida so'nggilari takrorsiz. Muhimlar soni serverdan kelmasa — guruhsiz;
+ *   - so'nggi beshtani jim yoziladigan (darhol o'qilgan) buyurtma holatlari egallagan bo'lsa — o'qilmaganlari ulardan
+ *     oldin turadi: tugmadagi son aytgan xabar panelda ham ko'rinsin;
  *   - < 768: pastdan chiquvchi varaqa (`.el-sheet`), o'sha tarkib, yopish tugmasi bilan.
  * Bildirishnoma bosilsa — o'qilgan deb belgilanadi va uning havolasiga o'tiladi (havola yo'q bo'lsa `/inbox`).
  */
@@ -146,11 +148,25 @@ const NotificationsPanel = ({ variant, titleId, onClose }: PanelProps) => {
   );
   const markAll = useMarkAllInboxRead();
   const markRead = useMarkInboxRead();
-  // Guruh kechikib tepadan qo'shilsa qatorlar siljib, odam boshqasini bosib qo'yardi — ikkalasi birga chiqadi.
-  const isLoading = latest.isLoading || (importantQuery.isLoading && importantQuery.failureCount === 0);
   const important = importantUnread > 0 ? (importantQuery.data?.items ?? []).filter((item) => !item.is_read) : [];
   const items = data?.items ?? [];
   const unread = data?.unread ?? items.filter((item) => !item.is_read).length;
+  // Muhimlari yuqorida sanalgan — bu yerda faqat oddiy o'qilmaganlar solishtiriladi.
+  const unreadShown = items.filter(
+    (item) => !item.is_read && !(importantUnread > 0 && isImportantPriority(item.priority)),
+  ).length;
+  const unreadHidden = unread - importantUnread > unreadShown && items.some((item) => item.is_read);
+  const unreadQuery = useInboxList(
+    { page: 1, limit: PREVIEW_LIMIT, is_read: false },
+    { enabled: unreadHidden, silentError: true },
+  );
+  // Guruh yoki qatorlar kechikib tepadan qo'shilsa ro'yxat siljib, odam boshqasini bosib qo'yardi — hammasi birga chiqadi.
+  const isLoading =
+    latest.isLoading || [importantQuery, unreadQuery].some((query) => query.isLoading && query.failureCount === 0);
+  const shownAbove = new Set(important.map((item) => item.id));
+  const recent = [...(unreadHidden ? (unreadQuery.data?.items ?? []).filter((item) => !item.is_read) : []), ...items]
+    .filter((item, index, all) => !shownAbove.has(item.id) && all.findIndex((other) => other.id === item.id) === index)
+    .slice(0, PREVIEW_LIMIT);
 
   const onOpen = (notification: InboxNotification) => {
     // Ochish o'tishni to'xtatmaydi: o'qildi belgisi yozilmasa ham sahifa ochiladi.
@@ -215,15 +231,13 @@ const NotificationsPanel = ({ variant, titleId, onClose }: PanelProps) => {
     if (important.length === 0) {
       list = (
         <ul aria-label={t("ui:header.notifications.list")} className={cx("m-0 list-none p-0", scroll)}>
-          {rows(items)}
+          {rows(recent)}
         </ul>
       );
     } else {
-      const shown = new Set(important.map((item) => item.id));
-      const rest = items.filter((item) => !shown.has(item.id));
       const groups = [
         { key: "important", title: t("ui:header.notifications.important", { count: importantUnread }), items: important },
-        { key: "latest", title: t("ui:header.notifications.list"), items: rest },
+        { key: "latest", title: t("ui:header.notifications.list"), items: recent },
       ].filter((group) => group.items.length > 0);
       list = (
         <div className={scroll}>

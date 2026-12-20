@@ -373,6 +373,44 @@ describe("Header notifications bell", () => {
       expect(importantCalls()).toHaveLength(0);
     });
 
+    it("⭐ so'nggi beshtasi jim yozilgan (o'qilgan) holatlar bo'lsa ham sondagi o'qilmagan xabar panelda ko'rinadi", async () => {
+      mocks.unread = 2;
+      mocks.inbox = ["1", "2", "3", "4", "5"].map((id) => notification(id, { is_read: true }));
+      mockImportant({ items: [notification("imp", { priority: "high" })] });
+      const base = mocks.get.getMockImplementation()!;
+      mocks.get.mockImplementation(async (url: string, ...rest: unknown[]) => {
+        const params = (rest[0] as { params?: { important?: boolean; is_read?: boolean } })?.params;
+        if (url === "notifications/inbox" && !params?.important) {
+          const items = params?.is_read === false ? [notification("imp", { priority: "high" }), notification("digest")] : mocks.inbox;
+          // `unread` — butun quti bo'yicha (backend shunday), shu sahifadagilar emas.
+          return envelope({ items, unread: 2, meta: { page: 1, limit: 5, total: items.length, totalPages: 1 } });
+        }
+        return base(url, ...(rest as []));
+      });
+      renderHeader();
+      const panel = await openPanel("Bildirishnomalar, 2 ta yangi");
+      const latest = await within(panel).findByRole("list", { name: "So'nggi bildirishnomalar" });
+      expect(within(latest).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+        "/orders/digest",
+        "/orders/1",
+        "/orders/2",
+        "/orders/3",
+        "/orders/4",
+      ]);
+      expect(within(panel).getByRole("list", { name: "Muhim · 1 ta o'qilmagan" })).toHaveTextContent("Xabar imp");
+    });
+
+    it("o'qilmaganlarning hammasi so'nggilar orasida — ular uchun alohida so'rov ketmaydi", async () => {
+      mocks.unread = 1;
+      mocks.inbox = [notification("1"), notification("2", { is_read: true })];
+      renderHeader();
+      const panel = await openPanel("Bildirishnomalar, 1 ta yangi");
+      expect(await within(panel).findAllByRole("listitem")).toHaveLength(2);
+      expect(
+        mocks.get.mock.calls.filter(([, config]) => (config as { params?: { is_read?: boolean } })?.params?.is_read === false),
+      ).toHaveLength(0);
+    });
+
     it("muhimlar so'rovi yiqilsa — so'nggi bildirishnomalar baribir ko'rinadi, xato xabari yo'q", async () => {
       mocks.unread = 2;
       mocks.inbox = [notification("1"), notification("2")];
