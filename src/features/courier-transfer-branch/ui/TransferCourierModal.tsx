@@ -12,6 +12,7 @@ import { getBackendErrorMessage } from "../../../shared/lib/backendError";
 import { cx } from "../../../shared/lib/cx";
 import { formatMoneyLocalized, formatNumberLocalized } from "../../../shared/lib/formatMoney";
 import { notify } from "../../../shared/lib/notify";
+import { formatOrderIdRef } from "../../../shared/lib/orderNumber";
 import {
   Badge,
   Button,
@@ -196,7 +197,7 @@ const TransferCourierModal = ({ open, onClose, courierId, courierName }: Transfe
 
   const formatOrdersInHand = (data: CourierTransferCheck) => {
     const count = t("courierTransfer.ordersCount", { value: formatNumberLocalized(data.ordersInHand, { language }) });
-    const sampleIds = data.ordersSample.map((order) => `#${order.id}`);
+    const sampleIds = data.ordersSample.map((order) => formatOrderIdRef(order.id));
     if (data.ordersInHand <= 0 || sampleIds.length === 0) return count;
 
     const more = data.ordersInHand > sampleIds.length ? ", …" : "";

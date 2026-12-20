@@ -280,8 +280,8 @@ describe("ReturnMails — tasdiq oynasi va natija (u5HTJtqK)", () => {
     const groups = within(dialog).getByRole("list", { name: "Kuryerlar bo'yicha" });
     const jasurGroup = within(groups).getByText("Jasur Tursunov").closest("li")!;
     // Har kuryerda birinchi 3 buyurtma, qolgani «+ yana N ta»; avatar — bosh harflar.
-    expect(within(jasurGroup).getByText("№9001")).toBeInTheDocument();
-    expect(within(jasurGroup).queryByText("№9004")).not.toBeInTheDocument();
+    expect(within(jasurGroup).getByText("№EL-109001")).toBeInTheDocument();
+    expect(within(jasurGroup).queryByText("№EL-109004")).not.toBeInTheDocument();
     expect(within(jasurGroup).getByText("+ yana 2 ta")).toBeInTheDocument();
     expect(within(jasurGroup).getByText("JT")).toBeInTheDocument();
     // Holat — jadval badge'i matni (`on the road` → «Kuryer qabul qilmagan»), xom qiymat emas.
