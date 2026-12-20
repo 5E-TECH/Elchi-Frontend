@@ -51,6 +51,8 @@ describe("courierBulk locale", () => {
     expect(t("confirm.irreversibleText", { count: 1 })).toBe("The status of 1 order changes immediately.");
     expect(t("finalizeSuccessDescription", { count: 1 })).toBe("1 order was finalized successfully");
     expect(t("finalizeSuccessDescription", { count: 2 })).toBe("2 orders were finalized successfully");
+    expect(t("cancelOnlySuccessDescription", { count: 1 })).toBe("1 order was cancelled.");
+    expect(t("cancelOnlySuccessDescription", { count: 2 })).toBe("2 orders were cancelled.");
     expect(t("resultDescription", { count: 1 })).toBe(
       "1 order was not finished — it stays in the list with its mark",
     );
@@ -67,6 +69,9 @@ describe("courierBulk locale", () => {
     expect(t("finalizeSuccessDescription", { count: 1 })).toBe("1 заказ успешно завершён");
     expect(t("finalizeSuccessDescription", { count: 3 })).toBe("3 заказа успешно завершены");
     expect(t("finalizeSuccessDescription", { count: 5 })).toBe("5 заказов успешно завершены");
+    expect(t("cancelOnlySuccessDescription", { count: 1 })).toBe("1 заказ отменён.");
+    expect(t("cancelOnlySuccessDescription", { count: 3 })).toBe("3 заказа отменены.");
+    expect(t("cancelOnlySuccessDescription", { count: 150 })).toBe("150 заказов отменены.");
     // Isbot / natija oynasi matnlari ko'plik shaklisiz tuzilgan («заказов: N») — har son uchun bir xil.
     expect(t("resultDescription", { count: 21 })).toBe(
       "Не завершено заказов: 21 — они остались в списке со своей отметкой",

@@ -97,7 +97,14 @@ type ProofStep = {
   proofTasks: FinalizeTask[];
   plainCount: number;
   kept: KeptCounts;
+  mode: FinalizeMode;
 };
+
+/**
+ * «Kunni yakunlash» yoki «Faqat bekorlar»: natija xabari shunga qarab — «Faqat bekorlar»dan keyin kun yopilmaydi,
+ * shuning uchun «Kun yakunlandi» demaymiz (staging hajm sinovi, 2026-12-20).
+ */
+type FinalizeMode = "finalize" | "cancelOnly";
 
 /**
  * Yakunlashda so'rov ketmaydigan buyurtmalar soni, sababi bo'yicha (`getCourierBulkKept`); `skipped` — tasdiq oynasida
@@ -552,7 +559,7 @@ const CourierBulkPage = () => {
    * so'rov `X-Request-Source: courier-bulk` (audit) va shu yakunlashning barqaror `Idempotency-Key` i bilan —
    * vaqtinchalik xato (429, 5xx, tarmoq) bo'lsa ayni kalit bilan qayta yuboriladi (amal ikki marta bajarilmaydi).
    */
-  const runFinalize = async (tasks: FinalizeTask[], kept: KeptCounts) => {
+  const runFinalize = async (tasks: FinalizeTask[], kept: KeptCounts, mode: FinalizeMode = "finalize") => {
     // Ro'yxat so'rovi birinchi so'rovdan OLDIN o'chadi (sinxron render): javob React qayta chizishidan oldin kelsa ham
     // ["orders"] eskirishi ro'yxatni qayta so'ramaydi.
     flushSync(() => setIsFinalizing(true));
@@ -651,29 +658,33 @@ const CourierBulkPage = () => {
 
     if (failures.length > 0) {
       // Har xato bergan buyurtma — backend sababi bilan (faqat son emas).
-      setResult({ failures, succeededCount: succeededOrderIds.size, keptNotes: keptNotes(kept) });
+      setResult({ failures, succeededCount: succeededOrderIds.size, keptNotes: keptNotes(kept), mode });
       setIsResultOpen(true);
       return;
     }
 
     const notes = keptNotes(kept);
-    notify.success(t("finalizeSuccessTitle"), {
-      description: [t("finalizeSuccessDescription", { count: succeededOrderIds.size }), ...notes].join(" "),
+    const isCancelOnly = mode === "cancelOnly";
+    notify.success(t(isCancelOnly ? "cancelOnlySuccessTitle" : "finalizeSuccessTitle"), {
+      description: [
+        t(isCancelOnly ? "cancelOnlySuccessDescription" : "finalizeSuccessDescription", { count: succeededOrderIds.size }),
+        ...notes,
+      ].join(" "),
       // Qolganlari haqida izoh bo'lsa — o'qib ulgurilsin.
       duration: notes.length > 0 ? 6000 : 3000,
     });
   };
 
   /** Tasdiqdan keyin: isbot kerak bo'lsa — isbot qadami, aks holda darhol yuborish. */
-  const startRun = async (tasks: FinalizeTask[], kept: KeptCounts) => {
+  const startRun = async (tasks: FinalizeTask[], kept: KeptCounts, mode: FinalizeMode = "finalize") => {
     // Market isbot talab qiladigan buyurtmalar (j9KFyqlS): isbotsiz backend 400 qaytaradi — avval isbot
     // qadami. Isbot kerak bo'lmasa — qo'shimcha qadamsiz darhol yakunlanadi.
     const { proofTasks, plainTasks } = splitCourierBulkTasksByProof(tasks);
     if (proofTasks.length > 0) {
-      setProofStep({ open: true, tasks, proofTasks, plainCount: plainTasks.length, kept });
+      setProofStep({ open: true, tasks, proofTasks, plainCount: plainTasks.length, kept, mode });
       return;
     }
-    await runFinalize(tasks, kept);
+    await runFinalize(tasks, kept, mode);
   };
 
   /** Hech narsa yuborilmaydi — sababi bilan (hammasi «ertaga» / almashtirish). */
@@ -845,12 +856,12 @@ const CourierBulkPage = () => {
     }).finally(() => setIsConfirming(false));
     if (!confirmed) return;
 
-    await startRun(tasks, NOTHING_KEPT);
+    await startRun(tasks, NOTHING_KEPT, "cancelOnly");
   };
 
   const handleProofSubmit = () => {
     if (!proofStep || isFinalizing || !hasAllCourierBulkProofs(proofStep.proofTasks, proofs)) return;
-    void runFinalize(proofStep.tasks, proofStep.kept);
+    void runFinalize(proofStep.tasks, proofStep.kept, proofStep.mode);
   };
 
   // «Kunni yakunlash» — DOM'da BITTA tugma: ≥ 768 sarlavhada, telefonda pastki menyu ustidagi panelda.
