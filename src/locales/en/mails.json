@@ -209,6 +209,8 @@
     "sendButton": "Send mail — {{value}}",
     "receiveButton": "Receive mail — {{value}}",
     "returnButton": "Return to branch — {{value}}",
+    "unreceivedBadge": "Not received · {{date}}",
+    "noneArrivedButton": "None arrived",
     "printAll": "Print all",
     "printAllLabel": "Print labels for all {{value}} orders",
     "printSelectedLabel": "Print {{value}} selected orders",
@@ -225,9 +227,9 @@
     "printRowLabel": "Print label for №{{id}}",
     "refusedAlertTitle": "Scan the QR codes of the orders returned by the courier.",
     "refusedAlertTitleBranch": "Scan the QR codes of the orders returned by {{branch}}.",
-    "refusedAlertText": "Matching orders are selected in the list automatically, then press «Receive mail».",
-    "refusedAlertTextHq": "Matching orders are selected in the list automatically, then press «Receive mail». Orders you don't select stay in this mail.",
-    "refusedAlertTextHqReturn": "Matching orders are selected in the list automatically, then press «Receive mail» or «Return to branch». Orders you don't select stay in this mail.",
+    "refusedAlertTextCourier": "Matching orders are selected in the list automatically, then press «Receive mail». The ones that did not arrive go back to the courier's cancelled orders.",
+    "refusedAlertTextBranch": "Matching orders are selected in the list automatically, then press «Receive mail». The ones that did not arrive go back to the branch's cancelled orders.",
+    "refusedAlertTextStay": "Matching orders are selected in the list automatically, then press «Receive mail». Orders you don't select stay in this mail.",
     "leftoversTitle": "{{value}} orders still on the road",
     "leftoversText": "The mail is marked as received, but these orders were not received — receive them.",
     "refreshFailedTitle": "The mail was not refreshed",
@@ -273,9 +275,9 @@
     "selectionHintSend": "Sending and printing apply only to the selected orders",
     "selectionHintReceive": "Receiving and printing apply only to the selected orders",
     "selectionHintReceiveShort": "Receiving and printing apply only to the selected ones",
-    "selectionHintRefused": "Receiving applies only to the selected orders",
-    "selectionHintRefusedHq": "Receiving applies only to the selected orders — the rest stay in this mail",
-    "selectionHintRefusedHqReturn": "Receiving and returning apply only to the selected orders — the rest stay in this mail",
+    "selectionHintRefusedCourier": "Only the selected orders are received — the rest go back to the courier or stay in the mail",
+    "selectionHintRefusedBranch": "Only the selected orders are received — the rest go back to the branch or stay in the mail",
+    "selectionHintRefusedStay": "Receiving applies only to the selected orders — the rest stay in this mail",
     "selectAll": "Select all",
     "clearSelection": "Clear selection",
     "selectAllRows": "Select all orders",
@@ -416,6 +418,7 @@
     },
     "receiveRest": {
       "title": "Orders not ticked: {{value}}",
+      "noneTitle": "None arrived — orders: {{value}}",
       "description": "The ticked ones ({{value}}) will be received. What should happen to the rest?",
       "legend": "Unticked orders: {{value}}",
       "later": {
@@ -428,23 +431,34 @@
       },
       "stay": {
         "title": "Keep the rest in this mail",
-        "hint": "If the courier has not handed them over yet, receive them later from this mail."
+        "hint": "If the parcels are still on the way, receive them from this mail when they arrive."
       },
-      "courier": {
-        "title": "Return to the courier",
-        "hint": "They go back to the courier's “Refused” section marked “Branch did not accept”."
+      "return": {
+        "courier": {
+          "title": "Not received — return to the courier",
+          "hint": "They reappear among the cancelled orders marked “Not received” with the date: {{name}}.",
+          "fallback": "courier"
+        },
+        "branch": {
+          "title": "Not received — return to the branch",
+          "hint": "They reappear among the branch's cancelled orders marked “Not received” with the date: {{name}}.",
+          "fallback": "branch"
+        }
       },
       "submit": "Receive — {{value}}",
+      "submitNone": "Return — {{value}}",
       "loading": "Receiving…"
     },
     "receiveResult": {
       "title": "Orders received: {{value}}",
+      "none": "No orders were received",
       "already": "These orders were already received",
       "all": "All orders in the mail were received.",
       "later": "Still in the mail: {{value}} — receive them later.",
       "missing": "Marked as not arrived: {{value}}.",
       "stay": "Still in this mail: {{value}}.",
       "courier": "Returned to the courier: {{value}}.",
+      "branch": "Returned to the branch: {{value}}.",
       "gone": "Already returned, not received: {{value}}.",
       "goneAll": "These orders were already returned",
       "failedTitle": "Orders not received: {{value}}",

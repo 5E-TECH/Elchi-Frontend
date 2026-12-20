@@ -380,6 +380,8 @@
     "changed": "changed by another employee in the meantime",
     "not_in_post": "no longer in this mail",
     "update_failed": "was not saved",
-    "unknown": "reason unknown"
+    "unknown": "reason unknown",
+    "returned_to_sender": "already returned to the sender",
+    "sender_unknown": "the sender was not found"
   }
 }

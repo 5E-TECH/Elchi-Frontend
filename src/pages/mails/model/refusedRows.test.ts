@@ -3,8 +3,8 @@ import type { MailItem } from "../../../entities/mails";
 import { getWaitingDays, toRefusedRow, waitingTone } from "./refusedRows";
 
 const NOW = Date.parse("2026-12-20T10:00:00.000Z");
-const t = ((key: string, values?: { value?: string }) =>
-  values?.value ? `${key}:${values.value}` : key) as unknown as TFunction;
+const t = ((key: string, values?: { value?: string; orders?: string }) =>
+  [key, values?.value, values?.orders].filter(Boolean).join(":")) as unknown as TFunction;
 const mail = (over: Partial<MailItem> = {}) =>
   ({
     id: "7",
@@ -47,5 +47,22 @@ describe("refusedRows", () => {
     expect(received).toMatchObject({ closed: true, marks: [], status: { tone: "success" } });
     expect(row("outgoing", { status: "canceled_received" }).status?.label).toBe("mailsShell:refused.status.hqReceived");
     expect(row("incoming").closed).toBe(false);
+  });
+
+  it("⭐ qabul qilinmaganlari — soni va raqamlari bilan; hech biri olinmagan bo'lsa «qabul qildi» deyilmaydi", () => {
+    const unreceived_orders = [1, 2, 3, 4, 5, 6, 7].map((id) => ({ order_id: String(100 + id), at: "2026-12-20T09:00:00Z" }));
+    const partly = row("courier", { status: "canceled_received", unreceived_orders: unreceived_orders.slice(0, 2) });
+    expect(labels(partly.marks)).toEqual(["mailsShell:refused.marks.unreceived:2:№101, №102"]);
+    expect(partly.status?.label).toBe("mailsShell:refused.status.branchReceived");
+
+    const none = row("outgoing", { status: "canceled_received", order_quantity: 0, unreceived_orders });
+    expect(labels(none.marks)).toEqual(["mailsShell:refused.marks.unreceived:7:№101, №102, №103, №104, №105 +2"]);
+    expect(none.status).toEqual({ tone: "warning", label: "mailsShell:refused.status.noneReceived" });
+
+    // Bir qismi qaytgan, qolgani hali pochtada — ikkala belgi ham.
+    expect(labels(row("outgoing", { unreceived_orders: unreceived_orders.slice(0, 1) }).marks)).toEqual([
+      "mailsShell:refused.marks.unreceived:1:№101",
+      "mailsShell:refused.marks.waiting:5",
+    ]);
   });
 });

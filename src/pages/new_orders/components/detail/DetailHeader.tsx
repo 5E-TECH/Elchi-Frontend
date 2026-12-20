@@ -7,6 +7,7 @@ import {
   FulfillmentSourceTag,
   orderNumberOf,
   ReplacementTag,
+  CancelUnreceivedTag,
   ReturnRequestedTag,
   resolveCancelReturnPlace,
   resolveCancelReturnStage,
@@ -110,6 +111,7 @@ export const DetailHeader = ({
       ) : null}
       {isCourier && deliveryKey ? <Badge className="max-md:hidden">{t(deliveryKey)}</Badge> : null}
       <ReturnRequestedTag order={order} />
+      {layout === "market" ? null : <CancelUnreceivedTag order={order} />}
       {/* lQjt6sKP: «Almashtirish» (eski №EL-… o'rniga) / «Almashtirish qaytarmasi» — kuryer tafsilotida ham. */}
       <ReplacementTag order={order} />
       {/* SPEC v2: qo'shimcha xarajat so'rovi — kutilmoqda / tasdiqlangan / rad etildi (tafsilot «To'lov» kartasida). */}

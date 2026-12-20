@@ -804,6 +804,9 @@
     "selectionHintMarket": "Tanlanganlarning chekini chop etib, posilkaga yopishtiring — qabul qilishni pochta xodimi bajaradi",
     "transferHint": "Qabul qilinganlar bosh ofisga jo'natish uchun yangi paketga qo'shiladi — <batches>Paketlar</batches>",
     "clearSelection": "Tanlovni bekor qilish",
+    "selectFound": "Topilganlarni tanlash",
+    "clearFound": "Topilganlardan belgini olish",
+    "hiddenSelectedHint": "Faqat qidiruvda topilganlarga qo'llanadi. Qidiruvdan tashqarida yana {{value}} ta tanlangan — ular ro'yxatda qoladi",
     "printMenuTitle": "{{value}} ta yorliq · 100×60 mm",
     "printMenuLabel": "Chop etish usuli",
     "tableLabel": "Yangi buyurtmalar",
@@ -839,7 +842,7 @@
     "detailMarket": "Market",
     "detailOrders": "Buyurtmalar",
     "detailTotal": "Jami summa",
-    "unselectedNote": "Tanlanmagan {{value}} ta buyurtma ({{ids}}) ro'yxatda qoladi.",
+    "unselectedNote": "Qolgan {{value}} ta buyurtma ({{ids}}) ro'yxatda qoladi.",
     "deleteConfirm": "O'chirish",
     "deleting": "O'chirilmoqda…",
     "camera": {

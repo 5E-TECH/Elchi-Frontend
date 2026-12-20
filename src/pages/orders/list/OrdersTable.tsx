@@ -5,6 +5,7 @@ import { useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import {
+    CancelUnreceivedTag,
     formatOrderRef,
     FulfillmentSourceTag,
     orderNumberOf,
@@ -264,6 +265,8 @@ const OrdersTable = ({
             <>
                 <OrderStatusBadge status={getDisplayStatus(order)} order={order} />
                 <ReturnRequestedTag order={order} />
+                {/* Ega 2026-12-20: jo'natilgan, lekin Bosh ofis qabul qilmagan — filialga qaytgan bekor (ichki belgi — marketga emas). */}
+                {isMarket ? null : <CancelUnreceivedTag order={order} />}
                 {/* lQjt6sKP: «Almashtirish» (eski buyurtma o'rniga) / «Almashtirish qaytarmasi» (eski buyurtma). */}
                 <ReplacementTag order={order} />
                 <ExtraCostApprovalTag order={order} />
@@ -275,7 +278,7 @@ const OrdersTable = ({
                 <CashHandoverBadge order={order} role={role} />
             </>
         ),
-        [role],
+        [isMarket, role],
     );
 
     /** Menejer amallari — jadvalda `sm`, telefon kartasida to'liq enli (44 px). */

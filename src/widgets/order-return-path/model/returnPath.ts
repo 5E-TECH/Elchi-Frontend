@@ -24,6 +24,8 @@ import {
  *                          (HQ'da — `received_by_hq`); filial → HQ zanjirida 2–3 qadam ikki marta;
  *      HQ qabul qilmay jo'natgan filialga qaytarsa — `action: cancelled_post_returned` («Jo'natildi» qadami:
  *      HQ → `metadata.to_branch_name`, pochta № — `metadata.return_post_id`), so'ng filial qabuli;
+ *      qabul qiluvchi olmasa (ega 2026-12-20) — `action: cancelled_post_unreceived` («Qabul qilinmadi»): buyurtma
+ *      jo'natuvchining bekorlariga qaytadi (`metadata.canceled_post_id`, `by_hq`, `by_branch_name`);
  *   4. «Marketga topshirildi» — `to_status: returned_to_market`; usul — `readCancelHandoverInfo`;
  *      ombor buyurtmasida (6kHnNH9j) o'rniga «Omborga qaytdi» — `action: warehouse_returned` (zanjir shu bilan yopiladi).
  * Yopilmagan zanjirda oxirida «kutilmoqda» qadami (bosqichdan: jo'natish / qabul / topshirish).
@@ -32,7 +34,7 @@ import {
  */
 
 /** `warehouse` — 6kHnNH9j: ombor buyurtmasi omborga qaytdi (`action: warehouse_returned`, «Omborga qaytdi»). */
-export type ReturnPathStepKind = "cancelled" | "sent" | "received" | "handed" | "warehouse";
+export type ReturnPathStepKind = "cancelled" | "sent" | "received" | "unreceived" | "handed" | "warehouse";
 
 export interface ReturnPathStep {
   id: string;
@@ -42,7 +44,7 @@ export interface ReturnPathStep {
   actor: string | null;
   /** Aktyor roli (`courier`, `registrator`, `manager` …) — `tracking.roleValue.*`. */
   role: string | null;
-  /** «Bekor qilindi»: tuman; «Qabul qilindi» / «Marketga topshirildi»: joy; «Jo'natildi»: qayerdan. */
+  /** «Bekor qilindi»: tuman; «Qabul qilindi» / «Qabul qilinmadi» / «Marketga topshirildi»: joy; «Jo'natildi»: qayerdan. */
   place: string | null;
   /** «Jo'natildi»: qayerga. */
   to: string | null;
@@ -133,8 +135,12 @@ const isReceiveEvent = (event: TrackingEvent) => {
 const isReturnToBranchEvent = (event: TrackingEvent) =>
   ["cancelled_post_returned", "canceled_post_returned"].includes(key(event.action));
 
+/** Bekor pochtada qabul qilinmadi — jo'natuvchiga qaytdi (`cancelled (sent)` → `cancelled`). */
+const isUnreceivedEvent = (event: TrackingEvent) => key(event.action) === "cancelled_post_unreceived";
+
 const isSendEvent = (event: TrackingEvent) =>
   !isReceiveEvent(event) &&
+  !isUnreceivedEvent(event) &&
   (toStatusOf(event) === "cancelled (sent)" || key(event.action) === "cancelled_sent");
 
 const isCancelEvent = (event: TrackingEvent) => {
@@ -166,7 +172,7 @@ const stepRank = (event: TrackingEvent): number => {
   if (isCustodyEvent(event)) return 0;
   if (isCancelEvent(event)) return 1;
   if (isSendEvent(event)) return 2;
-  if (isReceiveEvent(event)) return 3;
+  if (isReceiveEvent(event) || isUnreceivedEvent(event)) return 3;
   if (isWarehouseReturnEvent(event) || isHandoverEvent(event)) return 4;
   return 0;
 };
@@ -305,8 +311,10 @@ export const buildReturnPath = (
       const from = near ? (holderPlace(near.old_value, hq) ?? lastPlace) : lastPlace;
       // Pochta №: keyingi qabul hodisasi (`metadata.canceled_post_id`) yoki — hali yo'lda — buyurtmaning o'zi.
       // HQ qabul qilmay qaytargan bo'lsa — qaytarish hodisasidagi pochta (`metadata.post_id`), qaytarish pochtasi emas.
-      const next = chain.slice(index + 1).find((item) => isReceiveEvent(item) || isReturnToBranchEvent(item));
-      const receipt = next && isReceiveEvent(next) ? next : undefined;
+      const next = chain
+        .slice(index + 1)
+        .find((item) => isReceiveEvent(item) || isUnreceivedEvent(item) || isReturnToBranchEvent(item));
+      const receipt = next && !isReturnToBranchEvent(next) ? next : undefined;
       const receiptMeta = asRecord(receipt?.metadata);
       const postId =
         text(receiptMeta.canceled_post_id) ||
@@ -325,6 +333,13 @@ export const buildReturnPath = (
       const place = byHq ? hq : (cleanBranchLabel(metadata.destination_branch) ?? previousTo);
       lastPlace = place;
       steps.push({ ...base(event, "received"), place });
+      return;
+    }
+    if (isUnreceivedEvent(event)) {
+      const metadata = asRecord(event.metadata);
+      const previousTo = [...steps].reverse().find((step) => step.kind === "sent")?.to ?? null;
+      const place = metadata.by_hq === true ? hq : (cleanBranchLabel(metadata.by_branch_name) ?? previousTo);
+      steps.push({ ...base(event, "unreceived"), place, postId: text(metadata.canceled_post_id) || null });
       return;
     }
     if (isWarehouseReturnEvent(event)) {

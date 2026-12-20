@@ -11,7 +11,7 @@ import { cx } from "../../../shared/lib/cx";
 import { formatDateTimeLocalized } from "../../../shared/lib/formatDateTime";
 import { formatMoneyLocalized, formatNumberLocalized } from "../../../shared/lib/formatMoney";
 import { useUrlState } from "../../../shared/lib/urlState";
-import { useMailsCardView } from "../model/mailsCardView";
+import { selectSeesSentRefused, useMailsCardView } from "../model/mailsCardView";
 import type { MailsTabBodyProps } from "../model/mailsLayout";
 import { useOutgoingRefusedMails, useRefusedMails, type MailListRow } from "../model/mailsLists";
 import { toRefusedRow } from "../model/refusedRows";
@@ -38,8 +38,9 @@ const VIEW_PARAM = "view";
  *  - Bosh ofis xodimi (`card`, jadval): «Kimdan» ustuni — jo'natgan filial va odam. Ilgari «Filial» turardi va hamma
  *    qatorda bir xil «Bosh ofis» edi (2026-12-19). Ichki tab «Universal qabul» (`canQuickReceiveCancelled`, ega
  *    2026-12-03) — filialda turgan bekorni skanerlab darhol qabul qilish (`CancelledQuickReceive`);
- *  - filial menejeri (`card`, kartalar — ega qarori 2026-11-03): ikki guruh «Qabul qilish kerak» (kuryerlar jo'natgani)
- *    va «Bosh ofisga jo'natilgan» (o'zi jo'natgani, faqat ko'rish). Ilgari jo'natgan pochtasini ko'ra olmasdi;
+ *  - filial menejeri (`card`, kartalar — ega qarori 2026-11-03) va registratori (jadval): ikki guruh «Qabul qilish
+ *    kerak» (kuryerlar jo'natgani) va «Bosh ofisga jo'natilgan» (filial jo'natgani, faqat ko'rish). Ilgari filial
+ *    jo'natgan pochtasini ko'ra olmasdi (`selectSeesSentRefused`);
  *  - kuryer (`page`, kartalar): ochiqlari tepada, filial oxirgi 14 kunda qabul qilganlari pastda. Faqat ko'rish — qabulni
  *    filial bajaradi; filial olmagani «Filial qabul qilmadi — sizda» deb turadi.
  *
@@ -55,7 +56,7 @@ const RefusedMails = ({ layout }: MailsTabBodyProps) => {
   const cardView = useMailsCardView();
   const isPhone = useIsPhone();
   const canQuick = useSelector(canQuickReceiveCancelled);
-  const hasSentView = cardView && !isCourier;
+  const hasSentView = useSelector(selectSeesSentRefused);
   const outgoing = useOutgoingRefusedMails(hasSentView);
   const [regionId, setRegionId] = useUrlState("region", "");
   const [searchParams, setSearchParams] = useSearchParams();

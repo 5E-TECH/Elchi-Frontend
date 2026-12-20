@@ -511,3 +511,38 @@ describe("buildReturnPath — kuryer «kelmagan» qaytarish so'rovi", () => {
     expect(path!.steps.some((step) => step.id === requested.id)).toBe(false);
   });
 });
+
+/** Ega 2026-12-20: Bosh ofis pochtada qabul qilmadi — buyurtma jo'natuvchining bekorlariga qaytdi, u yana jo'natdi. */
+describe("buildReturnPath — bekor pochtada qabul qilinmadi", () => {
+  const unreceived = ev("2026-10-06T10:00:00+05:00", {
+    ...status("cancelled (sent)", "cancelled"),
+    action: "cancelled_post_unreceived",
+    actor: registrator,
+    changed_by_role: "registrator",
+    metadata: { canceled_post_id: "2098", by_hq: true, returned_to: "COURIER" },
+  });
+  const ORDER = { id: "10305", status: "cancelled", holder_type: "COURIER", market: { name: "Nur Elektronika" } };
+
+  it("⭐ «Qabul qilinmadi» qadami, qayta bekor qilish emas; keyingi jo'natish kutilmoqda", () => {
+    const path = buildReturnPath([...BRANCH_TO_HQ.slice(0, 2), unreceived], ORDER, { hqName: "Toshkent HQ" });
+    expect(path!.steps.map((step) => step.kind)).toEqual(["cancelled", "sent", "unreceived"]);
+    expect(path!.steps[1]).toMatchObject({ kind: "sent", postId: "2098" });
+    expect(path!.steps[2]).toMatchObject({ place: "Toshkent HQ", postId: "2098", actor: "Bobur Xolmatov" });
+    expect(path!.pending).toMatchObject({ kind: "send" });
+  });
+
+  it("qayta jo'natilgach — zanjir davom etadi", () => {
+    const resent = ev("2026-10-07T18:05:00+05:00", {
+      ...status("cancelled", "cancelled (sent)"),
+      actor: courier,
+      changed_by_role: "courier",
+    });
+    const path = buildReturnPath([...BRANCH_TO_HQ.slice(0, 2), unreceived, resent], {
+      ...ORDER,
+      status: "cancelled (sent)",
+      canceled_post_id: "2101",
+    });
+    expect(path!.steps.map((step) => step.kind)).toEqual(["cancelled", "sent", "unreceived", "sent"]);
+    expect(path!.steps[3]).toMatchObject({ postId: "2101" });
+  });
+});

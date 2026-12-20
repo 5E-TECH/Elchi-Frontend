@@ -35,12 +35,37 @@ const returnedKey = (mail: MailItem, audience: RefusedAudience): string =>
       ? "refused.marks.returnedByHq"
       : "refused.marks.returnedToCourier";
 
+/** Belgida ko'pi bilan shuncha raqam sanaladi, qolgani — «+N». */
+const UNRECEIVED_SHOWN = 5;
+
+/** Shu pochtada qabul qilinmay jo'natuvchiga qaytgan buyurtmalar raqami (ega 2026-12-20). */
+const unreceivedIds = (mail: MailItem): string[] => [
+  ...new Set((mail.unreceived_orders ?? []).map((item) => String(item?.order_id ?? "").trim()).filter(Boolean)),
+];
+
+/** «2 tasi qabul qilinmadi: №101, №102» — kuryer qaysilari ekanini pochtani ochmasdan ko'radi. */
+const unreceivedMark = (ids: readonly string[], t: TFunction, language: string) => ({
+  tone: "warning" as const,
+  label: t("mailsShell:refused.marks.unreceived", {
+    value: formatNumberLocalized(ids.length, { language }),
+    orders:
+      ids
+        .slice(0, UNRECEIVED_SHOWN)
+        .map((id) => `№${id}`)
+        .join(", ") + (ids.length > UNRECEIVED_SHOWN ? ` +${ids.length - UNRECEIVED_SHOWN}` : ""),
+  }),
+});
+
 const statusOf = (
   mail: MailItem,
   audience: RefusedAudience,
   t: TFunction,
 ): { tone: Tone; label: string } => {
   const closed = isClosedMail(mail);
+  // Yopilgan, lekin hech biri olinmagan — «qabul qildi» emas.
+  if (closed && Number(mail.order_quantity ?? 0) === 0 && unreceivedIds(mail).length > 0) {
+    return { tone: "warning", label: t("mailsShell:refused.status.noneReceived") };
+  }
   if (audience === "outgoing") {
     return closed
       ? { tone: "success", label: t("mailsShell:refused.status.hqReceived") }
@@ -58,7 +83,9 @@ export const toRefusedRow = (
 ): MailListRow => {
   const closed = isClosedMail(mail);
   const days = closed ? null : getWaitingDays(mail.createdAt, now);
+  const unreceived = unreceivedIds(mail);
   const marks = [
+    ...(unreceived.length > 0 ? [unreceivedMark(unreceived, t, language)] : []),
     ...(!closed && mail.returned_from_post_id
       ? [{ tone: "warning" as const, label: t(`mailsShell:${returnedKey(mail, audience)}`) }]
       : []),

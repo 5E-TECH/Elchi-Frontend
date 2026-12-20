@@ -371,7 +371,7 @@ describe("MailDetailPage — bekor qilingan pochta (o'zgarmagan)", () => {
     await waitFor(() =>
       expect(mocks.receiveCanceledMutateAsync).toHaveBeenCalledWith({
         postId: POST_ID,
-        payload: { order_ids: ["201", "202"] },
+        payload: { order_ids: ["201", "202"], return_order_ids: [] },
       }),
     );
     expect(mocks.getDispatchDestinations).not.toHaveBeenCalled();

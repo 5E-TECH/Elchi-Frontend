@@ -650,6 +650,28 @@ describe("OrdersTable — qaytarish so'ralgan belgisi", () => {
   });
 });
 
+describe("OrdersTable — bekor pochtada qabul qilinmagan (ega 2026-12-20)", () => {
+  const unreceived = {
+    ...orders[0],
+    id: "o-3",
+    status: "cancelled",
+    holder_type: "BRANCH",
+    cancel_unreceived: { at: "2026-12-20T05:00:00.000Z", post_id: "3989", holder_type: "BRANCH", by_hq: true },
+  };
+
+  it("⭐ filialga: kim, qaysi pochtada va qachon qabul qilmagani", () => {
+    renderWithProviders(<OrdersTable data={[unreceived] as never} isLoading={false} />);
+    expect(screen.getAllByTestId("cancel-unreceived")[0]).toHaveTextContent("Bosh ofis · Pochta №3989 · ");
+  });
+
+  it("marketda ko'rinmaydi — ichki belgi", () => {
+    renderWithProviders(<OrdersTable data={[unreceived] as never} isLoading={false} />, {
+      preloadedState: { role: { role: "market", id: "", region: "", name: "" } },
+    });
+    expect(screen.queryByTestId("cancel-unreceived")).not.toBeInTheDocument();
+  });
+});
+
 describe("OrdersTable — qidiruv mosligi (ega 2026-12-19)", () => {
   const searched = {
     ...orders[0],

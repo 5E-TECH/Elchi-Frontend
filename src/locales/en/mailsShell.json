@@ -87,14 +87,16 @@
     "status": {
       "branchReceived": "Received by the branch",
       "hqWaiting": "Waiting to be received",
-      "hqReceived": "Received by HQ"
+      "hqReceived": "Received by HQ",
+      "noneReceived": "None received"
     },
     "marks": {
       "waiting_one": "Waiting for {{value}} day",
       "waiting_other": "Waiting for {{value}} days",
       "returnedToYou": "Branch did not accept it — with you",
       "returnedToCourier": "Not accepted earlier — with the courier",
-      "returnedByHq": "Returned by HQ"
+      "returnedByHq": "Returned by HQ",
+      "unreceived": "Not received {{value}}: {{orders}}"
     },
     "unsent": {
       "toBranch": "Cancelled orders with you, not sent to the branch yet: {{value}}.",

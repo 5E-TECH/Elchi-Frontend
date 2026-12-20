@@ -81,6 +81,8 @@ export const mockMailSearchApi = async (
   const leaked: string[] = [];
   /** `POST post/cancel/receive/2483` so'rovlaridagi `order_ids`. */
   const received: string[][] = [];
+  /** O'sha so'rovlardagi `return_order_ids` — jo'natuvchiga qaytadiganlar (`null` — maydon yuborilmagan). */
+  const returned: (string[] | null)[] = [];
   await page.context().route("**/*", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -127,8 +129,10 @@ export const mockMailSearchApi = async (
       });
     }
     if (refused && request.method() === "POST" && path === "post/cancel/receive/2483") {
-      const ids = ((request.postDataJSON() as { order_ids?: string[] } | null)?.order_ids ?? []).map(String);
+      const body = request.postDataJSON() as { order_ids?: string[]; return_order_ids?: string[] } | null;
+      const ids = (body?.order_ids ?? []).map(String);
       received.push(ids);
+      returned.push(body?.return_order_ids?.map(String) ?? null);
       const remaining = orders.map((item) => item.id).filter((id) => !ids.includes(id));
       return reply(route, {
         statusCode: 200,
@@ -152,7 +156,7 @@ export const mockMailSearchApi = async (
       JSON.stringify({ accessTokenExpiresAt: far, refreshTokenExpiresAt: far, refreshTokenWarnAt: far }),
     );
   }, theme);
-  return { orders, leaked, received };
+  return { orders, leaked, received, returned };
 };
 
 export const openMailSearch = async (page: Page, query = "") => {

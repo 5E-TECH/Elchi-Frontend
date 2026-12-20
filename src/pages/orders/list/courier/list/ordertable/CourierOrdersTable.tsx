@@ -9,6 +9,7 @@ import {
   formatOrderRef,
   orderNumberOf,
   orderSearchPhone,
+  CancelUnreceivedTag,
   OrderStatusBadge,
   ReplacementTag,
   ReturnRequestedTag,
@@ -393,6 +394,8 @@ const CourierOrdersTable = ({
           <ReplacementTag order={order} />
           {/* 2026-12-04: pochtada topilmagan — qaytarish so'rovi admin ko'rib chiqquncha kuryerda «Kutilmoqda». */}
           <ReturnRequestedTag order={order} />
+          {/* Ega 2026-12-20: jo'natilgan, lekin qabul qilinmagan bekor — qachon va qaysi pochtada. */}
+          <CancelUnreceivedTag order={order} />
         </div>
       ),
     },
@@ -475,6 +478,7 @@ const CourierOrdersTable = ({
             <ExtraCostRequestTag order={order} />
             <ReplacementTag order={order} />
             <ReturnRequestedTag order={order} />
+            <CancelUnreceivedTag order={order} />
             {delivery(order)}
             <span className="ml-auto whitespace-nowrap text-xs text-text-muted">
               {formatDateTimeLocalized(order.created_at, { language })}
