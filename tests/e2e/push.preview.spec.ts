@@ -334,7 +334,7 @@ test.describe("Push — prod build, haqiqiy Service Worker", () => {
     await deliver({ title: "Muhim xabar #502", link: "/inbox", id: "n5", priority: "HIGH", tag: "notification-n5" });
     await expect
       .poll(() => systemNotifications(page), { timeout: 15_000 })
-      .toEqual([{ title: "Muhim xabar #502", data: { link: "/inbox", id: "n5" } }]);
+      .toEqual([{ title: "Muhim xabar #502", data: { link: "/inbox", id: "n5", priority: "HIGH" } }]);
     await expect(page.getByText("Muhim xabar #502")).toHaveCount(0);
   });
 

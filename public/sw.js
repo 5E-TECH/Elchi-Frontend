@@ -1,4 +1,4 @@
-const SW_VERSION = "2026-12-20.1";
+const SW_VERSION = "2026-12-21.1";
 
 /*
  * Elchi Web Push Service Worker (QgqO0CdZ, davC9QOX).
@@ -80,7 +80,7 @@ self.addEventListener("push", (event) => {
         renotify: Boolean(payload.tag) && (isImportant(payload) || payload.type === DAILY_DIGEST_TYPE),
         icon: "/icon-192.png",
         badge: "/favicon-48.png",
-        data: { link: payload.link || DEFAULT_LINK, id: payload.id },
+        data: { link: payload.link || DEFAULT_LINK, id: payload.id, priority: payload.priority },
       });
     }),
   );
@@ -111,9 +111,9 @@ const resolveLink = (link) => {
 /**
  * Ochiq ilovadan sahifani O'ZI ochishini so'raydi (`PushSync`): to'liq qayta yuklash yo'q — yozilayotgan forma
  * yo'qolmaydi, xabar o'qilgan deb belgilanadi. Javob `MessageChannel` orqali; jim qolsa (eski versiyadagi tab,
- * kirish sahifasi) — `false`.
+ * kirish sahifasi) — `false`. `priority` — muhim xabar o'qilganda ilova muhimlar sonini ham shu zahoti kamaytirsin.
  */
-const openInApp = (client, target, id) =>
+const openInApp = (client, target, { id, priority }) =>
   new Promise((resolve) => {
     const channel = new MessageChannel();
     const timer = setTimeout(() => resolve(false), OPEN_ACK_MS);
@@ -122,7 +122,7 @@ const openInApp = (client, target, id) =>
       resolve(true);
     };
     const { pathname, search, hash } = new URL(target);
-    client.postMessage({ type: "elchi:open", link: pathname + search + hash, id }, [channel.port2]);
+    client.postMessage({ type: "elchi:open", link: pathname + search + hash, id, priority }, [channel.port2]);
   });
 
 self.addEventListener("notificationclick", (event) => {
@@ -144,7 +144,7 @@ self.addEventListener("notificationclick", (event) => {
         .then((focused) => {
           const client = focused || tab;
           // navigate() faqat shu SW boshqarayotgan tabda ishlaydi — bo'lmasa yangi oyna.
-          return openInApp(client, target, data.id).then((opened) => opened || client.navigate(target));
+          return openInApp(client, target, data).then((opened) => opened || client.navigate(target));
         })
         .catch(() => self.clients.openWindow(target));
     }),

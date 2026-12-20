@@ -45,8 +45,8 @@
   "priority": {
     "low": "Past",
     "normal": "Oddiy",
-    "high": "Yuqori",
-    "critical": "Muhim"
+    "high": "Muhim",
+    "critical": "Shoshilinch"
   },
   "inboxTitle": "Bildirishnomalar",
   "inboxDescription": "Sizga kelgan bildirishnomalar",
@@ -65,7 +65,9 @@
     "listLabel": "Bildirishnomalar ro'yxati",
     "actions": "Bildirishnoma amallari",
     "unreadPrefix": "O'qilmagan: ",
-    "pagination": "{{from}}–{{to}} / {{total}} ta bildirishnoma"
+    "pagination": "{{from}}–{{to}} / {{total}} ta bildirishnoma",
+    "importantUnread": "{{count}} ta muhim xabar o'qilmagan",
+    "importantShow": "Ko'rish"
   },
   "dispatch": {
     "pageDescription": "Tizim ichidagi foydalanuvchilarga va mijozlarga bildirishnoma",
@@ -186,6 +188,9 @@
       "pushDisabled": "Push o'chirilgan",
       "appOpen": "Ilova ochiq edi",
       "quietHours": "Tungi tinch vaqt",
+      "alreadyRead": "Ilovada o'qib bo'lingan",
+      "userInactive": "Foydalanuvchi faol emas",
+      "pushTooLate": "Kechikib qoldi, xabar ilovada",
       "pushExpired": "Push obunasi eskirgan",
       "pushTooLarge": "Xabar push uchun juda katta",
       "pushRateLimited": "Push xizmati so'rovlarni chekladi",
@@ -352,6 +357,7 @@
   },
   "realtime": {
     "manyNew": "{{count}} ta yangi bildirishnoma",
+    "manyImportant": "{{count}} ta muhim bildirishnoma",
     "shiftAutoClosed": "Smena avtomatik yopildi — {{time}}",
     "shiftAutoOpened": "Smena avtomatik ochildi — {{time}}"
   },

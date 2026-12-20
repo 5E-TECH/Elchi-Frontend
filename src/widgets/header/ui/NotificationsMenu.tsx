@@ -17,8 +17,12 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { useInboxList, useUnreadCount } from "../../../entities/notification-inbox/api/useInbox";
-import type { InboxNotification, NotificationCategory } from "../../../entities/notification-inbox/model/types";
+import { useImportantUnreadCount, useInboxList, useUnreadCount } from "../../../entities/notification-inbox/api/useInbox";
+import {
+  isImportantPriority,
+  type InboxNotification,
+  type NotificationCategory,
+} from "../../../entities/notification-inbox/model/types";
 import { toInAppLink } from "../../../entities/notification-inbox/lib/inAppLink";
 import { useMarkAllInboxRead, useMarkInboxRead } from "../../../features/notification-inbox/api/useInboxMutations";
 import { cx } from "../../../shared/lib/cx";
@@ -36,6 +40,10 @@ import { SKELETON, STAT_ICON } from "./styles";
  *   - tugma: `.el-iconbtn` + o'qilmaganlar soni (`.el-dotcount`, 0 da chiqmaydi, 99 dan ko'p — «99+»);
  *   - ≥ 768: tugma ostida panel (`.el-popover`, 420px): sarlavha + «Barchasini o'qilgan deb belgilash»,
  *     so'nggi 5 ta bildirishnoma, pastda «Barchasini ko'rish» → `/inbox`;
+ *   - o'qilmagan MUHIM xabar bo'lsa (2026-12-20: muhimi ko'p xabar orasida yo'qolmasin) — ro'yxat tepasida
+ *     «Muhim» guruhi (3 tagacha), ostida so'nggilari takrorsiz. Muhimlar soni serverdan kelmasa — guruhsiz;
+ *   - so'nggi beshtani jim yoziladigan (darhol o'qilgan) buyurtma holatlari egallagan bo'lsa — o'qilmaganlari ulardan
+ *     oldin turadi: tugmadagi son aytgan xabar panelda ham ko'rinsin;
  *   - < 768: pastdan chiquvchi varaqa (`.el-sheet`), o'sha tarkib, yopish tugmasi bilan.
  * Bildirishnoma bosilsa — o'qilgan deb belgilanadi va uning havolasiga o'tiladi (havola yo'q bo'lsa `/inbox`).
  */
@@ -56,6 +64,7 @@ const DOT_COUNT =
   "font-bold leading-[18px] text-on-solid";
 
 const PREVIEW_LIMIT = 5;
+const IMPORTANT_LIMIT = 3;
 
 type PanelProps = {
   variant: "popover" | "sheet";
@@ -75,7 +84,7 @@ const NotificationRow = ({
   const { t } = useTranslation(["ui", "notifications"]);
   const unread = !notification.is_read;
   const Icon = CATEGORY_ICON[notification.category] ?? Bell;
-  const important = notification.priority === "critical" || notification.priority === "high";
+  const important = isImportantPriority(notification.priority);
 
   return (
     <li className="flex border-b border-border last:border-b-0">
@@ -129,11 +138,35 @@ const NotificationRow = ({
 const NotificationsPanel = ({ variant, titleId, onClose }: PanelProps) => {
   const { t } = useTranslation(["ui", "notifications"]);
   const sheet = variant === "sheet";
-  const { data, isLoading, isError, isFetching, refetch } = useInboxList({ page: 1, limit: PREVIEW_LIMIT });
+  const latest = useInboxList({ page: 1, limit: PREVIEW_LIMIT });
+  const { data, isError, isFetching, refetch } = latest;
+  const importantUnread = useImportantUnreadCount().data ?? 0;
+  // Muhimlari kelmasa panel jim o'zining eski ko'rinishida qoladi (xabar so'nggilar orasida va qutida bor).
+  const importantQuery = useInboxList(
+    { page: 1, limit: IMPORTANT_LIMIT, important: true, is_read: false },
+    { enabled: importantUnread > 0, silentError: true },
+  );
   const markAll = useMarkAllInboxRead();
   const markRead = useMarkInboxRead();
+  const important = importantUnread > 0 ? (importantQuery.data?.items ?? []).filter((item) => !item.is_read) : [];
   const items = data?.items ?? [];
   const unread = data?.unread ?? items.filter((item) => !item.is_read).length;
+  // Muhimlari yuqorida sanalgan — bu yerda faqat oddiy o'qilmaganlar solishtiriladi.
+  const unreadShown = items.filter(
+    (item) => !item.is_read && !(importantUnread > 0 && isImportantPriority(item.priority)),
+  ).length;
+  const unreadHidden = unread - importantUnread > unreadShown && items.some((item) => item.is_read);
+  const unreadQuery = useInboxList(
+    { page: 1, limit: PREVIEW_LIMIT, is_read: false },
+    { enabled: unreadHidden, silentError: true },
+  );
+  // Guruh yoki qatorlar kechikib tepadan qo'shilsa ro'yxat siljib, odam boshqasini bosib qo'yardi — hammasi birga chiqadi.
+  const isLoading =
+    latest.isLoading || [importantQuery, unreadQuery].some((query) => query.isLoading && query.failureCount === 0);
+  const shownAbove = new Set(important.map((item) => item.id));
+  const recent = [...(unreadHidden ? (unreadQuery.data?.items ?? []).filter((item) => !item.is_read) : []), ...items]
+    .filter((item, index, all) => !shownAbove.has(item.id) && all.findIndex((other) => other.id === item.id) === index)
+    .slice(0, PREVIEW_LIMIT);
 
   const onOpen = (notification: InboxNotification) => {
     // Ochish o'tishni to'xtatmaydi: o'qildi belgisi yozilmasa ham sahifa ochiladi.
@@ -178,7 +211,7 @@ const NotificationsPanel = ({ variant, titleId, onClose }: PanelProps) => {
         </Button>
       </div>
     );
-  } else if (items.length === 0) {
+  } else if (items.length === 0 && important.length === 0) {
     list = (
       <div role="status" className="flex flex-col items-center gap-1.5 px-4 py-6 text-center">
         <span aria-hidden="true" className="inline-flex size-10 items-center justify-center rounded-full bg-sunken text-text-muted">
@@ -189,17 +222,38 @@ const NotificationsPanel = ({ variant, titleId, onClose }: PanelProps) => {
       </div>
     );
   } else {
-    list = (
-      <ul
-        aria-label={t("ui:header.notifications.list")}
-        // Ro'yxat — panelning yagona aylanuvchi qismi (sarlavha va «Barchasini ko'rish» doim ko'rinadi).
-        className="m-0 flex min-h-0 flex-1 list-none flex-col overflow-y-auto overscroll-contain p-0"
-      >
-        {items.map((notification) => (
-          <NotificationRow key={notification.id} notification={notification} sheet={sheet} onOpen={onOpen} />
-        ))}
-      </ul>
-    );
+    const rows = (notifications: InboxNotification[]) =>
+      notifications.map((notification) => (
+        <NotificationRow key={notification.id} notification={notification} sheet={sheet} onOpen={onOpen} />
+      ));
+    // Ro'yxat — panelning yagona aylanuvchi qismi (sarlavha va «Barchasini ko'rish» doim ko'rinadi).
+    const scroll = "flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain";
+    if (important.length === 0) {
+      list = (
+        <ul aria-label={t("ui:header.notifications.list")} className={cx("m-0 list-none p-0", scroll)}>
+          {rows(recent)}
+        </ul>
+      );
+    } else {
+      const groups = [
+        { key: "important", title: t("ui:header.notifications.important", { count: importantUnread }), items: important },
+        { key: "latest", title: t("ui:header.notifications.list"), items: recent },
+      ].filter((group) => group.items.length > 0);
+      list = (
+        <div className={scroll}>
+          {groups.map((group) => (
+            <section key={group.key} className="border-b border-border last:border-b-0">
+              <h3 id={`${titleId}-${group.key}`} className="m-0 px-4 pb-0.5 pt-3 text-xs font-semibold text-text-muted">
+                {group.title}
+              </h3>
+              <ul aria-labelledby={`${titleId}-${group.key}`} className="m-0 flex list-none flex-col p-0">
+                {rows(group.items)}
+              </ul>
+            </section>
+          ))}
+        </div>
+      );
+    }
   }
 
   const markAllButton = (

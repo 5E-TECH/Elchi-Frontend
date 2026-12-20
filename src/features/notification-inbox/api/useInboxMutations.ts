@@ -3,10 +3,15 @@ import { api } from "../../../shared/api/instance";
 import { API_ENDPOINTS } from "../../../shared/api";
 import { queryKeys } from "../../../shared/config/queryKeys";
 import type {
+  InboxCounts,
   InboxListResult,
   InboxNotification,
+  InboxUnread,
   NotificationCategory,
+  NotificationPriority,
 } from "../../../entities/notification-inbox";
+// Aniq fayldan (barrel emas): shu fayl boshlang'ich bo'lakda (`PushSync`, `RealtimeSync`).
+import { isImportantPriority } from "../../../entities/notification-inbox/model/types";
 
 // A single invalidation point: list + detail + unread-count all share the
 // `notifications-inbox` key prefix, so one invalidate refreshes every view.
@@ -18,34 +23,59 @@ const useInvalidateInbox = () => {
 const isInboxList = (value: unknown): value is InboxListResult =>
   Boolean(value) && typeof value === "object" && Array.isArray((value as InboxListResult).items);
 
+/** Sanoqlar: `unread-count` (qo'ng'iroqcha, menyu) va `counts` (quti chiplari) — ikkalasida ham `unread` bor. */
+const isInboxUnread = (value: unknown): value is InboxUnread & Partial<Pick<InboxCounts, "categories">> =>
+  Boolean(value) && typeof value === "object" && typeof (value as InboxUnread).unread === "number";
+
+const shift = (value: number, delta: number) => Math.max(0, value + delta);
+
+type MarkReadVariables = {
+  id: string;
+  read: boolean;
+  /** Toastdan ochilganda qator keshda bo'lmasligi mumkin — muhimlar soni ham darhol kamaysin. */
+  priority?: NotificationPriority;
+};
+
 export const useMarkInboxRead = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, read }: { id: string; read: boolean }) =>
+    mutationFn: ({ id, read }: MarkReadVariables) =>
       api.patch(API_ENDPOINTS.NOTIFICATIONS.INBOX_READ(id), { read }),
     // Optimistically flip the row's read-state (and the unread counters) so the
     // UI reacts instantly; roll back on error, reconcile with the server on settle.
-    onMutate: async ({ id, read }) => {
+    onMutate: async ({ id, read, priority }) => {
       await queryClient.cancelQueries({ queryKey: queryKeys.notificationsInbox.all });
       const previous = queryClient.getQueriesData({ queryKey: queryKeys.notificationsInbox.all });
 
+      const cached = previous
+        .flatMap(([, data]) => (isInboxList(data) ? data.items : []))
+        .filter((row) => row.id === id);
+      // Allaqachon shu holatda (masalan toast ochildi, xabar esa qutida o'qilgan) — sanoqlar o'zgarmaydi.
+      if (cached.length > 0 && cached.every((row) => row.is_read === read)) return { previous };
+
+      const delta = read ? -1 : 1;
+      const category = cached[0]?.category;
+      const important = isImportantPriority(cached[0]?.priority ?? priority);
       queryClient.setQueriesData({ queryKey: queryKeys.notificationsInbox.all }, (old: unknown) => {
         if (isInboxList(old)) {
-          let delta = 0;
-          const items = old.items.map((n: InboxNotification) => {
-            if (n.id === id && n.is_read !== read) {
-              delta = read ? -1 : 1;
-              return { ...n, is_read: read, read_at: read ? n.read_at : null };
-            }
-            return n;
-          });
-          if (delta === 0) return old;
-          return { ...old, items, unread: Math.max(0, old.unread + delta) };
+          return {
+            ...old,
+            items: old.items.map((row: InboxNotification) =>
+              row.id === id ? { ...row, is_read: read, read_at: read ? row.read_at : null } : row,
+            ),
+            unread: shift(old.unread, delta),
+          };
         }
-        if (typeof old === "number") {
-          return Math.max(0, old + (read ? -1 : 1));
+        if (!isInboxUnread(old)) return old;
+        const next = { ...old, unread: shift(old.unread, delta) };
+        if (important && next.important_unread !== null) {
+          next.important_unread = shift(next.important_unread, delta);
         }
-        return old;
+        if (category && next.categories) {
+          const row = next.categories[category];
+          next.categories = { ...next.categories, [category]: { ...row, unread: shift(row.unread, delta) } };
+        }
+        return next;
       });
 
       return { previous };

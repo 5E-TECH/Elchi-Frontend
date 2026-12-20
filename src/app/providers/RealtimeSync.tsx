@@ -5,8 +5,10 @@ import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import type { Socket } from "socket.io-client";
 import type { RootState } from "../config/store";
-import type { InboxNotification } from "../../entities/notification-inbox/model/types";
+import { isImportantPriority, type InboxNotification } from "../../entities/notification-inbox/model/types";
 import { toInAppLink } from "../../entities/notification-inbox/lib/inAppLink";
+import { markNotificationShown, wasNotificationShown } from "../../entities/notification-inbox/lib/shownToasts";
+import { useMarkInboxRead } from "../../features/notification-inbox/api/useInboxMutations";
 import { queryKeys } from "../../shared/config/queryKeys";
 import { BASE_URL } from "../../shared/const";
 import { notify, toastStore } from "../../shared/lib/notify";
@@ -24,17 +26,22 @@ import {
  * Kontrakt (FRONTEND_CHANGELOG 2026-10-14, m9BOlEbE): socket.io namespace `/realtime` (API hosti),
  * `io(`${API}/realtime`, { auth: { token } })`; ulanishda `connected`, token yo'q/soxta → `error` va server uzadi.
  * Hodisa `notification:new`: aniq qabul qiluvchiga — to'liq inbox qatori (`id`, `title`, `body`, `link` …);
- * rol/broadcast dispatch'da — `id` siz signal `{ type, category, priority }`.
+ * rol/broadcast dispatch'da va jim turlarda (oddiy buyurtma holatlari, bekor — 2026-12-20) — `id` va `title` siz
+ * signal `{ type, category, priority }`: ro'yxatlar yangilanadi, xabar chiqmaydi.
  *
  * - Kirgan foydalanuvchi uchun ulanadi; logout'da uziladi va qayta urinmaydi; access token yangilansa — yangi
  *   token bilan qayta ulanadi. Server rad etsa (`io server disconnect`) socket.io o'zi qayta ulanmaydi —
  *   cheksiz sikl yo'q; tarmoq uzilsa — o'zi (oraliq bilan) qayta ulanadi.
  * - Hodisalar 400 ms ichida yig'iladi: inbox, sanoq va badge bitta so'rov bilan yangilanadi
  *   (`notificationsInbox.all`); ko'rinib turgan tabda bitta qator — `notify.info` (kaliti push'dagi bilan bir xil,
- *   `elchi-push-<id>` — push va socket orqali kelsa ham ikki marta chiqmaydi), bir nechta — «N ta yangi bildirishnoma».
+ *   `elchi-push-<id>`), bir nechta — «N ta yangi bildirishnoma». Past muhimlikdagi (`low`) qator xabar bermaydi.
  *   Bu xabar ochiq turganda kelgan keyingi partiyalar (bitta qator ham) uning soniga QO'SHILADI — xabar u chiqqandan
  *   beri kelgan jami yangi bildirishnomalarni ko'rsatadi (3 + 2 → «5 ta», G6F68ti6 17-band); xabar yopilsa sanoq
  *   boshidan.
+ * - Muhim qatorlar (`high` / `critical`) oddiylariga qo'shilib ketmaydi: alohida sariq xabar, bir nechtasi —
+ *   «N ta muhim bildirishnoma» (sanash qoidasi o'sha) → qutidagi o'qilmagan muhimlar.
+ * - Push bilan takror yo'q: ikkala yo'l ko'rsatilgan xabarlarni umumiy ro'yxatga yozadi (`shownToasts`). Istisno —
+ *   pastdagi jiddiy ogohlantirish: yopilguncha turishi shart, shuning uchun push ko'rsatgan bo'lsa ham chiqadi.
  * - Har ulanishda (birinchi ham) inbox yangilanadi — ulanmagan oraliqdagi xabarlar yo'qolmaydi.
  * - Polling zaxira: ulanganda sanoq 5 daqiqada, uzilganda 60 s da (`useUnreadCount`).
  * - Buyurtma hodisasi (`category: "order"`, qatorli yoki signal) — ochiq buyurtma so'rovlari (`["orders"]`: ro'yxat,
@@ -56,7 +63,7 @@ import {
  */
 
 type RealtimePayload = Partial<
-  Pick<InboxNotification, "id" | "title" | "body" | "link" | "category" | "type" | "data">
+  Pick<InboxNotification, "id" | "title" | "body" | "link" | "category" | "type" | "priority" | "data">
 >;
 
 /** AI maslahatchi hodisalari moduli — socket.io bilan birga dinamik yuklanadi (ilova kirish bo'lagiga kirmaydi). */
@@ -75,11 +82,19 @@ const BATCH_MS = 400;
  */
 export const REALTIME_ORDERS_REFRESH_MS = 3_000;
 
-/** «N ta yangi bildirishnoma» xabarining kaliti — ochiq bo'lsa yangi partiya shu xabarga qo'shiladi. */
-const BATCH_TOAST_ID = "elchi-realtime-batch";
+/** Umumiy xabar («N ta …»): oddiy va muhim qatorlar alohida yig'iladi; ochiq bo'lsa yangi partiya unga qo'shiladi. */
+const BATCHES = {
+  normal: { toastId: "elchi-realtime-batch", tone: "info", text: "realtime.manyNew", link: "/inbox" },
+  important: {
+    toastId: "elchi-realtime-important",
+    tone: "warning",
+    text: "realtime.manyImportant",
+    link: "/inbox?important=1&unread=1",
+  },
+} as const;
+type BatchKind = keyof typeof BATCHES;
 
-const isBatchToastOpen = () =>
-  toastStore.getSnapshot().some((toast) => toast.id === BATCH_TOAST_ID && !toast.closing);
+const isToastOpen = (id: string) => toastStore.getSnapshot().some((toast) => toast.id === id && !toast.closing);
 
 /**
  * NDmZMzCP: ulanish `SESSION_CHECK_UNAVAILABLE` bilan rad etilsa (identity vaqtincha javob bermadi) — chiqish emas,
@@ -94,6 +109,7 @@ const RealtimeSync = () => {
   const { t, i18n } = useTranslation("notifications");
   const accessToken = useSelector((state: RootState) => state.user.accessToken);
   const isAuthenticated = useSelector((state: RootState) => state.user.isAuthenticated);
+  const { mutate: markRead } = useMarkInboxRead();
 
   // Bir vaqtda kelgan hodisalar (masalan bitta buyurtmaning ketma-ket holatlari) BATCH_MS ichida yig'iladi:
   // bitta yangilash so'rovi va bitta xabar (bir nechta bo'lsa — «N ta yangi bildirishnoma»).
@@ -111,10 +127,10 @@ const RealtimeSync = () => {
   const ordersRefreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const ordersRefreshPendingRef = useRef(false);
   /**
-   * Ochiq «N ta yangi bildirishnoma» xabarida sanalgan qatorlar (`id`): keyingi partiya shu songa qo'shiladi, bir xil
-   * `id` ikki marta sanalmaydi. Xabar yopilgan (yoki yopilayotgan) bo'lsa — keyingi partiyada boshidan.
+   * Ochiq umumiy xabarda sanalgan qatorlar (`id`): keyingi partiya shu songa qo'shiladi, bir xil `id` ikki marta
+   * sanalmaydi. Xabar yopilgan (yoki yopilayotgan) bo'lsa — keyingi partiyada boshidan.
    */
-  const batchIdsRef = useRef(new Set<string>());
+  const batchIdsRef = useRef<Record<BatchKind, Set<string>>>({ normal: new Set(), important: new Set() });
 
   // Ishlovchi — eng so'nggi `t` / `navigate` bilan; ulanish ular o'zgarganda qayta ochilmaydi.
   const flushRef = useRef<() => void>(() => {});
@@ -152,49 +168,67 @@ const RealtimeSync = () => {
       // Jiddiy AI ogohlantirishi — yopilguncha (yashirin tabda ham: o'zi yopilmaydi); bitta — o'zi, bir nechta —
       // bitta umumiy xabar (yopilmaydigan xabarlar `MAX_TOASTS` dan oshib, eskilari jimgina tushib qolmasin).
       let others = rows;
+      const open = (row: RealtimePayload, link: string) => {
+        markRead({ id: row.id as string, read: true, priority: row.priority });
+        navigate(link);
+      };
       if (advisor) {
         others = rows.filter((row) => !advisor.isAdvisorAlert(row));
         const alerts = rows.filter((row) => advisor.isAdvisorAlert(row));
-        const show = (id: string, toast: { title: string; description?: string; link: string | null }) => {
+        const show = (
+          id: string,
+          toast: { title: string; description?: string; link: string | null },
+          onOpen: (link: string) => void = navigate,
+        ) => {
           const link = toInAppLink(toast.link);
           notify.error(toast.title, {
             id,
             description: toast.description,
             duration: 0,
-            action: { label: t("push.toastOpen"), onClick: () => navigate(link) },
+            action: { label: t("push.toastOpen"), onClick: () => onOpen(link) },
           });
         };
         if (alerts.length > 1) {
           const language = i18n.resolvedLanguage ?? i18n.language;
           show(`elchi-advisor-batch-${alerts[0].id}`, advisor.advisorAlertsBatchToast(alerts, t, language));
         } else if (alerts.length === 1) {
-          show(`elchi-push-${alerts[0].id}`, advisor.advisorAlertToast(alerts[0], t));
+          const [alert] = alerts;
+          show(`elchi-push-${alert.id}`, advisor.advisorAlertToast(alert, t), (link) => open(alert, link));
         }
+        alerts.forEach(markNotificationShown);
       }
       // Yashirin tabda xabar emas (badge baribir yangilanadi).
-      if (!others.length || document.visibilityState !== "visible") return;
-      const counted = batchIdsRef.current;
-      if (!isBatchToastOpen()) counted.clear();
-      // Bir nechta qator yoki «N ta» xabari hali ochiq (bitta qator ham unga qo'shiladi) — jami son bitta xabarda.
-      if (others.length > 1 || counted.size > 0) {
-        for (const row of others) counted.add(row.id as string);
-        notify.info(t("realtime.manyNew", { count: counted.size }), {
-          id: BATCH_TOAST_ID,
-          action: { label: t("push.toastOpen"), onClick: () => navigate("/inbox") },
-        });
-        return;
-      }
-      const [row] = others;
-      const category = row.category ? t(`category.${row.category}`) : null;
-      const description = [category, row.body?.trim()].filter(Boolean).join(" · ") || undefined;
-      const link = toInAppLink(row.link);
-      notify.info(row.title as string, {
-        id: `elchi-push-${row.id}`,
-        description,
-        action: { label: t("push.toastOpen"), onClick: () => navigate(link) },
-      });
+      if (document.visibilityState !== "visible") return;
+      // Push birinchi kelib shu xabarni ko'rsatgan bo'lsa — takror emas (ro'yxat baribir yangilanadi).
+      others = others.filter((row) => !wasNotificationShown(row));
+      const showRows = (kind: BatchKind, batch: RealtimePayload[]) => {
+        if (!batch.length) return;
+        const { toastId, tone, text, link } = BATCHES[kind];
+        const counted = batchIdsRef.current[kind];
+        if (!isToastOpen(toastId)) counted.clear();
+        // Bir nechta qator yoki «N ta» xabari hali ochiq (bitta qator ham unga qo'shiladi) — jami son bitta xabarda.
+        if (batch.length > 1 || counted.size > 0) {
+          for (const row of batch) counted.add(row.id as string);
+          notify[tone](t(text, { count: counted.size }), {
+            id: toastId,
+            action: { label: t("push.toastOpen"), onClick: () => navigate(link) },
+          });
+        } else {
+          const [row] = batch;
+          const category = row.category ? t(`category.${row.category}`) : null;
+          notify[tone](row.title as string, {
+            id: `elchi-push-${row.id}`,
+            description: [category, row.body?.trim()].filter(Boolean).join(" · ") || undefined,
+            action: { label: t("push.toastOpen"), onClick: () => open(row, toInAppLink(row.link)) },
+          });
+        }
+        batch.forEach(markNotificationShown);
+      };
+      // Muhimi oxirida: joy yetmasa eng eski xabar yopiladi — u oddiysi bo'lsin.
+      showRows("normal", others.filter((row) => !isImportantPriority(row.priority)));
+      showRows("important", others.filter((row) => isImportantPriority(row.priority)));
     };
-  }, [i18n, navigate, queryClient, t]);
+  }, [i18n, markRead, navigate, queryClient, t]);
 
   // rWdLuoP3: smena va kassa kartasi hodisasi — ochiq kassa sahifalari yangilanadi; avtomatik yopilganda xabar.
   // Ishlovchi modul socket bilan birga dinamik yuklanadi (`realtimeFinance`) — eng so'nggi `t` ref orqali.
@@ -204,8 +238,9 @@ const RealtimeSync = () => {
   }, [t]);
 
   const handleNotification = useRef((payload: RealtimePayload) => {
-    // Rol/broadcast signali (`id` yo'q) — faqat yangilash; qatorli hodisa — xabar uchun (bir xil `id` bir marta).
-    if (payload.id && payload.title) pendingRef.current.set(payload.id, payload);
+    // Signal (`id` / `title` yo'q) va past muhimlik — faqat yangilash; qolgan qatorlar — xabar uchun (bir xil `id`
+    // bir marta).
+    if (payload.id && payload.title && payload.priority !== "low") pendingRef.current.set(payload.id, payload);
     if (payload.category === "order") ordersChangedRef.current = true;
     if (advisorRef.current?.isAdvisorAlert(payload)) advisorChangedRef.current = true;
     if (!flushTimerRef.current)

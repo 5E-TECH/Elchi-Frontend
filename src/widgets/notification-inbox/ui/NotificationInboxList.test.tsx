@@ -241,6 +241,28 @@ describe("Inbox filtrlari (n1sNvGLn)", () => {
     );
   });
 
+  it("⭐ o'qilmagan muhimlar — ro'yxat tepasida «N ta muhim xabar o'qilmagan», «Ko'rish» aynan shularni ochadi (kategoriya olinadi)", async () => {
+    open("/inbox?category=order&page=3");
+    expect(await screen.findByText("2 ta muhim xabar o'qilmagan")).toBeInTheDocument();
+    // Son telefonda ham ko'rinadi (ilgari `max-md:hidden` edi).
+    const badge = within(screen.getByRole("switch", { name: /Faqat muhim/ })).getByText("2");
+    expect(badge.className).not.toContain("hidden");
+
+    fireEvent.click(screen.getByRole("button", { name: "Ko'rish" }));
+    await waitFor(() => expect(listCalls().at(-1)).toMatchObject({ important: true, is_read: false, page: 1 }));
+    expect(listCalls().at(-1)?.category).toBeUndefined();
+    const params = new URLSearchParams(screen.getByTestId("search").textContent ?? "");
+    expect(Object.fromEntries(params)).toEqual({ important: "1", unread: "1" });
+    expect(screen.queryByText("2 ta muhim xabar o'qilmagan")).not.toBeInTheDocument();
+  });
+
+  it("o'qilmagan muhim yo'q yoki sanoq kelmadi — qator chiqmaydi", async () => {
+    countsReply = { statusCode: 200, data: { ...counts, important_unread: 0 } };
+    open();
+    await waitFor(() => expect(within(categoryGroup()).getByRole("button", { name: /Moliya\s*3/ })).toBeInTheDocument());
+    expect(screen.queryByText(/muhim xabar o'qilmagan/)).not.toBeInTheDocument();
+  });
+
   it('filtr natijasi bo\'sh — "Filtrni tozalash" hammasini qaytaradi', async () => {
     listItems = [];
     open("/inbox?category=marketing&important=1");
@@ -331,7 +353,7 @@ describe("Inbox qatori — amallar", () => {
     expect(screen.queryByRole("link", { name: /Nisbiy havola/ })).not.toBeInTheDocument();
   });
 
-  it("AI maslahatchi ogohlantirishi (`ai.advisor_alert`, BE-5 §9) — «Muhim», server havolasi bilan ogohlantirish oynasi", async () => {
+  it("AI maslahatchi ogohlantirishi (`ai.advisor_alert`, BE-5 §9) — «Shoshilinch», server havolasi bilan ogohlantirish oynasi", async () => {
     // Tur reyestri yo'q: qator server `link` iga o'tadi — `/ai-assistant?tab=alerts&alert=:id` (oyna `?alert=` ni o'qiydi).
     listItems = [
       note(9, {
@@ -346,7 +368,7 @@ describe("Inbox qatori — amallar", () => {
     ];
     open();
     const row = await screen.findByRole("link", { name: /Jiddiy ogohlantirish · Chekda farq bor/ });
-    expect(within(row).getByText("Muhim")).toBeInTheDocument();
+    expect(within(row).getByText("Shoshilinch")).toBeInTheDocument();
     await userEvent.click(row);
     await waitFor(() => expect(screen.getByTestId("path").textContent).toBe("/ai-assistant"));
     expect(screen.getByTestId("search").textContent).toBe("?tab=alerts&alert=1045");
@@ -363,15 +385,15 @@ describe("Inbox qatori — amallar", () => {
     expect(text).toHaveClass("line-clamp-4");
   });
 
-  it("muhimlik badge'i: critical — «Muhim», high — «Yuqori»; o'qilgan qatorda o'qildi tugmasi yo'q", async () => {
+  it("muhimlik badge'i: critical — «Shoshilinch», high — «Muhim» («Faqat muhim» filtri ikkalasini oladi); o'qilgan qatorda o'qildi tugmasi yo'q", async () => {
     listItems = [
       note(1, { priority: "critical", title: "Kassa qoldig'i" }),
       note(2, { priority: "high", title: "Bekor qilindi", is_read: true }),
     ];
     open();
     await screen.findByText("Kassa qoldig'i");
+    expect(screen.getByText("Shoshilinch")).toBeInTheDocument();
     expect(screen.getByText("Muhim")).toBeInTheDocument();
-    expect(screen.getByText("Yuqori")).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "O'qilgan deb belgilash" })).toHaveLength(1);
   });
 });

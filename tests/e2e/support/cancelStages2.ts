@@ -21,8 +21,11 @@ const wrap = (data: unknown) => ({ statusCode: 200, message: "ok", data });
 const DAY = 86_400_000;
 const ago = (days: number) => new Date(Date.now() - days * DAY - 3_600_000).toISOString();
 
-/** «Bekor · HQ'da» 8 kundan beri: D+3 eslatma ketgan, D+7 eskalatsiya — `received_at` dan (last_handover_at emas). */
-export const ORDER_HQ_ESCALATED = {
+/**
+ * «Bekor · HQ'da» 8 kundan beri (`received_at` dan, last_handover_at emas), marketga xabar ketgan. `handover_escalated_at`
+ * — eski yozuv: server uni hali qaytaradi, ekranda belgi chiqmasligi kerak (ega 2026-12-20).
+ */
+export const ORDER_HQ_8D = {
   ...ORDER_AT_HQ,
   id: "10188",
   customer: { id: "c-10188", name: "Rustam Nazarov", phone_number: "+998938701452" },
@@ -42,7 +45,7 @@ export const ORDER_HQ_ESCALATED = {
   handover_escalated_at: ago(1),
 };
 
-/** «Bekor · filialda» 3 kun — ogohlantirish rangi, eskalatsiyasiz. */
+/** «Bekor · filialda» 3 kun — ogohlantirish rangi, marketga hali xabar ketmagan. */
 export const ORDER_BRANCH_3D = {
   ...ORDER_AT_HQ,
   id: "10214",
@@ -62,7 +65,6 @@ export const ORDER_BRANCH_3D = {
     handover_method: null,
   },
   handover_notified_at: null,
-  handover_escalated_at: null,
 };
 
 /** «Marketga topshirildi» — ro'yxatda ham vaqt va usul (BG2). */

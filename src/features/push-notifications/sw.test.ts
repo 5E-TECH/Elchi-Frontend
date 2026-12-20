@@ -124,7 +124,7 @@ describe("public/sw.js", () => {
       await dispatch("push", pushEvent({ ...payload, priority }));
       expect(self.registration.showNotification).toHaveBeenCalledWith(
         "Yangi buyurtma",
-        expect.objectContaining({ renotify: true }),
+        expect.objectContaining({ renotify: true, data: { link: "/orders/7", id: "7", priority } }),
       );
       expect(visible.postMessage).toHaveBeenCalledWith(expect.objectContaining({ shown: true }));
     },
@@ -180,13 +180,13 @@ describe("public/sw.js", () => {
     it("⭐ ochiq ilova sahifani o'zi ochadi — to'liq qayta yuklash (`navigate`) yo'q", async () => {
       const { client, posted } = openTab(true);
       const { self, dispatch } = loadWorker([client]);
-      const event = click({ link: "/orders/7?tab=log", id: "7" });
+      const event = click({ link: "/orders/7?tab=log", id: "7", priority: "high" });
 
       await dispatch("notificationclick", event);
 
       expect(event.notification.close).toHaveBeenCalled();
       expect(client.focus).toHaveBeenCalled();
-      expect(posted[0].message).toEqual({ type: "elchi:open", link: "/orders/7?tab=log", id: "7" });
+      expect(posted[0].message).toEqual({ type: "elchi:open", link: "/orders/7?tab=log", id: "7", priority: "high" });
       expect(client.navigate).not.toHaveBeenCalled();
       expect(self.clients.openWindow).not.toHaveBeenCalled();
     });

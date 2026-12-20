@@ -45,8 +45,8 @@
   "priority": {
     "low": "Низкий",
     "normal": "Обычный",
-    "high": "Высокий",
-    "critical": "Критический"
+    "high": "Важно",
+    "critical": "Срочно"
   },
   "inboxTitle": "Уведомления",
   "inboxDescription": "Полученные вами уведомления",
@@ -65,7 +65,9 @@
     "listLabel": "Список уведомлений",
     "actions": "Действия с уведомлением",
     "unreadPrefix": "Непрочитанное: ",
-    "pagination": "{{from}}–{{to}} из {{total}} уведомлений"
+    "pagination": "{{from}}–{{to}} из {{total}} уведомлений",
+    "importantUnread": "Непрочитанных важных: {{count}}",
+    "importantShow": "Показать"
   },
   "dispatch": {
     "pageDescription": "Уведомление пользователям системы и клиентам",
@@ -186,6 +188,9 @@
       "pushDisabled": "Push отключены",
       "appOpen": "Приложение было открыто",
       "quietHours": "Ночное тихое время",
+      "alreadyRead": "Уже прочитано в приложении",
+      "userInactive": "Пользователь не активен",
+      "pushTooLate": "Опоздало, сообщение в приложении",
       "pushExpired": "Подписка на push устарела",
       "pushTooLarge": "Сообщение слишком большое для push",
       "pushRateLimited": "Push-сервис ограничил запросы",
@@ -352,6 +357,7 @@
   },
   "realtime": {
     "manyNew": "Новых уведомлений: {{count}}",
+    "manyImportant": "Важных уведомлений: {{count}}",
     "shiftAutoClosed": "Смена закрыта автоматически — {{time}}",
     "shiftAutoOpened": "Смена открыта автоматически — {{time}}"
   },

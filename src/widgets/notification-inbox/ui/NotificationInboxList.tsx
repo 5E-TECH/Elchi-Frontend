@@ -1,6 +1,6 @@
 // dizayn-v2: common-inbox, superadmin-notifications-inbox, courier-inbox-list
 import { useEffect, useId, useMemo, useState } from "react";
-import { BellOff, ListFilter, ListX } from "lucide-react";
+import { BellOff, ListFilter, ListX, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
   NOTIFICATION_CATEGORIES,
@@ -102,7 +102,8 @@ const CategoryChips = ({
 /**
  * INBOX ro'yxati (maketlar `common-inbox`, `superadmin-notifications-inbox`, `courier-inbox-list`): karta ichida
  * «Barchasi N · O'qilmagan N» tablari, kategoriya chiplari (telefonda «Filtrlar» varaqasi) va «Faqat muhim»,
- * ro'yxat, pastda «1–10 / 46 ta bildirishnoma» + sahifalash.
+ * ro'yxat, pastda «1–10 / 46 ta bildirishnoma» + sahifalash. O'qilmagan muhimlar bo'lsa — ro'yxat tepasida «N ta muhim
+ * xabar o'qilmagan · Ko'rish» qatori (2026-12-20): bosilsa aynan shular qoladi.
  *
  * Filtr holati URL'da (`/inbox?category=order&unread=1&important=1`, n1sNvGLn) — sahifa yangilanganda saqlanadi
  * va havolani ulashish mumkin. (2026-12-19 FE-20) Sahifa raqami ham URL'da (`page=2`): bildirishnomani ochib
@@ -204,6 +205,20 @@ const NotificationInboxList = () => {
     );
   };
 
+  /** Sanoq butun quti bo'yicha — kategoriya ham olinadi, aks holda ro'yxat sondan kam chiqardi. */
+  const showImportant = () => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        ["category", "page"].forEach((key) => next.delete(key));
+        next.set("important", "1");
+        next.set("unread", "1");
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
   const openSheet = () => {
     setDraftCategory(category);
     setSheetOpen(true);
@@ -264,7 +279,7 @@ const NotificationInboxList = () => {
         listClassName="px-3"
       />
 
-      <div className="flex items-start justify-between gap-x-6 gap-y-3 border-b border-border px-5 py-4 max-md:items-center max-md:gap-3 max-md:px-4 max-md:py-3">
+      <div className="flex items-start justify-between gap-x-6 gap-y-3 border-b border-border px-5 py-4 max-md:flex-wrap max-md:items-center max-md:gap-3 max-md:px-4 max-md:py-3">
         <div className="min-w-0 flex-1 max-md:hidden">
           <CategoryChips
             value={category}
@@ -278,7 +293,8 @@ const NotificationInboxList = () => {
           leftIcon={ListFilter}
           aria-haspopup="dialog"
           onClick={openSheet}
-          className="min-w-0 flex-1 md:hidden"
+          // Tor telefonda muhimlar soni sig'masa «Faqat muhim» keyingi qatorga tushadi — tugma matni kesilmaydi.
+          className="min-w-fit flex-1 md:hidden"
         >
           {category ? t("filters.toggleActive", { count: 1 }) : t("filters.toggle")}
         </Button>
@@ -293,13 +309,25 @@ const NotificationInboxList = () => {
           </span>
           {t("filters.importantOnly")}
           {counts && counts.important_unread > 0 ? (
-            <span className={cx(CHIP_COUNT, "max-md:hidden")}>
+            <span className={CHIP_COUNT}>
               {formatNumberLocalized(counts.important_unread)}
               <span className="sr-only">{t("filters.unreadCount")}</span>
             </span>
           ) : null}
         </Pressable>
       </div>
+
+      {counts && counts.important_unread > 0 && !important ? (
+        <div className="flex items-center gap-3 border-b border-border bg-warning-soft px-5 py-2 text-sm text-warning-fg max-md:px-4">
+          <TriangleAlert size={18} aria-hidden="true" className="shrink-0" />
+          <span className="min-w-0 flex-1 font-semibold">
+            {t("inbox.importantUnread", { count: counts.important_unread })}
+          </span>
+          <Button variant="link" size="sm" onClick={showImportant}>
+            {t("inbox.importantShow")}
+          </Button>
+        </div>
+      ) : null}
 
       <QueryBoundary<InboxListResult>
         query={listQuery}

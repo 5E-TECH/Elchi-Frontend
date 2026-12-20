@@ -5,7 +5,7 @@ import {
   ORDER_BRANCH_3D,
   ORDER_COURIER,
   ORDER_HANDED_PIN,
-  ORDER_HQ_ESCALATED,
+  ORDER_HQ_8D,
 } from "./support/cancelStages2";
 
 /** vOczoOUE 2-bosqich — 390px: gorizontal skroll yo'q, chiplar ≥ 44 px, kartalarda joy / kun / belgilar. */
@@ -14,8 +14,8 @@ test.describe.configure({ timeout: 120_000 });
 const pageFits = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 
-test("⭐ 390px: «Bekor qilingan» tabi — bosqich chiplari (44 px), kartada «8 kun» + «Eskalatsiya», sahifa sig'adi", async ({ page }) => {
-  const { leaked } = await mockCancelStages2Api(page, { list: [ORDER_HQ_ESCALATED, ORDER_BRANCH_3D, ORDER_HANDED_PIN] });
+test("⭐ 390px: «Bekor qilingan» tabi — bosqich chiplari (44 px), kartada «8 kun» + «Marketga eslatildi», sahifa sig'adi", async ({ page }) => {
+  const { leaked } = await mockCancelStages2Api(page, { list: [ORDER_HQ_8D, ORDER_BRANCH_3D, ORDER_HANDED_PIN] });
   await page.goto(`/orders?status=${encodeURIComponent("cancelled,cancelled (sent)")}`);
   await expect(page.getByText("Rustam Nazarov")).toBeVisible({ timeout: 90_000 });
 
@@ -23,7 +23,8 @@ test("⭐ 390px: «Bekor qilingan» tabi — bosqich chiplari (44 px), kartada �
   for (const chip of await chips.getByRole("button").all()) {
     expect((await chip.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }
-  await expect(page.getByTestId("cancel-return-escalated").first()).toBeVisible();
+  await expect(page.getByTestId("cancel-return-notified").first()).toBeVisible();
+  await expect(page.getByText(/eskalatsiya/i)).toHaveCount(0);
   await expect(page.getByTestId("cancel-return-age").first()).toHaveText("8 kun");
   expect(await pageFits(page)).toBe(true);
 
@@ -37,7 +38,7 @@ test("⭐ 390px: «Bekor qilingan» tabi — bosqich chiplari (44 px), kartada �
 test("⭐ 390px: market 3 tabi — kartalar, sahifa sig'adi", async ({ page }) => {
   const { leaked } = await mockCancelStages2Api(page, {
     profile: MARKET,
-    marketCancelled: [ORDER_HQ_ESCALATED, ORDER_COURIER, ORDER_BRANCH_3D, ORDER_HANDED_PIN],
+    marketCancelled: [ORDER_HQ_8D, ORDER_COURIER, ORDER_BRANCH_3D, ORDER_HANDED_PIN],
   });
   await page.goto("/new-orders/cancelled/201");
   const tabs = page.getByRole("group", { name: "Bekor qilinganlar bosqichi" });
