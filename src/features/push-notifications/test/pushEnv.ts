@@ -12,10 +12,18 @@ export interface PushEnvOptions {
   subscribed?: boolean;
   /** SW ro'yxatdan o'tganmi (dev rejimda yo'q). */
   registered?: boolean;
+  /** SW allaqachon ishlayaptimi; `false` — hali o'rnatilmoqda, `activate()` chaqirilguncha. */
+  active?: boolean;
+  /** Mavjud obuna qaysi VAPID kalit (bayt) bilan ochilgan; berilmasa brauzer kalitni aytmaydi. */
+  subscribedKey?: Uint8Array<ArrayBuffer>;
 }
 
-export const fakeSubscription = (endpoint = "https://fcm.googleapis.com/fcm/send/device-1") => ({
+export const fakeSubscription = (
+  endpoint = "https://fcm.googleapis.com/fcm/send/device-1",
+  applicationServerKey?: Uint8Array<ArrayBuffer>,
+) => ({
   endpoint,
+  options: { userVisibleOnly: true, applicationServerKey: applicationServerKey?.buffer ?? null },
   toJSON: () => ({ endpoint, keys: { p256dh: "BNcR-p256dh", auth: "tBHI-auth" } }),
   unsubscribe: vi.fn(() => Promise.resolve(true)),
 });
@@ -27,8 +35,20 @@ export const installPushEnv = ({
   answer = "granted",
   subscribed = false,
   registered = true,
+  active = true,
+  subscribedKey,
 }: PushEnvOptions = {}) => {
-  let current: FakeSubscription | null = subscribed ? fakeSubscription() : null;
+  let current: FakeSubscription | null = null;
+  /** Brauzerdagidek: `unsubscribe()` dan keyin qurilmada obuna qolmaydi. */
+  const hold = (subscription: FakeSubscription) => {
+    subscription.unsubscribe.mockImplementation(() => {
+      if (current === subscription) current = null;
+      return Promise.resolve(true);
+    });
+    current = subscription;
+    return subscription;
+  };
+  if (subscribed || subscribedKey) hold(fakeSubscription(undefined, subscribedKey));
   const listeners = new Map<string, Set<(event: MessageEvent) => void>>();
 
   const notification = {
@@ -41,14 +61,21 @@ export const installPushEnv = ({
 
   const pushManager = {
     getSubscription: vi.fn(() => Promise.resolve(current)),
-    subscribe: vi.fn(() => {
-      current = fakeSubscription("https://fcm.googleapis.com/fcm/send/new-device");
-      return Promise.resolve(current);
-    }),
+    subscribe: vi.fn((options?: { applicationServerKey?: Uint8Array<ArrayBuffer> }) =>
+      Promise.resolve(
+        hold(fakeSubscription("https://fcm.googleapis.com/fcm/send/new-device", options?.applicationServerKey)),
+      ),
+    ),
   };
-  const registration = { pushManager };
+  const registration = { pushManager, active: active ? {} : null };
+  let markReady: (value: typeof registration) => void = () => undefined;
+  const ready = new Promise<typeof registration>((resolve) => {
+    markReady = resolve;
+  });
+  if (active) markReady(registration);
 
   const serviceWorker = {
+    ready,
     getRegistration: vi.fn(() => Promise.resolve(registered ? registration : undefined)),
     addEventListener: vi.fn((type: string, fn: (event: MessageEvent) => void) => {
       if (!listeners.has(type)) listeners.set(type, new Set());
@@ -71,9 +98,14 @@ export const installPushEnv = ({
     get subscription() {
       return current;
     },
-    /** SW'dan ilovaga xabar (postMessage) — `message` tinglovchilariga. */
-    emitMessage: (data: unknown) =>
-      listeners.get("message")?.forEach((fn) => fn({ data } as MessageEvent)),
+    /** SW o'rnatilib bo'ldi. */
+    activate: () => {
+      registration.active = {};
+      markReady(registration);
+    },
+    /** SW'dan ilovaga xabar (postMessage) — `message` tinglovchilariga; `port` — javob kanali. */
+    emitMessage: (data: unknown, port?: { postMessage: (message: unknown) => void }) =>
+      listeners.get("message")?.forEach((fn) => fn({ data, ports: port ? [port] : [] } as unknown as MessageEvent)),
   };
 };
 

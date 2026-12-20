@@ -8,7 +8,7 @@ import {
   installPushEnv,
   uninstallPushEnv,
 } from "../../../features/push-notifications/test/pushEnv";
-import { PUSH_DENIED_STORAGE_KEY } from "../../../features/push-notifications/model/usePushSubscription";
+import { readPushChoice, writePushChoice } from "../../../features/push-notifications/lib/deviceChoice";
 import {
   IPHONE_UA,
   fireBeforeInstallPrompt,
@@ -34,7 +34,7 @@ const roleState = (role: string) =>
   ({ role: { id: `${role}-1`, role, region: null, name: role } }) as never;
 
 let unread = 3;
-let pushSettings: Record<string, unknown> = {};
+let pushEnabled = true;
 
 const Probe = () => {
   const location = useLocation();
@@ -54,17 +54,20 @@ const render = (role = "courier", route = "/inbox") =>
 
 beforeEach(() => {
   unread = 3;
-  pushSettings = {};
-  window.localStorage.removeItem(PUSH_DENIED_STORAGE_KEY);
+  pushEnabled = true;
+  window.localStorage.clear();
   api.get.mockReset().mockImplementation((url: string) => {
     if (url === "notifications/inbox/unread-count")
       return Promise.resolve({ data: { data: { unread } } });
     if (url === "notifications/push/public-key")
       return Promise.resolve({
-        data: { statusCode: 200, data: { enabled: true, public_key: "BPUBLIC-key" } },
+        data: {
+          statusCode: 200,
+          data: { enabled: pushEnabled, public_key: pushEnabled ? "BPUBLIC-key" : null },
+        },
       });
     if (url === "auth/my-profile")
-      return Promise.resolve({ data: { data: { settings: pushSettings } } });
+      return Promise.resolve({ data: { data: { settings: {} } } });
     if (url === "notifications/inbox/counts")
       return Promise.resolve({
         data: {
@@ -179,28 +182,40 @@ describe("NotificationInboxPage — push holatlari", () => {
   });
 
   it("yoqilgan — karta «Bildirishnomalar yoqilgan», «O'chirib qo'yish» (nomi «Bildirishnomalarni o'chirish») o'chiradi", async () => {
-    pushSettings = { notifications: { push: true } };
-    // Sozlama (`notifications.push`) faqat kirgan foydalanuvchida o'qiladi (`useSettings` → token).
-    tokenStorage.setAccessToken("test.token");
+    writePushChoice("courier-1", "on");
     installPushEnv({ permission: "granted", subscribed: true });
     render();
     expect(await screen.findByText("Bildirishnomalar yoqilgan")).toBeInTheDocument();
     const off = screen.getByRole("button", { name: "Bildirishnomalarni o'chirish" });
     expect(off).toHaveTextContent("O'chirib qo'yish");
     await userEvent.click(off);
-    await waitFor(() =>
-      expect(api.patch).toHaveBeenCalledWith(
-        "auth/my-settings",
-        expect.objectContaining({
-          settings: expect.objectContaining({
-            notifications: expect.objectContaining({ push: false }),
-          }),
-        }),
-      ),
-    );
     expect(
       await screen.findByRole("button", { name: "Bildirishnomalarni yoqish" }),
     ).toBeInTheDocument();
+    expect(api.delete).toHaveBeenCalledWith("notifications/push/subscribe", expect.any(Object));
+    expect(readPushChoice("courier-1")).toBe("off");
+  });
+
+  it("⭐ server push'i o'chiq — sababi yoziladi, yoqish tugmasi yo'q", async () => {
+    pushEnabled = false;
+    installPushEnv({ permission: "granted" });
+    render();
+    expect(
+      await screen.findByText("Qurilmaga xabar yuborish serverda hozircha o'chirilgan — xabarlar faqat ilova ichida ko'rinadi."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Bildirishnomalarni yoqish" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("⭐ yoqilgan, lekin serverga yozilmagan — sababi va «Qayta urinish»; ulansa karta chiqadi", async () => {
+    writePushChoice("courier-1", "on");
+    installPushEnv({ permission: "granted" });
+    api.post.mockRejectedValueOnce(new Error("network"));
+    render();
+    expect(await screen.findByText("Bu qurilmaga xabarlar hozir kelmaydi")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Qayta urinish" }));
+    expect(await screen.findByText("Bildirishnomalar yoqilgan")).toBeInTheDocument();
   });
 });
 

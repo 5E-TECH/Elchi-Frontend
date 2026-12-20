@@ -46,14 +46,33 @@ export const urlBase64ToUint8Array = (base64Url: string): Uint8Array<ArrayBuffer
   return output;
 };
 
-/** Ro'yxatdan o'tgan SW (dev rejimda yo'q — u faqat PROD da ro'yxatdan o'tadi). */
-export const getRegistration = async (): Promise<ServiceWorkerRegistration | null> => {
+/** SW birinchi marta o'rnatilishini shuncha kutamiz (sekin internetda `sw.js` ham sekin keladi). */
+export const SW_READY_TIMEOUT_MS = 20_000;
+
+/**
+ * ISHLAYOTGAN SW — obuna faqat shunda ochiladi. Ilova birinchi ochilganda `register()` hali tugamagan bo'ladi:
+ * ilgari shu payt «SW yo'q» deyilardi va obuna keyingi ochilishgacha qolardi. Endi faollashuvi kutiladi.
+ *
+ * `null` — bu yerda SW umuman yo'q (dev rejim: u faqat PROD da ro'yxatdan o'tadi). PROD da vaqtida tayyor
+ * bo'lmasa — xato: bu «brauzer qo'llamaydi» emas, qayta urinsa bo'ladi.
+ */
+export const getReadyRegistration = async (): Promise<ServiceWorkerRegistration | null> => {
   if (!isPushSupported()) return null;
-  return (await navigator.serviceWorker.getRegistration("/")) ?? null;
+  const current = await navigator.serviceWorker.getRegistration("/");
+  if (current?.active) return current;
+  if (!current && !import.meta.env.PROD) return null;
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error("service-worker-not-ready")), SW_READY_TIMEOUT_MS);
+  });
+  return Promise.race([navigator.serviceWorker.ready, timeout]).finally(() => clearTimeout(timer));
 };
 
+/** Qurilmadagi obuna. SW kutilmaydi — chiqish (logout) shu yerdan o'tadi va kechikmasligi kerak. */
 export const getCurrentSubscription = async (): Promise<PushSubscription | null> => {
-  const registration = await getRegistration();
+  if (!isPushSupported()) return null;
+  const registration = await navigator.serviceWorker.getRegistration("/");
   return registration ? registration.pushManager.getSubscription() : null;
 };
 
@@ -80,26 +99,48 @@ export const saveSubscription = async (subscription: PushSubscription) => {
   });
 };
 
-/** Qurilmani obuna qiladi (`userVisibleOnly: true` majburiy — busiz Chrome rad etadi). */
-export const subscribeDevice = async (publicKey: string): Promise<PushSubscription> => {
-  const registration = await getRegistration();
-  if (!registration) throw new Error("service-worker-missing");
-  const existing = await registration.pushManager.getSubscription();
-  if (existing) return existing;
-  return registration.pushManager.subscribe({
-    userVisibleOnly: true,
-    applicationServerKey: urlBase64ToUint8Array(publicKey),
-  });
+/**
+ * Obuna shu VAPID kalit bilan ochilganmi. Kalit almashtirilsa (yoki obuna boshqa muhitdan qolgan bo'lsa) brauzer
+ * obunasi tirik ko'rinadi, lekin push xizmati serverni rad etadi va xabar hech qachon kelmaydi. Brauzer kalitni
+ * bermasa (`options` yo'q) — obunaga tegilmaydi.
+ */
+const isSubscribedWith = (subscription: PushSubscription, key: Uint8Array): boolean => {
+  const used = subscription.options?.applicationServerKey;
+  if (!used) return true;
+  const bytes = new Uint8Array(used);
+  return bytes.length === key.length && bytes.every((byte, index) => byte === key[index]);
 };
 
-/** Serverdan va brauzerdan o'chiradi. Server 404 bersa ham (allaqachon yo'q) davom etadi. */
+/** Serverdan (404 — allaqachon yo'q) va brauzerdan o'chiradi. `false` — ikkalasi ham bo'lmadi, xabar kelaverishi mumkin. */
+const removeSubscription = async (subscription: PushSubscription): Promise<boolean> => {
+  const server = await api
+    .delete(API_ENDPOINTS.NOTIFICATIONS.PUSH_SUBSCRIBE, { data: { endpoint: subscription.endpoint } })
+    .then(() => true)
+    .catch(() => false);
+  const browser = await subscription.unsubscribe().catch(() => false);
+  return server || browser;
+};
+
+/**
+ * Qurilmani obuna qiladi (`userVisibleOnly: true` majburiy — busiz Chrome rad etadi). Shu kalitdagi obuna bor bo'lsa
+ * o'shani qaytaradi; boshqa kalitdagisi o'chirilib, yangisi ochiladi (brauzer ikkinchi kalitni shunday qabul qiladi).
+ */
+export const subscribeDevice = async (publicKey: string): Promise<PushSubscription> => {
+  const registration = await getReadyRegistration();
+  if (!registration) throw new Error("service-worker-missing");
+  const applicationServerKey = urlBase64ToUint8Array(publicKey);
+  const existing = await registration.pushManager.getSubscription();
+  if (existing) {
+    if (isSubscribedWith(existing, applicationServerKey)) return existing;
+    await removeSubscription(existing);
+  }
+  return registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey });
+};
+
+/** Qurilma obunasini o'chiradi; serverdan ham, brauzerdan ham o'chmasa — xato. */
 export const unsubscribeDevice = async () => {
   const subscription = await getCurrentSubscription();
-  if (!subscription) return;
-  await api
-    .delete(API_ENDPOINTS.NOTIFICATIONS.PUSH_SUBSCRIBE, { data: { endpoint: subscription.endpoint } })
-    .catch(() => undefined);
-  await subscription.unsubscribe().catch(() => false);
+  if (subscription && !(await removeSubscription(subscription))) throw new Error("push-unsubscribe-failed");
 };
 
 /**

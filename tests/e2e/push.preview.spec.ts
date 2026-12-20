@@ -95,7 +95,11 @@ const prepareBrowser = async (
       const make = (endpoint: string) => ({
         endpoint,
         expirationTime: null,
-        options: { userVisibleOnly: true },
+        // `__e2e_push_key` — obuna eski (boshqa) VAPID kalit bilan ochilgan holat.
+        options: {
+          userVisibleOnly: true,
+          applicationServerKey: window.localStorage.getItem("__e2e_push_key") ? new Uint8Array([1, 2, 3]).buffer : null,
+        },
         toJSON: () => ({ endpoint, keys: { p256dh: "BPe2eKey", auth: "authE2E" } }),
         unsubscribe: () => {
           window.localStorage.removeItem(KEY);
@@ -114,6 +118,7 @@ const prepareBrowser = async (
             userVisibleOnly: options?.userVisibleOnly,
             keyBytes: (options?.applicationServerKey as ArrayBuffer | undefined)?.byteLength ?? 0,
           };
+          window.localStorage.removeItem("__e2e_push_key");
           const endpoint = `https://fcm.googleapis.com/fcm/send/e2e-device-${device}`;
           window.localStorage.setItem(KEY, endpoint);
           return Promise.resolve(make(endpoint) as unknown as PushSubscription);
@@ -304,7 +309,7 @@ test.describe("Push — prod build, haqiqiy Service Worker", () => {
       .toBeNull();
   });
 
-  test("TC7: tab ochiq va ko'rinib turibdi — tizim bildirishnomasi YO'Q, faqat ilova ichida (toast)", async ({ page, context }) => {
+  test("TC7: odam shu tabda ishlayapti, oddiy xabar — tizim bildirishnomasi YO'Q, faqat ilova ichida (toast)", async ({ page, context }) => {
     await mockBackend(context);
     await prepareBrowser(context);
     await context.grantPermissions(["notifications"], { origin: ORIGIN });
@@ -317,6 +322,55 @@ test.describe("Push — prod build, haqiqiy Service Worker", () => {
     // SW push'ni qayta ishlashiga vaqt beriladi — keyin ham tizim bildirishnomasi bo'lmasligi kerak.
     await page.waitForTimeout(1500);
     expect(await systemNotifications(page)).toEqual([]);
+  });
+
+  test("TC7b: MUHIM xabar (HIGH) fokusdagi tabda ham tizim bildirishnomasi bo'ladi — ikkinchi toast yo'q", async ({ page, context }) => {
+    await mockBackend(context);
+    await prepareBrowser(context);
+    await context.grantPermissions(["notifications"], { origin: ORIGIN });
+    await enablePush(page);
+    const deliver = await pushChannel(page);
+
+    await deliver({ title: "Muhim xabar #502", link: "/inbox", id: "n5", priority: "HIGH", tag: "notification-n5" });
+    await expect
+      .poll(() => systemNotifications(page), { timeout: 15_000 })
+      .toEqual([{ title: "Muhim xabar #502", data: { link: "/inbox", id: "n5" } }]);
+    await expect(page.getByText("Muhim xabar #502")).toHaveCount(0);
+  });
+
+  test("TC7c: bildirishnoma bosildi — ochiq ilova QAYTA YUKLANMASDAN sahifaga o'tadi, xabar o'qilgan bo'ladi", async ({ page, context }) => {
+    const { calls } = await mockBackend(context);
+    await prepareBrowser(context);
+    await context.grantPermissions(["notifications"], { origin: ORIGIN });
+    await enablePush(page);
+    const deliver = await pushChannel(page);
+    await deliver({ title: "Sozlama xabari", link: "/settings", id: "77", priority: "HIGH", tag: "notification-77" });
+    await expect.poll(async () => (await systemNotifications(page)).length, { timeout: 15_000 }).toBe(1);
+
+    await page.evaluate(() => {
+      (window as unknown as { __sameDocument: boolean }).__sameDocument = true;
+    });
+    // Haqiqiy `sw.js` ning bosish handleri. Tizim bildirishnomasini Playwright bosa olmaydi: hodisa SW ichida
+    // yuboriladi, `focus()` esa haqiqiy bosishsiz rad etiladi — faqat o'sha soxtalashtiriladi.
+    const [worker] = context.serviceWorkers();
+    await worker.evaluate(async () => {
+      const scope = globalThis as unknown as {
+        registration: ServiceWorkerRegistration;
+        WindowClient: { prototype: { focus: () => Promise<unknown> } };
+        NotificationEvent: new (type: string, init: { notification: Notification }) => Event;
+      };
+      scope.WindowClient.prototype.focus = function focus() {
+        return Promise.resolve(this);
+      };
+      const [notification] = await scope.registration.getNotifications();
+      globalThis.dispatchEvent(new scope.NotificationEvent("notificationclick", { notification }));
+    });
+
+    await expect(page).toHaveURL(`${ORIGIN}/settings`);
+    expect(await page.evaluate(() => (window as unknown as { __sameDocument?: boolean }).__sameDocument)).toBe(true);
+    await expect
+      .poll(() => calls.find((call) => call.method === "PATCH" && call.path === "notifications/inbox/77/read")?.body)
+      .toEqual({ read: true });
   });
 
   test("TC8: tab yopiq — tizim bildirishnomasi ko'rsatiladi, havolasi to'g'ri sahifa", async ({ page, context }) => {
@@ -380,7 +434,7 @@ test.describe("Push — prod build, haqiqiy Service Worker", () => {
     expect(subscriptions.size).toBe(1);
   });
 
-  test("TC11: Sozlamalarda push o'chirilgach — mavjud obuna o'chadi, qayta yuklashda yangisi yaratilmaydi", async ({ page, context }) => {
+  test("TC11: Sozlamalarda push o'chirilgach — shu qurilma obunasi o'chadi, qayta yuklashda yangisi yaratilmaydi", async ({ page, context }) => {
     const { calls, subscriptions } = await mockBackend(context);
     await prepareBrowser(context);
     await context.grantPermissions(["notifications"], { origin: ORIGIN });
@@ -396,8 +450,8 @@ test.describe("Push — prod build, haqiqiy Service Worker", () => {
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-checked", "false");
     expect(subscriptions.size).toBe(0);
-    const patch = calls.filter((call) => call.path === "auth/my-settings").at(-1)!;
-    expect((patch.body as { settings: { notifications: { push: boolean } } }).settings.notifications.push).toBe(false);
+    // Har qurilma alohida: hisob sozlamasi yozilmaydi — boshqa telefon va kompyuter ishlayveradi.
+    expect(calls.filter((call) => call.path === "auth/my-settings")).toEqual([]);
 
     const postsBefore = calls.filter((call) => call.method === "POST" && call.path === "notifications/push/subscribe").length;
     const subscribeBefore = (await counters(page)).subscribe;
@@ -427,5 +481,92 @@ test.describe("Push — prod build, haqiqiy Service Worker", () => {
     expect(box.bottom).toBeLessThanOrEqual(664);
     expect(box.clipped).toBe(false);
     await context.close();
+  });
+
+  for (const [name, width, height] of [
+    ["telefon 390", 390, 664],
+    ["kompyuter 1440", 1440, 900],
+  ] as const) {
+    test(`TC13: ${name} — bosh sahifada taklif kartasi, «Yoqish» bitta bosishda ulaydi, qayta ochilganda karta yo'q`, async ({ page, context }) => {
+      await page.setViewportSize({ width, height });
+      const { subscriptions } = await mockBackend(context);
+      await prepareBrowser(context);
+      await context.grantPermissions(["notifications"], { origin: ORIGIN });
+      await page.goto("/");
+      const card = page.locator("[data-push-offer]");
+      await expect(card).toBeVisible({ timeout: 60_000 });
+      expect((await counters(page)).permissionPrompt ?? 0).toBe(0);
+      const box = await card.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return { left: r.left, right: r.right, clipped: el.scrollWidth > el.clientWidth + 1, page: document.documentElement.scrollWidth };
+      });
+      expect(box.left).toBeGreaterThanOrEqual(0);
+      expect(box.right).toBeLessThanOrEqual(width);
+      expect(box.clipped).toBe(false);
+      expect(box.page).toBeLessThanOrEqual(width);
+      if (width < 768) {
+        for (const button of await card.getByRole("button").all()) {
+          expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        }
+      }
+
+      await card.getByRole("button", { name: "Yoqish", exact: true }).click();
+      await expect.poll(() => subscriptions.size).toBe(1);
+      await expect(card).toHaveCount(0);
+
+      await page.reload();
+      await expect(page.getByRole("main")).toBeVisible({ timeout: 60_000 });
+      await page.waitForTimeout(1500);
+      await expect(card).toHaveCount(0);
+    });
+  }
+
+  test("TC14: taklif yopilsa shu qurilmada qaytmaydi, obuna ochilmaydi", async ({ page, context }) => {
+    const { subscriptions } = await mockBackend(context);
+    await prepareBrowser(context);
+    await page.goto("/");
+    const card = page.locator("[data-push-offer]");
+    await expect(card).toBeVisible({ timeout: 60_000 });
+    // Slotga boshqa banner (sessiya tugashi, yangi versiya) tushsa — taklif yashirinadi, u ketgach qaytadi.
+    const slot = page.locator('[data-shell-slot="banner"]');
+    await slot.evaluate((el) => el.appendChild(Object.assign(document.createElement("div"), { id: "e2e-banner" })));
+    await expect(card).toBeHidden();
+    await slot.evaluate((el) => el.querySelector("#e2e-banner")?.remove());
+    await expect(card).toBeVisible();
+    await card.getByRole("button", { name: "Kerak emas" }).click();
+    await expect(card).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole("main")).toBeVisible({ timeout: 60_000 });
+    await page.waitForTimeout(1500);
+    await expect(card).toHaveCount(0);
+    expect((await counters(page)).permissionPrompt ?? 0).toBe(0);
+    expect(subscriptions.size).toBe(0);
+  });
+
+  test("TC15: server push'i o'chiq (`enabled: false`) — karta yo'q, /inbox da sababi yozilgan", async ({ page, context }) => {
+    const { calls } = await mockBackend(context, { pushEnabled: false });
+    await prepareBrowser(context);
+    await context.grantPermissions(["notifications"], { origin: ORIGIN });
+    await page.goto("/");
+    await waitForServiceWorker(page);
+    await expect.poll(() => calls.some((call) => call.path === "notifications/push/public-key"), { timeout: 30_000 }).toBe(true);
+    await page.waitForTimeout(1000);
+    await expect(page.locator("[data-push-offer]")).toHaveCount(0);
+    await page.goto("/inbox");
+    await expect(page.getByText("Qurilmaga xabar yuborish serverda hozircha o'chirilgan", { exact: false })).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole("button", { name: "Bildirishnomalarni yoqish" })).toHaveCount(0);
+  });
+
+  test("TC16: server kaliti almashgan — keyingi ochilishda yangi kalit bilan yangi obuna", async ({ page, context }) => {
+    await mockBackend(context);
+    await prepareBrowser(context);
+    await context.grantPermissions(["notifications"], { origin: ORIGIN });
+    await enablePush(page);
+    expect((await counters(page)).subscribe).toBe(1);
+    // Obuna endi boshqa kalit bilan ochilgandek: brauzer `options.applicationServerKey` da eskisini aytadi.
+    await page.evaluate(() => window.localStorage.setItem("__e2e_push_key", "old"));
+    await page.reload();
+    await expect.poll(async () => (await counters(page)).subscribe, { timeout: 60_000 }).toBe(2);
+    expect((await counters(page)).unsubscribe).toBe(1);
   });
 });

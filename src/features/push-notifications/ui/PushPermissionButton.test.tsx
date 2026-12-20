@@ -1,22 +1,26 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../../test/test-utils";
 import { installPushEnv, uninstallPushEnv } from "../test/pushEnv";
-import { PUSH_DENIED_STORAGE_KEY } from "../model/usePushSubscription";
+import { readPushChoice, writePushChoice } from "../lib/deviceChoice";
 import PushPermissionButton from "./PushPermissionButton";
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() }));
 vi.mock("../../../shared/api/api", () => ({ api }));
 
+const loggedIn = { role: { id: "42", role: "courier", region: null, name: "Kuryer" } } as never;
+const render = (ui: ReactNode) => renderWithProviders(ui, { preloadedState: loggedIn });
+
 /**
  * davC9QOX — ruxsat so'rash oqimi:
  * sahifa yuklanishida oyna YO'Q → tugma → bizning tushuntirish → brauzer oynasi
- * → obuna → POST /notifications/push/subscribe → sozlama push=true.
+ * → obuna → POST /notifications/push/subscribe → shu qurilma belgisi «on».
  */
 describe("PushPermissionButton", () => {
   beforeEach(() => {
-    window.localStorage.removeItem(PUSH_DENIED_STORAGE_KEY);
+    window.localStorage.clear();
     api.get.mockReset().mockResolvedValue({
       data: { statusCode: 200, data: { enabled: true, public_key: "BPUBLIC-key" } },
     });
@@ -31,7 +35,7 @@ describe("PushPermissionButton", () => {
 
   it("never asks for permission on page load", async () => {
     const env = installPushEnv();
-    renderWithProviders(<PushPermissionButton />);
+    render(<PushPermissionButton />);
 
     expect(await screen.findByRole("button", { name: "Bildirishnomalarni yoqish" })).toBeInTheDocument();
     expect(env.notification.requestPermission).not.toHaveBeenCalled();
@@ -40,7 +44,7 @@ describe("PushPermissionButton", () => {
   it("shows OUR explanation first and only then the browser prompt; then subscribes and saves", async () => {
     const env = installPushEnv({ answer: "granted" });
     const user = userEvent.setup();
-    renderWithProviders(<PushPermissionButton />);
+    render(<PushPermissionButton />);
 
     await user.click(await screen.findByRole("button", { name: "Bildirishnomalarni yoqish" }));
     expect(screen.getByText("Bildirishnomalarni yoqasizmi?")).toBeInTheDocument();
@@ -61,18 +65,16 @@ describe("PushPermissionButton", () => {
     const [options] = env.pushManager.subscribe.mock.calls[0] as unknown as [PushSubscriptionOptionsInit];
     expect(options.userVisibleOnly).toBe(true);
     expect(options.applicationServerKey).toBeInstanceOf(Uint8Array);
-    expect(api.patch).toHaveBeenCalledWith(
-      "auth/my-settings",
-      expect.objectContaining({
-        settings: expect.objectContaining({ notifications: expect.objectContaining({ push: true }) }),
-      }),
-    );
+    expect(await screen.findByRole("button", { name: "Bildirishnomalarni o'chirish" })).toBeInTheDocument();
+    expect(readPushChoice("42")).toBe("on");
+    // Har qurilma alohida: hisob sozlamasi yozilmaydi.
+    expect(api.patch).not.toHaveBeenCalled();
   });
 
   it("closing our explanation with 'Hozir emas' asks nothing", async () => {
     const env = installPushEnv();
     const user = userEvent.setup();
-    renderWithProviders(<PushPermissionButton />);
+    render(<PushPermissionButton />);
 
     await user.click(await screen.findByRole("button", { name: "Bildirishnomalarni yoqish" }));
     await user.click(screen.getByRole("button", { name: "Hozir emas" }));
@@ -81,63 +83,97 @@ describe("PushPermissionButton", () => {
     expect(api.post).not.toHaveBeenCalled();
   });
 
-  it("after a 'denied' answer it goes passive and never asks again (survives a reload)", async () => {
+  it("rad etilsa passiv izoh, qayta so'ralmaydi; ruxsat brauzerda asliga (`default`) qaytsa — tugma qaytadi", async () => {
     const env = installPushEnv({ answer: "denied" });
     const user = userEvent.setup();
-    const { unmount } = renderWithProviders(<PushPermissionButton />);
+    const { unmount } = render(<PushPermissionButton />);
 
     await user.click(await screen.findByRole("button", { name: "Bildirishnomalarni yoqish" }));
     await user.click(screen.getByRole("button", { name: "Yoqish" }));
 
     expect(await screen.findByText(/brauzerda bloklangan/)).toBeInTheDocument();
-    expect(window.localStorage.getItem(PUSH_DENIED_STORAGE_KEY)).toBe("1");
     expect(api.post).not.toHaveBeenCalled();
+    expect(readPushChoice("42")).toBeNull();
 
-    // "Qayta yuklash": brauzer holati hamon default bo'lsa ham belgi tufayli passiv.
+    // Qayta yuklash: brauzer hali ham bloklagan — passiv izoh, oyna so'ralmaydi.
     unmount();
-    env.notification.permission = "default";
-    renderWithProviders(<PushPermissionButton />);
+    const again = render(<PushPermissionButton />);
     expect(await screen.findByText(/brauzerda bloklangan/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Bildirishnomalarni yoqish" })).not.toBeInTheDocument();
+    expect(env.notification.requestPermission).toHaveBeenCalledTimes(1);
+
+    // Foydalanuvchi ruxsatni brauzer sozlamasida asliga qaytardi — ilgari tugma «bloklangan»da qotib qolardi.
+    again.unmount();
+    env.notification.permission = "default";
+    render(<PushPermissionButton />);
+    expect(await screen.findByRole("button", { name: "Bildirishnomalarni yoqish" })).toBeInTheDocument();
+  });
+
+  it("⭐ brauzer oynasi javobsiz yopildi — sababi yoziladi, yoqilgan deb ko'rsatilmaydi", async () => {
+    installPushEnv({ answer: "default" });
+    const user = userEvent.setup();
+    render(<PushPermissionButton />);
+    await user.click(await screen.findByRole("button", { name: "Bildirishnomalarni yoqish" }));
+    await user.click(screen.getByRole("button", { name: "Yoqish" }));
+    expect(await screen.findByText("Brauzerga ruxsat berilmadi — bildirishnomalar yoqilmadi.")).toBeInTheDocument();
+    expect(readPushChoice("42")).toBeNull();
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it("⭐ obuna serverga yozilmadi — sababi ko'rinadi, «Qayta urinish» bosilsa ulanadi", async () => {
+    installPushEnv({ permission: "granted" });
+    api.post.mockRejectedValueOnce(new Error("network"));
+    const user = userEvent.setup();
+    render(<PushPermissionButton />);
+    await user.click(await screen.findByRole("button", { name: "Bildirishnomalarni yoqish" }));
+    await user.click(screen.getByRole("button", { name: "Yoqish" }));
+
+    expect(await screen.findByText("Bu qurilmaga xabarlar hozir kelmaydi")).toBeInTheDocument();
+    expect(screen.getByText(/Bildirishnomalar yoqilmadi: qurilma serverga ulanmadi/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Qayta urinish" }));
+    expect(await screen.findByRole("button", { name: "Bildirishnomalarni o'chirish" })).toBeInTheDocument();
+    expect(api.post).toHaveBeenCalledTimes(2);
   });
 
   it("an already-denied browser shows the passive hint straight away", async () => {
     installPushEnv({ permission: "denied" });
-    renderWithProviders(<PushPermissionButton />);
+    render(<PushPermissionButton />);
     expect(await screen.findByRole("status")).toHaveTextContent("brauzerda bloklangan");
   });
 
   it("renders nothing where Web Push is unsupported (e.g. an iOS Safari tab) or the SW is not registered", async () => {
-    const { container } = renderWithProviders(<PushPermissionButton />);
+    const { container } = render(<PushPermissionButton />);
     expect(container).toBeEmptyDOMElement();
 
-    installPushEnv({ registered: false });
-    const second = renderWithProviders(<PushPermissionButton />);
-    await waitFor(() => expect(api.get).toHaveBeenCalled());
+    const env = installPushEnv({ registered: false });
+    const second = render(<PushPermissionButton />);
+    await waitFor(() => expect(env.serviceWorker.getRegistration).toHaveBeenCalled());
     expect(second.container).toBeEmptyDOMElement();
+    // SW yo'q joyda (dev rejim) serverdan kalit ham so'ralmaydi.
+    expect(api.get).not.toHaveBeenCalled();
   });
 
   it("renders nothing when push is switched off on the server (no VAPID)", async () => {
     installPushEnv();
     api.get.mockResolvedValue({ data: { data: { enabled: false, public_key: null } } });
-    const { container } = renderWithProviders(<PushPermissionButton />);
+    const { container } = render(<PushPermissionButton />);
     await waitFor(() => expect(api.get).toHaveBeenCalled());
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("⭐ brauzer sozlamasidan ruxsat QAYTARILSA (granted) eski belgi tozalanadi va push yoqiladi", async () => {
-    window.localStorage.setItem(PUSH_DENIED_STORAGE_KEY, "1");
+  it("ruxsat allaqachon berilgan — tushuntirishda «brauzer ruxsat so'raydi» deyilmaydi (u so'ramaydi)", async () => {
     installPushEnv({ permission: "granted" });
-    renderWithProviders(<PushPermissionButton />);
-
-    expect(await screen.findByRole("button", { name: "Bildirishnomalarni yoqish" })).toBeInTheDocument();
-    expect(screen.queryByText(/brauzerda bloklangan/)).not.toBeInTheDocument();
-    expect(window.localStorage.getItem(PUSH_DENIED_STORAGE_KEY)).toBeNull();
+    const user = userEvent.setup();
+    render(<PushPermissionButton />);
+    await user.click(await screen.findByRole("button", { name: "Bildirishnomalarni yoqish" }));
+    expect(screen.getByText("Bildirishnomalarni yoqasizmi?")).toBeInTheDocument();
+    expect(screen.queryByText(/Keyingi qadamda brauzer ruxsat so'raydi/)).not.toBeInTheDocument();
   });
 
   it("⭐ sozlamadan qaytib tab KO'RINGANDA ruxsat qayta o'qiladi (sahifani yangilash shart emas)", async () => {
     const env = installPushEnv({ permission: "denied" });
-    renderWithProviders(<PushPermissionButton />);
+    render(<PushPermissionButton />);
     expect(await screen.findByRole("status")).toHaveTextContent("brauzerda bloklangan");
 
     // Foydalanuvchi brauzer sozlamasida "Ruxsat berish" ni tanlab qaytdi.
@@ -145,7 +181,6 @@ describe("PushPermissionButton", () => {
     document.dispatchEvent(new Event("visibilitychange"));
 
     expect(await screen.findByRole("button", { name: "Bildirishnomalarni yoqish" })).toBeInTheDocument();
-    expect(window.localStorage.getItem(PUSH_DENIED_STORAGE_KEY)).toBeNull();
   });
 });
 
@@ -155,7 +190,7 @@ describe("PushPermissionButton", () => {
  */
 describe("PushPermissionButton variant=switch", () => {
   beforeEach(() => {
-    window.localStorage.removeItem(PUSH_DENIED_STORAGE_KEY);
+    window.localStorage.clear();
     api.get.mockReset().mockResolvedValue({
       data: { statusCode: 200, data: { enabled: true, public_key: "BPUBLIC-key" } },
     });
@@ -173,7 +208,7 @@ describe("PushPermissionButton variant=switch", () => {
   it("so'ralmagan: kalit o'chiq, «So'ralmagan»; yoqilsa avval bizning oyna, so'ng obuna va kalit yoqiladi", async () => {
     const env = installPushEnv({ answer: "granted" });
     const user = userEvent.setup();
-    renderWithProviders(<PushPermissionButton variant="switch" />);
+    render(<PushPermissionButton variant="switch" />);
 
     const toggle = await deviceSwitch();
     await waitFor(() => expect(toggle).toBeEnabled());
@@ -192,10 +227,10 @@ describe("PushPermissionButton variant=switch", () => {
     expect(toggle).toHaveAccessibleDescription("Har bir qurilma (telefon, kompyuter) alohida yoqiladi");
   });
 
-  it("yoqilgan kalit bosilsa — o'chiriladi (`push: false`)", async () => {
+  it("yoqilgan kalit bosilsa — shu qurilmada o'chiriladi", async () => {
     installPushEnv({ permission: "granted", answer: "granted" });
     const user = userEvent.setup();
-    renderWithProviders(<PushPermissionButton variant="switch" />);
+    render(<PushPermissionButton variant="switch" />);
     const toggle = await deviceSwitch();
     await waitFor(() => expect(toggle).toBeEnabled());
     await user.click(toggle);
@@ -203,20 +238,44 @@ describe("PushPermissionButton variant=switch", () => {
     await waitFor(() => expect(toggle).toHaveAttribute("aria-checked", "true"));
 
     await user.click(toggle);
+    await waitFor(() => expect(toggle).toHaveAttribute("aria-checked", "false"));
+    await waitFor(() => expect(api.delete).toHaveBeenCalledWith("notifications/push/subscribe", expect.any(Object)));
+    expect(readPushChoice("42")).toBe("off");
+    expect(api.patch).not.toHaveBeenCalled();
+  });
+
+  it("⭐ server push'i o'chiq — kalit o'chirilgan va sababi yozilgan", async () => {
+    installPushEnv({ permission: "granted" });
+    api.get.mockResolvedValue({ data: { data: { enabled: false, public_key: null } } });
+    render(<PushPermissionButton variant="switch" />);
+    const toggle = await deviceSwitch();
     await waitFor(() =>
-      expect(api.patch).toHaveBeenLastCalledWith(
-        "auth/my-settings",
-        expect.objectContaining({
-          settings: expect.objectContaining({ notifications: expect.objectContaining({ push: false }) }),
-        }),
+      expect(toggle).toHaveAccessibleDescription(
+        "Qurilmaga xabar yuborish serverda hozircha o'chirilgan — xabarlar faqat ilova ichida ko'rinadi.",
       ),
     );
+    expect(toggle).toBeDisabled();
+  });
+
+  it("yoqilgan, lekin ulanmagan: kalit yoqiq qoladi (o'chirsa bo'ladi), sababi va «Qayta urinish» ko'rinadi", async () => {
+    writePushChoice("42", "on");
+    installPushEnv({ permission: "granted" });
+    api.post.mockRejectedValue(new Error("network"));
+    const user = userEvent.setup();
+    render(<PushPermissionButton variant="switch" />);
+    expect(await screen.findByText("Bu qurilmaga xabarlar hozir kelmaydi")).toBeInTheDocument();
+    const toggle = await deviceSwitch();
+    expect(toggle).toHaveAttribute("aria-checked", "true");
+    expect(toggle).toHaveAccessibleDescription("Yoqilgan, lekin hozir xabar kelmaydi");
+    expect(screen.getByRole("button", { name: "Qayta urinish" })).toBeInTheDocument();
+    await user.click(toggle);
     await waitFor(() => expect(toggle).toHaveAttribute("aria-checked", "false"));
+    expect(screen.queryByText("Bu qurilmaga xabarlar hozir kelmaydi")).not.toBeInTheDocument();
   });
 
   it("brauzerda bloklangan: kalit o'chirilgan, «Brauzerda bloklangan» va 3 qadamli yo'riqnoma", async () => {
     installPushEnv({ permission: "denied" });
-    renderWithProviders(<PushPermissionButton variant="switch" />);
+    render(<PushPermissionButton variant="switch" />);
     const toggle = await deviceSwitch();
     expect(toggle).toBeDisabled();
     expect(toggle).toHaveAccessibleDescription("Brauzer ruxsat bermaguncha yoqib bo'lmaydi");
@@ -226,7 +285,7 @@ describe("PushPermissionButton variant=switch", () => {
   });
 
   it("Web Push yo'q — kalit o'chirilgan, «Bu brauzerda mavjud emas», ruxsat qatori yo'q", async () => {
-    renderWithProviders(<PushPermissionButton variant="switch" />);
+    render(<PushPermissionButton variant="switch" />);
     const toggle = await deviceSwitch();
     expect(toggle).toBeDisabled();
     expect(toggle).toHaveAccessibleDescription("Bu brauzerda mavjud emas");
