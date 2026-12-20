@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import type {
@@ -139,6 +139,18 @@ export const useReceiveFlow = ({
     },
     [isStillHere, mode, onRejected, t],
   );
+
+  /** Juda tez qo'sh bosish: `isPending` hali chizilmagan bo'lsa ham ikkinchi so'rov ketmaydi (staging 2026-12-20). */
+  const inFlightRef = useRef(false);
+  const submitOnce = useCallback(async (submit: () => Promise<void>) => {
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
+    try {
+      await submit();
+    } finally {
+      inFlightRef.current = false;
+    }
+  }, []);
 
   const submitPost = useCallback(
     async (receivedIds: string[], notArrivedIds: string[], leftCount: number) => {
@@ -289,15 +301,15 @@ export const useReceiveFlow = ({
     const restIds = orderIds.filter((id) => !selectedIds.has(id));
     if (mode === "post") {
       if (restIds.length > 0) setRest({ kind: "post", receivedIds, restIds });
-      else void submitPost(receivedIds, [], 0).catch(reportError);
+      else void submitOnce(() => submitPost(receivedIds, [], 0)).catch(reportError);
       return;
     }
     if (returnTarget && restIds.length > 0) {
       setRest({ kind: "refused", receivedIds, restIds, target: returnTarget });
       return;
     }
-    void submitRefused(receivedIds, []).catch(reportError);
-  }, [mode, orderIds, postId, reportError, returnTarget, selectedIds, submitPost, submitRefused]);
+    void submitOnce(() => submitRefused(receivedIds, [])).catch(reportError);
+  }, [mode, orderIds, postId, reportError, returnTarget, selectedIds, submitOnce, submitPost, submitRefused]);
 
   /** Bekor pochtaning hech biri kelmagan: hammasi jo'natuvchiga qaytadi (oynada tasdiqlanadi). */
   const startNone = useCallback(() => {
@@ -310,16 +322,18 @@ export const useReceiveFlow = ({
     async (choice: RestChoice) => {
       if (!rest) return;
       const { receivedIds, restIds } = rest;
-      try {
-        if (rest.kind === "refused") await submitRefused(receivedIds, choice === "return" ? restIds : []);
-        else await submitPost(receivedIds, choice === "missing" ? restIds : [], choice === "missing" ? 0 : restIds.length);
-      } catch (error) {
-        reportError(error);
-      } finally {
-        setRest(null);
-      }
+      await submitOnce(async () => {
+        try {
+          if (rest.kind === "refused") await submitRefused(receivedIds, choice === "return" ? restIds : []);
+          else await submitPost(receivedIds, choice === "missing" ? restIds : [], choice === "missing" ? 0 : restIds.length);
+        } catch (error) {
+          reportError(error);
+        } finally {
+          setRest(null);
+        }
+      });
     },
-    [reportError, rest, submitPost, submitRefused],
+    [reportError, rest, submitOnce, submitPost, submitRefused],
   );
 
   return { start, startNone, rest, closeRest: useCallback(() => setRest(null), []), submitRest };
