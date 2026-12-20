@@ -27,6 +27,15 @@ describe("CancelStageChips", () => {
     expect(onChange.mock.calls).toEqual([["market"], [""]]);
   });
 
+  it("⭐ filial xodimida bosqichsiz ro'yxat — «Qo'ldagilar» («Barchasi» emas: kuryerdagi va yo'ldagilari unda yo'q)", () => {
+    const onChange = vi.fn();
+    renderWithProviders(<CancelStageChips value="" onChange={onChange} onHandOnly />);
+    expect(screen.getByRole("button", { name: "Qo'ldagilar" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("button", { name: "Barchasi" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Qo'ldagilar" }));
+    expect(onChange).toHaveBeenCalledWith("");
+  });
+
   it("telefonda chiplar ≥ 44 px", () => {
     renderWithProviders(<CancelStageChips value="" onChange={vi.fn()} />);
     expect(screen.getByRole("button", { name: "Kuryerda" })).toHaveClass("max-md:h-11");
