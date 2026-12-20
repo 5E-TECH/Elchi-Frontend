@@ -125,7 +125,7 @@ describe("ReturnMails (Pochta → Qaytarish)", () => {
     expect(within(table).getByText("2 ta buyurtma qaytarish so'rovi · +998 90 300 90 03")).toBeInTheDocument();
     expect(within(table).getByText("240 000 so'm")).toBeInTheDocument();
     // So'rov qatori: telefon formatlangan, tuman va viloyat alohida.
-    expect(within(table).getByText("+998 90 111 22 33")).toBeInTheDocument();
+    expect(within(table).getByText("№EL-100101 · +998 90 111 22 33")).toBeInTheDocument();
     expect(within(table).getAllByText("Chilonzor")).toHaveLength(2);
   });
 
@@ -755,7 +755,7 @@ describe("ReturnMails — telefon (< 768): guruh sarlavhasi va kartalar", () => 
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     const list = screen.getByRole("list", { name: "Qaytarish so'rovlari" });
     expect(within(list).getByText("2 ta so'rov · +998 90 300 90 03")).toBeInTheDocument();
-    expect(within(list).getByText("+998 90 111 22 33 · Chilonzor, Toshkent")).toBeInTheDocument();
+    expect(within(list).getByText("№EL-100101 · +998 90 111 22 33 · Chilonzor, Toshkent")).toBeInTheDocument();
     // Har so'rov kartasida bitta «Qayerga» badge'i.
     expect(within(list).getAllByText("Filialga")).toHaveLength(2);
 

@@ -105,6 +105,21 @@ describe("useReceiveFlow — yangi pochta", () => {
     expect(onHandled).toHaveBeenCalledWith(["101"]);
   });
 
+  it("⭐ bir zumda ikki marta bosilsa — bitta so'rov; tugagach yana qabul qilsa bo'ladi (staging 2026-12-20)", async () => {
+    let finish: (value: unknown) => void = () => undefined;
+    receive.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+    renderWithProviders(<Harness selected={["101", "102", "103"]} />);
+    const button = screen.getByRole("button", { name: "boshla" });
+    button.click();
+    button.click();
+    expect(receive).toHaveBeenCalledTimes(1);
+
+    finish({ statusCode: 200, data: [], not_received_order_ids: [] });
+    expect(await screen.findByText("3 ta buyurtma qabul qilindi")).toBeInTheDocument();
+    button.click();
+    await waitFor(() => expect(receive).toHaveBeenCalledTimes(2));
+  });
+
   it("qayta bosish (`already_received`) — xato emas", async () => {
     receive.mockResolvedValue({ statusCode: 200, data: [], not_received_order_ids: [], already_received: true });
     await start({ selected: ["101", "102", "103"] });

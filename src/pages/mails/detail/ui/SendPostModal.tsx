@@ -167,6 +167,7 @@ const SendPostModal = memo(
     // Har ochilishda boshidan: tur — filial bor bo'lsa filial, aks holda kuryer; tanlov va bosqich tozalanadi
     // (holat chizish paytida yangilanadi — `ConfirmDialog` dagi `wasOpen` kabi).
     const [wasOpen, setWasOpen] = useState(open);
+    const inFlightRef = useRef(false);
     if (open !== wasOpen) {
       setWasOpen(open);
       if (open) {
@@ -234,6 +235,17 @@ const SendPostModal = memo(
       };
     };
 
+    /** Juda tez qo'sh bosish: `isPending` hali chizilmagan bo'lsa ham ikkinchi so'rov ketmaydi (staging 2026-12-20). */
+    const sendOnce = async (send: () => Promise<unknown>) => {
+      if (inFlightRef.current) return;
+      inFlightRef.current = true;
+      try {
+        await send();
+      } finally {
+        inFlightRef.current = false;
+      }
+    };
+
     const submitBranch = () => {
       if (!branchId || isPending) return;
 
@@ -243,7 +255,7 @@ const SendPostModal = memo(
         return;
       }
 
-      void apiRequest({
+      void sendOnce(() => apiRequest({
         request: () =>
           dispatchPostToBranch.mutateAsync({
             postId,
@@ -263,13 +275,13 @@ const SendPostModal = memo(
           onSuccess(sentIdsOf(data, orderIds));
           onClose();
         },
-      });
+      }));
     };
 
     const submitCourier = () => {
       if (!selectedCourier || selectedCourier.carrier_active === false || isPending) return;
       const name = courierName(selectedCourier);
-      void apiRequest({
+      void sendOnce(() => apiRequest({
         request: () =>
           dispatchPostToCourier.mutateAsync({
             postId,
@@ -287,7 +299,7 @@ const SendPostModal = memo(
           onSuccess(sentIdsOf(data, orderIds));
           onClose();
         },
-      });
+      }));
     };
 
     const tabLabel = (target: SendKind) => {

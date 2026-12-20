@@ -1,5 +1,6 @@
 import { getBackendErrorMessage } from "./backendError";
 import { getErrorStatus } from "./errorKind";
+import { ORDER_NUMBER_OFFSET } from "./orderNumber";
 
 /**
  * BACKEND RAD JAVOBI (`{ statusCode, message, data: { reason, details } }`) — mashina kodi va id'lar.
@@ -8,7 +9,7 @@ import { getErrorStatus } from "./errorKind";
  * `data.details` ni o'tkazadi; har ro'yxat ko'pi bilan 50 ta element. Shuning uchun:
  *  - sabab faqat `error.response.data.data.reason` dan o'qiladi, `message` matniga tarmoqlanilmaydi
  *    (matn PR'dan PR'ga o'zgaradi — anKpzwxk, #620/#621);
- *  - id'lar avval `details.order_ids` dan (≤ 50), u bo'lmasa — `message` dagi `#123` / `№123` dan;
+ *  - id'lar avval `details.order_ids` dan (≤ 50), u bo'lmasa — `message` dagi `№EL-100123` / `#123` dan;
  *  - `message` — tayyor o'zbekcha matn, faqat noma'lum sabab uchun zaxira.
  *
  * Namuna: `entities/orders/handoverPin.ts` (`readHandoverPinError`).
@@ -31,7 +32,8 @@ export type BackendRejection = {
 };
 
 const REASON_PATTERN = /^[a-z][a-z0-9_]{0,63}$/;
-const MESSAGE_ID_PATTERN = /[#№]\s?(\d+)/g;
+/** «№EL-100123» (yorliqdagi raqam, 2026-12-20 dan) yoki eski «#123» / «№123». */
+const MESSAGE_ID_PATTERN = /[#№]\s?(EL-)?(\d+)/g;
 
 const asRecord = (value: unknown): Record<string, unknown> =>
   value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
@@ -51,7 +53,10 @@ const toStringList = (value: unknown): string[] =>
 
 const idsFromMessage = (message: string | null): string[] => {
   if (!message) return [];
-  return [...new Set(Array.from(message.matchAll(MESSAGE_ID_PATTERN), (match) => match[1]))];
+  const ids = Array.from(message.matchAll(MESSAGE_ID_PATTERN), ([, prefix, digits]) =>
+    prefix ? String(Number(digits) - ORDER_NUMBER_OFFSET) : digits,
+  );
+  return [...new Set(ids)];
 };
 
 export const readBackendRejection = (error: unknown): BackendRejection => {

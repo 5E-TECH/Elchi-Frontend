@@ -138,6 +138,18 @@ describe("SendPostModal — filial (maket)", () => {
     expect(mocks.dispatchCourier).not.toHaveBeenCalled();
   });
 
+  it("⭐ bir zumda ikki marta bosilsa — bitta so'rov ketadi (staging 2026-12-20)", async () => {
+    const user = userEvent.setup();
+    const { onSuccess } = renderModal();
+    const dialog = screen.getByRole("dialog");
+    await user.click(within(dialog).getByRole("radio", { name: /Qarshi filiali/ }));
+    const send = within(dialog).getByRole("button", { name: "Filialga jo'natish — 2 ta" });
+    send.click();
+    send.click();
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1));
+    expect(mocks.dispatch).toHaveBeenCalledTimes(1);
+  });
+
   it("ega 2026-12-11 (A): muvaffaqiyatda `destination_posts` ota sahifaga — chek darhol chiqadi", async () => {
     const user = userEvent.setup();
     const destinationPosts = [{ id: "160", status: "sent", qr_code_token: "POST-160", orders_count: 2 }];

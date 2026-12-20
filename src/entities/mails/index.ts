@@ -181,6 +181,8 @@ export interface MailDetailPost {
   branch_id?: string | null;
   /** Jo'natuvchi filial (BE-2, HJ5sLHiz) — pochta chekidagi «Qayerdan»; hali kelmaydi, kelmasa qator chiqmaydi. */
   branch?: { id: string; name: string } | null;
+  /** Ochiq bekor pochtani filial qabul qiladi, Bosh ofis emas (2026-12-20; faqat `true` da keladi, eski backend — yo'q). */
+  awaiting_branch_receipt?: boolean;
   /**
    * sZxxo98G — filial o'tkazmasining (kuryersiz `sent` / `received`) QABUL QILUVCHI filiali: chekda «Menejer telefoni»
    * — faol menejer raqami, pastda «Menejer: Ism · Filial» (ega 2026-12-11); menejer raqami yo'q — filialning o'z raqami

@@ -699,6 +699,41 @@ describe("MailDetailPage — filial: kuryerning bekor pochtasi", () => {
     ).toBeInTheDocument();
   });
 
+  describe("havoladan ochilgan (ro'yxat holatisiz) — staging 2026-12-20", () => {
+    const openLink = (role: string, branchType: string, post: Record<string, unknown>) => {
+      setup([], post);
+      mocks.useMailDetail.mockImplementation((postId: string) => ({
+        data: postId ? { data: { allOrdersByPostId: ["101", "102"].map(order), post } } : undefined,
+        isLoading: false,
+        isError: false,
+        error: null,
+        refetch: mocks.refetchDetail,
+      }));
+      renderPage(role, branchType, { fromTab: undefined, type: undefined });
+    };
+
+    it("⭐ kuryer — faqat ko'rish: qabul yo'riqnomasi va tugmasi yo'q", () => {
+      openLink("courier", "REGIONAL", BRANCH_SENT_POST);
+      expect(screen.getByText("Rad etilgan pochtani filial qabul qiladi.")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /Pochtani qabul qilish|Hech biri kelmadi/ })).toBeNull();
+      expect(screen.queryByRole("checkbox")).toBeNull();
+    });
+
+    it("⭐ admin, pochta filialda kutyapti (`awaiting_branch_receipt`) — faqat ko'rish", () => {
+      openLink("admin", "HQ", { ...BRANCH_SENT_POST, branch_id: "14", awaiting_branch_receipt: true });
+      expect(
+        screen.getByText("Filial hali qabul qilmagan — uni filial qabul qiladi, sizda faqat ko'rish."),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /Pochtani qabul qilish|Hech biri kelmadi|Filialga qaytarish/ })).toBeNull();
+      expect(screen.queryByRole("checkbox")).toBeNull();
+    });
+
+    it("admin, pochta Bosh ofisga kelgan — qabul avvalgidek", () => {
+      openLink("admin", "HQ", BRANCH_SENT_POST);
+      expect(screen.getByRole("button", { name: /Pochtani qabul qilish/ })).toBeInTheDocument();
+    });
+  });
+
   it("⭐ bo'sh pochta — begona buyurtmalar emas, sababi va «Ro'yxatga qaytish»", async () => {
     const user = userEvent.setup();
     setup([]);
