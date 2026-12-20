@@ -1,4 +1,4 @@
-export { default as PushPermissionButton, PushBlockedHowTo } from "./ui/PushPermissionButton";
+export { default as PushPermissionButton, PushBlockedHowTo, PushFailedNote } from "./ui/PushPermissionButton";
 export { PushExplainDialog } from "./ui/PushExplainDialog";
 export { default as PushSync } from "./ui/PushSync";
 export { usePushSubscription } from "./model/usePushSubscription";

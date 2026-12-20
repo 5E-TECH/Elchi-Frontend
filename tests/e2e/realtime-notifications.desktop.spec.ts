@@ -85,6 +85,44 @@ test.describe("Jonli bildirishnomalar — 1440px", () => {
     await expect(toasts.getByText("Kassa topshirildi", { exact: true })).toHaveCount(1);
   });
 
+  test("⭐ 2026-12-20: muhim xabar ko'p oddiylar ostida qolsa ham qo'ng'iroqcha panelida birinchi turadi", async ({ page }) => {
+    const { dispatch } = await mockRealtime(page, { important: true });
+    await page.goto("/inbox");
+    await expect(page.getByRole("button", { name: "Bildirishnomalar, 2 ta yangi" })).toBeVisible({ timeout: 90_000 });
+
+    dispatch({ id: "h-1", title: "Filial to'lovi qaytarildi", body: "500 000 so'm", category: "finance", link: "/cash-box", priority: "high" });
+    for (let n = 1; n <= 8; n += 1) {
+      dispatch({ id: `o-${n}`, title: `Holat ${n}`, body: null, category: "order", link: "/orders/1" });
+    }
+    await page.getByRole("button", { name: "Bildirishnomalar, 11 ta yangi" }).click();
+    const panel = page.getByRole("dialog", { name: "Bildirishnomalar" });
+    await expect(panel.getByRole("list", { name: "Muhim · 1 ta o'qilmagan" }).getByRole("link")).toHaveCount(1);
+    await expect(panel.getByRole("listitem").first()).toContainText("Filial to'lovi qaytarildi");
+    await expect(panel.getByRole("list", { name: "So'nggi bildirishnomalar" }).getByRole("link")).toHaveCount(5);
+    // Panel balandligi oynadan chiqmaydi, ostidagi havola ko'rinadi.
+    await expect(panel.getByRole("link", { name: /Barchasini ko'rish/ })).toBeInViewport();
+  });
+
+  test("⭐ 2026-12-20: past muhimlik va `id` siz signal — xabar chiqmaydi, ro'yxat yangilanadi; muhimi alohida", async ({ page }) => {
+    const { state, dispatch, emit } = await mockRealtime(page, { important: true });
+    await page.goto("/inbox");
+    await expect(page.getByRole("button", { name: "Bildirishnomalar, 2 ta yangi" })).toBeVisible({ timeout: 90_000 });
+    await expect.poll(() => state.auth.length).toBe(1);
+    const toasts = page.getByRole("region", { name: "Bildirishnomalar", exact: true });
+
+    dispatch({ id: "l-1", title: "Mayda xabar", body: null, category: "system", link: null, priority: "low" });
+    await expect(page.getByRole("button", { name: "Bildirishnomalar, 3 ta yangi" })).toBeVisible();
+    const before = state.unreadRequests;
+    emit("notification:new", { type: "order.cancelled", category: "order", priority: "low" });
+    await expect.poll(() => state.unreadRequests).toBeGreaterThan(before);
+    await expect(toasts).toHaveCount(0);
+
+    for (const n of [1, 2]) dispatch({ id: `o-${n}`, title: `Holat ${n}`, body: null, category: "order", link: "/orders/1" });
+    dispatch({ id: "h-1", title: "Filial to'lovi qaytarildi", body: null, category: "finance", link: "/cash-box", priority: "high" });
+    await expect(toasts.getByText("2 ta yangi bildirishnoma")).toBeVisible();
+    await expect(toasts.getByText("Filial to'lovi qaytarildi", { exact: true })).toBeVisible();
+  });
+
   test("⭐ TC4: aloqa uzilsa — sanoq darhol so'raladi (polling zaxirasi) va socket o'zi qayta ulanadi", async ({ page }) => {
     const { state } = await mockRealtime(page);
     await page.goto("/inbox");

@@ -5,7 +5,7 @@ import {
   ORDER_BRANCH_3D,
   ORDER_COURIER,
   ORDER_HANDED_PIN,
-  ORDER_HQ_ESCALATED,
+  ORDER_HQ_8D,
 } from "./support/cancelStages2";
 
 /**
@@ -20,25 +20,25 @@ test.describe("Bekor bosqichi, 2-bosqich — 1440px", () => {
     page,
   }) => {
     const { leaked, listQueries } = await mockCancelStages2Api(page, {
-      list: [ORDER_HQ_ESCALATED, ORDER_BRANCH_3D, ORDER_HANDED_PIN],
+      list: [ORDER_HQ_8D, ORDER_BRANCH_3D, ORDER_HANDED_PIN],
     });
     await page.goto(`/orders?status=${encodeURIComponent("cancelled,cancelled (sent)")}`);
     const table = page.getByRole("table");
     await expect(table.getByRole("link", { name: "№10188" })).toBeVisible({ timeout: 90_000 });
 
-    // 8 kun (received_at; last_handover_at — 1 kun): sariq + ikonka, «Eskalatsiya», «Marketga eslatildi (sana)».
+    // 8 kun (received_at; last_handover_at — 1 kun): sariq + ikonka, «Marketga eslatildi (sana)»; «Eskalatsiya» yo'q (ega 2026-12-20).
     const hqRow = table.getByRole("row").filter({ has: page.getByRole("link", { name: "№10188" }) });
     await expect(hqRow.getByText("Bekor · Bosh ofisda")).toBeVisible();
     await expect(hqRow.getByTestId("cancel-return-place")).toHaveText("Bosh ofis (Toshkent) · 8 kun");
     await expect(hqRow.getByTestId("cancel-return-age")).toHaveAttribute("data-level", "alert");
     await expect(hqRow.getByTestId("cancel-return-age")).toHaveClass(/text-warning-fg/);
-    await expect(hqRow.getByTestId("cancel-return-escalated")).toHaveText("Eskalatsiya");
     await expect(hqRow.getByTestId("cancel-return-notified")).toHaveText(/^Marketga eslatildi \(\d\d\.\d\d\.\d{4}\)$/);
+    await expect(page.getByText(/eskalatsiya/i)).toHaveCount(0);
 
     const branchRow = table.getByRole("row").filter({ has: page.getByRole("link", { name: "№10214" }) });
     await expect(branchRow.getByTestId("cancel-return-place")).toHaveText("Farg'ona filiali · 3 kun");
     await expect(branchRow.getByTestId("cancel-return-age")).toHaveAttribute("data-level", "warn");
-    await expect(branchRow.getByTestId("cancel-return-escalated")).toHaveCount(0);
+    await expect(branchRow.getByTestId("cancel-return-notified")).toHaveCount(0);
 
     // «Marketga topshirildi» — ro'yxatda vaqt va usul.
     const handedRow = table.getByRole("row").filter({ has: page.getByRole("link", { name: "№10179" }) });
@@ -72,7 +72,7 @@ test.describe("Bekor bosqichi, 2-bosqich — 1440px", () => {
   test("⭐ market: «Olib ketishga tayyor · Yo'lda · Olganlarim» — `stage` so'rovlari, sonlar, joy va usul", async ({ page }) => {
     const { leaked, marketQueries } = await mockCancelStages2Api(page, {
       profile: MARKET,
-      marketCancelled: [ORDER_HQ_ESCALATED, ORDER_COURIER, ORDER_BRANCH_3D, ORDER_HANDED_PIN],
+      marketCancelled: [ORDER_HQ_8D, ORDER_COURIER, ORDER_BRANCH_3D, ORDER_HANDED_PIN],
     });
     await page.goto("/new-orders/cancelled/201");
     const tabs = page.getByRole("group", { name: "Bekor qilinganlar bosqichi" });
@@ -97,8 +97,8 @@ test.describe("Bekor bosqichi, 2-bosqich — 1440px", () => {
     await expect(courierRow.getByTestId("cancel-return-place")).toHaveText("Akmal Rahimov");
     const branchRow = transit.getByRole("row").filter({ hasText: "Nodir Karimov" });
     await expect(branchRow.getByTestId("cancel-return-place")).toHaveText("Farg'ona filiali · 3 kun");
-    // Market tomonida BG7 belgilari yo'q.
-    await expect(page.getByTestId("cancel-return-escalated")).toHaveCount(0);
+    // Market tomonida BG7 belgisi yo'q.
+    await expect(page.getByTestId("cancel-return-notified")).toHaveCount(0);
 
     await tabs.getByRole("button", { name: /Olganlarim/ }).click();
     await expect(page.getByRole("heading", { name: "Olgan bekor buyurtmalaringiz" })).toBeVisible();

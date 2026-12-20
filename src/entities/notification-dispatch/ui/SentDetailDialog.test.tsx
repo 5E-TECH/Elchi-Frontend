@@ -87,7 +87,7 @@ describe("SentDetailDialog", () => {
     expect(within(dialog).getByText("Qisman yuborildi")).toBeInTheDocument();
     expect(within(dialog).getByText("33 ta qabul qiluvchiga kamida bitta kanal yetmadi")).toBeInTheDocument();
     expect(within(dialog).getByText("Rol: Kuryer, Market")).toBeInTheDocument();
-    expect(within(dialog).getByText("Filial · Yuqori")).toBeInTheDocument();
+    expect(within(dialog).getByText("Filial · Muhim")).toBeInTheDocument();
     expect(within(dialog).getByText("Yo'q")).toBeInTheDocument();
     expect(within(dialog).getByText(/9-oktabr kuni Toshkent HQ/)).toBeInTheDocument();
     expect(within(dialog).getByText("Holat jonli — Telegram va SMS yetkazilgach yangilanadi")).toBeInTheDocument();

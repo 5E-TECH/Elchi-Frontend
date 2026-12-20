@@ -7,7 +7,8 @@
  * `bot_blocked`, `contacts_unavailable`), `notification-inbox.service.ts` (`telegram_target_missing`,
  * `no_telegram_group`), `sms-dispatch.service.ts` (`sms_disabled`, `provider_not_configured`, `no_phone`,
  * `duplicate`, darvoza `daily_cap_exceeded`), `channel-planner.service.ts` (`push_disabled`, `no_phone`),
- * `resolve-channels.ts` (`muted`), `push-delivery.service.ts` (`online`, `quiet_hours`, `push_disabled`).
+ * `resolve-channels.ts` (`muted`), `push-delivery.service.ts` (`online`, `quiet_hours`, `push_disabled`,
+ * `read`, `inactive`, `too_late`).
  * N9 (lkQiuyQu): kampaniya hisobotidagi `failures[].reason_code` — push xatosi tasnifi `campaign-report.service.ts`
  * `pushReasonCode` (`subscription_expired`, `payload_too_large`, `rate_limited`, `push_rejected`,
  * `push_service_error`, `network_error`, `push_failed`); SMS darvozasi `sms-dispatch.service.ts` / `sms-gate.service.ts`
@@ -30,6 +31,9 @@ const REASON_KEYS: Record<string, string> = {
   push_disabled: "pushDisabled",
   online: "appOpen",
   quiet_hours: "quietHours",
+  read: "alreadyRead",
+  inactive: "userInactive",
+  too_late: "pushTooLate",
   no_subscription: "noSubscription",
   subscription_expired: "pushExpired",
   payload_too_large: "pushTooLarge",

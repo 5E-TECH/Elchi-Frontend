@@ -43,11 +43,11 @@ describe("NotificationSendPage", () => {
     expect(within(preview).getByText("Yangi tarif")).toBeInTheDocument();
     expect(within(preview).getByText("1-oktabrdan kuchga kiradi")).toBeInTheDocument();
     expect(within(preview).getByText(/Tizim/)).toBeInTheDocument();
-    // Inbox'dagidek: "Oddiy" muhimlik chip'siz, "Yuqori" — chip bilan.
+    // Inbox'dagidek: "Oddiy" muhimlik chip'siz, "Muhim" — chip bilan.
     expect(within(preview).queryByText("Oddiy")).not.toBeInTheDocument();
     await user.click(screen.getByRole("combobox", { name: "Muhimlik" }));
-    await user.click(await screen.findByRole("option", { name: "Yuqori" }));
-    expect(within(preview).getByText("Yuqori")).toBeInTheDocument();
+    await user.click(await screen.findByRole("option", { name: "Muhim" }));
+    expect(within(preview).getByText("Muhim")).toBeInTheDocument();
     expect(within(preview).getByText(/hozir/)).toBeInTheDocument();
     // Hali yuborilmagan xabar — o'qildi/o'chirish tugmalari yo'q.
     expect(

@@ -7,6 +7,7 @@ import {
   type InboxListParams,
   type InboxListResult,
   type InboxNotification,
+  type InboxUnread,
   type NotificationCategory,
   type NotificationPriority,
 } from "../model/types";
@@ -98,8 +99,11 @@ export const getInboxCounts = async (): Promise<InboxCounts | null> => {
   return normalizeInboxCounts(response.data);
 };
 
-export const getInboxUnreadCount = async (): Promise<number> => {
+export const getInboxUnread = async (): Promise<InboxUnread> => {
   const response = await api.get(API_ENDPOINTS.NOTIFICATIONS.INBOX_UNREAD_COUNT, BACKGROUND);
   const data = asRecord(unwrap(response.data));
-  return Number(data.unread ?? 0);
+  return {
+    unread: Number(data.unread ?? 0),
+    important_unread: data.important_unread == null ? null : Number(data.important_unread),
+  };
 };

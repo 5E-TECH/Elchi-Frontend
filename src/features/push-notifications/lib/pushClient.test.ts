@@ -2,10 +2,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { authClient, logout, registerBeforeLogout } from "../../../auth/authService";
 import tokenStorage from "../../../auth/tokenStorage";
 import { installPushEnv, uninstallPushEnv } from "../test/pushEnv";
+import { api } from "../../../shared/api/api";
 import {
   detectPlatform,
+  getReadyRegistration,
   LOGOUT_DELETE_TIMEOUT_MS,
   subscribeDevice,
+  SW_READY_TIMEOUT_MS,
+  unsubscribeDevice,
   unsubscribePushOnLogout,
   urlBase64ToUint8Array,
 } from "./pushClient";
@@ -32,6 +36,62 @@ describe("pushClient", () => {
     }
     expect(env.pushManager.subscribe).toHaveBeenCalledTimes(1);
     expect(new Set(endpoints).size).toBe(1);
+  });
+
+  it("⭐ server kaliti almashgan — eski obuna o'chirilib, yangi kalit bilan ochiladi", async () => {
+    const env = installPushEnv({ permission: "granted", subscribedKey: new Uint8Array([1, 2, 3]) });
+    const old = env.subscription!;
+    const del = vi.spyOn(api, "delete").mockResolvedValue({ data: {} });
+
+    const fresh = await subscribeDevice("aGk_");
+
+    expect(del).toHaveBeenCalledWith("notifications/push/subscribe", { data: { endpoint: old.endpoint } });
+    expect(old.unsubscribe).toHaveBeenCalled();
+    expect(env.pushManager.subscribe).toHaveBeenCalledTimes(1);
+    expect(fresh.endpoint).not.toBe(old.endpoint);
+  });
+
+  it("kalit o'sha (yoki brauzer kalitni aytmaydi) — mavjud obunaga tegilmaydi", async () => {
+    for (const env of [
+      installPushEnv({ permission: "granted", subscribedKey: new Uint8Array([104, 105, 63]) }),
+      installPushEnv({ permission: "granted", subscribed: true }),
+    ]) {
+      const existing = env.subscription!;
+      expect((await subscribeDevice("aGk_")).endpoint).toBe(existing.endpoint);
+      expect(existing.unsubscribe).not.toHaveBeenCalled();
+      expect(env.pushManager.subscribe).not.toHaveBeenCalled();
+    }
+  });
+
+  it("⭐ birinchi ochilish: SW hali o'rnatilmoqda — faollashguncha kutiladi, so'ng obuna ochiladi", async () => {
+    const env = installPushEnv({ permission: "granted", active: false });
+    const pending = subscribeDevice("aGk_");
+    await Promise.resolve();
+    expect(env.pushManager.subscribe).not.toHaveBeenCalled();
+    env.activate();
+    expect((await pending).endpoint).toContain("new-device");
+  });
+
+  it("SW vaqtida tayyor bo'lmasa — xato (abadiy kutilmaydi); dev rejimda SW yo'q — `null`", async () => {
+    installPushEnv({ registered: false });
+    expect(await getReadyRegistration()).toBeNull();
+
+    vi.useFakeTimers();
+    installPushEnv({ active: false });
+    const failure = expect(getReadyRegistration()).rejects.toThrow("service-worker-not-ready");
+    await vi.advanceTimersByTimeAsync(SW_READY_TIMEOUT_MS);
+    await failure;
+  });
+
+  it("o'chirish: server javob bermasa ham brauzerdagi o'chsa — bo'ldi; ikkalasi ham o'tmasa — xato", async () => {
+    vi.spyOn(api, "delete").mockRejectedValue(new Error("network"));
+    const first = installPushEnv({ permission: "granted", subscribed: true });
+    await expect(unsubscribeDevice()).resolves.toBeUndefined();
+    expect(first.subscription).toBeNull();
+
+    const second = installPushEnv({ permission: "granted", subscribed: true });
+    second.subscription!.unsubscribe.mockResolvedValue(false);
+    await expect(unsubscribeDevice()).rejects.toThrow("push-unsubscribe-failed");
   });
 
   it("decodes a base64url VAPID key into bytes", () => {

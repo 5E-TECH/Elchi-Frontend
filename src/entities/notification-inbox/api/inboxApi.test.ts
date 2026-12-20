@@ -6,7 +6,7 @@ vi.mock("../../../shared/api/instance", () => ({
   api: { get: mocks.get },
 }));
 
-import { getInbox, getInboxUnreadCount } from "./inboxApi";
+import { getInbox, getInboxUnread } from "./inboxApi";
 
 describe("inboxApi", () => {
   beforeEach(() => {
@@ -72,13 +72,13 @@ describe("inboxApi", () => {
     expect(result.items[0].is_read).toBe(false);
   });
 
-  it("reads the unread count from the envelope", async () => {
-    mocks.get.mockResolvedValue({ data: { data: { unread: 7 } } });
-    await expect(getInboxUnreadCount()).resolves.toBe(7);
+  it("reads the unread counts from the envelope", async () => {
+    mocks.get.mockResolvedValue({ data: { data: { unread: 7, important_unread: 2 } } });
+    await expect(getInboxUnread()).resolves.toEqual({ unread: 7, important_unread: 2 });
   });
 
-  it("tolerates an un-enveloped payload", async () => {
+  it("tolerates an un-enveloped payload and an older backend without `important_unread`", async () => {
     mocks.get.mockResolvedValue({ data: { unread: 5 } });
-    await expect(getInboxUnreadCount()).resolves.toBe(5);
+    await expect(getInboxUnread()).resolves.toEqual({ unread: 5, important_unread: null });
   });
 });

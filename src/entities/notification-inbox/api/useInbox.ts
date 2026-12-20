@@ -1,14 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "../../../shared/config/queryKeys";
 import { unreadCountPollInterval } from "../../../shared/lib/realtime";
-import { getInbox, getInboxCounts, getInboxUnreadCount } from "./inboxApi";
-import type { InboxListParams } from "../model/types";
+import { getInbox, getInboxCounts, getInboxUnread } from "./inboxApi";
+import type { InboxListParams, InboxUnread } from "../model/types";
 import { silentErrorMeta, type SilentErrorOption } from "../../../shared/lib/queryErrorEvents";
 
-export const useInboxList = (params: InboxListParams, options?: SilentErrorOption) =>
+export const useInboxList = (
+  params: InboxListParams,
+  { enabled = true, ...options }: SilentErrorOption & { enabled?: boolean } = {},
+) =>
   useQuery({
     queryKey: queryKeys.notificationsInbox.list(params),
     queryFn: () => getInbox(params),
+    enabled,
     staleTime: 15_000,
     ...silentErrorMeta(options),
   });
@@ -24,10 +28,11 @@ export const useInboxCounts = () =>
 
 // Badge jonli kanaldan (`RealtimeSync`, uRkw6lk0) yangilanadi; polling — zaxira: socket ulangan bo'lsa 5 daqiqada
 // bir marta, uzilgan bo'lsa 60 s da (uzilish paytida sanoq darhol qayta so'raladi).
-export const useUnreadCount = (enabled = true) =>
+const useUnread = <T>(select: (value: InboxUnread) => T, enabled: boolean) =>
   useQuery({
     queryKey: queryKeys.notificationsInbox.unreadCount,
-    queryFn: getInboxUnreadCount,
+    queryFn: getInboxUnread,
+    select,
     enabled,
     staleTime: 30_000,
     refetchInterval: unreadCountPollInterval,
@@ -35,3 +40,11 @@ export const useUnreadCount = (enabled = true) =>
     // Har daqiqada fonda so'raladi — xato bo'lsa bildirishnoma bilan bezovta qilinmaydi.
     meta: { silentError: true },
   });
+
+const selectUnread = (value: InboxUnread) => value.unread;
+const selectImportantUnread = (value: InboxUnread) => value.important_unread;
+
+export const useUnreadCount = (enabled = true) => useUnread(selectUnread, enabled);
+
+/** O'qilmagan muhimlar soni; eski backend bermasa — `null`. So'rov `useUnreadCount` bilan bitta. */
+export const useImportantUnreadCount = (enabled = true) => useUnread(selectImportantUnread, enabled);

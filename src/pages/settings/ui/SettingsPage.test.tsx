@@ -457,12 +457,13 @@ describe("SettingsPage — Bildirishnomalar tabi", () => {
     expect(screen.queryByText(/faqat saqlanadi/)).not.toBeInTheDocument();
   });
 
-  it("muhim xabarlar kalitini o'chirib bo'lmaydi va izohi bor", async () => {
+  it("majburiy xabarlar kalitini o'chirib bo'lmaydi va izohi bor; o'chirilgan tur qutiga ham tushmasligi yozilgan", async () => {
     await openNotifications();
-    const critical = screen.getByRole("switch", { name: "Muhim xabarlar" });
+    const critical = screen.getByRole("switch", { name: "Majburiy xabarlar" });
     expect(critical).toHaveAttribute("aria-checked", "true");
     expect(critical).toBeDisabled();
-    expect(screen.getByText(/Muhim xabarlarni o'chirib bo'lmaydi/)).toBeInTheDocument();
+    expect(screen.getByText(/Ularni o'chirib bo'lmaydi/)).toBeInTheDocument();
+    expect(screen.getByText(/O'chirilgan turdagi xabarlar qutiga ham tushmaydi/)).toBeInTheDocument();
   });
 
   it("6 ta xizmat kategoriyasi + marketing ALOHIDA «Reklama va aksiyalar» blokida (yozuv yo'q — hammasi yoqiq)", async () => {

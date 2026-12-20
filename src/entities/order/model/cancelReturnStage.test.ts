@@ -8,7 +8,7 @@ import {
   cancelReturnAgeLevel,
   cleanBranchLabel,
   isOpenCancelReturnStage,
-  readCancelHandoverFlags,
+  readCancelHandoverNotifiedAt,
   resolveCancelReturnPlace,
   resolveCancelReturnStage,
   type CancelReturnStage,
@@ -417,14 +417,11 @@ describe("vOczoOUE 2-bosqich — backend `return_stage` / `cancel_return` (BG1/B
     ]);
   });
 
-  it("BG7 belgilari: `handover_notified_at` / `handover_escalated_at`", () => {
-    expect(
-      readCancelHandoverFlags({
-        handover_notified_at: "2026-10-23T10:05:00+05:00",
-        handover_escalated_at: null,
-      }),
-    ).toEqual({ notifiedAt: Date.parse("2026-10-23T10:05:00+05:00"), escalatedAt: null });
-    expect(readCancelHandoverFlags({})).toEqual({ notifiedAt: null, escalatedAt: null });
+  it("BG7: marketga xabar ketgan payt — `handover_notified_at`", () => {
+    expect(readCancelHandoverNotifiedAt({ handover_notified_at: "2026-10-23T10:05:00+05:00" })).toBe(
+      Date.parse("2026-10-23T10:05:00+05:00"),
+    );
+    expect(readCancelHandoverNotifiedAt({})).toBeNull();
   });
 });
 

@@ -143,10 +143,8 @@ export interface OrderListItem {
     market_handover_by?: string | null;
     market_handover_method?: OrderCancelHandoverMethod | null;
     market_handover_branch_id?: string | null;
-    /** BG7 (vNKGbg5q): marketga «olib keting» eslatmasi (D+3) ketgan payt. */
+    /** BG7 (vNKGbg5q): marketga «olib keting» xabari (2026-12-20 dan — kunlik jamlanma) birinchi ketgan payt. */
     handover_notified_at?: string | null;
-    /** BG7: admin navbatiga eskalatsiya (D+7) chiqarilgan payt. */
-    handover_escalated_at?: string | null;
     qr_code_token?: string | null;
     sell_requires_media?: boolean;
     cancel_requires_media?: boolean;

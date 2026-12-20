@@ -265,7 +265,7 @@ export interface CancelReturnPlace {
   method: CancelHandoverMethod | null;
 }
 
-/** Ega qarori (2026-10-19, vNKGbg5q): 3 kunda — ogohlantirish, 7 kunda — eskalatsiya. */
+/** Ega qarori (2026-10-19, vNKGbg5q): 3 kunda — sariq, 7 kunda — ogohlantirish ikonkasi ham. */
 export const CANCEL_RETURN_WARN_DAYS = 3;
 export const CANCEL_RETURN_ALERT_DAYS = 7;
 
@@ -278,11 +278,9 @@ export const cancelReturnAgeLevel = (days: number | null): CancelReturnAgeLevel 
   return days >= CANCEL_RETURN_WARN_DAYS ? "warn" : null;
 };
 
-/** BG7: marketga eslatma va admin eskalatsiyasi vaqtlari (takror yubormaslik belgisi). */
-export const readCancelHandoverFlags = (order: unknown): { notifiedAt: number | null; escalatedAt: number | null } => {
-  const record = asRecord(order);
-  return { notifiedAt: toTime(record.handover_notified_at), escalatedAt: toTime(record.handover_escalated_at) };
-};
+/** BG7: marketga «olib keting» xabari birinchi marta ketgan payt. */
+export const readCancelHandoverNotifiedAt = (order: unknown): number | null =>
+  toTime(asRecord(order).handover_notified_at);
 
 export interface ResolveCancelReturnPlaceOptions {
   now?: number;

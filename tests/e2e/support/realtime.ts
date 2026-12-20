@@ -15,7 +15,15 @@ const cors = {
 const reply = (route: Route, body: unknown) =>
   route.fulfill({ status: 200, contentType: "application/json", headers: cors, body: JSON.stringify(body) });
 
-export type InboxRow = { id: string; title: string; body: string | null; category: string; link: string | null };
+export type InboxRow = {
+  id: string;
+  title: string;
+  body: string | null;
+  category: string;
+  link: string | null;
+  /** Sukut — `normal`. */
+  priority?: "low" | "normal" | "high" | "critical";
+};
 
 /** Gateway access token shakli (imzo tekshirilmaydi — ilova faqat payload'ni o'qiydi): `{ sub, roles, sid }`. */
 export const e2eAccessToken = (claims: { sub?: string; role?: string; sid?: string } = {}) => {
@@ -29,6 +37,8 @@ export type MockRealtimeOptions = {
   token?: string;
   /** Profil roli (sukut — superadmin). */
   role?: string;
+  /** Yangi backend (2026-12-20): sanoqda `important_unread`, ro'yxatda `important` / `is_read` filtri. */
+  important?: boolean;
 };
 
 export const mockRealtime = async (page: Page, options: MockRealtimeOptions = {}) => {
@@ -52,6 +62,16 @@ export const mockRealtime = async (page: Page, options: MockRealtimeOptions = {}
     /** Faqat socket ulanishi rad etiladi (HTTP javob beraveradi) — jonli kanal yo'lini alohida sinash uchun. */
     socketRevoked: false,
   };
+
+  const inboxRows = () =>
+    state.inbox.map((row, index) => ({
+      ...row,
+      type: `${row.category}.manual`,
+      priority: row.priority ?? "normal",
+      is_read: index >= state.unread,
+      created_at: "2026-10-17T10:00:00.000Z",
+    }));
+  const unreadImportant = () => inboxRows().filter((row) => !row.is_read && ["high", "critical"].includes(row.priority));
 
   await page.context().route("**/*", async (route) => {
     const request = route.request();
@@ -77,16 +97,12 @@ export const mockRealtime = async (page: Page, options: MockRealtimeOptions = {}
     }
     if (path === "notifications/inbox/unread-count") {
       state.unreadRequests += 1;
-      return reply(route, { statusCode: 200, data: { unread: state.unread } });
+      const important = options.important ? { important_unread: unreadImportant().length } : {};
+      return reply(route, { statusCode: 200, data: { unread: state.unread, ...important } });
     }
     if (path === "notifications/inbox") {
-      const items = state.inbox.map((row, index) => ({
-        ...row,
-        type: `${row.category}.manual`,
-        priority: "normal",
-        is_read: index >= state.unread,
-        created_at: "2026-10-17T10:00:00.000Z",
-      }));
+      const limit = Number(url.searchParams.get("limit") ?? 20);
+      const items = (url.searchParams.get("important") === "true" ? unreadImportant() : inboxRows()).slice(0, limit);
       return reply(route, {
         statusCode: 200,
         data: { items, unread: state.unread, meta: { page: 1, limit: 20, total: items.length, totalPages: 1 } },
@@ -132,7 +148,7 @@ export const mockRealtime = async (page: Page, options: MockRealtimeOptions = {}
   const dispatch = (row: InboxRow) => {
     state.inbox = [row, ...state.inbox];
     state.unread += 1;
-    state.sockets.at(-1)!.send(`42/realtime,${JSON.stringify(["notification:new", { ...row, priority: "normal", is_read: false }])}`);
+    state.sockets.at(-1)!.send(`42/realtime,${JSON.stringify(["notification:new", { priority: "normal", ...row, is_read: false }])}`);
   };
 
   /** Ixtiyoriy jonli hodisa (masalan `finance.shift.auto_closed`) — oxirgi socket orqali. */

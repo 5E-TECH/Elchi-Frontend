@@ -46,12 +46,11 @@ export const DASHBOARD_WIDGET_IDS = [
 export type DashboardWidgetId = (typeof DASHBOARD_WIDGET_IDS)[number];
 
 /**
- * Bildirishnoma kanallari (push bundan tashqari — u `notifications.push` da).
+ * Bildirishnoma kanallari (push bundan tashqari — u qurilma bo'yicha, hisob bo'yicha emas).
  *
- * ⚠️ PUSH ALOHIDA KALIT EMAS. `notifications.push` allaqachon bor va
- * `PushSync` qurilma obunasini AYNAN shunga qarab yoqadi/o'chiradi. Ikkinchi
- * `channels.push` bayrog'i ochilsa bir ma'lumot ikki joyda saqlanib,
- * ajralib ketardi — shu bois push kanali o'sha kalitning o'zi.
+ * ⚠️ PUSH BU YERDA BOSHQARILMAYDI: har telefon va kompyuter alohida yoqiladi, tanlov qurilmaning o'zida
+ * (`features/push-notifications/lib/deviceChoice.ts`). `notifications.push` — o'sha belgidan OLDINGI hisob
+ * sozlamasi: ilova uni endi yozmaydi, faqat ilgari yoqqan odamning qurilmasini tanish uchun bir marta o'qiydi.
  */
 export const NOTIFICATION_CHANNEL_IDS = ["in_app", "realtime", "telegram", "sms"] as const;
 export type NotificationChannelId = (typeof NOTIFICATION_CHANNEL_IDS)[number];

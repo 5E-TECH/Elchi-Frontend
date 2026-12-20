@@ -67,6 +67,7 @@
       "labelUnread": "Notifications, {{count}} new",
       "labelMany": "Notifications, more than 99 new",
       "list": "Recent notifications",
+      "important": "Important · {{count}} unread",
       "unread": "Unread:",
       "viewAll": "View all",
       "close": "Close notifications",
