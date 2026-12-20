@@ -267,6 +267,9 @@ export const canSendCancelledToHq: Predicate = (state) => {
   return roleOf(state) === "manager" && (type === "REGIONAL" || type === "HYBRID");
 };
 
+/** Bosh ofis kuryeri: bekorlarini filialga emas, Bosh ofisga topshiradi — matnlar shunga qarab (2026-12-20). */
+export const isHqCourier: Predicate = (state) => roleOf(state) === "courier" && branchTypeOf(state) === "HQ";
+
 /**
  * «Pochta → Rad etilgan → Universal qabul» (CY4FfGex, ega 2026-12-03): bekor qilingan va filialda turgan buyurtmani
  * skanerlash bilan HQ darhol qabul qiladi (`POST post/cancel/hq-receive`). Backend: rollar bekor pochta HQ qabuli

@@ -288,6 +288,12 @@ export interface MailItem {
   courier_id: string;
   post_total_price: number;
   order_quantity: number;
+  /**
+   * Yo'ldagi (`sent`) pochtada hali qabul qilinmagan buyurtmalar soni va summasi (2026-12-20): `order_quantity` —
+   * jo'natilgandagi jami, qisman qabuldan keyin kamaymaydi. Boshqa holatda, son olinmaganda yoki eski backend — yo'q.
+   */
+  remaining_count?: number | null;
+  remaining_total_price?: number | null;
   qr_code_token: string;
   region_id: string;
   region: Region;

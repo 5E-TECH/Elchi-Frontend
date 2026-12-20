@@ -343,6 +343,23 @@ describe("RefusedMails", () => {
     expect(screen.getByRole("link", { name: "Jo'natishga o'tish" })).toHaveAttribute("href", "/orders?status=cancelled");
   });
 
+  it("Bosh ofis kuryeri: hamma matnda filial emas — Bosh ofis", () => {
+    unsentMocks.unsent = 4;
+    const base = managerState("HQ");
+    const hqCourier = { ...roleState("courier"), user: { ...base.user, user: { ...base.user.user, role: "courier" } } };
+    getRefusedMailsCourierMock.mockReturnValue(loaded([{ ...MAILS[0], status: "canceled_received" }]));
+    const { unmount } = renderRefused("page", "courier", hqCourier);
+    expect(screen.getByText("Sizda 4 ta bekor buyurtma turibdi — hali Bosh ofisga jo'natilmagan.")).toBeInTheDocument();
+    expect(screen.getByText(/^Bosh ofisga jo'natgan bekor buyurtmalaringiz\./)).toBeInTheDocument();
+    expect(screen.getByText("Faqat ko'rish uchun — qabulni Bosh ofis bajaradi")).toBeInTheDocument();
+    expect(screen.getByText("Bosh ofis qabul qildi")).toBeInTheDocument();
+    unmount();
+
+    getRefusedMailsCourierMock.mockReturnValue(loaded([]));
+    renderRefused("page", "courier", hqCourier);
+    expect(screen.getByText(/^Bekor buyurtmalarni Bosh ofisga jo'natsangiz/)).toBeInTheDocument();
+  });
+
   it("⭐ eslatma soni — server aynan jo'natadigani: kuryerda ham tab soni emas, hammasi jo'natilgan bo'lsa eslatma yo'q", () => {
     unsentMocks.courier = 12;
     unsentMocks.unsent = 9;

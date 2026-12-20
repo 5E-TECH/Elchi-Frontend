@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import type { RootState } from "../../../../app/config/store";
+import { isHqCourier } from "../../../../app/lib/access";
 import Tabs from "./list/tabs";
 import SellModal from "./list/SellModal";
 import CancelModal from "./list/CancelModal";
@@ -967,7 +968,8 @@ const CourierOrders = () => {
     setRejectedScans([]);
     clearRecentScans();
   };
-  const sendToBranch = useSendToPostFlow({ destination: "branch", mutation: SendToPost, onSent: handleSentToBranch });
+  const sendDestination = useSelector(isHqCourier) ? "courierHq" : "branch";
+  const sendToBranch = useSendToPostFlow({ destination: sendDestination, mutation: SendToPost, onSent: handleSentToBranch });
   // Sahifadagi yuboriladiganlar + sahifada yo'q tanlov (boshqa sahifada yoki skan bilan topilgan — o'zgargan bo'lsa
   // server uni sababi bilan qaytaradi, qolganlari ketaveradi).
   const handleSendSelected = () =>
@@ -990,7 +992,7 @@ const CourierOrders = () => {
   const sendBar =
     activeTab === "cancelled" ? (
       <SendToPostBar
-        destination="branch"
+        destination={sendDestination}
         total={unsentTotal}
         selectedCount={selectedSendableCount}
         pending={isSendingToPost}

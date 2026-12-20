@@ -2,6 +2,7 @@ import type { MailItem } from "../../../entities/mails";
 import type { OrderListItem } from "../../../entities/order/types/order";
 import {
   buildFallbackMailsFromOrders,
+  getPartlyReceived,
   readMailItems,
   sortMailsRows,
   summarizeMailRows,
@@ -59,6 +60,26 @@ describe("mailsLists model", () => {
       amount: 3_420_000,
       status: { tone: "info", label: "Yangi" },
     });
+  });
+
+  it("⭐ yo'ldagi pochta — hali qabul qilinmaganlari soni va summasi; son kelmasa (eski backend, boshqa holat) — jami", () => {
+    const mail = { id: 257, createdAt: "", region_id: "8", order_quantity: 26, post_total_price: 1_300_000 };
+    const read = (over: Partial<MailItem>) => {
+      const item = { ...mail, ...over } as unknown as MailItem;
+      const { orders, amount } = toMailListRow(item, { status: null, regionFallback: (id) => id });
+      return { orders, amount, partly: getPartlyReceived(item) };
+    };
+
+    expect(read({ remaining_count: 11, remaining_total_price: 550_000 })).toEqual({
+      orders: 11,
+      amount: 550_000,
+      partly: { total: 26, remaining: 11 },
+    });
+    expect(read({ remaining_count: 26, remaining_total_price: 1_300_000 }).partly).toBeNull();
+    expect(read({ remaining_count: 0, remaining_total_price: 0 })).toEqual({ orders: 0, amount: 0, partly: null });
+    for (const none of [{}, { remaining_count: null, remaining_total_price: null }]) {
+      expect(read(none)).toEqual({ orders: 26, amount: 1_300_000, partly: null });
+    }
   });
 
   it("«Filial» ustuni: branch_id nomi `branchName` dan (berilmasa yoki filial yo'q — null)", () => {

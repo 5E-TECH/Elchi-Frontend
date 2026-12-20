@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 import type { RootState } from "../../../app/config/store";
-import { canSendCancelledToHq } from "../../../app/lib/access";
+import { canSendCancelledToHq, isHqCourier } from "../../../app/lib/access";
 import { useUnsentCancelledCount } from "../../../entities/order/api/unsentCancelledCount";
 import { useOrders } from "../../../entities/orders";
 import { cx } from "../../../shared/lib/cx";
@@ -15,13 +15,14 @@ import { BRANCH_CANCELLED_ORDERS_PATH, COURIER_CANCELLED_ORDERS_PATH } from "../
 
 /**
  * «27 TA BEKOR BUYURTMA HALI JO'NATILMAGAN» (ega 2026-12-19). «Rad etilgan» bo'limida faqat jo'natilganlari turadi —
- * jo'natilmagan bekorlar «Buyurtmalar»da qolib, odam ularni yo'qolgan deb o'ylardi. Kuryer — filialga, REGIONAL /
- * HYBRID filial menejeri — Bosh ofisga jo'natadi; boshqa rollarda va hech narsa qolmaganda chizilmaydi. Son —
+ * jo'natilmagan bekorlar «Buyurtmalar»da qolib, odam ularni yo'qolgan deb o'ylardi. Kuryer — filialga (Bosh ofis
+ * kuryeri — Bosh ofisga), REGIONAL / HYBRID filial menejeri — Bosh ofisga jo'natadi; boshqa rollarda va hech narsa qolmaganda chizilmaydi. Son —
  * «Hammasini jo'natish» dagining o'zi (`useUnsentCancelledCount`); kuryerda uni olib bo'lmasa — «Bekor qilingan» tabi soni.
  */
 export const UnsentCancelledNote = memo(({ className }: { className?: string }) => {
   const { t, i18n } = useTranslation("mailsShell");
   const isCourier = useSelector((state: RootState) => state.role.role === "courier");
+  const toHq = useSelector(isHqCourier);
   const isSender = useSelector(canSendCancelledToHq);
   const unsentCount = useUnsentCancelledCount({ enabled: isCourier || isSender });
   const { useGetCourierOrderCounts } = useOrders();
@@ -42,7 +43,7 @@ export const UnsentCancelledNote = memo(({ className }: { className?: string }) 
       <div className="flex min-w-0 flex-[1_1_260px] items-start gap-3">
         <TriangleAlert aria-hidden="true" size={18} strokeWidth={2} className="mt-px shrink-0" />
         <p className="min-w-0 text-sm text-text">
-          {t(isCourier ? "refused.unsent.toBranch" : "refused.unsent.toHq", { value })}
+          {t(`refused.unsent.${toHq ? "courierToHq" : isCourier ? "toBranch" : "toHq"}`, { value })}
         </p>
       </div>
       <Link

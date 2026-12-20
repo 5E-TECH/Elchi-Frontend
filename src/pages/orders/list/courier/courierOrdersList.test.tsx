@@ -92,13 +92,25 @@ const courierState = {
   role: { id: COURIER_ID, role: "courier", region: null, name: "Kuryer" },
 } as never;
 
-const renderPage = (route = "/orders?status=waiting") =>
+const hqCourierState = {
+  ...(courierState as object),
+  user: {
+    user: { id: COURIER_ID, role: "courier", branch: { id: "1", type: "HQ" } },
+    isAuthenticated: true,
+    accessToken: null,
+    loading: false,
+    isAppInitializing: false,
+    error: null,
+  },
+} as never;
+
+const renderPage = (route = "/orders?status=waiting", preloadedState = courierState) =>
   renderWithProviders(
     <>
       <CourierOrders />
       <LocationProbe />
     </>,
-    { route, preloadedState: courierState },
+    { route, preloadedState },
   );
 
 const lastCall = () => state.calls.at(-1) ?? {};
@@ -571,6 +583,21 @@ describe("Kuryer buyurtmalari — bekor qilinganlarni pochtaga yuborish (v2)", (
     const dialog = await screen.findByRole("alertdialog", { name: "2 ta buyurtmani filialga jo'natish" });
     await user.click(within(dialog).getByRole("button", { name: "Hammasini jo'natish" }));
     await waitFor(() => expect(sendToPost).toHaveBeenCalledWith({ all: true }));
+  });
+
+  it("Bosh ofis kuryeri: tugma, tasdiq va natijada filial emas — Bosh ofis", async () => {
+    const user = userEvent.setup();
+    state.rows = cancelledRows();
+    renderPage("/orders?status=cancelled", hqCourierState);
+
+    expect(screen.getByText("Sizda 2 ta bekor buyurtma turibdi — hali Bosh ofisga jo'natilmagan.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Hammasini Bosh ofisga jo'natish — 2 ta" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "2 ta buyurtmani Bosh ofisga jo'natish" });
+    expect(dialog).toHaveTextContent("Qo'lingizdagi hamma bekor buyurtmalar");
+    expect(dialog).toHaveTextContent("Posilkalarni Bosh ofisga topshiring.");
+    await user.click(within(dialog).getByRole("button", { name: "Hammasini jo'natish" }));
+    await waitFor(() => expect(sendToPost).toHaveBeenCalledWith({ all: true }));
+    expect(await screen.findByText("2 ta buyurtma Bosh ofisga jo'natildi")).toBeInTheDocument();
   });
 
   it("⭐ «Hammasini …» soni — server aynan jo'natadigani (tab soni emas); hali kelmagan — tugma yo'q", async () => {
