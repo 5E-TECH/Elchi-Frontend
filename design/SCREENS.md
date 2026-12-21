@@ -4,7 +4,7 @@
 > yuritiladi), `src/app/lib/routes.tsx` (yo'llar va guardlar), `design/kit/views.json` (maketlar). Qayta yaratish:
 > `npm run design:screens`; tekshirish: `npm run design:screens -- --check`.
 
-**93 ta route** (+ qobiq) · **953 ta maket** (562 sahifa, 369 oyna, 22 tizim taxtasi; 820 ta fragment fayli) · kodda yo'q: **142** · qisman: **191** · v2 ga ko'chirilgan route: **91 / 93**
+**93 ta route** (+ qobiq) · **953 ta maket** (562 sahifa, 369 oyna, 22 tizim taxtasi; 820 ta fragment fayli) · kodda yo'q: **142** · qisman: **191** · v2 ga ko'chirilgan route: **92 / 93**
 
 ## Qanday ishlatiladi
 
@@ -142,7 +142,7 @@
 | `/profile` | Profil, sozlamalar, bildirishnomalar qutisi | `src/pages/profile/ui/ProfilePage.tsx` | superadmin, admin, manager, registrator, market, market_operator, courier, logist, investor | 18 | v2 |
 | `/settings` | Profil, sozlamalar, bildirishnomalar qutisi | `src/pages/settings/ui/SettingsPage.tsx` | superadmin, admin, manager, registrator, market, market_operator, courier, logist, investor | 7 | v2 |
 | `/inbox` | Profil, sozlamalar, bildirishnomalar qutisi | `src/pages/notifications/ui/NotificationInboxPage.tsx` | superadmin, admin, manager, registrator, market, market_operator, courier, logist, investor | 9 | v2 |
-| `/inbox/:id` | Profil, sozlamalar, bildirishnomalar qutisi | `src/widgets/notification-inbox/ui/NotificationDetailRoute.tsx` | superadmin, admin, manager, registrator, market, market_operator, courier, logist, investor | 0 | eski |
+| `/inbox/:id` | Profil, sozlamalar, bildirishnomalar qutisi | `src/widgets/notification-inbox/ui/NotificationDetailRoute.tsx` | superadmin, admin, manager, registrator, market, market_operator, courier, logist, investor | 0 | v2 |
 
 ## 2. Route bo'yicha maketlar (batafsil)
 
@@ -2413,8 +2413,8 @@ Har route: fayllar (birinchisi — routes.tsx dagi sahifa), guard zanjiri, kim o
 - **Qobiq:** DashboardLayout › NotificationInboxPage (`src/pages/notifications/ui/NotificationInboxPage.tsx`) · **Guard:** yo'q (faqat kirish)
 - **Rollar:** superadmin, admin, manager, registrator, market, market_operator, courier, logist, investor
 - **Menyuda:** yo'q — quti qatori; yuqori panel → qo'ng'iroqcha qatori; jonli xabar va push toastidagi «Ochish»; tizim bildirishnomasi (public/sw.js)
-- **Holat:** eski
-- **Izoh:** 2026-12-21 (ega: «bildirishnomani bosib uni o'zini to'liq o'qib bo'lmayapti — boshqa joyga yo'naltirvoryapti»). Barcha rollar. Route bolasi `element: null` — NotificationInboxPage `useMatch("/inbox/:id")` bilan ro'yxat ustida chizadi (ro'yxat orqada joyida: filtr, sahifa, skroll). Ma'lumot ro'yxat keshidan yoki GET notifications/inbox/:id; ochilishi bilan o'qilgan (muhimlik bilan). Tarkib: kategoriya ikonkasi va nomi, «Muhim»/«Shoshilinch», sarlavha, to'liq matn (kesilmaydi), aniq sana-vaqt, data.count > 1 — «Shu turdagi N ta hodisa birlashtirildi». Asosiy tugma faqat yaroqli ichki havolada: «Buyurtmani ochish» / «Kassani ochish» / «Qo'shimcha xarajatlarni ochish» / «Pochtani ochish» / «Ushlab turilganlarni ochish» / «Bekorlarni ochish» / «Ochish». «O'qilmagan deb belgilash», «O'chirish» (tasdiq). 404/400 — «Bu bildirishnoma topilmadi» + «Ro'yxatga qaytish»; xato — «Qayta urinish». Yopish: ro'yxatdan ochilgan bo'lsa brauzer «Orqaga», aks holda /inbox (replace).
+- **Holat:** v2
+- **Izoh:** 2026-12-21 (ega: «bildirishnomani bosib uni o'zini to'liq o'qib bo'lmayapti — boshqa joyga yo'naltirvoryapti»). Barcha rollar. Route bolasi `element: null` — NotificationInboxPage `useMatch("/inbox/:id")` bilan ro'yxat ustida chizadi (ro'yxat orqada joyida: filtr, sahifa, skroll). Ma'lumot ro'yxat keshidan yoki GET notifications/inbox/:id; ochilishi bilan o'qilgan (muhimlik bilan). Tarkib: kategoriya ikonkasi va nomi, «Muhim»/«Shoshilinch», sarlavha, to'liq matn (kesilmaydi), aniq sana-vaqt, data.count > 1 — «Shu turdagi N ta hodisa birlashtirildi». Asosiy tugma faqat yaroqli ichki havolada (qutining o'ziga — /inbox — emas): «Buyurtmani ochish» / «Kassani ochish» / «Qo'shimcha xarajatlarni ochish» / «Pochtani ochish» / «Ushlab turilganlarni ochish» / «Bekorlarni ochish» / «Ochish». «O'qilmagan deb belgilash», «O'chirish» (tasdiq). 404/400 — «Bu bildirishnoma topilmadi» + «Ro'yxatga qaytish»; xato — «Qayta urinish». Yopish: ro'yxatdan ochilgan bo'lsa (quti qatori; quti ro'yxatida turib qo'ng'iroqcha, toast yoki push — filtrlar bilan) brauzer «Orqaga», aks holda /inbox (replace).
 
 ## 3. Yo'naltirishlar (eski havolalar)
 

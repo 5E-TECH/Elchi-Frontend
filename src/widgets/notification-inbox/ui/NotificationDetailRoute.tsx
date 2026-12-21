@@ -1,3 +1,4 @@
+// dizayn-v2: (maket yo'q) common-inbox
 import { useCallback, useState } from "react";
 import { useLocation, useMatch, useNavigate } from "react-router-dom";
 import { INBOX_PATH, isFromInboxList } from "../../../entities/notification-inbox";
