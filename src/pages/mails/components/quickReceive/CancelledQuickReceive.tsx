@@ -29,12 +29,12 @@ import { formatOrderIdRef } from "../../../../shared/lib/orderNumber";
 /**
  * «RAD ETILGAN → TEZKOR QABUL» (CY4FfGex, ega 2026-12-03) — HQ xodimi (`canQuickReceiveCancelled`).
  *
- * Bekor qilingan va filialda turgan buyurtmani skanerlash (USB, kamera — markaziy tugma, yoki qo'lda raqam) bilan
- * HQ darhol qabul qiladi — viloyatidan va qaytish pochtasiga solinganidan qat'i nazar
+ * Bekor qilingan va filialda (ega 2026-12-21: yoki kuryerda) turgan buyurtmani skanerlash (USB, kamera — markaziy
+ * tugma, yoki qo'lda raqam) bilan HQ darhol qabul qiladi — viloyatidan va qaytish pochtasiga solinganidan qat'i nazar
  * (`POST post/cancel/hq-receive`). Oyna yopilmaydi: ketma-ket skanlar, natijalar ro'yxati (yangisi tepada):
- *   - qabul qilindi — «Samarqand filialidan» yoki «pochta №… dan» (ovoz «muvaffaqiyat»);
+ *   - qabul qilindi — «Samarqand filialidan», «Kuryerdan: Ism» yoki «pochta №… dan» (ovoz «muvaffaqiyat»);
  *   - allaqachon qabul qilingan (ikkinchi skan) — xato emas, «takror» ovozi;
- *   - rad — sabab o'zbekcha (kuryerda, filialga ketayotgan pochtada, bekor emas …), hech narsa o'zgarmaydi;
+ *   - rad — sabab o'zbekcha (filialga ketayotgan pochtada, bekor emas …), hech narsa o'zgarmaydi;
  *   - tarmoq / server javob bermadi — «qayta skanerlang» (server bajargan bo'lsa ikkinchi skan «allaqachon» deydi).
  * Bir kod parallel ikki marta ketmaydi; qabul qilingan kod 3 s ichida qayta o'qilsa — so'rovsiz «takror»; server
  * hozirgina 404 bergan kod qayta skanlansa — so'rovsiz o'sha «topilmadi» (`useScanNotFoundMemory`, qo'lda — baribir so'rov).
@@ -102,6 +102,12 @@ const CancelledQuickReceive = () => {
     (result: HqQuickReceiveResult) => {
       if (result.source === "post" && result.postId) {
         return t(result.postClosed ? "quick.fromPostClosed" : "quick.fromPost", { id: result.postId });
+      }
+      if (result.source === "courier") {
+        if (!result.fromCourierName) return t("quick.fromCourierPlain");
+        return result.fromBranchName
+          ? t("quick.fromCourierBranch", { courier: result.fromCourierName, branch: result.fromBranchName })
+          : t("quick.fromCourier", { courier: result.fromCourierName });
       }
       if (result.fromBranchName) return t("quick.fromBranch", { branch: result.fromBranchName });
       return t("quick.receivedPlain");
