@@ -65,6 +65,12 @@ const normalizeList = (payload: unknown, params?: InboxListParams): InboxListRes
   };
 };
 
+/** Bitta bildirishnoma (`GET notifications/inbox/:id`, faqat o'ziniki; yo'q yoki o'chirilgan — 404). */
+export const getInboxNotification = async (id: string): Promise<InboxNotification> => {
+  const response = await api.get(API_ENDPOINTS.NOTIFICATIONS.INBOX_BY_ID(id));
+  return normalizeNotification(unwrap(response.data));
+};
+
 export const getInbox = async (params: InboxListParams): Promise<InboxListResult> => {
   const response = await api.get(API_ENDPOINTS.NOTIFICATIONS.INBOX, { params });
   return normalizeList(response.data, params);

@@ -50,7 +50,11 @@ test.describe("Jonli bildirishnomalar — 1440px", () => {
 
     dispatch({ id: "n-9", title: "Yangi buyurtma", body: "Buyurtma #EL-100095 yaratildi.", category: "order", link: "/orders/95" });
     await page.getByRole("button", { name: "Bildirishnomalar, 3 ta yangi" }).click();
-    await page.getByRole("link", { name: /Yangi buyurtma/ }).first().click();
+    // 2026-12-21 (ega: «bossam ochilmayapti»): qator avval to'liq matn oynasini ochadi, buyurtmaga — oynadagi tugma.
+    await page.getByRole("dialog", { name: "Bildirishnomalar" }).getByRole("button", { name: /Yangi buyurtma/ }).first().click();
+    const detail = page.getByRole("dialog", { name: "Yangi buyurtma" });
+    await expect(detail).toContainText("Buyurtma #EL-100095 yaratildi.");
+    await detail.getByRole("link", { name: "Buyurtmani ochish" }).click();
 
     await expect(page).toHaveURL(/\/orders\/edit\/95$/);
     await expect(page.getByRole("heading", { name: "Bu sahifa topilmadi" })).toHaveCount(0);
@@ -65,6 +69,9 @@ test.describe("Jonli bildirishnomalar — 1440px", () => {
     const row = page.locator("[data-shell-slot=content]").getByText("Buyurtma qabul qilindi").first();
     await expect(row).toBeVisible();
     await row.click();
+    const detail = page.getByRole("dialog", { name: "Buyurtma qabul qilindi" });
+    await expect(detail).toContainText("№10231 · Baraka Shop");
+    await detail.getByRole("link", { name: "Buyurtmani ochish" }).click();
 
     await expect(page).toHaveURL(/\/orders\/edit\/10231$/);
     await expect(page.getByRole("heading", { name: "Bu sahifa topilmadi" })).toHaveCount(0);
@@ -96,9 +103,9 @@ test.describe("Jonli bildirishnomalar — 1440px", () => {
     }
     await page.getByRole("button", { name: "Bildirishnomalar, 11 ta yangi" }).click();
     const panel = page.getByRole("dialog", { name: "Bildirishnomalar" });
-    await expect(panel.getByRole("list", { name: "Muhim · 1 ta o'qilmagan" }).getByRole("link")).toHaveCount(1);
+    await expect(panel.getByRole("list", { name: "Muhim · 1 ta o'qilmagan" }).getByRole("button")).toHaveCount(1);
     await expect(panel.getByRole("listitem").first()).toContainText("Filial to'lovi qaytarildi");
-    await expect(panel.getByRole("list", { name: "So'nggi bildirishnomalar" }).getByRole("link")).toHaveCount(5);
+    await expect(panel.getByRole("list", { name: "So'nggi bildirishnomalar" }).getByRole("button")).toHaveCount(5);
     // Panel balandligi oynadan chiqmaydi, ostidagi havola ko'rinadi.
     await expect(panel.getByRole("link", { name: /Barchasini ko'rish/ })).toBeInViewport();
   });

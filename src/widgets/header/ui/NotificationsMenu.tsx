@@ -1,35 +1,19 @@
 // dizayn-v2: shell
 import { memo, useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import {
-  ArrowRight,
-  Bell,
-  BellOff,
-  Building2,
-  CheckCheck,
-  ShoppingBag,
-  Server,
-  Truck,
-  User,
-  Wallet,
-  X,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowRight, Bell, BellOff, CheckCheck, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { useImportantUnreadCount, useInboxList, useUnreadCount } from "../../../entities/notification-inbox/api/useInbox";
-import {
-  isImportantPriority,
-  type InboxNotification,
-  type NotificationCategory,
-} from "../../../entities/notification-inbox/model/types";
-import { toInAppLink } from "../../../entities/notification-inbox/lib/inAppLink";
-import { useMarkAllInboxRead, useMarkInboxRead } from "../../../features/notification-inbox/api/useInboxMutations";
+import { isImportantPriority, type InboxNotification } from "../../../entities/notification-inbox/model/types";
+import { NOTIFICATION_CATEGORY_ICON } from "../../../entities/notification-inbox/model/categoryIcon";
+import { useMarkAllInboxRead } from "../../../features/notification-inbox/api/useInboxMutations";
+import { NotificationDetailDialog } from "../../../features/notification-inbox/ui/NotificationDetailDialog";
 import { cx } from "../../../shared/lib/cx";
 import { formatDateTimeLocalized } from "../../../shared/lib/formatDateTime";
 import { notify } from "../../../shared/lib/notify";
 import { useFocusTrap } from "../../../shared/lib/useFocusTrap";
-import { Badge, Button, IconButton, buttonClasses } from "../../../shared/ui/primitives";
+import { Badge, Button, IconButton, Pressable, buttonClasses } from "../../../shared/ui/primitives";
 import { useDismiss } from "../model/useDismiss";
 import { PHONE_QUERY, useMediaQuery } from "../model/useMediaQuery";
 import { SKELETON, STAT_ICON } from "./styles";
@@ -45,18 +29,11 @@ import { SKELETON, STAT_ICON } from "./styles";
  *   - so'nggi beshtani jim yoziladigan (darhol o'qilgan) buyurtma holatlari egallagan bo'lsa — o'qilmaganlari ulardan
  *     oldin turadi: tugmadagi son aytgan xabar panelda ham ko'rinsin;
  *   - < 768: pastdan chiquvchi varaqa (`.el-sheet`), o'sha tarkib, yopish tugmasi bilan.
- * Bildirishnoma bosilsa — o'qilgan deb belgilanadi va uning havolasiga o'tiladi (havola yo'q bo'lsa `/inbox`).
+ * Bildirishnoma bosilsa (2026-12-21, ega: «notificationni bossam ochilmayapti») — panel yopiladi va joriy sahifa ustida
+ * to'liq matn oynasi ochiladi (`NotificationDetailDialog`, qutidagi bilan bir xil): xabar o'qilgan deb belgilanadi,
+ * havolasi bo'lsa oynada «Buyurtmani ochish» / «Sahifani ochish». Avval havolali xabar darhol sahifaga o'tardi, havolasizi
+ * esa shunchaki `/inbox` ni ochardi — matnni hech qayerda to'liq o'qib bo'lmasdi.
  */
-
-const CATEGORY_ICON: Record<NotificationCategory, LucideIcon> = {
-  order: ShoppingBag,
-  finance: Wallet,
-  branch: Building2,
-  logistics: Truck,
-  account: User,
-  system: Server,
-  marketing: Bell,
-};
 
 /** `.el-dotcount`: qizil doira, oq 12px son (ikkala mavzuda AA). 99 dan ko'p bo'lsa kengayib chetga chiqadi. */
 const DOT_COUNT =
@@ -70,6 +47,8 @@ type PanelProps = {
   variant: "popover" | "sheet";
   titleId: string;
   onClose: () => void;
+  /** Qator bosildi — panel yopiladi, tafsilot oynasi ochiladi. */
+  onOpen: (notification: InboxNotification) => void;
 };
 
 const NotificationRow = ({
@@ -83,17 +62,17 @@ const NotificationRow = ({
 }) => {
   const { t } = useTranslation(["ui", "notifications"]);
   const unread = !notification.is_read;
-  const Icon = CATEGORY_ICON[notification.category] ?? Bell;
+  const Icon = NOTIFICATION_CATEGORY_ICON[notification.category] ?? Bell;
   const important = isImportantPriority(notification.priority);
 
   return (
     <li className="flex border-b border-border last:border-b-0">
-      <Link
-        to={toInAppLink(notification.link)}
+      <Pressable
+        aria-haspopup="dialog"
         onClick={() => onOpen(notification)}
         className={cx(
           // Panel `overflow-hidden`: fokus halqasi qator ichida (`!` — global `:focus-visible` qatlamsiz).
-          "flex min-w-0 flex-1 items-start px-4 py-3 text-text no-underline transition-[background-color] duration-150 -outline-offset-2!",
+          "flex min-w-0 flex-1 items-start px-4 py-3 text-left text-text transition-[background-color] duration-150 -outline-offset-2!",
           "motion-reduce:transition-none hover:bg-row-hover",
           sheet ? "gap-2.5" : "gap-3",
         )}
@@ -130,12 +109,12 @@ const NotificationRow = ({
             <time dateTime={notification.created_at}>{formatDateTimeLocalized(notification.created_at)}</time>
           </span>
         </span>
-      </Link>
+      </Pressable>
     </li>
   );
 };
 
-const NotificationsPanel = ({ variant, titleId, onClose }: PanelProps) => {
+const NotificationsPanel = ({ variant, titleId, onClose, onOpen }: PanelProps) => {
   const { t } = useTranslation(["ui", "notifications"]);
   const sheet = variant === "sheet";
   const latest = useInboxList({ page: 1, limit: PREVIEW_LIMIT });
@@ -147,7 +126,6 @@ const NotificationsPanel = ({ variant, titleId, onClose }: PanelProps) => {
     { enabled: importantUnread > 0, silentError: true },
   );
   const markAll = useMarkAllInboxRead();
-  const markRead = useMarkInboxRead();
   const important = importantUnread > 0 ? (importantQuery.data?.items ?? []).filter((item) => !item.is_read) : [];
   const items = data?.items ?? [];
   const unread = data?.unread ?? items.filter((item) => !item.is_read).length;
@@ -167,12 +145,6 @@ const NotificationsPanel = ({ variant, titleId, onClose }: PanelProps) => {
   const recent = [...(unreadHidden ? (unreadQuery.data?.items ?? []).filter((item) => !item.is_read) : []), ...items]
     .filter((item, index, all) => !shownAbove.has(item.id) && all.findIndex((other) => other.id === item.id) === index)
     .slice(0, PREVIEW_LIMIT);
-
-  const onOpen = (notification: InboxNotification) => {
-    // Ochish o'tishni to'xtatmaydi: o'qildi belgisi yozilmasa ham sahifa ochiladi.
-    if (!notification.is_read) markRead.mutate({ id: notification.id, read: true });
-    onClose();
-  };
 
   // Xato panelning o'zida (`role="alert"`) — antd statik `message` emas (3-bosqichda `notify()` keladi).
   // (2026-12-19 FE-18) Muvaffaqiyat /inbox dagi kabi toast bilan — qo'ng'iroqchada jim qolardi.
@@ -321,7 +293,17 @@ const NotificationsPanel = ({ variant, titleId, onClose }: PanelProps) => {
 };
 
 /** Telefon varaqasi: `body` ga portal, fon `overlay`, fokus ichida, Esc va fon yopadi. */
-const NotificationsSheet = ({ panelId, titleId, onClose }: { panelId: string; titleId: string; onClose: () => void }) => {
+const NotificationsSheet = ({
+  panelId,
+  titleId,
+  onClose,
+  onOpen,
+}: {
+  panelId: string;
+  titleId: string;
+  onClose: () => void;
+  onOpen: (notification: InboxNotification) => void;
+}) => {
   const sheetRef = useFocusTrap<HTMLDivElement>(true, { onEscape: onClose, inertAppRoot: true });
   return createPortal(
     <div className="fixed inset-0 z-[9990]">
@@ -344,7 +326,7 @@ const NotificationsSheet = ({ panelId, titleId, onClose }: { panelId: string; ti
           "bg-raised pb-[calc(16px+env(safe-area-inset-bottom))] pt-2 shadow-xl outline-none",
         )}
       >
-        <NotificationsPanel variant="sheet" titleId={titleId} onClose={onClose} />
+        <NotificationsPanel variant="sheet" titleId={titleId} onClose={onClose} onOpen={onOpen} />
       </div>
     </div>,
     document.body,
@@ -356,6 +338,8 @@ const NotificationsMenu = ({ enabled = true }: { enabled?: boolean }) => {
   const { t } = useTranslation("ui");
   const isPhone = useMediaQuery(PHONE_QUERY);
   const [open, setOpen] = useState(false);
+  // Ochilgan bildirishnoma (tafsilot oynasi) — panel yopilgach ham shu komponentda turadi.
+  const [detail, setDetail] = useState<InboxNotification | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -364,6 +348,11 @@ const NotificationsMenu = ({ enabled = true }: { enabled?: boolean }) => {
   const { data: unread = 0 } = useUnreadCount(enabled);
 
   const close = useCallback(() => setOpen(false), []);
+  const openDetail = useCallback((notification: InboxNotification) => {
+    setOpen(false);
+    setDetail(notification);
+  }, []);
+  const closeDetail = useCallback(() => setDetail(null), []);
 
   // Desktop/planshet paneli: tashqariga bosish va Esc (Esc — fokus tugmaga qaytadi). Telefonda — varaqa o'zi.
   useDismiss(open && !isPhone, [rootRef], (reason) => {
@@ -423,10 +412,19 @@ const NotificationsMenu = ({ enabled = true }: { enabled?: boolean }) => {
             "rounded-[14px] border border-border bg-raised shadow-xl outline-none",
           )}
         >
-          <NotificationsPanel variant="popover" titleId={titleId} onClose={close} />
+          <NotificationsPanel variant="popover" titleId={titleId} onClose={close} onOpen={openDetail} />
         </div>
       ) : null}
-      {open && isPhone ? <NotificationsSheet panelId={panelId} titleId={titleId} onClose={close} /> : null}
+      {open && isPhone ? (
+        <NotificationsSheet panelId={panelId} titleId={titleId} onClose={close} onOpen={openDetail} />
+      ) : null}
+      {/* Qator panel bilan birga yo'qoladi — oyna yopilgach fokus qo'ng'iroqchaga qaytadi. */}
+      <NotificationDetailDialog
+        notificationId={detail?.id ?? null}
+        notification={detail}
+        onClose={closeDetail}
+        returnFocus={triggerRef}
+      />
     </div>
   );
 };

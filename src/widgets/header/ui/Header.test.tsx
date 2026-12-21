@@ -59,6 +59,13 @@ const notification = (id: string, overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
+/** Panel qatorlari (2026-12-21: havola emas — tafsilot oynasini ochadigan tugma): «Xabar <id>» dagi id'lar tartibi
+ * (`textContent` — sarlavha, badge va «Matn <id>» bo'shliqsiz qo'shiladi). */
+const rowIds = (list: HTMLElement) =>
+  within(list)
+    .getAllByRole("button")
+    .map((row) => row.textContent?.match(/Xabar (\w+?)(?:Muhim|Shoshilinch)?Matn /)?.[1]);
+
 /** Profil tugmasi nomi ko'rinadigan ism bilan boshlanadi (WCAG 2.5.3 «Label in Name»). */
 const PROFILE_TRIGGER = "Shodiyor Ergashev, Profil menyusi";
 
@@ -336,9 +343,9 @@ describe("Header notifications bell", () => {
       renderHeader();
       const panel = await openPanel("Bildirishnomalar, 51 ta yangi");
       const important = await within(panel).findByRole("list", { name: "Muhim · 1 ta o'qilmagan" });
-      expect(within(important).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/orders/old"]);
+      expect(rowIds(important)).toEqual(["old"]);
       const latest = within(panel).getByRole("list", { name: "So'nggi bildirishnomalar" });
-      expect(within(latest).getAllByRole("link")).toHaveLength(5);
+      expect(rowIds(latest)).toHaveLength(5);
       expect(within(panel).getAllByRole("list")).toEqual([important, latest]);
       expect(importantCalls()[0][1]).toMatchObject({ params: { important: true, is_read: false, page: 1, limit: 3 } });
     });
@@ -354,8 +361,11 @@ describe("Header notifications bell", () => {
       await within(panel).findByRole("list", { name: "Muhim · 1 ta o'qilmagan" });
       expect(within(panel).getAllByText("Xabar 7")).toHaveLength(1);
 
-      // Javob hali kelmagan — sonlar darhol o'zgaradi.
+      // Javob hali kelmagan — sonlar darhol o'zgaradi. Qator tafsilot oynasini ochadi; uni yopib panelga qaytamiz.
       await userEvent.click(within(panel).getByText("Xabar 7"));
+      await screen.findByRole("dialog", { name: "Xabar 7" });
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(screen.queryByRole("dialog", { name: "Xabar 7" })).not.toBeInTheDocument());
       const bell = await screen.findByRole("button", { name: "Bildirishnomalar, 1 ta yangi" });
       if (bell.getAttribute("aria-expanded") === "false") await userEvent.click(bell);
       const after = screen.getByRole("dialog", { name: "Bildirishnomalar" });
@@ -390,13 +400,7 @@ describe("Header notifications bell", () => {
       renderHeader();
       const panel = await openPanel("Bildirishnomalar, 2 ta yangi");
       const latest = await within(panel).findByRole("list", { name: "So'nggi bildirishnomalar" });
-      expect(within(latest).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
-        "/orders/digest",
-        "/orders/1",
-        "/orders/2",
-        "/orders/3",
-        "/orders/4",
-      ]);
+      expect(rowIds(latest)).toEqual(["digest", "1", "2", "3", "4"]);
       expect(within(panel).getByRole("list", { name: "Muhim · 1 ta o'qilmagan" })).toHaveTextContent("Xabar imp");
     });
 
@@ -423,16 +427,44 @@ describe("Header notifications bell", () => {
     });
   });
 
-  it("marks a notification read and follows its link", async () => {
+  it("⭐ 2026-12-21 (ega: «bossam ochilmayapti»): qator — to'liq matn oynasi, o'qildi; havolaga oynadagi tugma bilan", async () => {
     const user = userEvent.setup();
     mocks.unread = 1;
-    mocks.inbox = [notification("42")];
+    mocks.inbox = [notification("42", { body: "Birinchi qator\nIkkinchi qator · uzun matn oxirigacha" })];
     renderHeader();
     await user.click(await screen.findByRole("button", { name: /^Bildirishnomalar/ }));
-    await user.click(await screen.findByRole("link", { name: /Xabar 42/ }));
-    expect(mocks.patch).toHaveBeenCalledWith("notifications/inbox/42/read", { read: true });
-    expect(screen.getByTestId("path")).toHaveTextContent("/orders/42");
+    const row = await screen.findByRole("button", { name: /Xabar 42/ });
+    expect(row).toHaveAttribute("aria-haspopup", "dialog");
+    await user.click(row);
+
+    // Panel yopildi, joriy sahifa o'zgarmadi — ustida oyna.
     expect(screen.queryByRole("dialog", { name: "Bildirishnomalar" })).not.toBeInTheDocument();
+    const detail = await screen.findByRole("dialog", { name: "Xabar 42" });
+    expect(within(detail).getByText(/Birinchi qator\s+Ikkinchi qator · uzun matn oxirigacha/)).toBeInTheDocument();
+    expect(screen.getByTestId("path")).toHaveTextContent("/orders");
+    expect(mocks.patch).toHaveBeenCalledWith("notifications/inbox/42/read", { read: true });
+
+    await user.click(within(detail).getByRole("link", { name: "Buyurtmani ochish" }));
+    expect(screen.getByTestId("path")).toHaveTextContent("/orders/42");
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Xabar 42" })).not.toBeInTheDocument());
+  });
+
+  it("havolasiz xabar ham ochiladi (avval faqat `/inbox` ga o'tardi); Esc — fokus qo'ng'iroqchaga", async () => {
+    const user = userEvent.setup();
+    mocks.unread = 1;
+    mocks.inbox = [notification("5", { link: null, category: "system", title: "Texnik ishlar", body: "Bugun 23:00 da." })];
+    renderHeader();
+    const bell = await screen.findByRole("button", { name: /^Bildirishnomalar/ });
+    await user.click(bell);
+    await user.click(await screen.findByRole("button", { name: /Texnik ishlar/ }));
+    const detail = await screen.findByRole("dialog", { name: "Texnik ishlar" });
+    expect(detail).toHaveTextContent("Bugun 23:00 da.");
+    expect(within(detail).queryByRole("link")).not.toBeInTheDocument();
+    expect(screen.getByTestId("path")).toHaveTextContent("/orders");
+
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Texnik ishlar" })).not.toBeInTheDocument());
+    await waitFor(() => expect(bell).toHaveFocus());
   });
 
   it("marks everything read from the panel header", async () => {
@@ -478,7 +510,7 @@ describe("Header notifications bell", () => {
     await user.click(await screen.findByRole("button", { name: /^Bildirishnomalar/ }));
     const panel = screen.getByRole("dialog", { name: "Bildirishnomalar" });
     await user.click(await within(panel).findByRole("button", { name: "Qayta urinish" }));
-    expect(await within(panel).findByRole("link", { name: /Xabar 9/ })).toBeInTheDocument();
+    expect(await within(panel).findByRole("button", { name: /Xabar 9/ })).toBeInTheDocument();
   });
 
   it("fits a short window: the panel height is bounded and only the list scrolls", async () => {

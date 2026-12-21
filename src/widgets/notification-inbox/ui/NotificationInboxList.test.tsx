@@ -326,35 +326,99 @@ describe("Inbox qatori — amallar", () => {
     expect(await screen.findByText("Bildirishnoma o'chirildi")).toBeInTheDocument();
   });
 
-  it("qator bosilsa — o'qilgan deb belgilanadi va havolaga o'tiladi", async () => {
-    listItems = [note(7, { link: "/orders/edit/7", title: "Buyurtma 7 sotildi" })];
-    open();
-    // FE-8: qator haqiqiy havola — yangi tabda ochsa bo'ladi.
-    const row = await screen.findByRole("link", { name: /Buyurtma 7 sotildi/ });
-    expect(row).toHaveAttribute("href", "/orders/edit/7");
+  it("⭐ 2026-12-21 (ega: «bossam ochilmayapti»): qator — to'liq matn oynasi, `?id=` URL'da, o'qildi; buyurtmaga oynadagi tugma", async () => {
+    const body = "Buyurtma EL-7 sotildi.\nKuryer: Ali\nSabab: mijoz manzilni o'zgartirdi\nTo'rtinchi qator\nBeshinchi qator — avval kesilardi";
+    listItems = [note(7, { link: "/orders/7", title: "Buyurtma 7 sotildi", body })];
+    open("/inbox?category=order&page=2");
+    const row = await screen.findByRole("button", { name: /Buyurtma 7 sotildi/ });
+    expect(row).toHaveAttribute("aria-haspopup", "dialog");
     await userEvent.click(row);
-    await waitFor(() =>
-      expect(mocks.patch).toHaveBeenCalledWith("notifications/inbox/7/read", { read: true }),
-    );
-    expect(screen.getByTestId("path").textContent).toBe("/orders/edit/7");
+
+    const detail = await screen.findByRole("dialog", { name: "Buyurtma 7 sotildi" });
+    // To'liq matn — qisqartirilmaydi, qator ko'chishlari saqlanadi.
+    const full = within(detail).getByText((_, el) => el?.tagName === "P" && el.textContent === body);
+    expect(full).toHaveClass("whitespace-pre-wrap");
+    expect(full).not.toHaveClass("line-clamp-4");
+    expect(screen.getByTestId("search").textContent).toBe("?category=order&page=2&id=7");
+    await waitFor(() => expect(mocks.patch).toHaveBeenCalledWith("notifications/inbox/7/read", { read: true }));
+    // Ro'yxatdagi qator ishlatiladi — alohida so'rov ketmaydi.
+    expect(mocks.get).not.toHaveBeenCalledWith("notifications/inbox/7");
+
+    await userEvent.click(within(detail).getByRole("link", { name: "Buyurtmani ochish" }));
+    await waitFor(() => expect(screen.getByTestId("path").textContent).toBe("/orders/7"));
   });
 
-  it("2026-12-19 FE-8: yaroqsiz havola (tashqi yoki nisbiy) — qator havola emas, faqat o'qildi", async () => {
+  it("havolasiz xabar ham ochiladi; «Yopish» — `?id=` olinadi, filtr va sahifa qoladi", async () => {
+    listItems = [note(5, { category: "system", title: "Texnik ishlar", body: "Bugun 23:00–23:30 tizim ishlamaydi." })];
+    open("/inbox?page=2");
+    await userEvent.click(await screen.findByRole("button", { name: /Texnik ishlar/ }));
+    const detail = await screen.findByRole("dialog", { name: "Texnik ishlar" });
+    expect(detail).toHaveTextContent("Bugun 23:00–23:30 tizim ishlamaydi.");
+    expect(within(detail).queryByRole("link")).not.toBeInTheDocument();
+
+    const closeButtons = within(detail).getAllByRole("button", { name: "Yopish" });
+    await userEvent.click(closeButtons[closeButtons.length - 1]);
+    await waitFor(() => expect(screen.getByTestId("search").textContent).toBe("?page=2"));
+    expect(screen.getByTestId("path").textContent).toBe("/inbox");
+  });
+
+  it("`/inbox?id=` havolasi (qator joriy sahifada yo'q) — oyna xabarni `GET inbox/:id` bilan o'zi oladi", async () => {
+    const base = mocks.get.getMockImplementation()!;
+    mocks.get.mockImplementation((url: string, ...rest: unknown[]) =>
+      url === "notifications/inbox/77"
+        ? Promise.resolve({
+            data: {
+              data: note(77, { category: "finance", title: "Maosh to'landi", body: "1 200 000 so'm kartaga o'tkazildi.", is_read: true }),
+            },
+          })
+        : base(url, ...rest),
+    );
+    open("/inbox?id=77");
+    const detail = await screen.findByRole("dialog", { name: "Maosh to'landi" });
+    expect(detail).toHaveTextContent("1 200 000 so'm kartaga o'tkazildi.");
+    expect(mocks.get).toHaveBeenCalledWith("notifications/inbox/77");
+    // Allaqachon o'qilgan — qayta yozilmaydi.
+    expect(mocks.patch).not.toHaveBeenCalled();
+  });
+
+  it("`?id=` dagi xabar o'chirilgan (404) — «Bildirishnoma topilmadi»", async () => {
+    const base = mocks.get.getMockImplementation()!;
+    mocks.get.mockImplementation((url: string, ...rest: unknown[]) =>
+      url === "notifications/inbox/404"
+        ? Promise.reject(Object.assign(new Error("404"), { response: { status: 404 } }))
+        : base(url, ...rest),
+    );
+    open("/inbox?id=404");
+    const detail = await screen.findByRole("dialog", { name: "Bildirishnoma" });
+    expect(await within(detail).findByText("Bildirishnoma topilmadi")).toBeInTheDocument();
+    expect(mocks.get.mock.calls.filter(([url]) => url === "notifications/inbox/404")).toHaveLength(1);
+  });
+
+  it("noto'g'ri `?id=` (yo'l belgilari) — oyna ochilmaydi, serverga so'rov ketmaydi", async () => {
+    open(`/inbox?id=${encodeURIComponent("../read-all")}`);
+    await screen.findByText("Xabar 1");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(mocks.get.mock.calls.some(([url]) => String(url).includes("read-all"))).toBe(false);
+  });
+
+  it("2026-12-19 FE-8: yaroqsiz havola (tashqi yoki nisbiy) — oynada o'tish tugmasi yo'q, faqat matn", async () => {
     listItems = [
       note(21, { link: "https://evil.example/x", title: "Tashqi havola" }),
       note(22, { link: "orders/1", title: "Nisbiy havola" }),
     ];
     open();
     await userEvent.click(await screen.findByRole("button", { name: /Tashqi havola/ }));
+    const detail = await screen.findByRole("dialog", { name: "Tashqi havola" });
     await waitFor(() =>
       expect(mocks.patch).toHaveBeenCalledWith("notifications/inbox/21/read", { read: true }),
     );
+    expect(within(detail).queryByRole("link")).not.toBeInTheDocument();
     expect(screen.getByTestId("path").textContent).toBe("/inbox");
     expect(screen.queryByRole("link", { name: /Nisbiy havola/ })).not.toBeInTheDocument();
   });
 
-  it("AI maslahatchi ogohlantirishi (`ai.advisor_alert`, BE-5 §9) — «Shoshilinch», server havolasi bilan ogohlantirish oynasi", async () => {
-    // Tur reyestri yo'q: qator server `link` iga o'tadi — `/ai-assistant?tab=alerts&alert=:id` (oyna `?alert=` ni o'qiydi).
+  it("AI maslahatchi ogohlantirishi (`ai.advisor_alert`, BE-5 §9) — «Shoshilinch», oynadan server havolasi bilan ogohlantirish oynasiga", async () => {
+    // Tur reyestri yo'q: oyna server `link` iga o'tadi — `/ai-assistant?tab=alerts&alert=:id` (oyna `?alert=` ni o'qiydi).
     listItems = [
       note(9, {
         type: "ai.advisor_alert",
@@ -367,9 +431,12 @@ describe("Inbox qatori — amallar", () => {
       }),
     ];
     open();
-    const row = await screen.findByRole("link", { name: /Jiddiy ogohlantirish · Chekda farq bor/ });
+    const row = await screen.findByRole("button", { name: /Jiddiy ogohlantirish · Chekda farq bor/ });
     expect(within(row).getByText("Shoshilinch")).toBeInTheDocument();
     await userEvent.click(row);
+    const detail = await screen.findByRole("dialog", { name: "Jiddiy ogohlantirish · Chekda farq bor" });
+    expect(within(detail).getByText("Shoshilinch")).toBeInTheDocument();
+    await userEvent.click(within(detail).getByRole("link", { name: "Sahifani ochish" }));
     await waitFor(() => expect(screen.getByTestId("path").textContent).toBe("/ai-assistant"));
     expect(screen.getByTestId("search").textContent).toBe("?tab=alerts&alert=1045");
     expect(mocks.patch).toHaveBeenCalledWith("notifications/inbox/9/read", { read: true });

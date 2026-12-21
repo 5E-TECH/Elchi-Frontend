@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "../../../shared/config/queryKeys";
 import { unreadCountPollInterval } from "../../../shared/lib/realtime";
-import { getInbox, getInboxCounts, getInboxUnread } from "./inboxApi";
-import type { InboxListParams, InboxUnread } from "../model/types";
+import { getInbox, getInboxCounts, getInboxNotification, getInboxUnread } from "./inboxApi";
+import type { InboxListParams, InboxNotification, InboxUnread } from "../model/types";
+import { getErrorStatus } from "../../../shared/lib/errorKind";
 import { silentErrorMeta, type SilentErrorOption } from "../../../shared/lib/queryErrorEvents";
 
 export const useInboxList = (
@@ -15,6 +16,20 @@ export const useInboxList = (
     enabled,
     staleTime: 15_000,
     ...silentErrorMeta(options),
+  });
+
+/**
+ * Bitta bildirishnoma — tafsilot oynasi (`/inbox?id=`) qatori ro'yxatda bo'lmasa (havola, yangilangan sahifa).
+ * Xato oynaning o'zida (topilmadi / «Qayta urinish») — global xabar chiqmaydi; 404 qayta so'ralmaydi.
+ */
+export const useInboxNotification = (id: string | null, { enabled = true }: { enabled?: boolean } = {}) =>
+  useQuery<InboxNotification>({
+    queryKey: queryKeys.notificationsInbox.detail(id ?? ""),
+    queryFn: () => getInboxNotification(id as string),
+    enabled: enabled && Boolean(id),
+    staleTime: 15_000,
+    retry: (failureCount, error) => getErrorStatus(error) !== 404 && failureCount < 2,
+    meta: { silentError: true },
   });
 
 /** Kategoriya chiplari sanog'i — xato bo'lsa chiplar sanoqsiz qoladi. */

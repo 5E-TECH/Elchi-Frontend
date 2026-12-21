@@ -69,6 +69,18 @@
     "importantUnread": "Unread important: {{count}}",
     "importantShow": "Show"
   },
+  "detail": {
+    "close": "Close",
+    "fallbackTitle": "Notification",
+    "openOrder": "Open order",
+    "openLink": "Open page",
+    "noBody": "No additional text.",
+    "loading": "Loading notification",
+    "notFoundTitle": "Notification not found",
+    "notFoundText": "It was deleted or isn't addressed to you.",
+    "errorTitle": "Couldn't load the notification",
+    "errorText": "Check your internet connection and try again."
+  },
   "dispatch": {
     "pageDescription": "Notification to users of the system and to customers",
     "formLabel": "Send message form",

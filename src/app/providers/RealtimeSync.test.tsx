@@ -164,6 +164,18 @@ describe("RealtimeSync — jonli bildirishnomalar (uRkw6lk0)", () => {
     expect(markReadRequest).toHaveBeenCalledWith("notifications/inbox/n-77/read", { read: true });
   });
 
+  it("2026-12-21: havolasiz xabarda «Ochish» — qutidagi tafsilot oynasi (`/inbox?id=`), shunchaki quti emas", async () => {
+    const user = userEvent.setup();
+    renderSync();
+    await waitFor(() => expect(socketMock.state.sockets).toHaveLength(1));
+    act(() =>
+      lastSocket().fire("notification:new", { id: "91", title: "Texnik ishlar", body: "Bugun 23:00 da", category: "system", link: null }),
+    );
+    expect(await screen.findByText("Texnik ishlar")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Ochish" }));
+    expect(await screen.findByText("inbox-sahifasi ?id=91")).toBeInTheDocument();
+  });
+
   describe("2026-12-20: muhimlik va push bilan takror", () => {
     const NOTE = { id: "p-1", title: "To'lov keldi", body: "Baraka Shop", category: "finance", link: "/inbox" };
     const openToasts = () => toastStore.getSnapshot().filter((toast) => !toast.closing);

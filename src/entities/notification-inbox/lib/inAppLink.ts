@@ -16,3 +16,13 @@ export function toInAppLink<T>(link: string | null | undefined, fallback: T): st
 export function toInAppLink(link: string | null | undefined, fallback: unknown = "/inbox") {
   return isInAppLink(link) ? link : fallback;
 }
+
+/**
+ * `?id=` qiymati — xavfsiz belgilar (`/`, `?`, bo'shliq yo'q), 64 tagacha. Backend id'si raqam; boshqasiga u 400/404
+ * qaytaradi va oyna «topilmadi»/xato holatini ko'rsatadi.
+ */
+export const isInboxNotificationId = (value: string | null | undefined): value is string =>
+  typeof value === "string" && /^[\w-]{1,64}$/.test(value);
+
+/** Qutidagi tafsilot oynasi: `/inbox?id=<id>` — havolasiz xabar ham to'liq o'qiladi. */
+export const inboxDetailLink = (id: string) => `/inbox?id=${encodeURIComponent(id)}`;

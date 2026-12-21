@@ -1,15 +1,18 @@
 // dizayn-v2: common-inbox, superadmin-notifications-inbox, courier-inbox-list
-import { useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { BellOff, ListFilter, ListX, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
+  isInboxNotificationId,
   NOTIFICATION_CATEGORIES,
   useInboxCounts,
   useInboxList,
   type InboxCounts,
   type InboxListResult,
+  type InboxNotification,
   type NotificationCategory,
 } from "../../../entities/notification-inbox";
+import { NotificationDetailDialog } from "../../../features/notification-inbox";
 import { useSearchParams } from "../../../shared/lib/useSearchParams";
 import { cx } from "../../../shared/lib/cx";
 import { formatNumberLocalized } from "../../../shared/lib/formatMoney";
@@ -110,6 +113,11 @@ const CategoryChips = ({
  * orqaga qaytganda o'sha sahifa; har filtr o'zgarishida 1 ga qaytadi. (FE-9) Sahifa diapazondan chiqsa (oxirgi
  * qator o'chirilgan yoki o'qilgan) — mavjud oxirgi sahifaga. Chip sanoqlari `GET inbox/counts` dan; (FE-19) tab
  * sonlari tanlangan kategoriyaga mos. Kelmasa chipda raqam UMUMAN chiqmaydi.
+ *
+ * (2026-12-21, ega: «notificationni bossam ochilmayapti») Qator bosilsa — to'liq matn oynasi `NotificationDetailDialog`,
+ * ochiq xabar URL'da `?id=<id>` (`/notifications/sent` dagi tafsilot oynasi kabi, `replace` — filtr va sahifa
+ * saqlanadi): sahifa yangilansa ham, qo'ng'iroqcha/toastdan havola bilan kelinsa ham ochiladi. Qator joriy sahifada
+ * bo'lmasa — oyna uni `GET inbox/:id` bilan o'zi oladi.
  */
 const NotificationInboxList = () => {
   const { t } = useTranslation(["notifications", "ui"]);
@@ -122,6 +130,8 @@ const NotificationInboxList = () => {
   const rawCategory = searchParams.get("category");
   const category = isCategory(rawCategory) ? rawCategory : undefined;
   const important = searchParams.get("important") === "1";
+  const rawOpenId = searchParams.get("id");
+  const openId = isInboxNotificationId(rawOpenId) ? rawOpenId : null;
   const rawPage = Number(searchParams.get("page"));
   const page = Number.isInteger(rawPage) && rawPage > 1 ? rawPage : 1;
   const activeFilters = Number(Boolean(category)) + Number(important);
@@ -179,6 +189,23 @@ const NotificationInboxList = () => {
       );
     }
   }, [lastPage, outOfRange, setSearchParams]);
+
+  /** Tafsilot oynasi: `?id=` (yopilsa olib tashlanadi); filtr va sahifa o'zgarmaydi. */
+  const setOpenId = useCallback(
+    (id: string | null) =>
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (id) next.set("id", id);
+          else next.delete("id");
+          return next;
+        },
+        { replace: true },
+      ),
+    [setSearchParams],
+  );
+  const openNotification = useCallback((row: InboxNotification) => setOpenId(row.id), [setOpenId]);
+  const openRow = openId ? (listData?.items.find((row) => row.id === openId) ?? null) : null;
 
   /** URL filtrini yangilaydi va sahifani 1 ga qaytaradi. */
   const setFilter = (key: "unread" | "category" | "important", value: string | null) => {
@@ -342,12 +369,14 @@ const NotificationInboxList = () => {
           <ul className={cx("m-0 list-none p-0", isRefetching && "opacity-60")}>
             {data.items.map((notification) => (
               <li key={notification.id} className="border-b border-border last:border-b-0">
-                <NotificationInboxItem notification={notification} />
+                <NotificationInboxItem notification={notification} onOpen={openNotification} />
               </li>
             ))}
           </ul>
         )}
       </QueryBoundary>
+
+      <NotificationDetailDialog notificationId={openId} notification={openRow} onClose={() => setOpenId(null)} />
 
       <Dialog
         open={sheetOpen}

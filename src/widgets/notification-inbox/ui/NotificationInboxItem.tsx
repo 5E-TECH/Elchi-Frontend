@@ -1,26 +1,11 @@
 // dizayn-v2: common-inbox, superadmin-notifications-inbox, courier-inbox-list
 import { memo } from "react";
-import {
-  Bell,
-  Building2,
-  Check,
-  Mail,
-  MailOpen,
-  Server,
-  ShoppingBag,
-  Trash2,
-  Truck,
-  User,
-  Wallet,
-  type LucideIcon,
-} from "lucide-react";
+import { Bell, Check, Mail, MailOpen, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
 import {
   isImportantPriority,
-  toInAppLink,
+  NOTIFICATION_CATEGORY_ICON,
   type InboxNotification,
-  type NotificationCategory,
 } from "../../../entities/notification-inbox";
 import { useDeleteInboxNotification, useMarkInboxRead } from "../../../features/notification-inbox";
 import { cx } from "../../../shared/lib/cx";
@@ -37,17 +22,8 @@ type NotificationInboxItemProps = {
    * sana o'rnida "hozir". Shu sabab soxta `id` hech qayerga ketmaydi.
    */
   preview?: boolean;
-};
-
-/** Kategoriya ikonkasi — yuqori paneldagi qo'ng'iroqcha ro'yxati (`NotificationsMenu`) bilan bir xil. */
-const CATEGORY_ICON: Record<NotificationCategory, LucideIcon> = {
-  order: ShoppingBag,
-  finance: Wallet,
-  branch: Building2,
-  logistics: Truck,
-  account: User,
-  system: Server,
-  marketing: Bell,
+  /** Qator bosildi — to'liq matn oynasi (`NotificationDetailDialog`, qutida `?id=`). */
+  onOpen?: (notification: InboxNotification) => void;
 };
 
 /** `.el-stat-icon` 36 px — neytral. Oldindan ko'rishda `sunken` ustida — `surface` fon (maket `notifications-send`). */
@@ -60,17 +36,19 @@ const STAT_ICON =
  * warning = high), matn, «<Kategoriya> · <vaqt>»; o'ngda «O'qilgan deb belgilash» (faqat o'qilmaganda, desktop)
  * va «…» menyusi («O'qilgan/O'qilmagan deb belgilash», «O'chirish» — tasdiq bilan).
  *
- * Xulq (avvalgidek): qator bosilsa — o'qilgan (best-effort) va havolaga o'tish; o'chirish `useConfirm`
- * (xato oynaning o'zida); `preview` — amallarsiz va bosilmaydigan karta (`/notifications/send`).
+ * Xulq: qator bosilsa — to'liq matn oynasi (`onOpen`; ega 2026-12-21 «bossam ochilmayapti»: avval havolasiz xabar faqat
+ * «o'qildi» bo'lardi, matn 4 qatorda kesilardi); oyna xabarni o'qilgan deb belgilaydi va havolasi bo'lsa «Buyurtmani
+ * ochish» / «Sahifani ochish» beradi. O'chirish `useConfirm` (xato oynaning o'zida); `preview` — amallarsiz va
+ * bosilmaydigan karta (`/notifications/send`).
  */
-const NotificationInboxItem = ({ notification, preview = false }: NotificationInboxItemProps) => {
+const NotificationInboxItem = ({ notification, preview = false, onOpen }: NotificationInboxItemProps) => {
   const { t } = useTranslation("notifications");
   const markRead = useMarkInboxRead();
   const deleteNotification = useDeleteInboxNotification();
   const confirm = useConfirm();
 
   const isUnread = !notification.is_read;
-  const Icon = CATEGORY_ICON[notification.category] ?? Bell;
+  const Icon = NOTIFICATION_CATEGORY_ICON[notification.category] ?? Bell;
   const important = isImportantPriority(notification.priority);
 
   const handleToggleRead = async () => {
@@ -94,17 +72,6 @@ const NotificationInboxItem = ({ notification, preview = false }: NotificationIn
       onConfirm: () => deleteNotification.mutateAsync(notification.id),
     });
     if (ok) notify.success(t("deleteSuccess"));
-  };
-
-  // (FE-8) Havola qo'ng'iroqcha bilan bir xil qoida bilan tekshiriladi; bor bo'lsa — haqiqiy `<a>`
-  // (yangi tabda ochsa bo'ladi), yo'q yoki yaroqsiz bo'lsa — faqat «o'qildi».
-  const link = toInAppLink(notification.link, null);
-  const handleOpen = () => {
-    if (isUnread) {
-      // Best-effort: opening a notification marks it read, but navigation
-      // should not be blocked if that write fails.
-      markRead.mutate({ id: notification.id, read: true });
-    }
   };
 
   const content = (
@@ -162,22 +129,14 @@ const NotificationInboxItem = ({ notification, preview = false }: NotificationIn
       <span aria-hidden="true" className={cx(STAT_ICON, "bg-sunken max-md:hidden")}>
         <Icon size={20} />
       </span>
-      {link ? (
-        <Link
-          to={link}
-          onClick={handleOpen}
-          className="flex min-w-0 flex-1 flex-col gap-1 rounded-md text-left text-text no-underline"
-        >
-          {content}
-        </Link>
-      ) : (
-        <Pressable
-          onClick={handleOpen}
-          className="flex min-w-0 flex-1 flex-col gap-1 rounded-md text-left"
-        >
-          {content}
-        </Pressable>
-      )}
+      {/* Havola (FE-8 qoidasi) oynaning o'zida — «Buyurtmani ochish» / «Sahifani ochish». */}
+      <Pressable
+        aria-haspopup="dialog"
+        onClick={() => onOpen?.(notification)}
+        className="flex min-w-0 flex-1 flex-col gap-1 rounded-md text-left"
+      >
+        {content}
+      </Pressable>
       <div className="flex flex-none items-center gap-1">
         {isUnread ? (
           <IconButton

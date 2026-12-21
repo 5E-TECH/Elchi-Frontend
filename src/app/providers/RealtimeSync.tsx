@@ -6,7 +6,7 @@ import { useNavigate } from "react-router-dom";
 import type { Socket } from "socket.io-client";
 import type { RootState } from "../config/store";
 import { isImportantPriority, type InboxNotification } from "../../entities/notification-inbox/model/types";
-import { toInAppLink } from "../../entities/notification-inbox/lib/inAppLink";
+import { inboxDetailLink, toInAppLink } from "../../entities/notification-inbox/lib/inAppLink";
 import { markNotificationShown, wasNotificationShown } from "../../entities/notification-inbox/lib/shownToasts";
 import { useMarkInboxRead } from "../../features/notification-inbox/api/useInboxMutations";
 import { queryKeys } from "../../shared/config/queryKeys";
@@ -219,7 +219,8 @@ const RealtimeSync = () => {
           notify[tone](row.title as string, {
             id: `elchi-push-${row.id}`,
             description: [category, row.body?.trim()].filter(Boolean).join(" · ") || undefined,
-            action: { label: t("push.toastOpen"), onClick: () => open(row, toInAppLink(row.link)) },
+            // Havolasiz xabar — qutidagi tafsilot oynasi (`/inbox?id=`, 2026-12-21), shunchaki quti emas.
+            action: { label: t("push.toastOpen"), onClick: () => open(row, toInAppLink(row.link, inboxDetailLink(row.id as string))) },
           });
         }
         batch.forEach(markNotificationShown);

@@ -69,6 +69,18 @@
     "importantUnread": "{{count}} ta muhim xabar o'qilmagan",
     "importantShow": "Ko'rish"
   },
+  "detail": {
+    "close": "Yopish",
+    "fallbackTitle": "Bildirishnoma",
+    "openOrder": "Buyurtmani ochish",
+    "openLink": "Sahifani ochish",
+    "noBody": "Qo'shimcha matn yo'q.",
+    "loading": "Bildirishnoma yuklanmoqda",
+    "notFoundTitle": "Bildirishnoma topilmadi",
+    "notFoundText": "U o'chirilgan yoki sizga tegishli emas.",
+    "errorTitle": "Bildirishnomani yuklab bo'lmadi",
+    "errorText": "Internet aloqasini tekshirib, qayta urinib ko'ring."
+  },
   "dispatch": {
     "pageDescription": "Tizim ichidagi foydalanuvchilarga va mijozlarga bildirishnoma",
     "formLabel": "Xabar yuborish formasi",
