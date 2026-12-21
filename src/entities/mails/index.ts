@@ -1383,8 +1383,11 @@ export type HqQuickReceiveOrder = {
 export type HqQuickReceiveResult = {
   orderId: string;
   result: "received" | "already_received";
-  source: "branch" | "post" | null;
+  /** Ega 2026-12-21: `courier` — kuryer qo'lidagi bekor to'g'ridan-to'g'ri olindi. */
+  source: "branch" | "courier" | "post" | null;
   fromBranchName: string | null;
+  /** Faqat `source: "courier"` — kuryer ismi (backend topa olmasa — null). */
+  fromCourierName: string | null;
   postId: string | null;
   postClosed: boolean | null;
   order: HqQuickReceiveOrder | null;
@@ -1400,12 +1403,13 @@ const nameOf = (value: unknown) => textOf(recordOf(value)?.name);
 export const toHqQuickReceiveResult = (payload: unknown): HqQuickReceiveResult => {
   const data = recordOf(recordOf(payload)?.data) ?? {};
   const order = recordOf(data.order);
-  const source = data.source === "branch" || data.source === "post" ? data.source : null;
+  const source = data.source === "branch" || data.source === "courier" || data.source === "post" ? data.source : null;
   return {
     orderId: textOf(data.order_id) ?? textOf(order?.id) ?? "",
     result: data.result === "already_received" ? "already_received" : "received",
     source,
     fromBranchName: nameOf(data.from_branch),
+    fromCourierName: source === "courier" ? nameOf(data.from_courier) : null,
     postId: textOf(data.post_id),
     postClosed: typeof data.post_closed === "boolean" ? data.post_closed : null,
     order: order
