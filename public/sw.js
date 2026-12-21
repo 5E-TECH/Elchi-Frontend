@@ -1,4 +1,4 @@
-const SW_VERSION = "2026-12-21.1";
+const SW_VERSION = "2026-12-21.2";
 
 /*
  * Elchi Web Push Service Worker (QgqO0CdZ, davC9QOX).
@@ -79,7 +79,9 @@ self.addEventListener("push", (event) => {
         // `tag` siz `renotify` — brauzer xatosi.
         renotify: Boolean(payload.tag) && (isImportant(payload) || payload.type === DAILY_DIGEST_TYPE),
         icon: "/icon-192.png",
-        badge: "/favicon-48.png",
+        // Android holat satridagi kichik belgi faqat shaffoflikdan chiziladi: rangli to'liq kvadrat (favicon)
+        // oq to'rtburchak bo'lib qoladi. Shuning uchun alohida oq belgi, foni shaffof.
+        badge: "/push-badge-96.png",
         data: { link: payload.link || DEFAULT_LINK, id: payload.id, priority: payload.priority },
       });
     }),

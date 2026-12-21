@@ -90,7 +90,7 @@ describe("public/sw.js", () => {
       tag: "notification-7",
       renotify: false,
       icon: "/icon-192.png",
-      badge: "/favicon-48.png",
+      badge: "/push-badge-96.png",
       data: { link: "/orders/7", id: "7" },
     });
     expect(hidden.postMessage).toHaveBeenCalledWith(expect.objectContaining({ type: "elchi:push", shown: true }));

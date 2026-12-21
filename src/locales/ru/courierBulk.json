@@ -176,5 +176,10 @@
   "cancelOnlyDescription": "Будут отменены заказы: {{count}}. Остальные не изменятся — закройте их позже через «Завершить день».",
   "cancelOnlyAction": "Отменить",
   "cancelOnlyNothing": "Нет заказов, отмеченных к отмене.",
+  "cancelOnlySuccessTitle": "Отмены выполнены",
+  "cancelOnlySuccessDescription_one": "{{count}} заказ отменён.",
+  "cancelOnlySuccessDescription_few": "{{count}} заказа отменены.",
+  "cancelOnlySuccessDescription_many": "{{count}} заказов отменены.",
+  "cancelOnlySuccessDescription_other": "{{count}} заказа отменены.",
   "finalizeProgress": "Выполняется: {{done}} / {{total}}"
 }

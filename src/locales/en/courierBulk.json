@@ -185,5 +185,8 @@
   "cancelOnlyDescription_other": "{{count}} orders will be cancelled. The rest stay unchanged — close them later with «Finish the day».",
   "cancelOnlyAction": "Cancel orders",
   "cancelOnlyNothing": "No orders are marked for cancellation.",
+  "cancelOnlySuccessTitle": "Cancellations done",
+  "cancelOnlySuccessDescription_one": "{{count}} order was cancelled.",
+  "cancelOnlySuccessDescription_other": "{{count}} orders were cancelled.",
   "finalizeProgress": "In progress: {{done}} / {{total}}"
 }
