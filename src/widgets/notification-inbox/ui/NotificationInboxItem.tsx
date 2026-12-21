@@ -1,13 +1,13 @@
 // dizayn-v2: common-inbox, superadmin-notifications-inbox, courier-inbox-list
 import { memo } from "react";
-import { Check, Mail, MailOpen, Trash2 } from "lucide-react";
+import { Bell, Check, Mail, MailOpen, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import {
   INBOX_LIST_ORIGIN,
   inboxDetailPath,
   isImportantPriority,
-  notificationCategoryIcon,
+  NOTIFICATION_CATEGORY_ICON,
   type InboxNotification,
 } from "../../../entities/notification-inbox";
 import { useDeleteInboxNotification, useMarkInboxRead } from "../../../features/notification-inbox";
@@ -50,7 +50,7 @@ const NotificationInboxItem = ({ notification, preview = false, listSearch = "" 
   const confirm = useConfirm();
 
   const isUnread = !notification.is_read;
-  const Icon = notificationCategoryIcon(notification.category);
+  const Icon = NOTIFICATION_CATEGORY_ICON[notification.category] ?? Bell;
   const important = isImportantPriority(notification.priority);
 
   const handleToggleRead = async () => {

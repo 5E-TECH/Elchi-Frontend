@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router-dom";
 import { useImportantUnreadCount, useInboxList, useUnreadCount } from "../../../entities/notification-inbox/api/useInbox";
 import { isImportantPriority, type InboxNotification } from "../../../entities/notification-inbox/model/types";
-import { notificationCategoryIcon } from "../../../entities/notification-inbox/lib/categoryIcon";
+import { NOTIFICATION_CATEGORY_ICON } from "../../../entities/notification-inbox/lib/categoryIcon";
 import { INBOX_LIST_ORIGIN, INBOX_PATH, inboxDetailPath } from "../../../entities/notification-inbox/lib/inboxDetail";
 import { useMarkAllInboxRead } from "../../../features/notification-inbox/api/useInboxMutations";
 import { cx } from "../../../shared/lib/cx";
@@ -61,7 +61,7 @@ const NotificationRow = ({
   const { t } = useTranslation(["ui", "notifications"]);
   const { pathname, search } = useLocation();
   const unread = !notification.is_read;
-  const Icon = notificationCategoryIcon(notification.category);
+  const Icon = NOTIFICATION_CATEGORY_ICON[notification.category] ?? Bell;
   const important = isImportantPriority(notification.priority);
   // Quti ro'yxatida turib ochilsa — filtrlar saqlanadi, yopilganda ro'yxatga «Orqaga» bilan qaytadi.
   const onInboxList = pathname === INBOX_PATH;
