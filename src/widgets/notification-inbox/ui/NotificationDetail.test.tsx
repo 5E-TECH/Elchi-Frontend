@@ -136,14 +136,17 @@ describe("Bildirishnoma tafsiloti — o'qish", () => {
     expect(mocks.patch).toHaveBeenCalledTimes(1);
   });
 
-  it("muhim xabar ochilganda sanoqlar server javobini kutmasdan kamayadi", async () => {
+  it("muhim xabar ochilganda sanoqlar server javobini kutmasdan kamayadi; «O'qilmagan deb belgilash» shu paytda aylanmaydi", async () => {
     mocks.patch.mockReturnValue(new Promise(() => undefined));
     const { queryClient } = open("/inbox/7");
     queryClient.setQueryData(queryKeys.notificationsInbox.unreadCount, { unread: 4, important_unread: 2 });
-    await screen.findByRole("dialog", { name: "Xabar 7" });
+    const dialog = await screen.findByRole("dialog", { name: "Xabar 7" });
     await waitFor(() =>
       expect(queryClient.getQueryData(queryKeys.notificationsInbox.unreadCount)).toEqual({ unread: 3, important_unread: 1 }),
     );
+    // Avtomatik «o'qildi» so'rovi hali javobsiz — lekin bu tugmaning o'z amali emas.
+    const unread = await within(dialog).findByRole("button", { name: "O'qilmagan deb belgilash" });
+    expect(unread).not.toHaveAttribute("aria-busy");
   });
 
   it("allaqachon o'qilgan xabar — qayta yozilmaydi; «Shu turdagi 3 ta hodisa birlashtirildi»", async () => {

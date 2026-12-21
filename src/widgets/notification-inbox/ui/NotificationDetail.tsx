@@ -51,16 +51,14 @@ type DetailState =
 
 /** O'qish holati: o'qilmagan bo'lsa — ochilishi bilan o'qilgan (bir marta; «O'qilmagan deb belgilash» qaytarsa — qayta emas). */
 const useMarkReadOnOpen = (row: InboxNotification | null) => {
-  const markRead = useMarkInboxRead();
+  const { mutate } = useMarkInboxRead();
   const handledRef = useRef<string | null>(null);
-  const { mutate } = markRead;
   useEffect(() => {
     if (!row || handledRef.current === row.id) return;
     handledRef.current = row.id;
     // Best-effort: o'qilganlik yozilmasa ham xabar ko'rinib turadi (keyingi ochilishda yana urinadi).
     if (!row.is_read) mutate({ id: row.id, read: true, priority: row.priority });
   }, [mutate, row]);
-  return markRead;
 };
 
 const DetailBody = ({ state }: { state: DetailState }) => {
@@ -123,7 +121,7 @@ const DetailMeta = ({ row }: { row: InboxNotification }) => {
  * xabarni ochadi: to'liq matn (kesilmaydi), kategoriya, muhimlik, aniq vaqt, birlashtirilgan hodisalar soni. Havolaga
  * o'tish — asosiy tugma («Buyurtmani ochish», «Kassani ochish» …), havola yaroqli bo'lsagina.
  *
- * Kompyuterda — quti ustida oyna (`Dialog lg`, ro'yxat orqada joyida turadi); telefonda — to'liq ekran, tepada «←».
+ * Kompyuterda — quti ustida oyna (`Dialog xl`, ro'yxat orqada joyida turadi); telefonda — to'liq ekran, tepada «←».
  * Ochilishi bilan o'qilgan (`useMarkInboxRead`, muhimlik bilan — sanoqlar darhol kamayadi). Ma'lumot ro'yxat keshidan
  * (darhol) yoki `GET notifications/inbox/:id` dan; topilmasa (o'chirilgan) — «Bu bildirishnoma topilmadi».
  */
@@ -132,7 +130,9 @@ const NotificationDetail = ({ id, open, onClose, onExited }: NotificationDetailP
   const isPhone = useIsPhone();
   const query = useInboxNotification(id ?? "");
   const row = query.data ?? null;
-  const markRead = useMarkReadOnOpen(open ? row : null);
+  useMarkReadOnOpen(open ? row : null);
+  // Alohida nusxa: ochilishdagi avtomatik «o'qildi» so'rovi «O'qilmagan deb belgilash» tugmasida aylanmasin.
+  const markUnread = useMarkInboxRead();
   const deleteNotification = useDeleteInboxNotification();
   const confirm = useConfirm();
 
@@ -156,7 +156,7 @@ const NotificationDetail = ({ id, open, onClose, onExited }: NotificationDetailP
   const handleMarkUnread = async () => {
     if (!row) return;
     try {
-      await markRead.mutateAsync({ id: row.id, read: false, priority: row.priority });
+      await markUnread.mutateAsync({ id: row.id, read: false, priority: row.priority });
       notify.success(t("detail.markedUnread"));
       onClose();
     } catch {
@@ -195,7 +195,7 @@ const NotificationDetail = ({ id, open, onClose, onExited }: NotificationDetailP
   );
   // Ochilishi bilan o'qilgan bo'ladi — shu sabab «O'qilmagan deb belgilash» (keyinroq qaytib ko'rish uchun).
   const unreadButton = row?.is_read ? (
-    <Button variant="secondary" leftIcon={Mail} loading={markRead.isPending} onClick={() => void handleMarkUnread()}>
+    <Button variant="secondary" leftIcon={Mail} loading={markUnread.isPending} onClick={() => void handleMarkUnread()}>
       {t("markUnread")}
     </Button>
   ) : null;
@@ -237,7 +237,7 @@ const NotificationDetail = ({ id, open, onClose, onExited }: NotificationDetailP
       open={open}
       onClose={onClose}
       onExited={onExited}
-      size="lg"
+      size="xl"
       icon={Icon}
       title={title}
       description={row ? <DetailMeta row={row} /> : undefined}
