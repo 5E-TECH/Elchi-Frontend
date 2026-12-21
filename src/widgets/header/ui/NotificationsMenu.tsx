@@ -1,30 +1,14 @@
 // dizayn-v2: shell
 import { memo, useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import {
-  ArrowRight,
-  Bell,
-  BellOff,
-  Building2,
-  CheckCheck,
-  ShoppingBag,
-  Server,
-  Truck,
-  User,
-  Wallet,
-  X,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowRight, Bell, BellOff, CheckCheck, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useImportantUnreadCount, useInboxList, useUnreadCount } from "../../../entities/notification-inbox/api/useInbox";
-import {
-  isImportantPriority,
-  type InboxNotification,
-  type NotificationCategory,
-} from "../../../entities/notification-inbox/model/types";
-import { toInAppLink } from "../../../entities/notification-inbox/lib/inAppLink";
-import { useMarkAllInboxRead, useMarkInboxRead } from "../../../features/notification-inbox/api/useInboxMutations";
+import { isImportantPriority, type InboxNotification } from "../../../entities/notification-inbox/model/types";
+import { NOTIFICATION_CATEGORY_ICON } from "../../../entities/notification-inbox/lib/categoryIcon";
+import { INBOX_PATH, inboxDetailTarget } from "../../../entities/notification-inbox/lib/inboxDetail";
+import { useMarkAllInboxRead } from "../../../features/notification-inbox/api/useInboxMutations";
 import { cx } from "../../../shared/lib/cx";
 import { formatDateTimeLocalized } from "../../../shared/lib/formatDateTime";
 import { notify } from "../../../shared/lib/notify";
@@ -38,33 +22,26 @@ import { SKELETON, STAT_ICON } from "./styles";
  * QO'NG'IROQCHA (maket `common-bell-dropdown`, taxta `tizim-states-navigation` → «Qo'ng'iroqcha»).
  *
  *   - tugma: `.el-iconbtn` + o'qilmaganlar soni (`.el-dotcount`, 0 da chiqmaydi, 99 dan ko'p — «99+»);
- *   - ≥ 768: tugma ostida panel (`.el-popover`, 420px): sarlavha + «Barchasini o'qilgan deb belgilash»,
- *     so'nggi 5 ta bildirishnoma, pastda «Barchasini ko'rish» → `/inbox`;
- *   - o'qilmagan MUHIM xabar bo'lsa (2026-12-20: muhimi ko'p xabar orasida yo'qolmasin) — ro'yxat tepasida
- *     «Muhim» guruhi (3 tagacha), ostida so'nggilari takrorsiz. Muhimlar soni serverdan kelmasa — guruhsiz;
- *   - so'nggi beshtani jim yoziladigan (darhol o'qilgan) buyurtma holatlari egallagan bo'lsa — o'qilmaganlari ulardan
- *     oldin turadi: tugmadagi son aytgan xabar panelda ham ko'rinsin;
+ *   - ≥ 768: tugma ostida panel (`.el-popover`, 420px): sarlavha + «Barchasini o'qilgan deb belgilash» (o'qilmagan
+ *     bo'lsagina), ro'yxat, pastda «Barchasini ko'rish» → `/inbox`;
  *   - < 768: pastdan chiquvchi varaqa (`.el-sheet`), o'sha tarkib, yopish tugmasi bilan.
- * Bildirishnoma bosilsa — o'qilgan deb belgilanadi va uning havolasiga o'tiladi (havola yo'q bo'lsa `/inbox`).
+ *
+ * (2026-12-21, ega: «yangi va eskilari aralash, yangisini bossa boshqa joyga o'tib ketadi») Ro'yxat ikki bo'lim:
+ *   - «Yangi» — o'qilmaganlar: avval MUHIMLARI (2026-12-20: ko'p xabar orasida yo'qolmasin), keyin eng yangisi;
+ *   - «Avvalgilar» — o'qilganlar, eng yangisi tepada.
+ * Matn 2 qator. Bildirishnoma bosilsa — SHU xabar ochiladi (`/inbox/:id`: to'liq matn, o'qilgan bo'ladi, havolaga
+ * o'tish — u yerdagi tugma bilan), panel yopiladi.
  */
-
-const CATEGORY_ICON: Record<NotificationCategory, LucideIcon> = {
-  order: ShoppingBag,
-  finance: Wallet,
-  branch: Building2,
-  logistics: Truck,
-  account: User,
-  system: Server,
-  marketing: Bell,
-};
 
 /** `.el-dotcount`: qizil doira, oq 12px son (ikkala mavzuda AA). 99 dan ko'p bo'lsa kengayib chetga chiqadi. */
 const DOT_COUNT =
   "pointer-events-none absolute h-[18px] min-w-[18px] rounded-full bg-danger px-[5px] text-center text-xs " +
   "font-bold leading-[18px] text-on-solid";
 
+/** «Yangi» — 5 tagacha (muhimlari 3 tagacha, birinchi); «Avvalgilar» — yangisi bo'lsa 3, bo'lmasa 5. */
 const PREVIEW_LIMIT = 5;
 const IMPORTANT_LIMIT = 3;
+const EARLIER_WITH_NEW = 3;
 
 type PanelProps = {
   variant: "popover" | "sheet";
@@ -79,18 +56,22 @@ const NotificationRow = ({
 }: {
   notification: InboxNotification;
   sheet: boolean;
-  onOpen: (notification: InboxNotification) => void;
+  onOpen: () => void;
 }) => {
   const { t } = useTranslation(["ui", "notifications"]);
+  const location = useLocation();
   const unread = !notification.is_read;
-  const Icon = CATEGORY_ICON[notification.category] ?? Bell;
+  const Icon = NOTIFICATION_CATEGORY_ICON[notification.category] ?? Bell;
   const important = isImportantPriority(notification.priority);
+  // Quti ro'yxatida turib ochilsa — filtrlar saqlanadi, yopilganda ro'yxatga «Orqaga» bilan qaytadi.
+  const target = inboxDetailTarget(notification.id, location);
 
   return (
     <li className="flex border-b border-border last:border-b-0">
       <Link
-        to={toInAppLink(notification.link)}
-        onClick={() => onOpen(notification)}
+        to={target.to}
+        state={target.state}
+        onClick={onOpen}
         className={cx(
           // Panel `overflow-hidden`: fokus halqasi qator ichida (`!` — global `:focus-visible` qatlamsiz).
           "flex min-w-0 flex-1 items-start px-4 py-3 text-text no-underline transition-[background-color] duration-150 -outline-offset-2!",
@@ -120,10 +101,8 @@ const NotificationRow = ({
             ) : null}
           </span>
           {notification.body ? (
-            // Telefon varaqasida to'liq matn — server qator ko'chishlari (`\n`) saqlanadi; ochiladigan menyuda bir qator.
-            <span className={cx("text-[13px] text-text-muted", sheet ? "whitespace-pre-line" : "truncate")}>
-              {notification.body}
-            </span>
+            // 2 qator (server qator ko'chishlari `\n` saqlanadi) — to'liq matn tafsilotda.
+            <span className="line-clamp-2 whitespace-pre-line text-[13px] text-text-muted">{notification.body}</span>
           ) : null}
           <span className="text-xs text-text-subtle">
             {t(`notifications:category.${notification.category}`)} ·{" "}
@@ -135,44 +114,44 @@ const NotificationRow = ({
   );
 };
 
+/** Takrorsiz (birinchi uchragani qoladi). */
+const uniqueById = (rows: InboxNotification[]) =>
+  rows.filter((row, index, all) => all.findIndex((other) => other.id === row.id) === index);
+
 const NotificationsPanel = ({ variant, titleId, onClose }: PanelProps) => {
   const { t } = useTranslation(["ui", "notifications"]);
   const sheet = variant === "sheet";
-  const latest = useInboxList({ page: 1, limit: PREVIEW_LIMIT });
-  const { data, isError, isFetching, refetch } = latest;
+  // «Yangi» — o'qilmaganlar; «Avvalgilar» — o'qilganlar (alohida so'rov: aralash ro'yxatda o'qilmagan xabar
+  // jim yozilgan o'qilgan holatlar ortida qolib ketardi).
+  const unreadQuery = useInboxList({ page: 1, limit: PREVIEW_LIMIT, is_read: false });
+  const earlierQuery = useInboxList({ page: 1, limit: PREVIEW_LIMIT, is_read: true }, { silentError: true });
   const importantUnread = useImportantUnreadCount().data ?? 0;
-  // Muhimlari kelmasa panel jim o'zining eski ko'rinishida qoladi (xabar so'nggilar orasida va qutida bor).
+  // Muhimlari kelmasa «Yangi» oddiy tartibda qoladi (xabar o'qilmaganlar orasida va qutida bor).
   const importantQuery = useInboxList(
     { page: 1, limit: IMPORTANT_LIMIT, important: true, is_read: false },
     { enabled: importantUnread > 0, silentError: true },
   );
   const markAll = useMarkAllInboxRead();
-  const markRead = useMarkInboxRead();
-  const important = importantUnread > 0 ? (importantQuery.data?.items ?? []).filter((item) => !item.is_read) : [];
-  const items = data?.items ?? [];
-  const unread = data?.unread ?? items.filter((item) => !item.is_read).length;
-  // Muhimlari yuqorida sanalgan — bu yerda faqat oddiy o'qilmaganlar solishtiriladi.
-  const unreadShown = items.filter(
-    (item) => !item.is_read && !(importantUnread > 0 && isImportantPriority(item.priority)),
-  ).length;
-  const unreadHidden = unread - importantUnread > unreadShown && items.some((item) => item.is_read);
-  const unreadQuery = useInboxList(
-    { page: 1, limit: PREVIEW_LIMIT, is_read: false },
-    { enabled: unreadHidden, silentError: true },
-  );
-  // Guruh yoki qatorlar kechikib tepadan qo'shilsa ro'yxat siljib, odam boshqasini bosib qo'yardi — hammasi birga chiqadi.
-  const isLoading =
-    latest.isLoading || [importantQuery, unreadQuery].some((query) => query.isLoading && query.failureCount === 0);
-  const shownAbove = new Set(important.map((item) => item.id));
-  const recent = [...(unreadHidden ? (unreadQuery.data?.items ?? []).filter((item) => !item.is_read) : []), ...items]
-    .filter((item, index, all) => !shownAbove.has(item.id) && all.findIndex((other) => other.id === item.id) === index)
-    .slice(0, PREVIEW_LIMIT);
+  const { isError, isFetching } = unreadQuery;
+  const refetch = () => Promise.all([unreadQuery.refetch(), earlierQuery.refetch()]);
 
-  const onOpen = (notification: InboxNotification) => {
-    // Ochish o'tishni to'xtatmaydi: o'qildi belgisi yozilmasa ham sahifa ochiladi.
-    if (!notification.is_read) markRead.mutate({ id: notification.id, read: true });
-    onClose();
-  };
+  const important = importantUnread > 0 ? (importantQuery.data?.items ?? []) : [];
+  // Muhimlari birinchi (o'z tartibida), keyin qolgani eng yangisidan.
+  const fresh = uniqueById([...important, ...(unreadQuery.data?.items ?? [])])
+    .filter((item) => !item.is_read)
+    .sort((a, b) => Number(isImportantPriority(b.priority)) - Number(isImportantPriority(a.priority)))
+    .slice(0, PREVIEW_LIMIT);
+  const earlier = (earlierQuery.data?.items ?? [])
+    .filter((item) => item.is_read && !fresh.some((other) => other.id === item.id))
+    .slice(0, fresh.length > 0 ? EARLIER_WITH_NEW : PREVIEW_LIMIT);
+  const unread = unreadQuery.data?.unread ?? fresh.length;
+  // Bo'limlar kechikib tepadan qo'shilsa ro'yxat siljib, odam boshqasini bosib qo'yardi — hammasi birga chiqadi.
+  const isLoading =
+    unreadQuery.isLoading ||
+    [earlierQuery, importantQuery].some((query) => query.isLoading && query.failureCount === 0);
+
+  // Ochish — tafsilot (`/inbox/:id`) o'zi o'qilgan qiladi; panel yopiladi.
+  const onOpen = onClose;
 
   // Xato panelning o'zida (`role="alert"`) — antd statik `message` emas (3-bosqichda `notify()` keladi).
   // (2026-12-19 FE-18) Muvaffaqiyat /inbox dagi kabi toast bilan — qo'ng'iroqchada jim qolardi.
@@ -211,7 +190,7 @@ const NotificationsPanel = ({ variant, titleId, onClose }: PanelProps) => {
         </Button>
       </div>
     );
-  } else if (items.length === 0 && important.length === 0) {
+  } else if (fresh.length === 0 && earlier.length === 0) {
     list = (
       <div role="status" className="flex flex-col items-center gap-1.5 px-4 py-6 text-center">
         <span aria-hidden="true" className="inline-flex size-10 items-center justify-center rounded-full bg-sunken text-text-muted">
@@ -222,57 +201,47 @@ const NotificationsPanel = ({ variant, titleId, onClose }: PanelProps) => {
       </div>
     );
   } else {
-    const rows = (notifications: InboxNotification[]) =>
-      notifications.map((notification) => (
-        <NotificationRow key={notification.id} notification={notification} sheet={sheet} onOpen={onOpen} />
-      ));
+    const groups = [
+      { key: "new", title: t("ui:header.notifications.new"), items: fresh },
+      { key: "earlier", title: t("ui:header.notifications.earlier"), items: earlier },
+    ].filter((group) => group.items.length > 0);
     // Ro'yxat — panelning yagona aylanuvchi qismi (sarlavha va «Barchasini ko'rish» doim ko'rinadi).
-    const scroll = "flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain";
-    if (important.length === 0) {
-      list = (
-        <ul aria-label={t("ui:header.notifications.list")} className={cx("m-0 list-none p-0", scroll)}>
-          {rows(recent)}
-        </ul>
-      );
-    } else {
-      const groups = [
-        { key: "important", title: t("ui:header.notifications.important", { count: importantUnread }), items: important },
-        { key: "latest", title: t("ui:header.notifications.list"), items: recent },
-      ].filter((group) => group.items.length > 0);
-      list = (
-        <div className={scroll}>
-          {groups.map((group) => (
-            <section key={group.key} className="border-b border-border last:border-b-0">
-              <h3 id={`${titleId}-${group.key}`} className="m-0 px-4 pb-0.5 pt-3 text-xs font-semibold text-text-muted">
-                {group.title}
-              </h3>
-              <ul aria-labelledby={`${titleId}-${group.key}`} className="m-0 flex list-none flex-col p-0">
-                {rows(group.items)}
-              </ul>
-            </section>
-          ))}
-        </div>
-      );
-    }
+    list = (
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+        {groups.map((group) => (
+          <section key={group.key} className="border-b border-border last:border-b-0">
+            <h3 id={`${titleId}-${group.key}`} className="m-0 px-4 pb-0.5 pt-3 text-xs font-semibold text-text-muted">
+              {group.title}
+            </h3>
+            <ul aria-labelledby={`${titleId}-${group.key}`} className="m-0 flex list-none flex-col p-0">
+              {group.items.map((notification) => (
+                <NotificationRow key={notification.id} notification={notification} sheet={sheet} onOpen={onOpen} />
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    );
   }
 
-  const markAllButton = (
-    <Button
-      variant="link"
-      size={sheet ? "md" : "sm"}
-      leftIcon={CheckCheck}
-      disabled={unread === 0 || isLoading}
-      loading={markAll.isPending}
-      onClick={onMarkAll}
-      className={sheet ? "-ml-1" : "-ml-1 h-8"}
-    >
-      {t("notifications:markAllRead")}
-    </Button>
-  );
+  // O'qilmagan bo'lsagina (o'chirilgan tugma ma'nosiz edi).
+  const markAllButton =
+    unread > 0 && !isLoading ? (
+      <Button
+        variant="link"
+        size={sheet ? "md" : "sm"}
+        leftIcon={CheckCheck}
+        loading={markAll.isPending}
+        onClick={onMarkAll}
+        className={sheet ? "-ml-1" : "-ml-1 h-8"}
+      >
+        {t("notifications:markAllRead")}
+      </Button>
+    ) : null;
 
   const viewAll = (
     <Link
-      to="/inbox"
+      to={INBOX_PATH}
       onClick={onClose}
       className={
         sheet
@@ -297,7 +266,7 @@ const NotificationsPanel = ({ variant, titleId, onClose }: PanelProps) => {
           </h2>
           <IconButton label={t("ui:header.notifications.close")} icon={X} size="lg" onClick={onClose} />
         </div>
-        <div className="shrink-0 border-b border-border px-4 pb-2">{markAllButton}</div>
+        <div className={cx("shrink-0 border-b border-border px-4", markAllButton ? "pb-2" : "pb-3")}>{markAllButton}</div>
         {markAllError}
         {list}
         <div className="shrink-0 border-t border-border px-4 pt-3">{viewAll}</div>

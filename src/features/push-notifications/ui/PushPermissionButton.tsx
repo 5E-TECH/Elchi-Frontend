@@ -166,6 +166,8 @@ const PushDeviceSwitch = ({ control }: { control: PushControl }) => {
 
       {state === "denied" ? <PushBlockedHowTo /> : null}
 
+      {checked && isAndroidDevice() ? <PushAndroidPopupHowTo /> : null}
+
       <PushExplainDialog
         open={control.explainOpen}
         busy={busy}
@@ -234,6 +236,36 @@ export const PushBlockedHowTo = () => {
         </ol>
       </div>
     </div>
+  );
+};
+
+/** Android telefonmi (planshet ham) — qalqib chiqish yo'riqnomasi faqat shu yerda kerak. */
+const isAndroidDevice = () =>
+  typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent);
+
+/**
+ * (ega 2026-12-21, Samsung) Push keladi, lekin ekran tepasida qalqib chiqmaydi: saytdan o'rnatilgan ilovaning
+ * «General» toifasi Android'da oddiy muhimlikda yaratiladi va buni sayt o'zgartira olmaydi — faqat telefon egasi.
+ * Samsung toifalarni sukut bo'yicha yashiradi. Yo'riqnoma yig'ilgan holda turadi, kerak bo'lganda ochiladi.
+ */
+export const PushAndroidPopupHowTo = () => {
+  const { t } = useTranslation("notifications");
+  return (
+    <details className="group rounded-xl bg-sunken px-4 py-3 text-sm text-text">
+      <summary className="cursor-pointer select-none font-semibold text-text marker:text-text-muted">
+        {t("push.popupTitle")}
+      </summary>
+      <div className="mt-2 flex flex-col gap-2 text-[13px]">
+        <p className="text-text-muted">{t("push.popupWhy")}</p>
+        <ol className="flex list-decimal flex-col gap-1 pl-[18px]">
+          <li>{t("push.popupStep1")}</li>
+          <li>{t("push.popupStep2")}</li>
+          <li>{t("push.popupStep3")}</li>
+        </ol>
+        <p className="text-text-muted">{t("push.popupShortcut")}</p>
+        <p className="text-text-subtle">{t("push.popupNames")}</p>
+      </div>
+    </details>
   );
 };
 

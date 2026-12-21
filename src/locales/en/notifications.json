@@ -67,7 +67,31 @@
     "unreadPrefix": "Unread: ",
     "pagination": "{{from}}–{{to}} of {{total}} notifications",
     "importantUnread": "Unread important: {{count}}",
-    "importantShow": "Show"
+    "importantShow": "Show",
+    "sections": {
+      "new": "New",
+      "earlier": "Earlier"
+    }
+  },
+  "detail": {
+    "title": "Notification",
+    "back": "Back to notifications",
+    "received": "Received",
+    "merged": "{{count}} events of this type were merged",
+    "open": {
+      "order": "Open order",
+      "cashbox": "Open cash box",
+      "extraCosts": "Open extra costs",
+      "mail": "Open mail",
+      "courierHold": "Open held orders",
+      "cancelled": "Open cancelled orders",
+      "default": "Open"
+    },
+    "notFoundTitle": "Notification not found",
+    "notFoundHint": "It may have been deleted.",
+    "backToList": "Back to list",
+    "loadError": "Couldn't load the notification",
+    "markedUnread": "Marked as unread"
   },
   "dispatch": {
     "pageDescription": "Notification to users of the system and to customers",
@@ -111,7 +135,7 @@
     "category": "Category",
     "priority": "Priority",
     "link": "Link (optional)",
-    "linkPlaceholder": "/orders",
+    "linkPlaceholder": "/inbox",
     "resendFilled": "The previous message is filled in — check it and send again.",
     "resendFilledPickRecipients": "The previous message is filled in — choose the recipients again and send.",
     "counter": "{{count}} / {{max}}",
@@ -139,6 +163,7 @@
       "recipients": "Choose at least one recipient",
       "title": "Enter a title",
       "link": "Use an in-app path such as /orders (https:// links won't open)",
+      "linkSendPage": "This link opens the message sending section — the recipient can't open it. Use /inbox or the path of the right section",
       "groupKey": "Enter a group key",
       "tooLong": "At most {{max}} characters"
     },
@@ -357,7 +382,14 @@
     "howToTitle": "If blocked in the browser — how to turn it on",
     "howToStep1": "Click the lock icon in the address bar.",
     "howToStep2": "In “Notifications”, choose “Allow”.",
-    "howToStep3": "Reload the page and turn it on here."
+    "howToStep3": "Reload the page and turn it on here.",
+    "popupTitle": "Notifications don't pop up at the top of the screen?",
+    "popupWhy": "On Android, notifications arrive, but to make them pop up at the top of the screen you need to allow it once in the phone settings. The app cannot turn this on by itself.",
+    "popupStep1": "Settings → Notifications → Advanced settings → turn on «Manage notification categories for each app» (Samsung).",
+    "popupStep2": "Settings → Notifications → App notifications → Elchi (or Chrome if it is not installed).",
+    "popupStep3": "Under «Notification categories», tap the word «General» (not the switch), choose «Alert» and turn on «Pop-up».",
+    "popupShortcut": "Quicker: press and hold a notification you received, then tap ⚙️.",
+    "popupNames": "Your phone may show these names in English: Advanced settings, Manage notification categories for each app, Alert, Pop-up."
   },
   "realtime": {
     "manyNew": "{{count}} new notifications",

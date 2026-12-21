@@ -326,35 +326,32 @@ describe("Inbox qatori — amallar", () => {
     expect(await screen.findByText("Bildirishnoma o'chirildi")).toBeInTheDocument();
   });
 
-  it("qator bosilsa — o'qilgan deb belgilanadi va havolaga o'tiladi", async () => {
+  it("⭐ 2026-12-21: qator bosilsa — SHU xabar ochiladi (`/inbox/:id` + joriy filtrlar), havolaga o'tilmaydi", async () => {
     listItems = [note(7, { link: "/orders/edit/7", title: "Buyurtma 7 sotildi" })];
-    open();
-    // FE-8: qator haqiqiy havola — yangi tabda ochsa bo'ladi.
+    open("/inbox?category=order&page=2");
+    // Haqiqiy havola — yangi tabda ham ochsa bo'ladi.
     const row = await screen.findByRole("link", { name: /Buyurtma 7 sotildi/ });
-    expect(row).toHaveAttribute("href", "/orders/edit/7");
+    expect(row).toHaveAttribute("href", "/inbox/7?category=order&page=2");
     await userEvent.click(row);
-    await waitFor(() =>
-      expect(mocks.patch).toHaveBeenCalledWith("notifications/inbox/7/read", { read: true }),
-    );
-    expect(screen.getByTestId("path").textContent).toBe("/orders/edit/7");
+    expect(screen.getByTestId("path").textContent).toBe("/inbox/7");
+    expect(screen.getByTestId("search").textContent).toBe("?category=order&page=2");
+    // O'qilgan qilish — tafsilotning o'zida (`NotificationDetail`).
+    expect(mocks.patch).not.toHaveBeenCalled();
   });
 
-  it("2026-12-19 FE-8: yaroqsiz havola (tashqi yoki nisbiy) — qator havola emas, faqat o'qildi", async () => {
+  it("havolasiz, tashqi yoki nisbiy havolali xabar ham ochiladi — o'qish uchun (havola tugmasi tafsilotda bo'lmaydi)", async () => {
     listItems = [
       note(21, { link: "https://evil.example/x", title: "Tashqi havola" }),
       note(22, { link: "orders/1", title: "Nisbiy havola" }),
+      note(23, { link: null, title: "Havolasiz" }),
     ];
     open();
-    await userEvent.click(await screen.findByRole("button", { name: /Tashqi havola/ }));
-    await waitFor(() =>
-      expect(mocks.patch).toHaveBeenCalledWith("notifications/inbox/21/read", { read: true }),
-    );
-    expect(screen.getByTestId("path").textContent).toBe("/inbox");
-    expect(screen.queryByRole("link", { name: /Nisbiy havola/ })).not.toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: /Tashqi havola/ })).toHaveAttribute("href", "/inbox/21");
+    expect(screen.getByRole("link", { name: /Nisbiy havola/ })).toHaveAttribute("href", "/inbox/22");
+    expect(screen.getByRole("link", { name: /Havolasiz/ })).toHaveAttribute("href", "/inbox/23");
   });
 
-  it("AI maslahatchi ogohlantirishi (`ai.advisor_alert`, BE-5 §9) — «Shoshilinch», server havolasi bilan ogohlantirish oynasi", async () => {
-    // Tur reyestri yo'q: qator server `link` iga o'tadi — `/ai-assistant?tab=alerts&alert=:id` (oyna `?alert=` ni o'qiydi).
+  it("AI maslahatchi ogohlantirishi (`ai.advisor_alert`, BE-5 §9) — «Shoshilinch», qator avval xabarning o'zini ochadi", async () => {
     listItems = [
       note(9, {
         type: "ai.advisor_alert",
@@ -369,20 +366,17 @@ describe("Inbox qatori — amallar", () => {
     open();
     const row = await screen.findByRole("link", { name: /Jiddiy ogohlantirish · Chekda farq bor/ });
     expect(within(row).getByText("Shoshilinch")).toBeInTheDocument();
-    await userEvent.click(row);
-    await waitFor(() => expect(screen.getByTestId("path").textContent).toBe("/ai-assistant"));
-    expect(screen.getByTestId("search").textContent).toBe("?tab=alerts&alert=1045");
-    expect(mocks.patch).toHaveBeenCalledWith("notifications/inbox/9/read", { read: true });
+    expect(row).toHaveAttribute("href", "/inbox/9");
   });
 
-  it("matndagi qator ko'chishlari saqlanadi (`\\n` bir qatorga qo'shilmaydi) — «Qo'shimcha xarajat yozildi» 4 qatori ko'rinadi", async () => {
+  it("matndagi qator ko'chishlari saqlanadi (`\\n` bir qatorga qo'shilmaydi); ro'yxatda 2 qator — to'liq matn tafsilotda", async () => {
     const body =
       "Buyurtma EL-100616 sotildi.\nKuryer Ali 5 000 so'm qo'shimcha xarajat yozdi.\nSabab: Mijoz manzilni o'zgartirdi\nXarajat balansingizdan yechildi — marketingiz uchun tasdiq talab qilinmaydi.";
     listItems = [note(11, { type: "order.extra_cost_charged", priority: "high", title: "Qo'shimcha xarajat yozildi", body })];
     open();
     const text = await screen.findByText((_, el) => el?.tagName === "SPAN" && el.textContent === body);
     expect(text).toHaveClass("whitespace-pre-line");
-    expect(text).toHaveClass("line-clamp-4");
+    expect(text).toHaveClass("line-clamp-2");
   });
 
   it("muhimlik badge'i: critical — «Shoshilinch», high — «Muhim» («Faqat muhim» filtri ikkalasini oladi); o'qilgan qatorda o'qildi tugmasi yo'q", async () => {
@@ -395,5 +389,52 @@ describe("Inbox qatori — amallar", () => {
     expect(screen.getByText("Shoshilinch")).toBeInTheDocument();
     expect(screen.getByText("Muhim")).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "O'qilgan deb belgilash" })).toHaveLength(1);
+  });
+});
+
+describe("Inbox bo'limlari (2026-12-21): «Yangi» va «Avvalgilar» kunlar bo'yicha", () => {
+  const at = (daysAgo: number, hour = 12) => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysAgo, hour, 0, 0).toISOString();
+  };
+  const headings = () => screen.getAllByRole("heading").map((heading) => heading.textContent);
+  const rowTitles = () => screen.getAllByRole("link").map((link) => link.textContent?.match(/Xabar \d+/)?.[0]);
+
+  it("sahifa ichida avval o'qilmaganlar, keyin o'qilganlar «Bugun» / «Kecha» / sana bo'yicha — sahifalararo qayta tartib yo'q", async () => {
+    listItems = [
+      note(1, { is_read: true, created_at: at(0, 15) }),
+      note(2, { is_read: false, created_at: at(0, 14) }),
+      note(3, { is_read: true, created_at: at(1) }),
+      note(4, { is_read: false, created_at: at(5) }),
+      note(5, { is_read: true, created_at: at(5) }),
+    ];
+    open();
+    await screen.findByText("Xabar 1");
+    const old = new Date(at(5));
+    const oldLabel = `${String(old.getDate()).padStart(2, "0")}.${String(old.getMonth() + 1).padStart(2, "0")}.${old.getFullYear()}`;
+    expect(headings()).toEqual(["Yangi", "Avvalgilar", "Bugun", "Kecha", oldLabel]);
+    expect(rowTitles()).toEqual(["Xabar 2", "Xabar 4", "Xabar 1", "Xabar 3", "Xabar 5"]);
+    expect(screen.getByRole("region", { name: "Yangi" })).toHaveTextContent("Xabar 2");
+  });
+
+  it("faqat o'qilmaganlar — sarlavhasiz (ajratadigan narsa yo'q); faqat o'qilganlar — faqat kun sarlavhalari", async () => {
+    listItems = [note(1), note(2)];
+    const view = open();
+    await screen.findByText("Xabar 1");
+    expect(screen.queryAllByRole("heading")).toHaveLength(0);
+    view.unmount();
+
+    listItems = [note(3, { is_read: true, created_at: at(0) }), note(4, { is_read: true, created_at: at(0) })];
+    open();
+    await screen.findByText("Xabar 3");
+    expect(headings()).toEqual(["Bugun"]);
+  });
+
+  it("«O'qilmagan» tabida bo'lim sarlavhalari yo'q", async () => {
+    listItems = [note(1), note(2, { is_read: true, created_at: at(0) })];
+    open("/inbox?unread=1");
+    await screen.findByText("Xabar 1");
+    expect(screen.queryAllByRole("heading")).toHaveLength(0);
+    expect(rowTitles()).toEqual(["Xabar 1", "Xabar 2"]);
   });
 });

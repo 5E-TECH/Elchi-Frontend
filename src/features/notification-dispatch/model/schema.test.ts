@@ -101,6 +101,16 @@ describe("createDispatchSchema", () => {
     }
   });
 
+  it("2026-12-21: «Havola» xabar yuborish bo'limiga (`/notifications`, `/notification`) olib bormaydi — qabul qiluvchi uni ocholmaydi", async () => {
+    const schema = createDispatchSchema(t);
+    for (const link of ["/notifications", "/notification", "/notifications/send", "/Notifications?x=1", "/notification#a"]) {
+      await expect(schema.validate(base({ mode: "all", link }))).rejects.toThrow("dispatch.errors.linkSendPage");
+    }
+    for (const link of ["/inbox", "/inbox/7", "/notifications-guide", "/orders/edit/1"]) {
+      await expect(schema.validate(base({ mode: "all", link }))).resolves.toBeTruthy();
+    }
+  });
+
   it("2026-12-19 FE-12: guruh kaliti har forma uchun takrorlanmas (bir soniyada ham)", () => {
     const now = new Date(2026, 11, 19, 10, 0, 0);
     const a = schemaModule.createGroupKey(now);

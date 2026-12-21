@@ -61,6 +61,25 @@ const mockBackend = async (context: BrowserContext, { pushEnabled = true } = {})
     }
     if (path === "auth/logout") return reply(route, wrap({ ok: true }));
     if (path === "notifications/inbox/unread-count") return reply(route, wrap({ unread: 0 }));
+    // Tafsilot (`/inbox/:id`, 2026-12-21) — TC7c dagi xabar.
+    if (path === "notifications/inbox/77" && request.method() === "GET") {
+      return reply(
+        route,
+        wrap({
+          id: "77",
+          type: "system.manual",
+          category: "system",
+          priority: "high",
+          title: "Sozlama xabari",
+          body: "Bildirishnoma sozlamalarini tekshiring.",
+          data: null,
+          link: "/settings",
+          is_read: false,
+          read_at: null,
+          created_at: "2026-12-21T10:00:00.000Z",
+        }),
+      );
+    }
     if (request.method() !== "GET") return reply(route, { message: "e2e: yozish taqiqlangan" }, 403);
     return reply(route, wrap([]));
   });
@@ -338,7 +357,7 @@ test.describe("Push — prod build, haqiqiy Service Worker", () => {
     await expect(page.getByText("Muhim xabar #502")).toHaveCount(0);
   });
 
-  test("TC7c: bildirishnoma bosildi — ochiq ilova QAYTA YUKLANMASDAN sahifaga o'tadi, xabar o'qilgan bo'ladi", async ({ page, context }) => {
+  test("TC7c: bildirishnoma bosildi — ochiq ilova QAYTA YUKLANMASDAN xabarning o'zini ochadi (`/inbox/:id`), xabar o'qilgan bo'ladi", async ({ page, context }) => {
     const { calls } = await mockBackend(context);
     await prepareBrowser(context);
     await context.grantPermissions(["notifications"], { origin: ORIGIN });
@@ -366,11 +385,17 @@ test.describe("Push — prod build, haqiqiy Service Worker", () => {
       globalThis.dispatchEvent(new scope.NotificationEvent("notificationclick", { notification }));
     });
 
-    await expect(page).toHaveURL(`${ORIGIN}/settings`);
+    // 2026-12-21: avval xabarning o'zi (to'liq matn); havolaga o'tish — tafsilotdagi «Ochish».
+    await expect(page).toHaveURL(`${ORIGIN}/inbox/77`);
     expect(await page.evaluate(() => (window as unknown as { __sameDocument?: boolean }).__sameDocument)).toBe(true);
+    const detail = page.getByRole("dialog", { name: "Sozlama xabari" });
+    await expect(detail.getByText("Bildirishnoma sozlamalarini tekshiring.")).toBeVisible();
     await expect
       .poll(() => calls.find((call) => call.method === "PATCH" && call.path === "notifications/inbox/77/read")?.body)
       .toEqual({ read: true });
+    await detail.getByRole("link", { name: "Ochish" }).click();
+    await expect(page).toHaveURL(`${ORIGIN}/settings`);
+    expect(await page.evaluate(() => (window as unknown as { __sameDocument?: boolean }).__sameDocument)).toBe(true);
   });
 
   test("TC8: tab yopiq — tizim bildirishnomasi ko'rsatiladi, havolasi to'g'ri sahifa", async ({ page, context }) => {

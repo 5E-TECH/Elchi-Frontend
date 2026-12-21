@@ -1,4 +1,4 @@
-const SW_VERSION = "2026-12-21.2";
+const SW_VERSION = "2026-12-21.3";
 
 /*
  * Elchi Web Push Service Worker (QgqO0CdZ, davC9QOX).
@@ -111,11 +111,21 @@ const resolveLink = (link) => {
 };
 
 /**
- * Ochiq ilovadan sahifani O'ZI ochishini so'raydi (`PushSync`): to'liq qayta yuklash yo'q — yozilayotgan forma
- * yo'qolmaydi, xabar o'qilgan deb belgilanadi. Javob `MessageChannel` orqali; jim qolsa (eski versiyadagi tab,
- * kirish sahifasi) — `false`. `priority` — muhim xabar o'qilganda ilova muhimlar sonini ham shu zahoti kamaytirsin.
+ * Bosilganda ochiladigan sahifa (2026-12-21, ega: «bosib o'zini to'liq o'qib bo'lmayapti»): `id` bo'lsa — SHU xabar
+ * (`/inbox/:id`: to'liq matn, o'qilgan bo'ladi, havolaga o'tish — u yerdagi tugma); bo'lmasa — havola (o'z origin'imiz),
+ * u ham bo'lmasa — `/inbox`.
  */
-const openInApp = (client, target, { id, priority }) =>
+const clickTarget = (data) =>
+  data.id != null && data.id !== ""
+    ? new URL(`${DEFAULT_LINK}/${encodeURIComponent(String(data.id))}`, self.location.origin).href
+    : resolveLink(data.link);
+
+/**
+ * Ochiq ilovadan sahifani O'ZI ochishini so'raydi (`PushSync`): to'liq qayta yuklash yo'q — yozilayotgan forma
+ * yo'qolmaydi. Ilova `id` bo'yicha xabarni ochadi; `link` — xabarning o'z havolasi (`id` siz xabar va eski versiyadagi
+ * ilova uchun). Javob `MessageChannel` orqali; jim qolsa (eski versiyadagi tab, kirish sahifasi) — `false`.
+ */
+const openInApp = (client, link, { id, priority }) =>
   new Promise((resolve) => {
     const channel = new MessageChannel();
     const timer = setTimeout(() => resolve(false), OPEN_ACK_MS);
@@ -123,14 +133,14 @@ const openInApp = (client, target, { id, priority }) =>
       clearTimeout(timer);
       resolve(true);
     };
-    const { pathname, search, hash } = new URL(target);
+    const { pathname, search, hash } = new URL(link);
     client.postMessage({ type: "elchi:open", link: pathname + search + hash, id, priority }, [channel.port2]);
   });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const data = event.notification.data || {};
-  const target = resolveLink(data.link);
+  const target = clickTarget(data);
 
   event.waitUntil(
     windowClients().then((clients) => {
@@ -146,7 +156,7 @@ self.addEventListener("notificationclick", (event) => {
         .then((focused) => {
           const client = focused || tab;
           // navigate() faqat shu SW boshqarayotgan tabda ishlaydi — bo'lmasa yangi oyna.
-          return openInApp(client, target, data).then((opened) => opened || client.navigate(target));
+          return openInApp(client, resolveLink(data.link), data).then((opened) => opened || client.navigate(target));
         })
         .catch(() => self.clients.openWindow(target));
     }),

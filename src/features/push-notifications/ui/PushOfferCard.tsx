@@ -5,14 +5,15 @@ import { useSelector } from "react-redux";
 import { useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import type { RootState } from "../../../app/config/store";
+import { isInboxPath } from "../../../entities/notification-inbox/lib/inboxDetail";
 import { notify } from "../../../shared/lib/notify";
 import { Button } from "../../../shared/ui/primitives/Button";
 import { usePushChoice, writePushChoice } from "../lib/deviceChoice";
 import { isPushSupported } from "../lib/pushClient";
 import { usePushControl } from "../model/usePushControl";
 
-/** Bu sahifalarda push'ning o'z tugmasi bor — ikkinchi «Yoqish» chiqmaydi. */
-const OWN_PUSH_CONTROLS = new Set(["/inbox", "/settings"]);
+/** Bu sahifalarda push'ning o'z tugmasi bor — ikkinchi «Yoqish» chiqmaydi (quti tafsiloti `/inbox/:id` ham). */
+const OWN_PUSH_CONTROLS = new Set(["/settings"]);
 
 /**
  * «BILDIRISHNOMALARNI YOQING» TAKLIFI (2026-12-20) — qobiqning `banner` slotida, barcha rollar, bitta joy. Maket yo'q:
@@ -70,7 +71,7 @@ const PushOfferCard = () => {
   const userId = useSelector((state: RootState) => state.role.id);
   const choice = usePushChoice(userId);
 
-  if (!isPushSupported() || !userId || choice === "off" || OWN_PUSH_CONTROLS.has(pathname)) return null;
+  if (!isPushSupported() || !userId || choice === "off" || OWN_PUSH_CONTROLS.has(pathname) || isInboxPath(pathname)) return null;
   return <PushOffer userId={userId} />;
 };
 
