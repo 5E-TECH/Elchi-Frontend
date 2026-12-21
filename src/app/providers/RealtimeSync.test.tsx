@@ -103,6 +103,7 @@ const renderSync = (token: string | null = "tok-1") =>
       <Routes>
         <Route path="/orders/:id" element={<div>buyurtma-sahifasi</div>} />
         <Route path="/inbox" element={<InboxProbe />} />
+        <Route path="/inbox/:id" element={<div>bildirishnoma-tafsiloti</div>} />
         <Route path="/ai-assistant" element={<AiAssistantProbe />} />
         <Route path="*" element={null} />
       </Routes>
@@ -140,7 +141,7 @@ describe("RealtimeSync — jonli bildirishnomalar (uRkw6lk0)", () => {
     expect(socketMock.state.sockets).toHaveLength(0);
   });
 
-  it("⭐ TC2/TC3: `notification:new` — badge va ro'yxat yangilanadi, «sarlavha + kategoriya · matn» xabari, «Ochish» havolaga olib boradi", async () => {
+  it("⭐ TC2/TC3: `notification:new` — badge va ro'yxat yangilanadi, «sarlavha + kategoriya · matn» xabari, «Ochish» SHU xabarni ochadi", async () => {
     const user = userEvent.setup();
     const { queryClient } = renderSync();
     const invalidate = vi.spyOn(queryClient, "invalidateQueries");
@@ -160,8 +161,10 @@ describe("RealtimeSync — jonli bildirishnomalar (uRkw6lk0)", () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.notificationsInbox.all });
     expect(screen.getByText("Buyurtma · №10225 · Baraka Shop")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Ochish" }));
-    expect(await screen.findByText("buyurtma-sahifasi")).toBeInTheDocument();
-    expect(markReadRequest).toHaveBeenCalledWith("notifications/inbox/n-77/read", { read: true });
+    // 2026-12-21: havolaga emas — `/inbox/n-77` (to'liq matn; o'qilgan qilish va «Buyurtmani ochish» — tafsilotda).
+    expect(await screen.findByText("bildirishnoma-tafsiloti")).toBeInTheDocument();
+    expect(screen.queryByText("buyurtma-sahifasi")).not.toBeInTheDocument();
+    expect(markReadRequest).not.toHaveBeenCalled();
   });
 
   describe("2026-12-20: muhimlik va push bilan takror", () => {

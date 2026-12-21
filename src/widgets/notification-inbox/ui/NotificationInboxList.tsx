@@ -2,17 +2,19 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { BellOff, ListFilter, ListX, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useLocation } from "react-router-dom";
 import {
   NOTIFICATION_CATEGORIES,
   useInboxCounts,
   useInboxList,
   type InboxCounts,
   type InboxListResult,
+  type InboxNotification,
   type NotificationCategory,
 } from "../../../entities/notification-inbox";
 import { useSearchParams } from "../../../shared/lib/useSearchParams";
 import { cx } from "../../../shared/lib/cx";
-import { formatNumberLocalized } from "../../../shared/lib/formatMoney";
+import { formatNumberLocalized, resolveMoneyLanguage } from "../../../shared/lib/formatMoney";
 import {
   Button,
   Card,
@@ -24,6 +26,7 @@ import {
   QueryBoundary,
   Tabs,
 } from "../../../shared/ui/primitives";
+import { groupInboxPage, inboxDayLabel } from "../lib/groupInbox";
 import NotificationInboxItem from "./NotificationInboxItem";
 
 /** Maket: «1–10 / 46 ta bildirishnoma». */
@@ -52,6 +55,62 @@ const SWITCH_TRACK =
 const SWITCH_KNOB =
   "absolute left-0.5 top-0.5 size-4 rounded-full bg-on-solid transition-transform duration-150 " +
   "group-aria-checked:translate-x-4 motion-reduce:transition-none";
+
+/** Bo'lim sarlavhasi («Yangi», «Avvalgilar») va kun sarlavhasi («Bugun», «Kecha», «06.10.2026»). */
+const SECTION_TITLE =
+  "m-0 border-b border-border bg-sunken px-5 py-2 text-[13px] font-bold text-text max-md:px-4";
+const DAY_TITLE = "m-0 px-5 pt-3 pb-1 text-xs font-semibold text-text-muted max-md:px-4";
+
+const InboxRows = ({ items, listSearch }: { items: InboxNotification[]; listSearch: string }) => (
+  <ul className="m-0 list-none p-0">
+    {items.map((notification) => (
+      <li key={notification.id} className="border-b border-border last:border-b-0">
+        <NotificationInboxItem notification={notification} listSearch={listSearch} />
+      </li>
+    ))}
+  </ul>
+);
+
+/**
+ * Sahifa bo'limlari (2026-12-21): avval o'qilmaganlar («Yangi»), keyin o'qilganlar («Avvalgilar») kunlar bo'yicha.
+ * Faqat shu sahifa ichida (`groupInboxPage`); «O'qilmagan» tabida sarlavha yo'q — hammasi yangi.
+ */
+const InboxSections = ({ items, unreadTab, listSearch }: { items: InboxNotification[]; unreadTab: boolean; listSearch: string }) => {
+  const { t, i18n } = useTranslation("notifications");
+  const titleId = useId();
+  if (unreadTab) return <InboxRows items={items} listSearch={listSearch} />;
+  const { unread, earlier, showSectionTitles } = groupInboxPage(items);
+  const language = resolveMoneyLanguage(i18n.resolvedLanguage ?? i18n.language);
+  return (
+    <>
+      {unread.length > 0 ? (
+        <section aria-labelledby={showSectionTitles ? `${titleId}-new` : undefined} className="border-b border-border last:border-b-0">
+          {showSectionTitles ? (
+            <h3 id={`${titleId}-new`} className={SECTION_TITLE}>
+              {t("inbox.sections.new")}
+            </h3>
+          ) : null}
+          <InboxRows items={unread} listSearch={listSearch} />
+        </section>
+      ) : null}
+      {earlier.length > 0 ? (
+        <section aria-labelledby={showSectionTitles ? `${titleId}-earlier` : undefined}>
+          {showSectionTitles ? (
+            <h3 id={`${titleId}-earlier`} className={SECTION_TITLE}>
+              {t("inbox.sections.earlier")}
+            </h3>
+          ) : null}
+          {earlier.map((group, index) => (
+            <div key={`${group.day}-${index}`} className="border-b border-border last:border-b-0">
+              {group.day ? <h4 className={DAY_TITLE}>{inboxDayLabel(group.day, language)}</h4> : null}
+              <InboxRows items={group.items} listSearch={listSearch} />
+            </div>
+          ))}
+        </section>
+      ) : null}
+    </>
+  );
+};
 
 const unreadOf = (counts: InboxCounts | null, category: NotificationCategory | null) =>
   counts ? (category ? counts.categories[category].unread : counts.unread) : null;
@@ -110,10 +169,14 @@ const CategoryChips = ({
  * orqaga qaytganda o'sha sahifa; har filtr o'zgarishida 1 ga qaytadi. (FE-9) Sahifa diapazondan chiqsa (oxirgi
  * qator o'chirilgan yoki o'qilgan) — mavjud oxirgi sahifaga. Chip sanoqlari `GET inbox/counts` dan; (FE-19) tab
  * sonlari tanlangan kategoriyaga mos. Kelmasa chipda raqam UMUMAN chiqmaydi.
+ *
+ * (2026-12-21) Sahifa ichida avval o'qilmaganlar («Yangi»), keyin o'qilganlar kunlar bo'yicha («Avvalgilar» → «Bugun»,
+ * «Kecha», sana). Qator bosilsa — shu xabar ochiladi (`/inbox/:id` + joriy filtrlar), ro'yxat orqada joyida.
  */
 const NotificationInboxList = () => {
   const { t } = useTranslation(["notifications", "ui"]);
   const [searchParams, setSearchParams] = useSearchParams();
+  const { search: listSearch } = useLocation();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [draftCategory, setDraftCategory] = useState<NotificationCategory | undefined>(undefined);
   const idPrefix = useId();
@@ -339,13 +402,9 @@ const NotificationInboxList = () => {
         )}
       >
         {(data, { isRefetching }) => (
-          <ul className={cx("m-0 list-none p-0", isRefetching && "opacity-60")}>
-            {data.items.map((notification) => (
-              <li key={notification.id} className="border-b border-border last:border-b-0">
-                <NotificationInboxItem notification={notification} />
-              </li>
-            ))}
-          </ul>
+          <div className={cx(isRefetching && "opacity-60")}>
+            <InboxSections items={data.items} unreadTab={tab === "unread"} listSearch={listSearch} />
+          </div>
         )}
       </QueryBoundary>
 

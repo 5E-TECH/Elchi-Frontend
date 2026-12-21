@@ -67,7 +67,31 @@
     "unreadPrefix": "O'qilmagan: ",
     "pagination": "{{from}}–{{to}} / {{total}} ta bildirishnoma",
     "importantUnread": "{{count}} ta muhim xabar o'qilmagan",
-    "importantShow": "Ko'rish"
+    "importantShow": "Ko'rish",
+    "sections": {
+      "new": "Yangi",
+      "earlier": "Avvalgilar"
+    }
+  },
+  "detail": {
+    "title": "Bildirishnoma",
+    "back": "Bildirishnomalarga qaytish",
+    "received": "Kelgan vaqti",
+    "merged": "Shu turdagi {{count}} ta hodisa birlashtirildi",
+    "open": {
+      "order": "Buyurtmani ochish",
+      "cashbox": "Kassani ochish",
+      "extraCosts": "Qo'shimcha xarajatlarni ochish",
+      "mail": "Pochtani ochish",
+      "courierHold": "Ushlab turilganlarni ochish",
+      "cancelled": "Bekorlarni ochish",
+      "default": "Ochish"
+    },
+    "notFoundTitle": "Bu bildirishnoma topilmadi",
+    "notFoundHint": "O'chirilgan bo'lishi mumkin.",
+    "backToList": "Ro'yxatga qaytish",
+    "loadError": "Bildirishnomani yuklab bo'lmadi",
+    "markedUnread": "O'qilmagan deb belgilandi"
   },
   "dispatch": {
     "pageDescription": "Tizim ichidagi foydalanuvchilarga va mijozlarga bildirishnoma",
@@ -111,7 +135,7 @@
     "category": "Kategoriya",
     "priority": "Muhimlik",
     "link": "Havola (ixtiyoriy)",
-    "linkPlaceholder": "/orders",
+    "linkPlaceholder": "/inbox",
     "resendFilled": "Avvalgi xabar to'ldirildi — tekshirib, qayta yuboring.",
     "resendFilledPickRecipients": "Avvalgi xabar to'ldirildi — qabul qiluvchilarni qayta tanlang va yuboring.",
     "counter": "{{count}} / {{max}}",
@@ -139,6 +163,7 @@
       "recipients": "Kamida bitta qabul qiluvchini tanlang",
       "title": "Sarlavhani kiriting",
       "link": "Ilova ichidagi yo'l bo'lsin, masalan /orders (https:// havola ochilmaydi)",
+      "linkSendPage": "Bu havola xabar yuborish bo'limini ochadi — qabul qiluvchi uni ocholmaydi. /inbox yoki kerakli bo'lim yo'lini yozing",
       "groupKey": "Guruh kalitini kiriting",
       "tooLong": "{{max}} belgidan oshmasin"
     },

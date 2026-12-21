@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 import { useLocation, useNavigationType } from "react-router-dom";
+import { keepsShellScroll } from "../../../shared/lib/shellScrollState";
 
 /**
  * SHELL SKROLLI — bo'lim almashganda kontent tepaga qaytadi (2-bosqich).
@@ -17,6 +18,8 @@ import { useLocation, useNavigationType } from "react-router-dom";
  *   tugma bossa — to'xtaydi). Joy saqlanmagan bo'lsa — tepaga.
  * - Filtr yoki sahifa raqami URL'ni `replace` qilsa yozuv yangi `key` oladi —
  *   skroll joyi yangi `key` ga ko'chadi (aks holda «Orqaga» tepaga otardi).
+ * - O'tish `state` ida `KEEP_SHELL_SCROLL` bo'lsa (ro'yxat ustida oyna bo'lib ochiladigan yo'l — bildirishnoma
+ *   tafsiloti `/inbox` → `/inbox/7`, 2026-12-21) — yo'l o'zgarsa ham skroll joyida: orqadagi ro'yxat sakramaydi.
  */
 const RESTORE_WINDOW_MS = 3000;
 /** Foydalanuvchi o'zi boshqara boshladi — tiklash uni ortga tortmasin. */
@@ -48,8 +51,8 @@ export const useShellScroll = (scrollRef: RefObject<HTMLElement | null>) => {
     previousPathRef.current = location.pathname;
     const element = scrollRef.current;
     if (!element) return undefined;
-    if (!pathChanged) {
-      if (navigationType === "REPLACE") savedPositions.set(location.key, element.scrollTop);
+    if (!pathChanged || (navigationType !== "POP" && keepsShellScroll(location.state))) {
+      if (navigationType === "REPLACE" || pathChanged) savedPositions.set(location.key, element.scrollTop);
       return undefined;
     }
 
@@ -77,7 +80,7 @@ export const useShellScroll = (scrollRef: RefObject<HTMLElement | null>) => {
       stop();
       USER_EVENTS.forEach((type) => element.removeEventListener(type, stop));
     };
-  }, [location.key, location.pathname, navigationType, scrollRef]);
+  }, [location.key, location.pathname, location.state, navigationType, scrollRef]);
 };
 
 /** Faqat testlar uchun. */

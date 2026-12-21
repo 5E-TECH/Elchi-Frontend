@@ -6,7 +6,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../../test/test-utils";
 import type { AppSettings } from "../../../entities/settings";
 import { markNotificationShown, resetShownNotifications, wasNotificationShown } from "../../../entities/notification-inbox/lib/shownToasts";
-import { queryKeys } from "../../../shared/config/queryKeys";
 import { readPushChoice, writePushChoice } from "../lib/deviceChoice";
 import { installPushEnv, uninstallPushEnv } from "../test/pushEnv";
 import PushPermissionButton from "./PushPermissionButton";
@@ -296,7 +295,7 @@ describe("PushSync — Service Worker xabarlari", () => {
    * IKKI-XABAR TO'SIG'I: odam shu tabda ishlab turgan bo'lsa SW oddiy xabarga tizim bildirishnomasi KO'RSATMAYDI
    * (`shown: false`) — hodisa ilova ichida toast bo'lib chiqishi shart; ko'rsatgan bo'lsa (`shown: true`) toast yo'q.
    */
-  it("⭐ ko'rinib turgan tabda push ilova ichida TOAST bo'lib chiqadi, \"Ochish\" havolaga olib boradi", async () => {
+  it("⭐ ko'rinib turgan tabda push ilova ichida TOAST bo'lib chiqadi, \"Ochish\" SHU xabarni ochadi (`/inbox/:id`)", async () => {
     const env = installPushEnv();
     const user = userEvent.setup();
     renderWithProviders(
@@ -317,8 +316,9 @@ describe("PushSync — Service Worker xabarlari", () => {
     expect(await screen.findByText("Yangi buyurtma #1001")).toBeInTheDocument();
     expect(screen.getByText("Chilonzor, 150 000 so'm")).toBeInTheDocument();
     await user.click(screen.getByText("Ochish").closest("button")!);
-    await waitFor(() => expect(screen.getByTestId("path")).toHaveTextContent("/orders/1001"));
-    expect(api.patch).toHaveBeenCalledWith("notifications/inbox/n1/read", { read: true });
+    // 2026-12-21: havolaga emas — xabarning o'ziga (to'liq matn; o'qilgan qilish va havola tugmasi — tafsilotda).
+    await waitFor(() => expect(screen.getByTestId("path")).toHaveTextContent("/inbox/n1"));
+    expect(api.patch).not.toHaveBeenCalled();
   });
 
   it("⭐ tizim bildirishnomasi ko'rsatilgan (`shown: true`) — ikkinchi toast yo'q, quti baribir yangilanadi", async () => {
@@ -359,7 +359,7 @@ describe("PushSync — Service Worker xabarlari", () => {
     expect(screen.queryByText("Mayda xabar")).not.toBeInTheDocument();
   });
 
-  it("⭐ bosilgan bildirishnoma: ilova javob beradi, sahifaga o'zi o'tadi va xabar o'qilgan bo'ladi", async () => {
+  it("⭐ bosilgan bildirishnoma: ilova javob beradi va SHU xabarni o'zi ochadi (`/inbox/:id`, qayta yuklashsiz)", async () => {
     const env = installPushEnv();
     renderWithProviders(
       <>
@@ -369,21 +369,24 @@ describe("PushSync — Service Worker xabarlari", () => {
       { preloadedState: loggedIn, route: "/" },
     );
     const port = { postMessage: vi.fn() };
-    act(() => env.emitMessage({ type: "elchi:open", link: "/orders/7", id: "7" }, port));
+    act(() => env.emitMessage({ type: "elchi:open", link: "/orders/7", id: "7", priority: "high" }, port));
     expect(port.postMessage).toHaveBeenCalledWith({ ok: true });
-    await waitFor(() => expect(screen.getByTestId("path")).toHaveTextContent("/orders/7"));
-    expect(api.patch).toHaveBeenCalledWith("notifications/inbox/7/read", { read: true });
+    await waitFor(() => expect(screen.getByTestId("path")).toHaveTextContent("/inbox/7"));
+    // O'qilgan qilish (muhimlik bilan, sanoqlar darhol) — tafsilotning o'zida, bu yerda ikkinchi marta emas.
+    expect(api.patch).not.toHaveBeenCalled();
   });
 
-  it("⭐ muhim tizim bildirishnomasi bosildi — server javobini kutmasdan ikkala son ham kamayadi", async () => {
+  it("`id` siz bildirishnoma bosildi — havolaning o'zi ochiladi", async () => {
     const env = installPushEnv();
-    api.patch.mockReturnValue(new Promise(() => undefined));
-    const { queryClient } = renderWithProviders(<PushSync />, { preloadedState: loggedIn });
-    queryClient.setQueryData(queryKeys.notificationsInbox.unreadCount, { unread: 4, important_unread: 2 });
-    act(() => env.emitMessage({ type: "elchi:open", link: "/inbox", id: "7", priority: "high" }, { postMessage: vi.fn() }));
-    await waitFor(() =>
-      expect(queryClient.getQueryData(queryKeys.notificationsInbox.unreadCount)).toEqual({ unread: 3, important_unread: 1 }),
+    renderWithProviders(
+      <>
+        <PushSync />
+        <LocationProbe />
+      </>,
+      { preloadedState: loggedIn, route: "/" },
     );
+    act(() => env.emitMessage({ type: "elchi:open", link: "/orders/7" }, { postMessage: vi.fn() }));
+    await waitFor(() => expect(screen.getByTestId("path")).toHaveTextContent("/orders/7"));
   });
 
   it("kirilmagan tab bosishga javob bermaydi — sahifani SW o'zi ochadi", () => {

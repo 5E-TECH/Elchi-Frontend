@@ -1405,6 +1405,9 @@ const AppRouter = () => {
               // every authenticated user — the dashboard layout already gates auth.
               path: "inbox",
               element: <NotificationInboxPage />,
+              // (2026-12-21) `/inbox/:id` — bildirishnoma tafsiloti: sahifaning o'zi (`useMatch`) ro'yxat ustida chizadi,
+              // ro'yxat orqada joyida qoladi (filtr, sahifa, skroll). Bola faqat yo'lni tanitadi.
+              children: [{ path: ":id", element: null }],
             },
             {
               path: "branches",

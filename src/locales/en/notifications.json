@@ -67,7 +67,31 @@
     "unreadPrefix": "Unread: ",
     "pagination": "{{from}}–{{to}} of {{total}} notifications",
     "importantUnread": "Unread important: {{count}}",
-    "importantShow": "Show"
+    "importantShow": "Show",
+    "sections": {
+      "new": "New",
+      "earlier": "Earlier"
+    }
+  },
+  "detail": {
+    "title": "Notification",
+    "back": "Back to notifications",
+    "received": "Received",
+    "merged": "{{count}} events of this type were merged",
+    "open": {
+      "order": "Open order",
+      "cashbox": "Open cash box",
+      "extraCosts": "Open extra costs",
+      "mail": "Open mail",
+      "courierHold": "Open held orders",
+      "cancelled": "Open cancelled orders",
+      "default": "Open"
+    },
+    "notFoundTitle": "Notification not found",
+    "notFoundHint": "It may have been deleted.",
+    "backToList": "Back to list",
+    "loadError": "Couldn't load the notification",
+    "markedUnread": "Marked as unread"
   },
   "dispatch": {
     "pageDescription": "Notification to users of the system and to customers",
@@ -111,7 +135,7 @@
     "category": "Category",
     "priority": "Priority",
     "link": "Link (optional)",
-    "linkPlaceholder": "/orders",
+    "linkPlaceholder": "/inbox",
     "resendFilled": "The previous message is filled in — check it and send again.",
     "resendFilledPickRecipients": "The previous message is filled in — choose the recipients again and send.",
     "counter": "{{count}} / {{max}}",
@@ -139,6 +163,7 @@
       "recipients": "Choose at least one recipient",
       "title": "Enter a title",
       "link": "Use an in-app path such as /orders (https:// links won't open)",
+      "linkSendPage": "This link opens the message sending section — the recipient can't open it. Use /inbox or the path of the right section",
       "groupKey": "Enter a group key",
       "tooLong": "At most {{max}} characters"
     },

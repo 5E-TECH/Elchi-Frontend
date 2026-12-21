@@ -3,9 +3,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toInAppLink, type NotificationPriority } from "../../../entities/notification-inbox";
-import { markNotificationShown, wasNotificationShown } from "../../../entities/notification-inbox/lib/shownToasts";
 // Aniq fayldan (barrel emas): bu komponent boshlang'ich faylda.
-import { useMarkInboxRead } from "../../notification-inbox/api/useInboxMutations";
+import { inboxDetailPath } from "../../../entities/notification-inbox/lib/inboxDetail";
+import { markNotificationShown, wasNotificationShown } from "../../../entities/notification-inbox/lib/shownToasts";
 import { queryKeys } from "../../../shared/config/queryKeys";
 import { notify } from "../../../shared/lib/notify";
 import { isPushSupported } from "../lib/pushClient";
@@ -21,8 +21,9 @@ import { usePushDevice } from "../model/pushDevice";
  *   (`shown: false` — foydalanuvchi shu tabda ishlayapti) ilova ichida toast chiqadi; ko'rsatilgan bo'lsa toast yo'q,
  *   bir xabar ikki marta chiqmasin. Jonli kanal (`RealtimeSync`) shu xabarni allaqachon ko'rsatgan bo'lsa ham toast
  *   yo'q (umumiy ro'yxat — `shownToasts`). Past muhimlikdagi (`low`) xabar toast bermaydi.
- * - `elchi:open` → tizim bildirishnomasi bosildi: ilova qayta yuklanmasdan kerakli sahifaga o'tadi, xabar o'qilgan
- *   bo'ladi. Javob (`ports[0]`) bo'lmasa SW sahifani o'zi ochadi.
+ * - `elchi:open` → tizim bildirishnomasi bosildi: ilova qayta yuklanmasdan SHU xabarni ochadi (`/inbox/:id` —
+ *   to'liq matn; tafsilot uni o'qilgan qiladi, havolaga o'tish — u yerdagi tugma, 2026-12-21). `id` yo'q bo'lsa —
+ *   havolaning o'zi. Javob (`ports[0]`) bo'lmasa SW sahifani o'zi ochadi. Toastdagi «Ochish» ham shunday.
  */
 
 interface PushPayload {
@@ -43,15 +44,13 @@ const PushSync = () => {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { t } = useTranslation("notifications");
-  const { mutate: markRead } = useMarkInboxRead();
   const { userId, choice, permission, device, refresh } = usePushDevice();
   const failed = device.isError;
 
   useEffect(() => {
     if (!isPushSupported()) return;
-    const open = ({ link, id, priority }: Pick<PushPayload, "link" | "id" | "priority">) => {
-      if (id) markRead({ id, read: true, priority: priority ?? undefined });
-      navigate(toInAppLink(link));
+    const open = ({ link, id }: Pick<PushPayload, "link" | "id">) => {
+      navigate(id ? inboxDetailPath(id) : toInAppLink(link));
     };
     const onMessage = (event: MessageEvent) => {
       const message = event.data as WorkerMessage | null;
@@ -86,7 +85,7 @@ const PushSync = () => {
     const container = navigator.serviceWorker;
     container.addEventListener("message", onMessage);
     return () => container.removeEventListener("message", onMessage);
-  }, [queryClient, navigate, t, markRead, userId, refresh]);
+  }, [queryClient, navigate, t, userId, refresh]);
 
   // Foydalanuvchi brauzer sozlamasidan ruxsat berib qaytdi yoki boshqa tabda yoqdi / o'chirdi.
   const synced = useRef({ choice, permission });

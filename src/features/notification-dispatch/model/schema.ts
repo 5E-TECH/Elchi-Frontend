@@ -15,6 +15,12 @@ import {
 } from "../../../entities/notification-inbox";
 import { isInAppLink } from "../../../entities/notification-inbox/lib/inAppLink";
 
+/**
+ * (2026-12-21) `/notifications` va `/notification` — xabar YUBORISH bo'limi (faqat superadmin/admin): qabul qiluvchi uni
+ * bossa yuborish sahifasiga (yoki «Ruxsat yo'q») tushardi. O'z xabarlari — `/inbox`.
+ */
+export const isSendSectionLink = (link: string) => /^\/notifications?(?:[/?#]|$)/i.test(link.trim());
+
 /** Backend DTO chegaralari (notification-service DispatchNotificationDto). */
 export const DISPATCH_LIMITS = { title: 255, body: 4096, link: 512, groupKey: 255 } as const;
 
@@ -136,6 +142,7 @@ export const createDispatchSchema = (t: Translate) =>
       .default("")
       .trim()
       .test("in-app-link", t("dispatch.errors.link"), (value) => !value || isInAppLink(value))
+      .test("not-send-section", t("dispatch.errors.linkSendPage"), (value) => !value || !isSendSectionLink(value))
       .max(DISPATCH_LIMITS.link, t("dispatch.errors.tooLong", { max: DISPATCH_LIMITS.link })),
     // Kampaniyada guruh kaliti yo'q (backend `campaign:<id>` ni o'zi qo'yadi) — faqat sinxron yuborishda majburiy.
     group_key: yup
