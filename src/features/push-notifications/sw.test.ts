@@ -186,12 +186,13 @@ describe("public/sw.js", () => {
 
       expect(event.notification.close).toHaveBeenCalled();
       expect(client.focus).toHaveBeenCalled();
+      // Ilova `id` bo'yicha xabarni ochadi (`/inbox/7`); `link` — xabarning o'z havolasi (eski versiyadagi ilova uchun).
       expect(posted[0].message).toEqual({ type: "elchi:open", link: "/orders/7?tab=log", id: "7", priority: "high" });
       expect(client.navigate).not.toHaveBeenCalled();
       expect(self.clients.openWindow).not.toHaveBeenCalled();
     });
 
-    it("ilova 1 soniyada javob bermasa (eski versiyadagi tab) — o'sha tab kerakli sahifaga yuklanadi", async () => {
+    it("ilova 1 soniyada javob bermasa (eski versiyadagi tab) — o'sha tab xabarning o'ziga (`/inbox/:id`) yuklanadi", async () => {
       vi.useFakeTimers();
       const { client } = openTab(false);
       const { self, dispatch } = loadWorker([client]);
@@ -200,8 +201,20 @@ describe("public/sw.js", () => {
       expect(client.navigate).not.toHaveBeenCalled();
       await vi.advanceTimersByTimeAsync(1);
       await done;
-      expect(client.navigate).toHaveBeenCalledWith(`${ORIGIN}/orders/7`);
+      expect(client.navigate).toHaveBeenCalledWith(`${ORIGIN}/inbox/7`);
       expect(self.clients.openWindow).not.toHaveBeenCalled();
+    });
+
+    it("2026-12-21: ilova yopiq — yangi oyna xabarning o'zida (`/inbox/:id`), havolada emas; `id` kodlanadi", async () => {
+      const { self, dispatch } = loadWorker([]);
+      await dispatch("notificationclick", click({ link: "/orders/7", id: "a/b 7" }));
+      expect(self.clients.openWindow).toHaveBeenCalledWith(`${ORIGIN}/inbox/a%2Fb%207`);
+    });
+
+    it("2026-12-21: `id` siz xabar — havolaning o'zi (tashqi havola baribir `/inbox`)", async () => {
+      const { self, dispatch } = loadWorker([]);
+      await dispatch("notificationclick", click({ link: "/orders/7", id: "" }));
+      expect(self.clients.openWindow).toHaveBeenCalledWith(`${ORIGIN}/orders/7`);
     });
 
     it("bir nechta tab — odam ishlayotgani (fokusdagi) tanlanadi", async () => {
@@ -217,8 +230,8 @@ describe("public/sw.js", () => {
       const { client } = openTab(false);
       client.focus = vi.fn(() => Promise.reject(new Error("not allowed")));
       const { self, dispatch } = loadWorker([client]);
-      await dispatch("notificationclick", click({ link: "/orders/7" }));
-      expect(self.clients.openWindow).toHaveBeenCalledWith(`${ORIGIN}/orders/7`);
+      await dispatch("notificationclick", click({ link: "/orders/7", id: "7" }));
+      expect(self.clients.openWindow).toHaveBeenCalledWith(`${ORIGIN}/inbox/7`);
     });
   });
 

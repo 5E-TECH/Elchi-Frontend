@@ -1,5 +1,6 @@
 import { api } from "../../../shared/api/instance";
 import { API_ENDPOINTS } from "../../../shared/api";
+import { getErrorStatus } from "../../../shared/lib/errorKind";
 import {
   NOTIFICATION_CATEGORIES,
   NOTIFICATION_PRIORITIES,
@@ -34,7 +35,7 @@ const toPriority = (value: unknown): NotificationPriority =>
     ? (value as NotificationPriority)
     : "normal";
 
-const normalizeNotification = (value: unknown): InboxNotification => {
+export const normalizeNotification = (value: unknown): InboxNotification => {
   const row = asRecord(value);
   return {
     id: String(row.id ?? ""),
@@ -68,6 +69,30 @@ const normalizeList = (payload: unknown, params?: InboxListParams): InboxListRes
 export const getInbox = async (params: InboxListParams): Promise<InboxListResult> => {
   const response = await api.get(API_ENDPOINTS.NOTIFICATIONS.INBOX, { params });
   return normalizeList(response.data, params);
+};
+
+/** Bildirishnoma o'chirilgan yoki boshqa odamniki (backend 404) — yoki javobda qator yo'q. */
+export class InboxNotificationNotFoundError extends Error {
+  readonly status = 404;
+  constructor() {
+    super("Notification not found");
+    this.name = "InboxNotificationNotFoundError";
+  }
+}
+
+/** 404 — o'chirilgan yoki boshqa odamniki; 400 — yaroqsiz raqam (`/inbox/abc`): ikkalasi ham «topilmadi». */
+export const isInboxNotificationNotFound = (error: unknown) => {
+  const status = getErrorStatus(error);
+  return status === 404 || status === 400;
+};
+
+/** Bitta bildirishnoma (`GET notifications/inbox/:id`, faqat o'ziniki) — tafsilot (`/inbox/:id`). */
+export const getInboxNotification = async (id: string): Promise<InboxNotification> => {
+  // `id` URL'dan keladi — yo'lni buzmasin.
+  const response = await api.get(API_ENDPOINTS.NOTIFICATIONS.INBOX_BY_ID(encodeURIComponent(id)));
+  const row = normalizeNotification(unwrap(response.data));
+  if (!row.id) throw new InboxNotificationNotFoundError();
+  return row;
 };
 
 /**

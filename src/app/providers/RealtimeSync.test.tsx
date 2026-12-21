@@ -96,18 +96,26 @@ const AiAssistantProbe = () => {
 
 const InboxProbe = () => <div>{`inbox-sahifasi ${useLocation().search}`.trim()}</div>;
 
-const renderSync = (token: string | null = "tok-1") =>
+/** Tafsilot — yo'li va qidiruvi bilan (quti ro'yxatidan ochilganda filtrlar saqlanadi). */
+const DetailProbe = () => {
+  const { pathname, search, state } = useLocation();
+  const fromList = (state as { fromInboxList?: boolean } | null)?.fromInboxList === true;
+  return <div>{`bildirishnoma-tafsiloti ${pathname}${search}${fromList ? " ro'yxatdan" : ""}`}</div>;
+};
+
+const renderSync = (token: string | null = "tok-1", route = "/") =>
   renderWithProviders(
     <>
       <RealtimeSync />
       <Routes>
         <Route path="/orders/:id" element={<div>buyurtma-sahifasi</div>} />
         <Route path="/inbox" element={<InboxProbe />} />
+        <Route path="/inbox/:id" element={<DetailProbe />} />
         <Route path="/ai-assistant" element={<AiAssistantProbe />} />
         <Route path="*" element={null} />
       </Routes>
     </>,
-    { preloadedState: authState(token) as never },
+    { preloadedState: authState(token) as never, route },
   );
 
 const lastSocket = () => socketMock.state.sockets.at(-1)!;
@@ -140,7 +148,7 @@ describe("RealtimeSync — jonli bildirishnomalar (uRkw6lk0)", () => {
     expect(socketMock.state.sockets).toHaveLength(0);
   });
 
-  it("⭐ TC2/TC3: `notification:new` — badge va ro'yxat yangilanadi, «sarlavha + kategoriya · matn» xabari, «Ochish» havolaga olib boradi", async () => {
+  it("⭐ TC2/TC3: `notification:new` — badge va ro'yxat yangilanadi, «sarlavha + kategoriya · matn» xabari, «Ochish» SHU xabarni ochadi", async () => {
     const user = userEvent.setup();
     const { queryClient } = renderSync();
     const invalidate = vi.spyOn(queryClient, "invalidateQueries");
@@ -160,8 +168,23 @@ describe("RealtimeSync — jonli bildirishnomalar (uRkw6lk0)", () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.notificationsInbox.all });
     expect(screen.getByText("Buyurtma · №10225 · Baraka Shop")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Ochish" }));
-    expect(await screen.findByText("buyurtma-sahifasi")).toBeInTheDocument();
-    expect(markReadRequest).toHaveBeenCalledWith("notifications/inbox/n-77/read", { read: true });
+    // 2026-12-21: havolaga emas — `/inbox/n-77` (to'liq matn; o'qilgan qilish va «Buyurtmani ochish» — tafsilotda).
+    expect(await screen.findByText("bildirishnoma-tafsiloti /inbox/n-77")).toBeInTheDocument();
+    expect(screen.queryByText("buyurtma-sahifasi")).not.toBeInTheDocument();
+    expect(markReadRequest).not.toHaveBeenCalled();
+  });
+
+  it("2026-12-21: quti ro'yxatida turib «Ochish» — tafsilot joriy filtrlar va «ro'yxatdan» belgisi bilan (orqadagi ro'yxat o'zgarmaydi)", async () => {
+    const user = userEvent.setup();
+    renderSync("tok-1", "/inbox?category=order&page=2");
+    await waitFor(() => expect(socketMock.state.sockets).toHaveLength(1));
+    act(() =>
+      lastSocket().fire("notification:new", { id: "n-78", title: "Buyurtma sotildi", category: "order", link: "/orders/1" }),
+    );
+    await user.click(await screen.findByRole("button", { name: "Ochish" }));
+    expect(
+      await screen.findByText("bildirishnoma-tafsiloti /inbox/n-78?category=order&page=2 ro'yxatdan"),
+    ).toBeInTheDocument();
   });
 
   describe("2026-12-20: muhimlik va push bilan takror", () => {

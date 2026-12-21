@@ -19,7 +19,7 @@ import {
 import { InstallAppCard } from "../../../features/pwa-install";
 import { notify } from "../../../shared/lib/notify";
 import { Button, buttonClasses, Card, PageHeader } from "../../../shared/ui/primitives";
-import { NotificationInboxList } from "../../../widgets/notification-inbox";
+import { NotificationDetailRoute, NotificationInboxList } from "../../../widgets/notification-inbox";
 
 /**
  * Push holat bloki (spec D4, barcha rollar): bloklangan — ogohlantirish, yoqilgan — karta «O'chirib qo'yish» bilan;
@@ -110,6 +110,9 @@ const PushStateBlock = ({ push }: { push: PushControl }) => {
  * o'rnatish mumkin bo'lsa); ro'yxat — `NotificationInboxList`.
  *
  * Per-user inbox (o'qilgan/o'qilmagan, o'chirish). Telegram guruhlari (`NotificationsPage`) — boshqa sahifa.
+ *
+ * (2026-12-21) `/inbox/:id` — shu sahifa ustida bildirishnoma tafsiloti (`NotificationDetailRoute`): ro'yxat orqada
+ * joyida, kompyuterda oyna, telefonda to'liq ekran.
  */
 const NotificationInboxPage = () => {
   const { t } = useTranslation("notifications");
@@ -176,6 +179,8 @@ const NotificationInboxPage = () => {
       <InstallAppCard placement="inbox" />
 
       <NotificationInboxList />
+
+      <NotificationDetailRoute />
 
       <PushExplainDialog
         open={push.explainOpen}

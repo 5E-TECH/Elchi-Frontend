@@ -9,7 +9,7 @@ test.describe("Jonli bildirishnomalar — 1440px", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
   test.describe.configure({ timeout: 120_000 });
 
-  test("⭐ TC1/TC2/TC3/TC10: WebSocket ulanadi; dispatch — badge oshadi, xabar chiqadi, inbox ro'yxati boshida, «Ochish» havolaga", async ({ page }) => {
+  test("⭐ TC1/TC2/TC3/TC10: WebSocket ulanadi; dispatch — badge oshadi, xabar chiqadi, inbox ro'yxati boshida, «Ochish» — xabarning o'zi", async ({ page }) => {
     const { state, dispatch } = await mockRealtime(page);
     await page.goto("/inbox");
 
@@ -37,26 +37,36 @@ test.describe("Jonli bildirishnomalar — 1440px", () => {
     expect((await fresh.boundingBox())!.y).toBeLessThan((await older.boundingBox())!.y);
     expect(await page.evaluate(() => (window as unknown as { __noReload?: boolean }).__noReload)).toBe(true);
 
-    // Backend havolasi `/orders/:id` — buyurtma tafsilotiga (`/orders/edit/:id`) o'tadi, 404 emas (prod 2026-10-23).
+    // 2026-12-21: «Ochish» — avval xabarning o'zi (`/inbox/:id`, to'liq matn), havolaga o'tish — u yerdagi tugma.
     await toasts.getByRole("button", { name: "Ochish" }).click();
+    await expect(page).toHaveURL(/\/inbox\/n-2$/);
+    const detail = page.getByRole("dialog", { name: "Buyurtma sotildi" });
+    await expect(detail.getByText("№10225 · Baraka Shop")).toBeVisible();
+    // Backend havolasi `/orders/:id` — buyurtma tafsilotiga (`/orders/edit/:id`) o'tadi, 404 emas (prod 2026-10-23).
+    await detail.getByRole("link", { name: "Buyurtmani ochish" }).click();
     await expect(page).toHaveURL(/\/orders\/edit\/10225$/);
     await expect(page.getByRole("heading", { name: "Bu sahifa topilmadi" })).toHaveCount(0);
   });
 
-  test("⭐ TC3: qo'ng'iroqcha menyusidagi buyurtma bildirishnomasi ham tafsilotni ochadi (404 emas)", async ({ page }) => {
+  test("⭐ TC3: qo'ng'iroqcha menyusidagi bildirishnoma — avval xabarning o'zi, so'ng «Buyurtmani ochish» (404 emas)", async ({ page }) => {
     const { dispatch } = await mockRealtime(page);
-    await page.goto("/inbox");
+    await page.goto("/orders");
     await expect(page.getByRole("button", { name: "Bildirishnomalar, 2 ta yangi" })).toBeVisible({ timeout: 90_000 });
 
     dispatch({ id: "n-9", title: "Yangi buyurtma", body: "Buyurtma #EL-100095 yaratildi.", category: "order", link: "/orders/95" });
     await page.getByRole("button", { name: "Bildirishnomalar, 3 ta yangi" }).click();
-    await page.getByRole("link", { name: /Yangi buyurtma/ }).first().click();
+    const panel = page.getByRole("dialog", { name: "Bildirishnomalar" });
+    await panel.getByRole("list", { name: "Yangi" }).getByRole("link", { name: /Yangi buyurtma/ }).click();
 
+    await expect(page).toHaveURL(/\/inbox\/n-9$/);
+    const detail = page.getByRole("dialog", { name: "Yangi buyurtma" });
+    await expect(detail.getByText("Buyurtma #EL-100095 yaratildi.")).toBeVisible();
+    await detail.getByRole("link", { name: "Buyurtmani ochish" }).click();
     await expect(page).toHaveURL(/\/orders\/edit\/95$/);
     await expect(page.getByRole("heading", { name: "Bu sahifa topilmadi" })).toHaveCount(0);
   });
 
-  test("⭐ TC3: Inbox sahifasidagi buyurtma qatori ham tafsilotni ochadi (404 emas)", async ({ page }) => {
+  test("⭐ TC3: Inbox qatori — xabar quti ustida ochiladi (ro'yxat orqada), Esc — ro'yxatga; «Buyurtmani ochish» (404 emas)", async ({ page }) => {
     const { dispatch } = await mockRealtime(page);
     await page.goto("/inbox");
     await expect(page.getByRole("button", { name: "Bildirishnomalar, 2 ta yangi" })).toBeVisible({ timeout: 90_000 });
@@ -66,6 +76,15 @@ test.describe("Jonli bildirishnomalar — 1440px", () => {
     await expect(row).toBeVisible();
     await row.click();
 
+    await expect(page).toHaveURL(/\/inbox\/n-7$/);
+    const detail = page.getByRole("dialog", { name: "Buyurtma qabul qilindi" });
+    await expect(detail).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page).toHaveURL(/\/inbox$/);
+    await expect(detail).toHaveCount(0);
+
+    await row.click();
+    await page.getByRole("dialog", { name: "Buyurtma qabul qilindi" }).getByRole("link", { name: "Buyurtmani ochish" }).click();
     await expect(page).toHaveURL(/\/orders\/edit\/10231$/);
     await expect(page.getByRole("heading", { name: "Bu sahifa topilmadi" })).toHaveCount(0);
   });
@@ -96,9 +115,11 @@ test.describe("Jonli bildirishnomalar — 1440px", () => {
     }
     await page.getByRole("button", { name: "Bildirishnomalar, 11 ta yangi" }).click();
     const panel = page.getByRole("dialog", { name: "Bildirishnomalar" });
-    await expect(panel.getByRole("list", { name: "Muhim · 1 ta o'qilmagan" }).getByRole("link")).toHaveCount(1);
-    await expect(panel.getByRole("listitem").first()).toContainText("Filial to'lovi qaytarildi");
-    await expect(panel.getByRole("list", { name: "So'nggi bildirishnomalar" }).getByRole("link")).toHaveCount(5);
+    // 2026-12-21: «Yangi» (o'qilmaganlar) — muhimi birinchi, jami 5 ta; o'qilgani yo'q — «Avvalgilar» chiqmaydi.
+    const fresh = panel.getByRole("list", { name: "Yangi" });
+    await expect(fresh.getByRole("link")).toHaveCount(5);
+    await expect(fresh.getByRole("listitem").first()).toContainText("Filial to'lovi qaytarildi");
+    await expect(panel.getByRole("list", { name: "Avvalgilar" })).toHaveCount(0);
     // Panel balandligi oynadan chiqmaydi, ostidagi havola ko'rinadi.
     await expect(panel.getByRole("link", { name: /Barchasini ko'rish/ })).toBeInViewport();
   });

@@ -4,7 +4,7 @@
 > yuritiladi), `src/app/lib/routes.tsx` (yo'llar va guardlar), `design/kit/views.json` (maketlar). Qayta yaratish:
 > `npm run design:screens`; tekshirish: `npm run design:screens -- --check`.
 
-**92 ta route** (+ qobiq) · **953 ta maket** (562 sahifa, 369 oyna, 22 tizim taxtasi; 820 ta fragment fayli) · kodda yo'q: **142** · qisman: **191** · v2 ga ko'chirilgan route: **91 / 92**
+**93 ta route** (+ qobiq) · **953 ta maket** (562 sahifa, 369 oyna, 22 tizim taxtasi; 820 ta fragment fayli) · kodda yo'q: **142** · qisman: **191** · v2 ga ko'chirilgan route: **92 / 93**
 
 ## Qanday ishlatiladi
 
@@ -142,6 +142,7 @@
 | `/profile` | Profil, sozlamalar, bildirishnomalar qutisi | `src/pages/profile/ui/ProfilePage.tsx` | superadmin, admin, manager, registrator, market, market_operator, courier, logist, investor | 18 | v2 |
 | `/settings` | Profil, sozlamalar, bildirishnomalar qutisi | `src/pages/settings/ui/SettingsPage.tsx` | superadmin, admin, manager, registrator, market, market_operator, courier, logist, investor | 7 | v2 |
 | `/inbox` | Profil, sozlamalar, bildirishnomalar qutisi | `src/pages/notifications/ui/NotificationInboxPage.tsx` | superadmin, admin, manager, registrator, market, market_operator, courier, logist, investor | 9 | v2 |
+| `/inbox/:id` | Profil, sozlamalar, bildirishnomalar qutisi | `src/widgets/notification-inbox/ui/NotificationDetailRoute.tsx` | superadmin, admin, manager, registrator, market, market_operator, courier, logist, investor | 0 | v2 |
 
 ## 2. Route bo'yicha maketlar (batafsil)
 
@@ -2406,6 +2407,15 @@ Har route: fayllar (birinchisi — routes.tsx dagi sahifa), guard zanjiri, kim o
 | `/inbox` | tizim taxtasi | `tizim-ai-advisor-messages` — AI yordamchi — Telegram va tizim xabarlari | [design/fragments/tizim--ai-advisor-messages.html](fragments/tizim--ai-advisor-messages.html) | taxta | qoida |
 | `/inbox` | tizim taxtasi | `tizim-salary-messages` — Maosh xabarlari — tizim bildirishnomalari | [design/fragments/tizim--salary-messages.html](fragments/tizim--salary-messages.html) | taxta | qoida |
 
+#### `/inbox/:id` — Bildirishnoma tafsiloti — to'liq matn (quti ustida)
+
+- **Fayllar:** `src/widgets/notification-inbox/ui/NotificationDetailRoute.tsx` · `src/widgets/notification-inbox/ui/NotificationDetail.tsx` · `src/pages/notifications/ui/NotificationInboxPage.tsx`
+- **Qobiq:** DashboardLayout › NotificationInboxPage (`src/pages/notifications/ui/NotificationInboxPage.tsx`) · **Guard:** yo'q (faqat kirish)
+- **Rollar:** superadmin, admin, manager, registrator, market, market_operator, courier, logist, investor
+- **Menyuda:** yo'q — quti qatori; yuqori panel → qo'ng'iroqcha qatori; jonli xabar va push toastidagi «Ochish»; tizim bildirishnomasi (public/sw.js)
+- **Holat:** v2
+- **Izoh:** 2026-12-21 (ega: «bildirishnomani bosib uni o'zini to'liq o'qib bo'lmayapti — boshqa joyga yo'naltirvoryapti»). Barcha rollar. Route bolasi `element: null` — NotificationInboxPage `useMatch("/inbox/:id")` bilan ro'yxat ustida chizadi (ro'yxat orqada joyida: filtr, sahifa, skroll). Ma'lumot ro'yxat keshidan yoki GET notifications/inbox/:id; ochilishi bilan o'qilgan (muhimlik bilan). Tarkib: kategoriya ikonkasi va nomi, «Muhim»/«Shoshilinch», sarlavha, to'liq matn (kesilmaydi), aniq sana-vaqt, data.count > 1 — «Shu turdagi N ta hodisa birlashtirildi». Asosiy tugma faqat yaroqli ichki havolada (qutining o'ziga — /inbox — emas): «Buyurtmani ochish» / «Kassani ochish» / «Qo'shimcha xarajatlarni ochish» / «Pochtani ochish» / «Ushlab turilganlarni ochish» / «Bekorlarni ochish» / «Ochish». «O'qilmagan deb belgilash», «O'chirish» (tasdiq). 404/400 — «Bu bildirishnoma topilmadi» + «Ro'yxatga qaytish»; xato — «Qayta urinish». Yopish: ro'yxatdan ochilgan bo'lsa (quti qatori; quti ro'yxatida turib qo'ng'iroqcha, toast yoki push — filtrlar bilan) brauzer «Orqaga», aks holda /inbox (replace).
+
 ## 3. Yo'naltirishlar (eski havolalar)
 
 Bu yo'llar sahifa emas — routes.tsx ularni yangi joyga yo'naltiradi (xatcho'p va tashqi havolalar buzilmasin). Maket — yangi joyniki.
@@ -3927,7 +3937,7 @@ Tegayotgan fayl qaysi route(lar)ga tegishli — o'sha route'ning maketlarini 2-b
 | `src/pages/notification-sent/ui/SentFilters.tsx` | `/notifications/sent` |
 | `src/pages/notification-sent/ui/SentTable.tsx` | `/notifications/sent` |
 | `src/pages/notifications/ui/CampaignPage.tsx` | `/notifications/sms` |
-| `src/pages/notifications/ui/NotificationInboxPage.tsx` | `/inbox` |
+| `src/pages/notifications/ui/NotificationInboxPage.tsx` | `/inbox`, `/inbox/:id` |
 | `src/pages/notifications/ui/NotificationRowMenu.tsx` | `/notifications/telegram-groups` |
 | `src/pages/notifications/ui/NotificationsPage.tsx` | `/notifications/telegram-groups` |
 | `src/pages/notifications/ui/SmsPage.tsx` | `/notifications/sms` |
@@ -4245,6 +4255,8 @@ Tegayotgan fayl qaysi route(lar)ga tegishli — o'sha route'ning maketlarini 2-b
 | `src/widgets/layout/scanLayout.tsx` | `(qobiq)` |
 | `src/widgets/layout/ui/SkipLink.tsx` | `(qobiq)`, `/orders` |
 | `src/widgets/messaging-tabs/ui/MessagingTabs.tsx` | `/notifications/telegram-groups`, `/notifications/send`, `/notifications/sent`, `/notifications/sms` |
+| `src/widgets/notification-inbox/ui/NotificationDetail.tsx` | `/inbox/:id` |
+| `src/widgets/notification-inbox/ui/NotificationDetailRoute.tsx` | `/inbox/:id` |
 | `src/widgets/notification-inbox/ui/NotificationInboxItem.tsx` | `/notifications/send`, `/inbox` |
 | `src/widgets/notification-inbox/ui/NotificationInboxList.tsx` | `/inbox` |
 | `src/widgets/notification-inbox/ui/NotificationItemMenu.tsx` | `/inbox` |

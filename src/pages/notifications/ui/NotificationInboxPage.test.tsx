@@ -20,7 +20,7 @@ import {
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() }));
 vi.mock("../../../shared/api/api", () => ({ api }));
 vi.mock("../../../shared/api/instance", () => ({ api }));
-vi.mock("../../../widgets/notification-inbox", () => ({ NotificationInboxList: () => null }));
+vi.mock("../../../widgets/notification-inbox", () => ({ NotificationInboxList: () => null, NotificationDetailRoute: () => null }));
 
 import NotificationInboxPage from "./NotificationInboxPage";
 

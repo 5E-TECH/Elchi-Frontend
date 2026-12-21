@@ -37,7 +37,9 @@ describe("PushPermissionButton", () => {
     const env = installPushEnv();
     render(<PushPermissionButton />);
 
-    expect(await screen.findByRole("button", { name: "Bildirishnomalarni yoqish" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: "Bildirishnomalarni yoqish" }),
+    ).toBeInTheDocument();
     expect(env.notification.requestPermission).not.toHaveBeenCalled();
   });
 
@@ -62,10 +64,14 @@ describe("PushPermissionButton", () => {
       }),
     );
     expect(env.notification.requestPermission).toHaveBeenCalledTimes(1);
-    const [options] = env.pushManager.subscribe.mock.calls[0] as unknown as [PushSubscriptionOptionsInit];
+    const [options] = env.pushManager.subscribe.mock.calls[0] as unknown as [
+      PushSubscriptionOptionsInit,
+    ];
     expect(options.userVisibleOnly).toBe(true);
     expect(options.applicationServerKey).toBeInstanceOf(Uint8Array);
-    expect(await screen.findByRole("button", { name: "Bildirishnomalarni o'chirish" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: "Bildirishnomalarni o'chirish" }),
+    ).toBeInTheDocument();
     expect(readPushChoice("42")).toBe("on");
     // Har qurilma alohida: hisob sozlamasi yozilmaydi.
     expect(api.patch).not.toHaveBeenCalled();
@@ -99,14 +105,18 @@ describe("PushPermissionButton", () => {
     unmount();
     const again = render(<PushPermissionButton />);
     expect(await screen.findByText(/brauzerda bloklangan/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Bildirishnomalarni yoqish" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Bildirishnomalarni yoqish" }),
+    ).not.toBeInTheDocument();
     expect(env.notification.requestPermission).toHaveBeenCalledTimes(1);
 
     // Foydalanuvchi ruxsatni brauzer sozlamasida asliga qaytardi — ilgari tugma «bloklangan»da qotib qolardi.
     again.unmount();
     env.notification.permission = "default";
     render(<PushPermissionButton />);
-    expect(await screen.findByRole("button", { name: "Bildirishnomalarni yoqish" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: "Bildirishnomalarni yoqish" }),
+    ).toBeInTheDocument();
   });
 
   it("⭐ brauzer oynasi javobsiz yopildi — sababi yoziladi, yoqilgan deb ko'rsatilmaydi", async () => {
@@ -115,7 +125,9 @@ describe("PushPermissionButton", () => {
     render(<PushPermissionButton />);
     await user.click(await screen.findByRole("button", { name: "Bildirishnomalarni yoqish" }));
     await user.click(screen.getByRole("button", { name: "Yoqish" }));
-    expect(await screen.findByText("Brauzerga ruxsat berilmadi — bildirishnomalar yoqilmadi.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Brauzerga ruxsat berilmadi — bildirishnomalar yoqilmadi."),
+    ).toBeInTheDocument();
     expect(readPushChoice("42")).toBeNull();
     expect(api.post).not.toHaveBeenCalled();
   });
@@ -129,10 +141,14 @@ describe("PushPermissionButton", () => {
     await user.click(screen.getByRole("button", { name: "Yoqish" }));
 
     expect(await screen.findByText("Bu qurilmaga xabarlar hozir kelmaydi")).toBeInTheDocument();
-    expect(screen.getByText(/Bildirishnomalar yoqilmadi: qurilma serverga ulanmadi/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Bildirishnomalar yoqilmadi: qurilma serverga ulanmadi/),
+    ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Qayta urinish" }));
-    expect(await screen.findByRole("button", { name: "Bildirishnomalarni o'chirish" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: "Bildirishnomalarni o'chirish" }),
+    ).toBeInTheDocument();
     expect(api.post).toHaveBeenCalledTimes(2);
   });
 
@@ -180,7 +196,9 @@ describe("PushPermissionButton", () => {
     env.notification.permission = "granted";
     document.dispatchEvent(new Event("visibilitychange"));
 
-    expect(await screen.findByRole("button", { name: "Bildirishnomalarni yoqish" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: "Bildirishnomalarni yoqish" }),
+    ).toBeInTheDocument();
   });
 });
 
@@ -203,7 +221,8 @@ describe("PushPermissionButton variant=switch", () => {
     uninstallPushEnv();
   });
 
-  const deviceSwitch = () => screen.findByRole("switch", { name: "Shu qurilmaga bildirishnomalar" });
+  const deviceSwitch = () =>
+    screen.findByRole("switch", { name: "Shu qurilmaga bildirishnomalar" });
 
   it("so'ralmagan: kalit o'chiq, «So'ralmagan»; yoqilsa avval bizning oyna, so'ng obuna va kalit yoqiladi", async () => {
     const env = installPushEnv({ answer: "granted" });
@@ -221,10 +240,52 @@ describe("PushPermissionButton variant=switch", () => {
     expect(env.notification.requestPermission).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "Yoqish" }));
 
-    await waitFor(() => expect(api.post).toHaveBeenCalledWith("notifications/push/subscribe", expect.any(Object)));
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith("notifications/push/subscribe", expect.any(Object)),
+    );
     await waitFor(() => expect(toggle).toHaveAttribute("aria-checked", "true"));
     expect(screen.getByText("Ruxsat berilgan")).toBeInTheDocument();
-    expect(toggle).toHaveAccessibleDescription("Har bir qurilma (telefon, kompyuter) alohida yoqiladi");
+    expect(toggle).toHaveAccessibleDescription(
+      "Har bir qurilma (telefon, kompyuter) alohida yoqiladi",
+    );
+  });
+
+  it("⭐ Android'da yoqilgandan keyin «Xabar ekran tepasida chiqmayaptimi?» yo'riqnomasi; kompyuterda yo'q", async () => {
+    installPushEnv({ permission: "granted", answer: "granted" });
+    const agent = vi
+      .spyOn(window.navigator, "userAgent", "get")
+      .mockReturnValue(
+        "Mozilla/5.0 (Linux; Android 15; SM-S928B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0 Mobile Safari/537.36",
+      );
+    const user = userEvent.setup();
+    try {
+      render(<PushPermissionButton variant="switch" />);
+      const toggle = await deviceSwitch();
+      await waitFor(() => expect(toggle).toBeEnabled());
+      expect(screen.queryByText("Xabar ekran tepasida chiqmayaptimi?")).not.toBeInTheDocument();
+
+      await user.click(toggle);
+      await user.click(screen.getByRole("button", { name: "Yoqish" }));
+      await waitFor(() => expect(toggle).toHaveAttribute("aria-checked", "true"));
+
+      const title = screen.getByText("Xabar ekran tepasida chiqmayaptimi?");
+      await user.click(title);
+      expect(screen.getByText(/«General» so'zini bosing/)).toBeVisible();
+    } finally {
+      agent.mockRestore();
+    }
+  });
+
+  it("kompyuterda (Android emas) yoqilgan bo'lsa ham qalqib chiqish yo'riqnomasi chiqmaydi", async () => {
+    installPushEnv({ permission: "granted", answer: "granted" });
+    const user = userEvent.setup();
+    render(<PushPermissionButton variant="switch" />);
+    const toggle = await deviceSwitch();
+    await waitFor(() => expect(toggle).toBeEnabled());
+    await user.click(toggle);
+    await user.click(screen.getByRole("button", { name: "Yoqish" }));
+    await waitFor(() => expect(toggle).toHaveAttribute("aria-checked", "true"));
+    expect(screen.queryByText("Xabar ekran tepasida chiqmayaptimi?")).not.toBeInTheDocument();
   });
 
   it("yoqilgan kalit bosilsa — shu qurilmada o'chiriladi", async () => {
@@ -239,7 +300,9 @@ describe("PushPermissionButton variant=switch", () => {
 
     await user.click(toggle);
     await waitFor(() => expect(toggle).toHaveAttribute("aria-checked", "false"));
-    await waitFor(() => expect(api.delete).toHaveBeenCalledWith("notifications/push/subscribe", expect.any(Object)));
+    await waitFor(() =>
+      expect(api.delete).toHaveBeenCalledWith("notifications/push/subscribe", expect.any(Object)),
+    );
     expect(readPushChoice("42")).toBe("off");
     expect(api.patch).not.toHaveBeenCalled();
   });

@@ -2,6 +2,7 @@ import { act, render } from "@testing-library/react";
 import { useEffect, useRef } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { createMemoryRouter, RouterProvider, useNavigate } from "react-router-dom";
+import { KEEP_SHELL_SCROLL } from "../../../shared/lib/shellScrollState";
 import { __clearSavedScrollPositions, useShellScroll } from "./useShellScroll";
 
 /**
@@ -73,6 +74,30 @@ describe("useShellScroll", () => {
     scrollTo(900);
     await go("/orders?status=sold");
     expect(mainEl!.scrollTop).toBe(900);
+  });
+
+  it("⭐ 2026-12-21: `KEEP_SHELL_SCROLL` bilan ochilgan oyna yo'li (`/inbox` → `/inbox/7`) — orqadagi ro'yxat sakramaydi", async () => {
+    renderShell("/inbox?page=2");
+    scrollTo(1300);
+    await act(async () => {
+      await navigateRef!("/inbox/7?page=2", { state: KEEP_SHELL_SCROLL });
+    });
+    expect(mainEl!.scrollTop).toBe(1300);
+    // Yopildi («Orqaga») — ro'yxat o'sha joyda.
+    await go(-1);
+    expect(mainEl!.scrollTop).toBe(1300);
+    // Belgisiz o'tish — odatdagidek tepaga.
+    await go("/orders");
+    expect(mainEl!.scrollTop).toBe(0);
+  });
+
+  it("`KEEP_SHELL_SCROLL` bilan `replace` (tafsilot boshqa joydan ochilgan, yopildi → `/inbox`) — joyida", async () => {
+    renderShell("/inbox/7");
+    scrollTo(400);
+    await act(async () => {
+      await navigateRef!("/inbox", { replace: true, state: KEEP_SHELL_SCROLL });
+    });
+    expect(mainEl!.scrollTop).toBe(400);
   });
 
   it("REPLACE bilan boshqa yo'lga — tepaga", async () => {

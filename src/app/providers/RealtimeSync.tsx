@@ -2,11 +2,12 @@ import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import type { Socket } from "socket.io-client";
 import type { RootState } from "../config/store";
 import { isImportantPriority, type InboxNotification } from "../../entities/notification-inbox/model/types";
 import { toInAppLink } from "../../entities/notification-inbox/lib/inAppLink";
+import { inboxDetailTarget } from "../../entities/notification-inbox/lib/inboxDetail";
 import { markNotificationShown, wasNotificationShown } from "../../entities/notification-inbox/lib/shownToasts";
 import { useMarkInboxRead } from "../../features/notification-inbox/api/useInboxMutations";
 import { queryKeys } from "../../shared/config/queryKeys";
@@ -110,6 +111,12 @@ const RealtimeSync = () => {
   const accessToken = useSelector((state: RootState) => state.user.accessToken);
   const isAuthenticated = useSelector((state: RootState) => state.user.isAuthenticated);
   const { mutate: markRead } = useMarkInboxRead();
+  // «Ochish» bosilgan paytdagi manzil: quti ro'yxatida bo'lsa tafsilot filtrlarni saqlaydi (`inboxDetailTarget`).
+  const location = useLocation();
+  const locationRef = useRef(location);
+  useEffect(() => {
+    locationRef.current = location;
+  }, [location]);
 
   // Bir vaqtda kelgan hodisalar (masalan bitta buyurtmaning ketma-ket holatlari) BATCH_MS ichida yig'iladi:
   // bitta yangilash so'rovi va bitta xabar (bir nechta bo'lsa — «N ta yangi bildirishnoma»).
@@ -219,7 +226,15 @@ const RealtimeSync = () => {
           notify[tone](row.title as string, {
             id: `elchi-push-${row.id}`,
             description: [category, row.body?.trim()].filter(Boolean).join(" · ") || undefined,
-            action: { label: t("push.toastOpen"), onClick: () => open(row, toInAppLink(row.link)) },
+            // (2026-12-21) «Ochish» — SHU xabar (`/inbox/:id`: to'liq matn, o'qilgan bo'ladi; havolaga o'tish — u yerda).
+            action: {
+              label: t("push.toastOpen"),
+              onClick: () => {
+                const target = row.id ? inboxDetailTarget(String(row.id), locationRef.current) : null;
+                if (target) navigate(target.to, { state: target.state });
+                else navigate(toInAppLink(row.link));
+              },
+            },
           });
         }
         batch.forEach(markNotificationShown);

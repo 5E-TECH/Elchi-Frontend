@@ -102,10 +102,26 @@ export const mockRealtime = async (page: Page, options: MockRealtimeOptions = {}
     }
     if (path === "notifications/inbox") {
       const limit = Number(url.searchParams.get("limit") ?? 20);
-      const items = (url.searchParams.get("important") === "true" ? unreadImportant() : inboxRows()).slice(0, limit);
+      // Qo'ng'iroqcha (2026-12-21): «Yangi» — `is_read=false`, «Avvalgilar» — `is_read=true`.
+      const isRead = url.searchParams.get("is_read");
+      const items = (url.searchParams.get("important") === "true" ? unreadImportant() : inboxRows())
+        .filter((row) => isRead === null || String(row.is_read) === isRead)
+        .slice(0, limit);
       return reply(route, {
         statusCode: 200,
         data: { items, unread: state.unread, meta: { page: 1, limit: 20, total: items.length, totalPages: 1 } },
+      });
+    }
+    // Bitta bildirishnoma (tafsilot `/inbox/:id`, 2026-12-21) — topilmasa 404.
+    const one = /^notifications\/inbox\/([^/]+)$/.exec(path);
+    if (one && request.method() === "GET" && one[1] !== "counts") {
+      const row = inboxRows().find((item) => item.id === decodeURIComponent(one[1]));
+      if (row) return reply(route, { statusCode: 200, data: row });
+      return route.fulfill({
+        status: 404,
+        contentType: "application/json",
+        headers: cors,
+        body: JSON.stringify({ statusCode: 404, message: "Bildirishnoma topilmadi" }),
       });
     }
     return reply(route, { statusCode: 200, data: [] });

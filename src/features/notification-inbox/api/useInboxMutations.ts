@@ -23,6 +23,13 @@ const useInvalidateInbox = () => {
 const isInboxList = (value: unknown): value is InboxListResult =>
   Boolean(value) && typeof value === "object" && Array.isArray((value as InboxListResult).items);
 
+/** Tafsilot keshi (`notificationsInbox.detail(id)`) — bitta qator. */
+const isInboxRow = (value: unknown): value is InboxNotification =>
+  Boolean(value) &&
+  typeof value === "object" &&
+  typeof (value as InboxNotification).id === "string" &&
+  typeof (value as InboxNotification).is_read === "boolean";
+
 /** Sanoqlar: `unread-count` (qo'ng'iroqcha, menyu) va `counts` (quti chiplari) — ikkalasida ham `unread` bor. */
 const isInboxUnread = (value: unknown): value is InboxUnread & Partial<Pick<InboxCounts, "categories">> =>
   Boolean(value) && typeof value === "object" && typeof (value as InboxUnread).unread === "number";
@@ -47,8 +54,9 @@ export const useMarkInboxRead = () => {
       await queryClient.cancelQueries({ queryKey: queryKeys.notificationsInbox.all });
       const previous = queryClient.getQueriesData({ queryKey: queryKeys.notificationsInbox.all });
 
+      // Ro'yxatlar va tafsilot (push yoki toastdan ochilganda qator faqat tafsilot keshida bo'ladi).
       const cached = previous
-        .flatMap(([, data]) => (isInboxList(data) ? data.items : []))
+        .flatMap(([, data]) => (isInboxList(data) ? data.items : isInboxRow(data) ? [data] : []))
         .filter((row) => row.id === id);
       // Allaqachon shu holatda (masalan toast ochildi, xabar esa qutida o'qilgan) — sanoqlar o'zgarmaydi.
       if (cached.length > 0 && cached.every((row) => row.is_read === read)) return { previous };
@@ -65,6 +73,9 @@ export const useMarkInboxRead = () => {
             ),
             unread: shift(old.unread, delta),
           };
+        }
+        if (isInboxRow(old)) {
+          return old.id === id ? { ...old, is_read: read, read_at: read ? old.read_at : null } : old;
         }
         if (!isInboxUnread(old)) return old;
         const next = { ...old, unread: shift(old.unread, delta) };
