@@ -122,7 +122,7 @@
   },
   "quick": {
     "noteTitle": "Skanerlang — bosh ofis darhol qabul qiladi",
-    "noteText": "Bekor qilingan va filialda turgan buyurtma bosh ofisga o'tadi: viloyati va qaytish pochtasiga solingan-solinmaganidan qat'i nazar. Boshqa holatdagi buyurtma o'zgarmaydi.",
+    "noteText": "Bekor qilingan va filialda yoki kuryerda turgan buyurtma bosh ofisga o'tadi: viloyati va qaytish pochtasiga solingan-solinmaganidan qat'i nazar. Boshqa holatdagi buyurtma o'zgarmaydi.",
     "cameraTitle": "Universal qabul",
     "cameraContext": "Bekor qilingan buyurtmalar → Bosh ofis",
     "manualLabel": "Buyurtma raqami yoki QR kod",
@@ -141,6 +141,9 @@
     "entryTitle": "{{number}} · {{name}}",
     "pending": "Qabul qilinmoqda…",
     "fromBranch": "{{branch}} filialidan qabul qilindi",
+    "fromCourier": "Kuryerdan qabul qilindi: {{courier}}",
+    "fromCourierBranch": "Kuryerdan qabul qilindi: {{courier}} · {{branch}}",
+    "fromCourierPlain": "Kuryerdan qabul qilindi",
     "fromPost": "Pochta №{{id}} dan qabul qilindi",
     "fromPostClosed": "Pochta №{{id}} dan qabul qilindi — pochta yopildi",
     "receivedPlain": "Bosh ofisga qabul qilindi",

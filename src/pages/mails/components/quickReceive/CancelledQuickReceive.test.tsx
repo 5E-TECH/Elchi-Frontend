@@ -88,6 +88,24 @@ describe("CancelledQuickReceive", () => {
     await waitFor(() => expect(rows()[0]).toHaveTextContent("Pochta №90 dan qabul qilindi — pochta yopildi"));
   });
 
+  it.each([
+    ["filial kuryeri", { from_courier: { id: "15", name: "Jasur Karimov" } }, "Kuryerdan qabul qilindi: Jasur Karimov · Samarqand"],
+    [
+      "Bosh ofis kuryeri",
+      { from_courier: { id: "15", name: "Jasur Karimov" }, from_branch: null },
+      "Kuryerdan qabul qilindi: Jasur Karimov",
+    ],
+    ["ismi topilmagan kuryer", { from_courier: { id: "15", name: null } }, "Kuryerdan qabul qilindi"],
+  ])("kuryerdagi bekor (ega 2026-12-21), %s — «%s»", async (_label, overrides, text) => {
+    http.post.mockResolvedValue(received({ source: "courier", ...overrides }));
+    renderWithProviders(<CancelledQuickReceive />);
+    await typeManual("81");
+    await waitFor(() => expect(rows()[0]).toHaveAttribute("data-status", "received"));
+    expect(rows()[0]).toHaveTextContent(text);
+    expect(rows()[0]).not.toHaveTextContent("filialidan");
+    expect(feedback).toHaveBeenLastCalledWith("success", "EL-100081 · Ali Valiyev — bosh ofisga qabul qilindi", "manual", { voice: "received" });
+  });
+
   it("ikkinchi skan — «allaqachon», xato emas (takror ovozi)", async () => {
     http.post.mockResolvedValue(received({ result: "already_received", source: null, from_branch: null }));
     renderWithProviders(<CancelledQuickReceive />);
@@ -98,6 +116,7 @@ describe("CancelledQuickReceive", () => {
   });
 
   it.each([
+    // Eski backend (deploy oralig'i) — yangi backend bu sababni endi bermaydi.
     ["cancelled_with_courier", "Buyurtma kuryerda — kuryer filialga topshirgach skanerlang"],
     ["cancelled_in_transit_to_branch", "Buyurtma filialga ketayotgan qaytish pochtasida — filial qabul qilsin"],
     ["order_not_cancelled", "Buyurtma bekor qilinmagan — bosh ofis qabul qila olmaydi"],

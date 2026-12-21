@@ -127,7 +127,7 @@
   },
   "quick": {
     "noteTitle": "Scan — HQ receives it right away",
-    "noteText": "A cancelled order sitting at a branch moves to HQ, whatever its region and whether or not it was put in a return mail. Orders in any other state are not changed.",
+    "noteText": "A cancelled order sitting at a branch or with a courier moves to HQ, whatever its region and whether or not it was put in a return mail. Orders in any other state are not changed.",
     "cameraTitle": "Universal receive",
     "cameraContext": "Cancelled orders → HQ",
     "manualLabel": "Order number or QR code",
@@ -146,6 +146,9 @@
     "entryTitle": "{{number}} · {{name}}",
     "pending": "Receiving…",
     "fromBranch": "Received from {{branch}} branch",
+    "fromCourier": "Received from courier: {{courier}}",
+    "fromCourierBranch": "Received from courier: {{courier}} · {{branch}}",
+    "fromCourierPlain": "Received from courier",
     "fromPost": "Received from mail #{{id}}",
     "fromPostClosed": "Received from mail #{{id}} — mail closed",
     "receivedPlain": "Received at HQ",
