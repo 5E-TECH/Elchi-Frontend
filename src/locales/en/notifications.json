@@ -382,7 +382,14 @@
     "howToTitle": "If blocked in the browser — how to turn it on",
     "howToStep1": "Click the lock icon in the address bar.",
     "howToStep2": "In “Notifications”, choose “Allow”.",
-    "howToStep3": "Reload the page and turn it on here."
+    "howToStep3": "Reload the page and turn it on here.",
+    "popupTitle": "Notifications don't pop up at the top of the screen?",
+    "popupWhy": "On Android, notifications arrive, but to make them pop up at the top of the screen you need to allow it once in the phone settings. The app cannot turn this on by itself.",
+    "popupStep1": "Settings → Notifications → Advanced settings → turn on «Manage notification categories for each app» (Samsung).",
+    "popupStep2": "Settings → Notifications → App notifications → Elchi (or Chrome if it is not installed).",
+    "popupStep3": "Under «Notification categories», tap the word «General» (not the switch), choose «Alert» and turn on «Pop-up».",
+    "popupShortcut": "Quicker: press and hold a notification you received, then tap ⚙️.",
+    "popupNames": "Your phone may show these names in English: Advanced settings, Manage notification categories for each app, Alert, Pop-up."
   },
   "realtime": {
     "manyNew": "{{count}} new notifications",

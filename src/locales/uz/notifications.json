@@ -378,7 +378,14 @@
     "howToTitle": "Brauzerda bloklangan bo'lsa, qanday yoqiladi",
     "howToStep1": "Manzil satridagi qulf belgisini bosing.",
     "howToStep2": "«Bildirishnomalar» bandida «Ruxsat berish»ni tanlang.",
-    "howToStep3": "Sahifani yangilang va shu yerda yoqing."
+    "howToStep3": "Sahifani yangilang va shu yerda yoqing.",
+    "popupTitle": "Xabar ekran tepasida chiqmayaptimi?",
+    "popupWhy": "Android telefonda xabarlar keladi, lekin ekran tepasida qalqib chiqishi uchun telefon sozlamasida bir marta ruxsat berish kerak. Buni ilovaning o'zi yoqa olmaydi.",
+    "popupStep1": "Sozlamalar → Bildirishnomalar → Qo'shimcha sozlamalar → «Har bir ilova uchun bildirishnoma toifalarini boshqarish» ni yoqing (Samsung).",
+    "popupStep2": "Sozlamalar → Bildirishnomalar → Ilova bildirishnomalari → Elchi (o'rnatilmagan bo'lsa — Chrome).",
+    "popupStep3": "«Bildirishnoma toifalari» da «General» so'zini bosing (kalitni emas), «Ogohlantirish» ni tanlang va «Qalqib chiquvchi oyna» ni yoqing.",
+    "popupShortcut": "Tezroq yo'l: kelgan xabarni barmoq bilan bosib turing va ⚙️ ni bosing.",
+    "popupNames": "Telefoningizda nomlar inglizcha bo'lishi mumkin: Advanced settings, Manage notification categories for each app, Alert, Pop-up."
   },
   "realtime": {
     "manyNew": "{{count}} ta yangi bildirishnoma",
