@@ -23,6 +23,22 @@ export const isFromInboxList = (state: unknown): boolean =>
 /** Quti sahifasi yoki undagi tafsilot (`/inbox`, `/inbox/7`). */
 export const isInboxPath = (pathname: string) => pathname === INBOX_PATH || pathname.startsWith(`${INBOX_PATH}/`);
 
+/**
+ * Tafsilotga o'tish manzili (qo'ng'iroqcha, jonli xabar va push toastidagi «Ochish», tizim bildirishnomasi bosilishi):
+ * odam quti RO'YXATIDA turgan bo'lsa — joriy filtrlar va «ro'yxatdan ochildi» belgisi (orqadagi ro'yxat filtri va
+ * skrolli o'zgarmaydi, yopilganda «Orqaga»); boshqa sahifada — faqat `/inbox/:id`.
+ */
+export const inboxDetailTarget = (
+  id: string,
+  current: { pathname: string; search: string },
+): { to: string; state: typeof INBOX_LIST_ORIGIN | undefined } =>
+  current.pathname === INBOX_PATH
+    ? { to: inboxDetailPath(id, current.search), state: INBOX_LIST_ORIGIN }
+    : { to: inboxDetailPath(id), state: undefined };
+
+/** Havola qutining o'ziga (`/inbox`, `/inbox?…`, `/inbox/7`) — tafsilotda «Ochish» tugmasi ma'nosiz (oyna yopiladi xolos). */
+export const isInboxLink = (link: string) => isInboxPath(link.split(/[?#]/, 1)[0]);
+
 /** Tafsilotdagi asosiy tugma matni — havola qayerga olib borsa (`notifications:detail.open.<kind>`). */
 export type NotificationOpenKind =
   | "order"

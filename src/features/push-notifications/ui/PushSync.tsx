@@ -1,10 +1,10 @@
 import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toInAppLink, type NotificationPriority } from "../../../entities/notification-inbox";
 // Aniq fayldan (barrel emas): bu komponent boshlang'ich faylda.
-import { inboxDetailPath } from "../../../entities/notification-inbox/lib/inboxDetail";
+import { inboxDetailTarget } from "../../../entities/notification-inbox/lib/inboxDetail";
 import { markNotificationShown, wasNotificationShown } from "../../../entities/notification-inbox/lib/shownToasts";
 import { queryKeys } from "../../../shared/config/queryKeys";
 import { notify } from "../../../shared/lib/notify";
@@ -43,6 +43,12 @@ type WorkerMessage =
 const PushSync = () => {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  // Bosilgan paytdagi manzil: quti ro'yxatida bo'lsa tafsilot filtrlarni saqlaydi (`inboxDetailTarget`).
+  const location = useLocation();
+  const locationRef = useRef(location);
+  useEffect(() => {
+    locationRef.current = location;
+  }, [location]);
   const { t } = useTranslation("notifications");
   const { userId, choice, permission, device, refresh } = usePushDevice();
   const failed = device.isError;
@@ -50,7 +56,9 @@ const PushSync = () => {
   useEffect(() => {
     if (!isPushSupported()) return;
     const open = ({ link, id }: Pick<PushPayload, "link" | "id">) => {
-      navigate(id ? inboxDetailPath(id) : toInAppLink(link));
+      const target = id ? inboxDetailTarget(id, locationRef.current) : null;
+      if (target) navigate(target.to, { state: target.state });
+      else navigate(toInAppLink(link));
     };
     const onMessage = (event: MessageEvent) => {
       const message = event.data as WorkerMessage | null;

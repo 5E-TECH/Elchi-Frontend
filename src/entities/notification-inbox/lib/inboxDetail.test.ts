@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   INBOX_LIST_ORIGIN,
   inboxDetailPath,
+  inboxDetailTarget,
   isFromInboxList,
+  isInboxLink,
   isInboxPath,
   mergedEventCount,
   notificationOpenKind,
@@ -21,6 +23,20 @@ describe("bildirishnoma tafsiloti yo'li (2026-12-21)", () => {
     expect(isInboxPath("/inbox/7")).toBe(true);
     expect(isInboxPath("/inboxes")).toBe(false);
     expect(isInboxPath("/orders")).toBe(false);
+  });
+
+  it("tafsilot manzili: quti ro'yxatida — filtrlar va «ro'yxatdan» belgisi bilan; boshqa sahifada (va tafsilot ustida) — belgisiz", () => {
+    expect(inboxDetailTarget("7", { pathname: "/inbox", search: "?unread=1&page=2" })).toEqual({
+      to: "/inbox/7?unread=1&page=2",
+      state: INBOX_LIST_ORIGIN,
+    });
+    expect(inboxDetailTarget("7", { pathname: "/orders", search: "?status=new" })).toEqual({ to: "/inbox/7", state: undefined });
+    expect(inboxDetailTarget("8", { pathname: "/inbox/7", search: "?page=2" })).toEqual({ to: "/inbox/8", state: undefined });
+  });
+
+  it("havola qutining o'ziga — tafsilotda «Ochish» tugmasi yo'q", () => {
+    for (const link of ["/inbox", "/inbox?unread=1", "/inbox#x", "/inbox/7"]) expect(isInboxLink(link)).toBe(true);
+    for (const link of ["/inboxes", "/orders/edit/7", "/settings?tab=inbox"]) expect(isInboxLink(link)).toBe(false);
   });
 
   it("ro'yxatdan ochilgan belgisi skrollni ham saqlaydi", () => {

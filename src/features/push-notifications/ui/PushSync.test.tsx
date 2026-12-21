@@ -376,6 +376,24 @@ describe("PushSync — Service Worker xabarlari", () => {
     expect(api.patch).not.toHaveBeenCalled();
   });
 
+  it("2026-12-21: quti ro'yxatida turganda bosildi — tafsilot joriy filtrlar va «ro'yxatdan» belgisi bilan", async () => {
+    const env = installPushEnv();
+    const Probe = () => {
+      const { pathname, search, state } = useLocation();
+      const fromList = (state as { fromInboxList?: boolean } | null)?.fromInboxList === true;
+      return <span data-testid="path">{`${pathname}${search}${fromList ? " ro'yxatdan" : ""}`}</span>;
+    };
+    renderWithProviders(
+      <>
+        <PushSync />
+        <Probe />
+      </>,
+      { preloadedState: loggedIn, route: "/inbox?unread=1" },
+    );
+    act(() => env.emitMessage({ type: "elchi:open", link: "/orders/7", id: "7" }, { postMessage: vi.fn() }));
+    await waitFor(() => expect(screen.getByTestId("path")).toHaveTextContent("/inbox/7?unread=1 ro'yxatdan"));
+  });
+
   it("`id` siz bildirishnoma bosildi — havolaning o'zi ochiladi", async () => {
     const env = installPushEnv();
     renderWithProviders(

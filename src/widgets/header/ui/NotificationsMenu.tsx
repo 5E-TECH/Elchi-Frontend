@@ -7,7 +7,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useImportantUnreadCount, useInboxList, useUnreadCount } from "../../../entities/notification-inbox/api/useInbox";
 import { isImportantPriority, type InboxNotification } from "../../../entities/notification-inbox/model/types";
 import { NOTIFICATION_CATEGORY_ICON } from "../../../entities/notification-inbox/lib/categoryIcon";
-import { INBOX_LIST_ORIGIN, INBOX_PATH, inboxDetailPath } from "../../../entities/notification-inbox/lib/inboxDetail";
+import { INBOX_PATH, inboxDetailTarget } from "../../../entities/notification-inbox/lib/inboxDetail";
 import { useMarkAllInboxRead } from "../../../features/notification-inbox/api/useInboxMutations";
 import { cx } from "../../../shared/lib/cx";
 import { formatDateTimeLocalized } from "../../../shared/lib/formatDateTime";
@@ -59,18 +59,18 @@ const NotificationRow = ({
   onOpen: () => void;
 }) => {
   const { t } = useTranslation(["ui", "notifications"]);
-  const { pathname, search } = useLocation();
+  const location = useLocation();
   const unread = !notification.is_read;
   const Icon = NOTIFICATION_CATEGORY_ICON[notification.category] ?? Bell;
   const important = isImportantPriority(notification.priority);
   // Quti ro'yxatida turib ochilsa — filtrlar saqlanadi, yopilganda ro'yxatga «Orqaga» bilan qaytadi.
-  const onInboxList = pathname === INBOX_PATH;
+  const target = inboxDetailTarget(notification.id, location);
 
   return (
     <li className="flex border-b border-border last:border-b-0">
       <Link
-        to={inboxDetailPath(notification.id, onInboxList ? search : "")}
-        state={onInboxList ? INBOX_LIST_ORIGIN : undefined}
+        to={target.to}
+        state={target.state}
         onClick={onOpen}
         className={cx(
           // Panel `overflow-hidden`: fokus halqasi qator ichida (`!` — global `:focus-visible` qatlamsiz).
