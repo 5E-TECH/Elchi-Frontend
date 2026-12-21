@@ -1,10 +1,12 @@
-// dizayn-v2: common-inbox (maket yo'q — tafsilot shu quti ustida: kompyuterda `Dialog`, telefonda to'liq ekran)
+// dizayn-v2: (maket yo'q) common-inbox
+// Tafsilot quti ustida: kompyuterda `Dialog xl`, telefonda to'liq ekran.
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, BellOff, Layers, Mail, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import {
   isImportantPriority,
+  isInboxLink,
   isInboxNotificationNotFound,
   mergedEventCount,
   notificationCategoryIcon,
@@ -150,7 +152,9 @@ const NotificationDetail = ({ id, open, onClose, onExited }: NotificationDetailP
         : { kind: "error", error: query.error, retry: () => void query.refetch() }
       : { kind: "loading" };
 
-  const link = row ? toInAppLink(row.link, null) : null;
+  // Havola qutining o'ziga bo'lsa (`/inbox` — qo'lda yuborilgan xabarlarda ko'p) «Ochish» faqat oynani yopardi — yo'q.
+  const inAppLink = row ? toInAppLink(row.link, null) : null;
+  const link = inAppLink && !isInboxLink(inAppLink) ? inAppLink : null;
   const Icon = notificationCategoryIcon(row?.category);
 
   const handleMarkUnread = async () => {

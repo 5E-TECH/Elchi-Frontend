@@ -4,6 +4,7 @@ import { Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../../test/test-utils";
 import { queryKeys } from "../../../shared/config/queryKeys";
+import { INBOX_LIST_ORIGIN } from "../../../entities/notification-inbox";
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), patch: vi.fn(), delete: vi.fn() }));
 vi.mock("../../../shared/api/instance", () => ({
@@ -183,6 +184,14 @@ describe("Bildirishnoma tafsiloti — o'qish", () => {
     expect(within(dialog).getByRole("link", { name: label })).toHaveAttribute("href", link);
   });
 
+  it.each(["/inbox", "/inbox?unread=1", "/inbox/7"])("havola qutining o'ziga (%s) — «Ochish» yo'q (oynani yopardi xolos)", async (link) => {
+    detail = (id) => envelope(note(Number(id), { link }));
+    open("/inbox/7");
+    const dialog = await screen.findByRole("dialog", { name: "Xabar 7" });
+    expect(within(dialog).queryByRole("link")).not.toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "O'chirish" })).toBeInTheDocument();
+  });
+
   it("havolasiz yoki tashqi havola — asosiy tugma yo'q (faqat o'qish)", async () => {
     detail = (id) => envelope(note(Number(id), { link: id === "7" ? "https://evil.example/x" : null }));
     open("/inbox/7");
@@ -208,6 +217,25 @@ describe("Bildirishnoma tafsiloti — ro'yxatdan ochish va yopish", () => {
     await waitFor(() => expect(screen.getByTestId("path").textContent).toBe("/inbox"));
     expect(screen.getByTestId("search").textContent).toBe("?category=order");
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("«O'qilmagan» tabining oxirgi sahifasidagi xabar ochildi va o'qildi — tafsilot ochiqligida URL'ga tegilmaydi (belgi saqlanadi)", async () => {
+    // O'qilgandan keyin bu sahifa bo'sh qoldi (jami 3 ta, 1 sahifa).
+    mocks.get.mockImplementation((url: string) => {
+      if (url === "notifications/inbox/counts") return envelope(null);
+      if (url === "notifications/inbox") {
+        return envelope({ items: [], unread: 0, meta: { page: 2, limit: 10, total: 3, totalPages: 1 } });
+      }
+      const match = /^notifications\/inbox\/([^/]+)$/.exec(url);
+      return match ? detail(decodeURIComponent(match[1])) : envelope({});
+    });
+    open({ pathname: "/inbox/7", search: "?unread=1&page=2", state: INBOX_LIST_ORIGIN });
+    const dialog = await screen.findByRole("dialog", { name: "Xabar 7" });
+    await waitFor(() => expect(mocks.patch).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(screen.getByTestId("path").textContent).toBe("/inbox/7");
+    expect(screen.getByTestId("search").textContent).toBe("?unread=1&page=2");
+    expect(dialog).toBeInTheDocument();
   });
 
   it("boshqa joydan ochilgan (ro'yxat tarixda yo'q) — yopilganda `/inbox`", async () => {

@@ -2,8 +2,9 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { BellOff, ListFilter, ListX, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useLocation } from "react-router-dom";
+import { useLocation, useMatch } from "react-router-dom";
 import {
+  INBOX_PATH,
   NOTIFICATION_CATEGORIES,
   useInboxCounts,
   useInboxList,
@@ -177,6 +178,8 @@ const NotificationInboxList = () => {
   const { t } = useTranslation(["notifications", "ui"]);
   const [searchParams, setSearchParams] = useSearchParams();
   const { search: listSearch } = useLocation();
+  // Ustida tafsilot (`/inbox/:id`) ochiq — URL'ga yozish uning yo'liga tushib, «ro'yxatdan ochildi» belgisini o'chirardi.
+  const detailOpen = Boolean(useMatch(`${INBOX_PATH}/:id`));
   const [sheetOpen, setSheetOpen] = useState(false);
   const [draftCategory, setDraftCategory] = useState<NotificationCategory | undefined>(undefined);
   const idPrefix = useId();
@@ -223,14 +226,15 @@ const NotificationInboxList = () => {
       { replace: true },
     );
 
-  // Oxirgi sahifadan tashqarida (qatorlar kamaygan yoki eski havola) — mavjud oxirgi sahifaga.
+  // Oxirgi sahifadan tashqarida (qatorlar kamaygan yoki eski havola) — mavjud oxirgi sahifaga. Tafsilot ochiq
+  // bo'lsa (u o'qilgan qilgan xabar «O'qilmagan» tabidan chiqib ketdi) — u yopilgach, ro'yxatning o'z yozuvida.
   const listData = listQuery.data;
   const outOfRange = Boolean(
     listData && !listData.items.length && listData.total > 0 && page > listData.totalPages,
   );
   const lastPage = listData?.totalPages ?? 1;
   useEffect(() => {
-    if (outOfRange) {
+    if (outOfRange && !detailOpen) {
       setSearchParams(
         (prev) => {
           const params = new URLSearchParams(prev);
@@ -241,7 +245,7 @@ const NotificationInboxList = () => {
         { replace: true },
       );
     }
-  }, [lastPage, outOfRange, setSearchParams]);
+  }, [detailOpen, lastPage, outOfRange, setSearchParams]);
 
   /** URL filtrini yangilaydi va sahifani 1 ga qaytaradi. */
   const setFilter = (key: "unread" | "category" | "important", value: string | null) => {
