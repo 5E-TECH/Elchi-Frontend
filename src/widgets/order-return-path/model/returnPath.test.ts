@@ -546,3 +546,22 @@ describe("buildReturnPath — bekor pochtada qabul qilinmadi", () => {
     expect(path!.steps[3]).toMatchObject({ postId: "2101" });
   });
 });
+
+/** Universal qabul: bosh ofis kuryerdagi (yoki filialdagi) bekorni pochtasiz, skaner bilan oldi — «Qabul qilindi» HQ'da. */
+describe("buildReturnPath — universal qabul (skaner, pochtasiz)", () => {
+  const scanned = ev("2026-10-06T10:00:00+05:00", {
+    ...status("cancelled", "cancelled"),
+    action: "cancelled_hq_scan_received",
+    actor: registrator,
+    changed_by_role: "registrator",
+    metadata: { source_type: "COURIER", source_courier: "Alisher", received_by_hq: true, via: "hq_scan" },
+  });
+  const ORDER = HQ_ORDER; // yetkazish pochtasi (`post_id`) buyurtmada qoladi — bosqich «hq»
+
+  it("⭐ «Bekor qilindi» → «Qabul qilindi» (Bosh ofis, pochta № yo'q); keyingi qadam — marketga topshirish", () => {
+    const path = buildReturnPath([BRANCH_TO_HQ[0], scanned], ORDER, { hqName: "Toshkent HQ" });
+    expect(path!.steps.map((step) => step.kind)).toEqual(["cancelled", "received"]);
+    expect(path!.steps[1]).toMatchObject({ place: "Toshkent HQ", postId: null, actor: "Bobur Xolmatov" });
+    expect(path!.pending).toMatchObject({ kind: "handover" });
+  });
+});

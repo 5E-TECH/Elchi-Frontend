@@ -145,7 +145,7 @@
     "emptyText": "Scan the QR code on the parcel or enter the order number.",
     "entryTitle": "{{number}} · {{name}}",
     "pending": "Receiving…",
-    "fromBranch": "Received from {{branch}} branch",
+    "fromBranch": "Received from branch: {{branch}}",
     "fromCourier": "Received from courier: {{courier}}",
     "fromCourierBranch": "Received from courier: {{courier}} · {{branch}}",
     "fromCourierPlain": "Received from courier",
