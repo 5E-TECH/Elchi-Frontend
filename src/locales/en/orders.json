@@ -1221,6 +1221,20 @@
     "notFoundTitle": "Order not found",
     "notFoundDescription": "Order №{{id}} does not exist or you do not have access to it.",
     "backToOrders": "Back to orders",
+    "leftViewer": {
+      "title": {
+        "hq": "This order was handed over to the head office",
+        "branch": "This order was handed over to the «{{branch}}» branch",
+        "branchUnknown": "This order was handed over to another branch",
+        "courier": "This order was handed over to courier {{courier}}",
+        "courierUnknown": "This order was handed over to another courier",
+        "market": "This order was handed over to the store"
+      },
+      "when": "Handed over: {{when}}",
+      "by": "Done by: {{name}}",
+      "nowMarket": "Now returned to the store",
+      "description": "The order is no longer with you, so its details are closed."
+    },
     "deleteAction": "Delete",
     "deleteTitle": "Delete order",
     "deleteWarehouseDescription": "The order will be deleted and its warehouse reservation released.",

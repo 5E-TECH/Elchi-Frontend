@@ -1221,6 +1221,20 @@
     "notFoundTitle": "Buyurtma topilmadi",
     "notFoundDescription": "№{{id}} raqamli buyurtma yo'q yoki uni ko'rishga ruxsatingiz yo'q.",
     "backToOrders": "Buyurtmalarga qaytish",
+    "leftViewer": {
+      "title": {
+        "hq": "Bu buyurtma Bosh ofisga topshirilgan",
+        "branch": "Bu buyurtma «{{branch}}» filialiga topshirilgan",
+        "branchUnknown": "Bu buyurtma boshqa filialga topshirilgan",
+        "courier": "Bu buyurtma kuryer {{courier}}ga topshirilgan",
+        "courierUnknown": "Bu buyurtma boshqa kuryerga topshirilgan",
+        "market": "Bu buyurtma marketga topshirilgan"
+      },
+      "when": "Topshirilgan: {{when}}",
+      "by": "Bajardi: {{name}}",
+      "nowMarket": "Hozir marketga qaytarilgan",
+      "description": "Buyurtma endi sizda emas, shuning uchun uning tafsilotlari yopiq."
+    },
     "deleteAction": "O'chirish",
     "deleteTitle": "Buyurtmani o'chirish",
     "deleteWarehouseDescription": "Buyurtma o'chiriladi, ombordagi band bo'shatiladi.",
