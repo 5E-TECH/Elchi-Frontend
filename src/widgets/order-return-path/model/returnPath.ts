@@ -26,6 +26,7 @@ import {
  *      HQ → `metadata.to_branch_name`, pochta № — `metadata.return_post_id`), so'ng filial qabuli;
  *      qabul qiluvchi olmasa (ega 2026-12-20) — `action: cancelled_post_unreceived` («Qabul qilinmadi»): buyurtma
  *      jo'natuvchining bekorlariga qaytadi (`metadata.canceled_post_id`, `by_hq`, `by_branch_name`);
+ *      «Universal qabul» (pochtasiz, filialdan yoki kuryerdan skaner) — `action: cancelled_hq_scan_received`, joy HQ;
  *   4. «Marketga topshirildi» — `to_status: returned_to_market`; usul — `readCancelHandoverInfo`;
  *      ombor buyurtmasida (6kHnNH9j) o'rniga «Omborga qaytdi» — `action: warehouse_returned` (zanjir shu bilan yopiladi).
  * Yopilmagan zanjirda oxirida «kutilmoqda» qadami (bosqichdan: jo'natish / qabul / topshirish).
@@ -126,6 +127,8 @@ const isReceiveEvent = (event: TrackingEvent) => {
   return (
     action === "cancelled_post_received" ||
     action === "canceled_post_received" ||
+    // Universal qabul: bosh ofis pochtasiz, skaner bilan oldi (`metadata.received_by_hq: true`).
+    action === "cancelled_hq_scan_received" ||
     note.includes("canceled_order_received") ||
     note.includes("cancelled_order_received")
   );

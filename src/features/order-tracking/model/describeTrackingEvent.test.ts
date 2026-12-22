@@ -825,3 +825,37 @@ describe("describeTrackingEvent — bekor pochtada qabul qilinmadi", () => {
     );
   });
 });
+
+/**
+ * Universal qabul (pochtasiz, `cancelled_hq_scan_received`, holat o'zgarmaydi — `cancelled`). Staging 2026-12-22:
+ * oldin tanilmasdi — «buyurtmani bekor qildi» jumlasi va xom «Cancelled Hq Scan Received» belgisi chiqardi.
+ */
+describe("describeTrackingEvent — universal qabul (skaner, pochtasiz)", () => {
+  const event = (metadata: Record<string, unknown>) =>
+    view({
+      action: "cancelled_hq_scan_received",
+      changed_by: "520",
+      changed_by_role: "registrator",
+      from_status: "cancelled",
+      to_status: "cancelled",
+      description: "Bosh ofis bekor qilingan buyurtmani kuryerdan skaner bilan qabul qildi (Alisher)",
+      note: null,
+      metadata: { received_by_hq: true, via: "hq_scan", ...metadata },
+    });
+
+  it("⭐ kuryerdan: kim, kimdan; «bekor qildi» emas, belgi tarjima qilingan", () => {
+    const v = event({ source_type: "COURIER", source_courier_id: "7", source_courier: "Alisher" });
+    expect(sentence(v)).toBe("Ro'yxatchi Bobur Xolmatov bekor buyurtmani kuryerdan (Alisher) skaner bilan bosh ofisga qabul qildi");
+    expect(sentence(v)).not.toContain("bekor qildi");
+    expect(v.actionName).toBe("Skaner bilan qabul qilindi");
+  });
+
+  it("filialdan: filial yorlig'i tozalanadi; nom yo'q bo'lsa ham jumla to'liq", () => {
+    expect(sentence(event({ source_type: "BRANCH", source_branch: "Navoiy filiali (NV, ID: 12)" }))).toBe(
+      "Ro'yxatchi Bobur Xolmatov bekor buyurtmani filialdan (Navoiy filiali) skaner bilan bosh ofisga qabul qildi",
+    );
+    expect(sentence(event({ source_type: "COURIER", source_courier: null }))).toBe(
+      "Ro'yxatchi Bobur Xolmatov bekor buyurtmani kuryerdan skaner bilan bosh ofisga qabul qildi",
+    );
+  });
+});

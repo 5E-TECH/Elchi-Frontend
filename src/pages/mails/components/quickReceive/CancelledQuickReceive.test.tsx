@@ -65,7 +65,7 @@ describe("CancelledQuickReceive", () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it("qo'lda EL-raqam → order_id bilan so'rov; «Samarqand filialidan qabul qilindi», muvaffaqiyat ovozi", async () => {
+  it("qo'lda EL-raqam → order_id bilan so'rov; «Filialdan qabul qilindi: Samarqand», muvaffaqiyat ovozi", async () => {
     http.post.mockResolvedValue(received());
     renderWithProviders(<CancelledQuickReceive />);
     expect(screen.getByText("Hali skanerlanmadi")).toBeInTheDocument();
@@ -75,7 +75,7 @@ describe("CancelledQuickReceive", () => {
     expect(http.post).toHaveBeenCalledWith("post/cancel/hq-receive", { order_id: "81" });
     await waitFor(() => expect(rows()[0]).toHaveAttribute("data-status", "received"));
     expect(rows()[0]).toHaveTextContent("EL-100081 · Ali Valiyev");
-    expect(rows()[0]).toHaveTextContent("Samarqand filialidan qabul qilindi");
+    expect(rows()[0]).toHaveTextContent("Filialdan qabul qilindi: Samarqand");
     expect(feedback).toHaveBeenLastCalledWith("success", "EL-100081 · Ali Valiyev — bosh ofisga qabul qilindi", "manual", { voice: "received" });
     // Maydon tozalandi — keyingi kod uchun tayyor.
     expect(screen.getByRole("textbox", { name: "Buyurtma raqami yoki QR kod" })).toHaveValue("");
