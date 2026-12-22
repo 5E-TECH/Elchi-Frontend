@@ -2079,8 +2079,9 @@ const MailDetailPage = () => {
   const ordersCountText = isCourier && isOldDetail
     ? t("headerOrdersCount", { count: orders.length })
     : isOldDetail
-      ? // Jo'natilgan begona o'tkazma faqat o'qish uchun, lekin «eski» emas (anKpzwxk).
-        t(isForeignTransferPost ? "ordersCount" : "oldOrdersCount", { count: orders.length })
+      ? // Jo'natilgan begona o'tkazma faqat o'qish uchun, lekin «eski» emas (anKpzwxk). Qabul qilinmaganlar
+        // ko'rinishi ham (staging 2026-12-22: bugungi pochtada «1 ta eski buyurtma mavjud» chiqardi).
+        t(isForeignTransferPost || isUnreceivedView ? "ordersCount" : "oldOrdersCount", { count: orders.length })
       : isManagerHeader || (isCourier && isEffectiveRefusedDetail)
         ? t(isEffectiveRefusedDetail ? "headerRefusedOrdersCount" : "headerOrdersCount", { count: orders.length })
         : isEffectiveRefusedDetail

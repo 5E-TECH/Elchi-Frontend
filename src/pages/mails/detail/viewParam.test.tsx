@@ -248,6 +248,9 @@ describe("MailDetailPage — view=unreceived (bildirishnomadan)", () => {
     expect(await screen.findByText("Mijoz 102")).toBeInTheDocument();
     expect(screen.queryByText("Mijoz 101")).not.toBeInTheDocument();
     expect(screen.getByText("Qabul qilinmagan buyurtmalar: 1 ta")).toBeInTheDocument();
+    // «eski» emas: pochta bugungi bo'lishi mumkin (staging 2026-12-22).
+    expect(screen.getByTestId("mail-detail-sub")).toHaveTextContent("1 ta buyurtma mavjud");
+    expect(screen.getByTestId("mail-detail-sub")).not.toHaveTextContent("eski");
     expect(screen.getByTestId("mail-unreceived-view")).toHaveTextContent("Keyingi pochta bilan qayta jo'nating");
     expect(screen.queryByRole("button", { name: /Pochtani qabul qilish/ })).not.toBeInTheDocument();
     expect(detailCalls()[0]).toEqual([DETAIL_URL, { params: { view: "all" }, signal: expect.any(AbortSignal) }]);
