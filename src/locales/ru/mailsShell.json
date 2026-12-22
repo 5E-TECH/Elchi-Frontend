@@ -155,7 +155,7 @@
     "emptyText": "Отсканируйте QR-код на посылке или введите номер заказа.",
     "entryTitle": "{{number}} · {{name}}",
     "pending": "Принимается…",
-    "fromBranch": "Принято из филиала {{branch}}",
+    "fromBranch": "Принято из филиала: {{branch}}",
     "fromCourier": "Принято от курьера: {{courier}}",
     "fromCourierBranch": "Принято от курьера: {{courier}} · {{branch}}",
     "fromCourierPlain": "Принято от курьера",

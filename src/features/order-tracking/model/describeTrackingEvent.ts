@@ -530,6 +530,15 @@ export const isCancelledPostReturnedEvent = (event: TrackingEvent) => {
 };
 
 /**
+ * Bosh ofis «Universal qabul»da bekor buyurtmani pochtasiz — filialdan yoki (ega 2026-12-21) kuryerdan — skaner
+ * bilan oldi (`cancelled_hq_scan_received`, holat o'zgarmaydi — `cancelled`); metadata `{ source_type: "BRANCH" |
+ * "COURIER", source_branch, source_courier, received_by_hq: true }`. Oldin tanilmasdi: «buyurtmani bekor qildi»
+ * jumlasi va xom «Cancelled Hq Scan Received» belgisi chiqardi (staging, 2026-12-22).
+ */
+export const isCancelledHqScanReceivedEvent = (event: TrackingEvent) =>
+  normalizeKey(event.action) === "cancelled_hq_scan_received";
+
+/**
  * Ega 2026-12-20: bekor pochtada qabul qilinmadi — buyurtma jo'natuvchining bekorlariga qaytdi
  * (`cancelled_post_unreceived`, `cancelled (sent)` → `cancelled`); metadata `{ canceled_post_id, by_hq, by_branch_name,
  * returned_to: "COURIER" | "BRANCH", courier_name, to_branch_name }`.
@@ -642,6 +651,14 @@ const getSentenceTemplate = (
       { branch: to },
     );
   }
+  if (isCancelledHqScanReceivedEvent(event)) {
+    const metadata = isRecord(event.metadata) ? event.metadata : {};
+    const fromCourier = String(metadata.source_type ?? "").toUpperCase() === "COURIER";
+    const name = fromCourier ? asCleanString(metadata.source_courier) : cleanBranchLabel(metadata.source_branch);
+    return dynamic(fromCourier ? "cancelledHqScanReceivedFromCourier" : "cancelledHqScanReceivedFromBranch", {
+      name: name ? ` (${name})` : "",
+    });
+  }
   if (isCancelledPostUnreceivedEvent(event)) {
     const metadata = isRecord(event.metadata) ? event.metadata : {};
     const toCourier = String(metadata.returned_to ?? "").toUpperCase() === "COURIER";
@@ -736,6 +753,8 @@ const getEventIcon = (event: TrackingEvent, templateKey: string | null): LucideI
     case "tracking.dynamic.cancelledPostReceivedAtHq":
     case "tracking.dynamic.cancelledPostReceivedAtBranch":
     case "tracking.dynamic.cancelledPostReceivedAtPlace":
+    case "tracking.dynamic.cancelledHqScanReceivedFromCourier":
+    case "tracking.dynamic.cancelledHqScanReceivedFromBranch":
     case "tracking.dynamic.acceptedAtHq":
     case "tracking.dynamic.postReceived":
     case "tracking.dynamic.postReceivedAtBranch":

@@ -140,7 +140,7 @@
     "emptyText": "Posilkadagi QR kodni skanerlang yoki buyurtma raqamini kiriting.",
     "entryTitle": "{{number}} · {{name}}",
     "pending": "Qabul qilinmoqda…",
-    "fromBranch": "{{branch}} filialidan qabul qilindi",
+    "fromBranch": "Filialdan qabul qilindi: {{branch}}",
     "fromCourier": "Kuryerdan qabul qilindi: {{courier}}",
     "fromCourierBranch": "Kuryerdan qabul qilindi: {{courier}} · {{branch}}",
     "fromCourierPlain": "Kuryerdan qabul qilindi",
