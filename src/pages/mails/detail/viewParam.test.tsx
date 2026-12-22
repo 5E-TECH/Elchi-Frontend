@@ -210,3 +210,51 @@ describe("MailDetailPage — view=current amal rejimlarida, eski pochtada server
     await waitFor(() => expect(detailCalls()).toEqual([[DETAIL_URL, { signal: expect.any(AbortSignal) }]]));
   });
 });
+
+/**
+ * Ega 2026-12-22: «Pochta №N: K ta buyurtma qabul qilinmadi» bildirishnomasi `/mails/:id?view=unreceived` ga olib
+ * boradi — pochta tarixi (`view=all`, ochiq bekor pochtada ham), faqat «Qabul qilinmadi» belgili qatorlar.
+ */
+describe("MailDetailPage — view=unreceived (bildirishnomadan)", () => {
+  const CANCEL_POST = { ...POST, status: "canceled", courier_id: "93" };
+  const UNRECEIVED_BODY = {
+    allOrdersByPostId: [
+      row("101", { in_post_now: true }),
+      { ...row("102", { in_post_now: false }), status: "cancelled", unreceived_at: "2026-12-22T09:05:00.000Z" },
+    ],
+    post: CANCEL_POST,
+    view: "all",
+    history_incomplete: false,
+    ...totals(2),
+  };
+
+  beforeEach(() => {
+    apiGet.mockReset();
+    apiGet.mockImplementation((url: string, config?: { params?: { view?: string } }) => {
+      if (url === DETAIL_URL) {
+        const body = config?.params?.view === "all" ? UNRECEIVED_BODY : { ...CURRENT_BODY, post: CANCEL_POST };
+        return Promise.resolve({ data: { statusCode: 200, message: "ok", data: body } });
+      }
+      if (url.startsWith("users/")) {
+        return Promise.resolve({ data: { statusCode: 200, data: { id: "93", name: "Xorazm Courier", phone_number: "+998970000090" } } });
+      }
+      return Promise.reject(new Error(`unexpected ${url}`));
+    });
+  });
+
+  it("⭐ aniq view=all; faqat qabul qilinmagan №102, izoh va «hamma buyurtmalar» havolasi; amal yo'q", async () => {
+    renderApp(`/mails/${POST_ID}?view=unreceived`);
+
+    expect(await screen.findByText("Mijoz 102")).toBeInTheDocument();
+    expect(screen.queryByText("Mijoz 101")).not.toBeInTheDocument();
+    expect(screen.getByText("Qabul qilinmagan buyurtmalar: 1 ta")).toBeInTheDocument();
+    expect(screen.getByTestId("mail-unreceived-view")).toHaveTextContent("Keyingi pochta bilan qayta jo'nating");
+    expect(screen.queryByRole("button", { name: /Pochtani qabul qilish/ })).not.toBeInTheDocument();
+    expect(detailCalls()[0]).toEqual([DETAIL_URL, { params: { view: "all" }, signal: expect.any(AbortSignal) }]);
+
+    await userEvent.click(screen.getByRole("link", { name: "Pochtadagi hamma buyurtmalar" }));
+    expect(await screen.findByText("Mijoz 101")).toBeInTheDocument();
+    expect(screen.queryByText("Qabul qilinmagan buyurtmalar: 1 ta")).not.toBeInTheDocument();
+  });
+});
+
