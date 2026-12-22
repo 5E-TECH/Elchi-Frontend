@@ -1,6 +1,6 @@
 // dizayn-v2: superadmin-mails-detail, superadmin-mails-detail-duplicates, superadmin-mails-detail-search, superadmin-mails-detail-search-empty, admin-mails-detail-duplicates, admin-mails-detail-search, admin-mails-detail-search-empty, registrator-mails-detail-duplicates, registrator-mails-detail-search, registrator-mails-detail-search-empty, manager-mails-detail-receive-duplicates, manager-mails-detail-receive-search, manager-mails-detail-receive-search-empty, superadmin-mails-detail-send-dialog, superadmin-mails-detail-refused, superadmin-mails-detail-old, admin-mails-detail, admin-mails-send-branch-dialog, admin-mails-refused-detail, admin-mails-old-detail, manager-mails-detail-receive, manager-mails-detail-refused-receive, manager-mails-detail-old, registrator-mails-detail, registrator-mails-detail-send-dialog, registrator-mails-detail-refused, registrator-mails-detail-old, courier-mails-detail-receive, courier-mails-detail-refused, courier-mails-detail-old, courier-mails-detail-print-menu
 import { Fragment, memo, useDeferredValue, useEffect, useMemo, useCallback, useRef, useState } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useIsMutating, useMutationState } from "@tanstack/react-query";
 import {
   ArrowLeft,
@@ -59,6 +59,7 @@ import { useIsLeavingPage } from "../../../shared/lib/useSearchParams";
 import {
   Badge,
   Button,
+  buttonClasses,
   EmptyState,
   ErrorState,
   PageHeader,
@@ -354,7 +355,12 @@ const MailDetailPage = () => {
 
   const isRefusedDetail = typeRaw === "refused";
   const isAllBatchesDetail = viewRaw === "old-all-batches";
-  const isOldMailView = viewRaw === "old";
+  /**
+   * «Pochta №N: K ta buyurtma qabul qilinmadi» bildirishnomasidan (`?view=unreceived`, ega 2026-12-22): pochta tarixi
+   * (`view=all` — ochiq pochtada ham), faqat «Qabul qilinmadi» belgili qatorlar; faqat o'qish.
+   */
+  const isUnreceivedView = viewRaw === "unreceived";
+  const isOldMailView = viewRaw === "old" || isUnreceivedView;
   const fromTab = fromTabRaw;
   const { useGetRefusedMailsCourierByPostId } = useMails();
   // #618: eski pochta (tarix) — server sukuti (qabul qilinganda sobiq a'zolar ham); qolgan har rejim — `current`.
@@ -366,7 +372,7 @@ const MailDetailPage = () => {
     refetch: refetchRegularDetail,
     dataUpdatedAt: regularDataUpdatedAt,
   } = useMailDetail(!isRefusedDetail && !isAllBatchesDetail ? postId ?? "" : "", {
-    view: isOldMailView ? undefined : "current",
+    view: isUnreceivedView ? "all" : isOldMailView ? undefined : "current",
     // Xato sahifaning o'zida chiziladi (`ErrorState`) — global xabar takrorlanmaydi (anKpzwxk S8: kuryerga
     // 403 `post_not_visible_to_courier` ikki marta chiqardi).
     silentError: true,
@@ -512,6 +518,7 @@ const MailDetailPage = () => {
   const isReceivedPost = String(postMeta?.status ?? "").toLowerCase() === "received";
   const hasStuckOnTheRoadOrders =
     isOldMailView &&
+    !isUnreceivedView &&
     !isRefusedDetail &&
     isPostReceiver &&
     // Skan-qabul bo'lgan bo'lsa — oxirgi qoldiq qabul qilingach ham qabul rejimi (qulf).
@@ -600,8 +607,9 @@ const MailDetailPage = () => {
   const rawOrders = useMemo<PostOrder[]>(() => {
     // «Hamma batchlar» dan ochilgan tarix — pochta emas, ro'yxat bo'sh (v1 dagidek).
     if (isAllBatchesDetail) return [];
+    if (isUnreceivedView) return regularOrdersFromPost.filter((order) => Boolean(order.unreceived_at));
     return isRefusedDetail ? refusedOrdersFromPost : regularOrdersFromPost;
-  }, [isAllBatchesDetail, isRefusedDetail, refusedOrdersFromPost, regularOrdersFromPost]);
+  }, [isAllBatchesDetail, isUnreceivedView, isRefusedDetail, refusedOrdersFromPost, regularOrdersFromPost]);
   const orders = useMemo(
     () =>
       rawOrders.filter((order) => {
@@ -2333,6 +2341,30 @@ const MailDetailPage = () => {
           }
         >
           <span className="text-[13px]">{t("detailPage.refreshFailedText")}</span>
+        </DetailAlert>
+      ) : null}
+
+      {isUnreceivedView && regularResponse ? (
+        <DetailAlert
+          tone="warning"
+          icon={PackageX}
+          role="note"
+          titleBlock
+          title={t("detailPage.unreceivedViewTitle", { value: count(orders.length), count: orders.length })}
+          aside={
+            <Link
+              to={{ pathname: location.pathname }}
+              state={{ fromTab: fromTabRaw, view: "old" }}
+              replace
+              className={buttonClasses({ variant: "secondary", size: "sm" })}
+            >
+              {t("detailPage.unreceivedViewAll")}
+            </Link>
+          }
+        >
+          <span data-testid="mail-unreceived-view" className="text-[13px]">
+            {t("detailPage.unreceivedViewText")}
+          </span>
         </DetailAlert>
       ) : null}
 
