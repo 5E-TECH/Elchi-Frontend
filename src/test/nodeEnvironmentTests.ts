@@ -83,6 +83,7 @@ export const NODE_ENVIRONMENT_TESTS: string[] = [
   "src/entities/orders/handover.test.ts",
   "src/entities/orders/handoverPin.test.ts",
   "src/entities/orders/marketConfirm.test.ts",
+  "src/entities/orders/orderOverdue.test.ts",
   "src/entities/orders/rollbackEligibility.test.ts",
   "src/entities/orders/rollbackTarget.test.ts",
   "src/entities/orders/sellPayment.test.ts",

@@ -716,3 +716,25 @@ describe("OrdersTable — qidiruv mosligi (ega 2026-12-19)", () => {
     expect(markedText()).toEqual(["+998 90 777 11 04"]);
   });
 });
+
+describe("OrdersTable — «Limitdan oshganlar» (ega 2026-12-23)", () => {
+  const held = [
+    { ...orders[0], id: "o-7", status: "received", holder_type: "BRANCH", last_handover_at: new Date(Date.now() - 60 * 3_600_000 - 60_000).toISOString() },
+  ];
+
+  it("rejimda holat ostida «Filialda · 60 soat»; rejimsiz yo'q", () => {
+    const { unmount } = renderWithProviders(<OrdersTable data={held as never} isLoading={false} showHeldTime />);
+    expect(screen.getByTestId("order-held-time")).toHaveTextContent("Filialda · 60 soat");
+    expect(screen.getByTestId("order-held-time")).toHaveAttribute("title", "Filialda 60 soatdan beri turibdi");
+    unmount();
+
+    renderWithProviders(<OrdersTable data={held as never} isLoading={false} />);
+    expect(screen.queryByTestId("order-held-time")).not.toBeInTheDocument();
+  });
+
+  it("telefon kartasida ham ko'rinadi", () => {
+    mockPhone();
+    renderWithProviders(<OrdersTable data={held as never} isLoading={false} showHeldTime />);
+    expect(screen.getByTestId("order-held-time")).toHaveTextContent("Filialda · 60 soat");
+  });
+});

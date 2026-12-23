@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildCourierHoldListParams,
+  legacyCourierHoldOrdersHref,
   ordersListHref,
   readCourierHoldCourier,
   readCourierHoldTab,
@@ -56,5 +57,19 @@ describe("courierHoldView (onXzDc5n)", () => {
   it("/orders havolasi — «Kuryerda turgan vaqti» filtri va kuryer bilan", () => {
     expect(ordersListHref("over_72", "")).toBe("/orders?courier_hold=over_72");
     expect(ordersListHref("couriers", "26")).toBe("/orders?courier_hold=any&orderCourierId=26");
+  });
+});
+
+describe("legacyCourierHoldOrdersHref (ega 2026-12-23 — «Limitdan oshganlar» ga ko'chdi)", () => {
+  it("eski havolalar ma'nosi bilan /orders ga: sukut — 72+ kuryerda, `near_48` — mavjud filtr, kuryerlar — 48+ kuryerda", () => {
+    expect(legacyCourierHoldOrdersHref(new URLSearchParams())).toBe("/orders?overdue=72&holder=COURIER");
+    expect(legacyCourierHoldOrdersHref(new URLSearchParams("tab=near_48"))).toBe("/orders?courier_hold=near_48");
+    expect(legacyCourierHoldOrdersHref(new URLSearchParams("tab=couriers"))).toBe("/orders?overdue=48&holder=COURIER");
+  });
+
+  it("tanlangan kuryer — Buyurtmalar filtri `orderCourierId`", () => {
+    expect(legacyCourierHoldOrdersHref(new URLSearchParams("tab=couriers&courier=27"))).toBe(
+      "/orders?overdue=48&holder=COURIER&orderCourierId=27",
+    );
   });
 });

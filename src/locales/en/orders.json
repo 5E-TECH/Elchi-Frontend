@@ -1586,6 +1586,26 @@
       "over_72": "Over 72 h"
     }
   },
+  "overdue": {
+    "button": "Over the limit",
+    "buttonHint": "Orders held longer than allowed: with couriers, at branches and at the head office",
+    "title": "Over the limit",
+    "description": "Open orders held longer than allowed by a courier, at a branch or at the head office — oldest first. Hours count from the handover to the current place; the limit is {{limit}} h.",
+    "close": "Close «Over the limit»",
+    "hoursLabel": "Held for",
+    "hours": "Over {{value}} h",
+    "hoursLimit": "Over {{value}} h (limit)",
+    "holderLabel": "Where",
+    "holder": {
+      "COURIER": "With courier",
+      "BRANCH": "At branch",
+      "HQ": "At head office"
+    },
+    "listLabel": "Orders over the limit",
+    "held": "{{place}} · {{hours}} h",
+    "heldUnknown": "{{hours}} h",
+    "heldLabel": "{{place}} for {{hours}} h"
+  },
   "cashHandover": {
     "title": "Cash status",
     "courier": {
