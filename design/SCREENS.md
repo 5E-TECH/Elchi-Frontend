@@ -4,7 +4,7 @@
 > yuritiladi), `src/app/lib/routes.tsx` (yo'llar va guardlar), `design/kit/views.json` (maketlar). Qayta yaratish:
 > `npm run design:screens`; tekshirish: `npm run design:screens -- --check`.
 
-**93 ta route** (+ qobiq) · **953 ta maket** (562 sahifa, 369 oyna, 22 tizim taxtasi; 820 ta fragment fayli) · kodda yo'q: **142** · qisman: **191** · v2 ga ko'chirilgan route: **92 / 93**
+**93 ta route** (+ qobiq) · **953 ta maket** (562 sahifa, 369 oyna, 22 tizim taxtasi; 820 ta fragment fayli) · kodda yo'q: **142** · qisman: **191** · v2 ga ko'chirilgan route: **91 / 93**
 
 ## Qanday ishlatiladi
 
@@ -59,7 +59,7 @@
 | `/orders/edit/:orderId` | Buyurtmalar | `src/pages/new_orders/components/new_orderUpdate.tsx` | superadmin, admin, manager, registrator, market, market_operator (MO-3: o'z marketi, faqat ko'rish), courier, logist (faqat ko'rish, o'z viloyatlari (BE 4BftLLnc 403); header qidiruvidan — summa/to'lov, dalillar va amallarsiz) | 35 | v2 |
 | `/replacement-returns` | Buyurtmalar | `src/pages/replacement-returns/index.tsx` | superadmin, admin, market (o'z buyurtmalari (token); menyuda yo'q) | 0 | v2 |
 | `/extra-costs` | Buyurtmalar | `src/pages/extra-costs/index.tsx` | manager (o'z filiali kuryerlari va o'zi (token)), market (o'z marketi (token); tasdiqlash / rad etish), market_operator (o'z marketi, faqat ko'rish; telefonda — /orders sarlavhasidagi havola), courier (o'zi yozganlari (token)) | 0 | v2 |
-| `/courier-hold` | Buyurtmalar | `src/pages/courier-hold/index.tsx` | superadmin (hamma filiallar), admin (hamma filiallar), manager (o'z filiali (token)), market (o'z buyurtmalari (token), kuryer telefoni yashirin; menyuda yo'q — /orders sarlavhasidagi havola), courier (faqat o'zidagilar (token); menyuda yo'q — o'z «Buyurtmalar» sarlavhasidagi havola) | 0 | v2 |
+| `/courier-hold` | Buyurtmalar | `src/pages/courier-hold/CourierHoldEntry.tsx` | superadmin (hamma filiallar), admin (hamma filiallar), manager (o'z filiali (token)), market (o'z buyurtmalari (token), kuryer telefoni yashirin; menyuda yo'q — /orders sarlavhasidagi havola), courier (faqat o'zidagilar (token); menyuda yo'q — o'z «Buyurtmalar» sarlavhasidagi havola) | 0 | eski |
 | `/new-orders` | Qabul va yaratish | `src/pages/new_orders/markets/index.tsx` | superadmin, admin, manager (HQ · PICKUP · HYBRID), registrator, market, market_operator (MO-3: faqat /new-orders/create («AI bilan»); /new-orders → create, qolgan bolalar 403 (NewOrdersRoleGate). Qo'lda — POST /orders ruxsatidan keyin (MO-7)) | 5 | v2 |
 | `/new-orders/create` | Qabul va yaratish | `src/pages/orders/create/index.tsx` | superadmin, admin, manager (HQ · PICKUP · HYBRID), registrator, market, market_operator (MO-3: faqat /new-orders/create («AI bilan»); /new-orders → create, qolgan bolalar 403 (NewOrdersRoleGate). Qo'lda — POST /orders ruxsatidan keyin (MO-7)) | 48 | v2 |
 | `/new-orders/incoming` | Qabul va yaratish | `src/pages/incoming-orders/SourcePicker.tsx` | superadmin, admin, manager (HQ · PICKUP · HYBRID), registrator | 4 | v2 |
@@ -309,12 +309,12 @@ Har route: fayllar (birinchisi — routes.tsx dagi sahifa), guard zanjiri, kim o
 
 #### `/orders` — Buyurtmalar ro'yxati (kuryerda — alohida ro'yxat komponenti)
 
-- **Fayllar:** `src/pages/orders/index.tsx` · `src/pages/orders/list/OrderFilters.tsx` · `src/pages/orders/list/OrderFiltersSheet.tsx` · `src/pages/orders/list/OrdersTable.tsx` · `src/pages/orders/list/orderFilterModel.ts` · `src/pages/orders/list/useOrdersRefresh.ts` · `src/pages/orders/list/OrdersRefreshMeta.tsx` · `src/pages/orders/list/OrdersRefreshAlert.tsx` · `src/pages/orders/list/courier/index.tsx` · `src/pages/orders/list/courier/list/tabs.tsx` · `src/pages/orders/list/courier/list/ordertable/pendingOrderTable.tsx` · `src/pages/orders/list/courier/list/ordertable/AllOrdersTable.tsx` · `src/pages/orders/list/courier/list/ordertable/CancelledOrdersTable.tsx` · `src/pages/orders/list/courier/list/ordertable/CourierOrdersTable.tsx` · `src/pages/orders/list/courier/list/SellModal.tsx` · `src/pages/orders/list/courier/list/CancelModal.tsx` · `src/pages/orders/list/courier/list/RollbackOrderDialog.tsx` · `src/pages/orders/list/courier/list/OrderActionParts.tsx` · `src/entities/orders/ui/ExtraCostApprovalAlerts.tsx` · `src/entities/orders/ui/ExtraCostApprovalTag.tsx` · `src/entities/order/ui/ReturnRequestedTag.tsx` · `src/entities/order/ui/FulfillmentSourceTag.tsx`
+- **Fayllar:** `src/pages/orders/index.tsx` · `src/pages/orders/list/OrderFilters.tsx` · `src/pages/orders/list/OrderFiltersSheet.tsx` · `src/pages/orders/list/OrdersTable.tsx` · `src/pages/orders/list/orderFilterModel.ts` · `src/pages/orders/list/OrderOverdueBar.tsx` · `src/entities/orders/orderOverdue.ts` · `src/pages/orders/list/useOrdersRefresh.ts` · `src/pages/orders/list/OrdersRefreshMeta.tsx` · `src/pages/orders/list/OrdersRefreshAlert.tsx` · `src/pages/orders/list/courier/index.tsx` · `src/pages/orders/list/courier/list/tabs.tsx` · `src/pages/orders/list/courier/list/ordertable/pendingOrderTable.tsx` · `src/pages/orders/list/courier/list/ordertable/AllOrdersTable.tsx` · `src/pages/orders/list/courier/list/ordertable/CancelledOrdersTable.tsx` · `src/pages/orders/list/courier/list/ordertable/CourierOrdersTable.tsx` · `src/pages/orders/list/courier/list/SellModal.tsx` · `src/pages/orders/list/courier/list/CancelModal.tsx` · `src/pages/orders/list/courier/list/RollbackOrderDialog.tsx` · `src/pages/orders/list/courier/list/OrderActionParts.tsx` · `src/entities/orders/ui/ExtraCostApprovalAlerts.tsx` · `src/entities/orders/ui/ExtraCostApprovalTag.tsx` · `src/entities/order/ui/ReturnRequestedTag.tsx` · `src/entities/order/ui/FulfillmentSourceTag.tsx`
 - **Qobiq:** DashboardLayout · **Guard:** `canViewOrders` (access.ts → canViewOrders)
 - **Rollar:** superadmin, admin, manager, registrator, market, market_operator (MO-3: o'z marketi (backend GET /orders operatorni cheklaydi), faqat ko'rish va Excel), courier, logist (taklif — logist faqat ko'radi (LG-S1), kodda yo'q)
 - **Menyuda:** «Buyurtmalar» (`orders`) — superadmin, admin, manager, registrator, market, market_operator, courier
 - **Holat:** v2
-- **Izoh:** Kuryer ro'yxati — list/courier/index.tsx (tablar list/courier/list/tabs.tsx). Kuryerdan boshqa barcha rollarda bir xil 8 holat tabi (Barchasi · Yangi · Qabul qilindi · Yo'lda · Kutilmoqda · Sotilgan · To'langan · Bekor qilingan; tab sonlari API'da yo'q — chizilmaydi, OR-2 backenddan keyin). Menejerning qatordagi sotish/bekor amallari faqat REGIONAL · HYBRID filialda va can_sell_cancel yoqilganda; «Qaytarish» (BE #738, ega D1–D4) — faqat server maydoni rollback.allowed dan (filial turi va can_sell_cancel sharti e'tiborsiz; boshqa filial menejerida «Amallar» ustuni server ruxsat bergan qator bo'lsagina), rad etilgan qatorda «—» + sabab (title / ekran o'quvchi; telefon kartasida joy yo'q), rollback: null — avvalgi qoida («Bekor — jo'natilgan» va bekorlar pochtasidagi bekor — amalsiz); oynada xato ichida, Idempotency-Key, STATE_CHANGED → buyurtma qayta o'qilib «Qayta urinish» (maket yo'q — eng yaqini manager-orders-sell-dialog dagi xato bloki); «Bekor qilingan» tabida HQ'ga yuborish (tanlov + QR skaner) ham faqat REGIONAL · HYBRID. Qator bosilsa → /orders/edit/:orderId. Yangilanish (OR-1, list/useOrdersRefresh.ts; ega orders-refresh S1–S4): avtomatik — har 60 s (faqat ko'rinadigan brauzer tabida) va ilovaga qaytganda — ma'lumot 30 s dan eski bo'lsa (global staleTime; refetchOnWindowFocus faqat shu so'rovlarda), qo'shimcha xarajat tasdig'i 30 s lik pollingi bilan birlashadi; sotish/bekor/qaytarish oynasi yoki skaner kamerasi ochiq bo'lsa to'xtaydi. Sarlavhada «Jami N ta buyurtma» · «Oxirgi yangilanish: HH:mm» (dataUpdatedAt) · «Avtomatik yangilanadi», qo'lda «Yangilash» (ghost, RefreshCw; telefonda h1 qatorining o'ng chetida chegarali ikonka — PageHeader grow) — barcha rollar va tablarda bir xil; «Yangilash» ro'yxat, tab sonlari (kuryer) va qadalgan (raqam bo'yicha aniq) buyurtmani birga so'raydi. Holatlar: *-refreshing — h1 yonida «Yangilanmoqda…» belgisi faqat fon so'rovi 400 ms dan uzoq cho'zilsa (tizim--loading 11-namuna), tugmalar band, kuryer tab sonlari xira (Tabs countBusy); *-refresh-error — ro'yxat kartasi ustida (kuryer telefonida tablar va qidiruvdan keyin) warning alert «Ro'yxat yangilanmadi» + «Qayta urinish» + × (S3; yo'qolganda fokus «Yangilash» ga qaytadi), eski qatorlar ko'rinib turadi, global xato xabari chiqmaydi (ma'lumot bo'lsa meta.silentError); kuryer bo'lmagan rollarda matn tab sonlarisiz. Kuryer tab sonlari — GET orders/courier/orders/counts. 6kHnNH9j (maket yo'q — eng yaqini superadmin-neworders-create-manual-source dagi neytral «Ombordan» belgisi): fulfillment_source = WAREHOUSE bo'lsa holat yonida «Ombordan · <ombor nomi>» (FulfillmentSourceTag; tafsilot sarlavhasida ham); panelda «Manba» filtri (Barchasi · Ombordan · HQ orqali → fulfillment_source; superadmin, admin, registrator, menejer; telefon varaqasida segment; chip «Manba: …»). Elchi-Backend#568: ombor buyurtmasi bekor bo'lib omborga qaytgan (returned_to_market + holder MARKET, tracking warehouse_returned) — holat belgisi «Omborga qaytdi» (Warehouse, neytral; ro'yxat, tafsilot, «Hozir kimda», tarix, «Qaytarish yo'li» qadami).
+- **Izoh:** Kuryer ro'yxati — list/courier/index.tsx (tablar list/courier/list/tabs.tsx). Kuryerdan boshqa barcha rollarda bir xil 8 holat tabi (Barchasi · Yangi · Qabul qilindi · Yo'lda · Kutilmoqda · Sotilgan · To'langan · Bekor qilingan; tab sonlari API'da yo'q — chizilmaydi, OR-2 backenddan keyin). Menejerning qatordagi sotish/bekor amallari faqat REGIONAL · HYBRID filialda va can_sell_cancel yoqilganda; «Qaytarish» (BE #738, ega D1–D4) — faqat server maydoni rollback.allowed dan (filial turi va can_sell_cancel sharti e'tiborsiz; boshqa filial menejerida «Amallar» ustuni server ruxsat bergan qator bo'lsagina), rad etilgan qatorda «—» + sabab (title / ekran o'quvchi; telefon kartasida joy yo'q), rollback: null — avvalgi qoida («Bekor — jo'natilgan» va bekorlar pochtasidagi bekor — amalsiz); oynada xato ichida, Idempotency-Key, STATE_CHANGED → buyurtma qayta o'qilib «Qayta urinish» (maket yo'q — eng yaqini manager-orders-sell-dialog dagi xato bloki); «Bekor qilingan» tabida HQ'ga yuborish (tanlov + QR skaner) ham faqat REGIONAL · HYBRID. Qator bosilsa → /orders/edit/:orderId. Yangilanish (OR-1, list/useOrdersRefresh.ts; ega orders-refresh S1–S4): avtomatik — har 60 s (faqat ko'rinadigan brauzer tabida) va ilovaga qaytganda — ma'lumot 30 s dan eski bo'lsa (global staleTime; refetchOnWindowFocus faqat shu so'rovlarda), qo'shimcha xarajat tasdig'i 30 s lik pollingi bilan birlashadi; sotish/bekor/qaytarish oynasi yoki skaner kamerasi ochiq bo'lsa to'xtaydi. Sarlavhada «Jami N ta buyurtma» · «Oxirgi yangilanish: HH:mm» (dataUpdatedAt) · «Avtomatik yangilanadi», qo'lda «Yangilash» (ghost, RefreshCw; telefonda h1 qatorining o'ng chetida chegarali ikonka — PageHeader grow) — barcha rollar va tablarda bir xil; «Yangilash» ro'yxat, tab sonlari (kuryer) va qadalgan (raqam bo'yicha aniq) buyurtmani birga so'raydi. Holatlar: *-refreshing — h1 yonida «Yangilanmoqda…» belgisi faqat fon so'rovi 400 ms dan uzoq cho'zilsa (tizim--loading 11-namuna), tugmalar band, kuryer tab sonlari xira (Tabs countBusy); *-refresh-error — ro'yxat kartasi ustida (kuryer telefonida tablar va qidiruvdan keyin) warning alert «Ro'yxat yangilanmadi» + «Qayta urinish» + × (S3; yo'qolganda fokus «Yangilash» ga qaytadi), eski qatorlar ko'rinib turadi, global xato xabari chiqmaydi (ma'lumot bo'lsa meta.silentError); kuryer bo'lmagan rollarda matn tab sonlarisiz. Kuryer tab sonlari — GET orders/courier/orders/counts. 6kHnNH9j (maket yo'q — eng yaqini superadmin-neworders-create-manual-source dagi neytral «Ombordan» belgisi): fulfillment_source = WAREHOUSE bo'lsa holat yonida «Ombordan · <ombor nomi>» (FulfillmentSourceTag; tafsilot sarlavhasida ham); panelda «Manba» filtri (Barchasi · Ombordan · HQ orqali → fulfillment_source; superadmin, admin, registrator, menejer; telefon varaqasida segment; chip «Manba: …»). «Limitdan oshganlar» (ega 2026-12-23; maket yo'q — eng yaqini: superadmin-orders-list, «Bekor qilingan» tabidagi bosqich chiplari): sarlavhada «Excelga yuklash» oldida «Limitdan oshganlar» tugmasi (Clock, aria-pressed; superadmin, admin, menejer, market — eski «Kuryerdagi buyurtmalar» menyu bandi va market havolasi o'rniga) → ?overdue=48 rejimi: kartaning boshida panel (sarlavha, izoh, «Muddat» chiplari 24 · 48 (limit) · 72 soat, «Qayerda» — Hammasi · Kuryerda · Filialda · Bosh ofisda → &holder=, yopish ×), holat ostida «Kuryerda · 73 soat» (xavf matni); GET /orders, Excel va tab sonlari overdue/holder bilan (BE «Limitdan oshganlar»), qolgan filtrlar, sahifalash va URL saqlanishi o'zgarmaydi; saralashsiz — eng uzoq turgani birinchi. Elchi-Backend#568: ombor buyurtmasi bekor bo'lib omborga qaytgan (returned_to_market + holder MARKET, tracking warehouse_returned) — holat belgisi «Omborga qaytdi» (Warehouse, neytral; ro'yxat, tafsilot, «Hozir kimda», tarix, «Qaytarish yo'li» qadami).
 
 | Route | Rol | Maket (`npm run design:shot -- <nom>`) | Fragment | Tur | Holat |
 |---|---|---|---|---|---|
@@ -452,20 +452,20 @@ Har route: fayllar (birinchisi — routes.tsx dagi sahifa), guard zanjiri, kim o
 
 #### `/courier-hold` — Kuryerdagi buyurtmalar — 72 soatdan oshgan, 48 soatga yaqin, kuryerlar bo'yicha
 
-- **Fayllar:** `src/pages/courier-hold/index.tsx` · `src/pages/courier-hold/model/courierHoldView.ts` · `src/entities/orders/courierHold.ts`
+- **Fayllar:** `src/pages/courier-hold/CourierHoldEntry.tsx` · `src/pages/courier-hold/index.tsx` · `src/pages/courier-hold/model/courierHoldView.ts` · `src/entities/orders/courierHold.ts`
 - **Qobiq:** DashboardLayout · **Guard:** `canViewCourierHoldPage` (access.ts → canViewCourierHoldPage)
 - **Rollar:** superadmin (hamma filiallar), admin (hamma filiallar), manager (o'z filiali (token)), market (o'z buyurtmalari (token), kuryer telefoni yashirin; menyuda yo'q — /orders sarlavhasidagi havola), courier (faqat o'zidagilar (token); menyuda yo'q — o'z «Buyurtmalar» sarlavhasidagi havola)
-- **Menyuda:** «Kuryerdagi buyurtmalar» (`courierHold`) — superadmin, admin, manager
-- **Holat:** v2
+- **Menyuda:** yo'q — kuryer — o'z «Buyurtmalar» sarlavhasidagi havola; superadmin, admin, menejer, market — menyu bandi yo'q (ega 2026-12-23): /courier-hold ularni /orders «Limitdan oshganlar» rejimiga yo'naltiradi (CourierHoldEntry: tab=over_72 → ?overdue=72&holder=COURIER, near_48 → ?courier_hold=near_48, couriers → ?overdue=48&holder=COURIER, courier → orderCourierId); ogohlantirishdagi «Kabinetda ochish» → /courier-hold?tab=near_48
+- **Holat:** eski
 - **Izoh:** onXzDc5n: GET /orders?courier_hold=over_72|near_48|over_48|any&courier_id&page&limit (eng eskisi birinchi) va GET orders/courier-hold/summary (kuryer bo'yicha: jami, 36 gacha, 36–48, 48–72, 72+, eng eskisi, «Bekor, qaytarilmagan»). Soat — orders.last_handover_at dan (kuryerga topshirilgan payt). Tablar URL'da (?tab=over_72|near_48|couriers&courier=<id>&page&limit), sonlari jamlamadan; kuryer tanlansa — uning hamma ochiq buyurtmalari. «N soat» belgisi: 36–48 ogohlantirish, 48+ xavf toni. Telefonda kartalar. Registrator / operator / market operatori / logist — 403.
 
 | Route | Rol | Maket (`npm run design:shot -- <nom>`) | Fragment | Tur | Holat |
 |---|---|---|---|---|---|
-| `/courier-hold` | superadmin | — Maket yo'q — eng yaqini: superadmin-returns-list (tablar + jadval / telefon kartasi). Hamma filiallar; «Buyurtmalar ro'yxatida ochish» → /orders?courier_hold=… | — | — | v2 |
-| `/courier-hold` | admin | — Maket yo'q — eng yaqini: superadmin-returns-list (tablar + jadval / telefon kartasi). Hamma filiallar. | — | — | v2 |
-| `/courier-hold` | manager | — Maket yo'q — eng yaqini: superadmin-returns-list (tablar + jadval / telefon kartasi). Faqat o'z filiali (token). | — | — | v2 |
-| `/courier-hold` | market | — Maket yo'q — eng yaqini: superadmin-returns-list (tablar + jadval / telefon kartasi). Menyu bandi yo'q (havola /orders sarlavhasida); o'z buyurtmalari, kuryer telefoni yashirin, «Market» ustuni yo'q. | — | — | v2 |
-| `/courier-hold` | courier | — Maket yo'q — eng yaqini: superadmin-returns-list (tablar + jadval / telefon kartasi). Menyu bandi yo'q (havola o'z «Buyurtmalar» sarlavhasida); faqat o'zidagilar, «Kuryer» ustuni va /orders havolasi yo'q. | — | — | v2 |
+| `/courier-hold` | superadmin | — Ega 2026-12-23: sahifa yo'q — /orders «Limitdan oshganlar» rejimiga yo'naltiriladi (menyu bandi olib tashlandi). | — | — | eski |
+| `/courier-hold` | admin | — Ega 2026-12-23: sahifa yo'q — /orders «Limitdan oshganlar» rejimiga yo'naltiriladi (menyu bandi olib tashlandi). | — | — | eski |
+| `/courier-hold` | manager | — Ega 2026-12-23: sahifa yo'q — /orders «Limitdan oshganlar» rejimiga yo'naltiriladi (menyu bandi olib tashlandi; doira — o'z filiali, token). | — | — | eski |
+| `/courier-hold` | market | — Ega 2026-12-23: sahifa yo'q — /orders «Limitdan oshganlar» rejimiga yo'naltiriladi (sarlavhadagi havola o'rnida «Limitdan oshganlar» tugmasi). | — | — | eski |
+| `/courier-hold` | courier | — Maket yo'q — eng yaqini: superadmin-returns-list (tablar + jadval / telefon kartasi). Menyu bandi yo'q (havola o'z «Buyurtmalar» sarlavhasida); faqat o'zidagilar, «Kuryer» ustuni va /orders havolasi yo'q. | — | — | eski |
 
 ### Qabul va yaratish
 
@@ -3522,6 +3522,7 @@ Tegayotgan fayl qaysi route(lar)ga tegishli — o'sha route'ning maketlarini 2-b
 | `src/entities/orders/cancelledHandovers.ts` | `/new-orders/cancelled`, `/new-orders/cancelled/handovers/:batchId` |
 | `src/entities/orders/courierHold.ts` | `/courier-hold` |
 | `src/entities/orders/extraCosts.ts` | `/extra-costs` |
+| `src/entities/orders/orderOverdue.ts` | `/orders` |
 | `src/entities/orders/ui/ExtraCostApprovalAlerts.tsx` | `/orders` |
 | `src/entities/orders/ui/ExtraCostApprovalTag.tsx` | `/orders` |
 | `src/entities/product/ui/ProductThumb.tsx` | `/products`, `/products/create-product/:id` |
@@ -3660,6 +3661,7 @@ Tegayotgan fayl qaysi route(lar)ga tegishli — o'sha route'ning maketlarini 2-b
 | `src/pages/courier-bulk/ui/ResultControl.tsx` | `/courier-bulk` |
 | `src/pages/courier-bulk/ui/ScanModeControl.tsx` | `/courier-bulk` |
 | `src/pages/courier-bulk/ui/segmentTint.ts` | `/courier-bulk` |
+| `src/pages/courier-hold/CourierHoldEntry.tsx` | `/courier-hold` |
 | `src/pages/courier-hold/index.tsx` | `/courier-hold` |
 | `src/pages/courier-hold/model/courierHoldView.ts` | `/courier-hold` |
 | `src/pages/daily-schedule/index.tsx` | `/ops` |
@@ -3976,6 +3978,7 @@ Tegayotgan fayl qaysi route(lar)ga tegishli — o'sha route'ning maketlarini 2-b
 | `src/pages/orders/index.tsx` | `/orders` |
 | `src/pages/orders/list/OrderFilters.tsx` | `/orders` |
 | `src/pages/orders/list/OrderFiltersSheet.tsx` | `/orders` |
+| `src/pages/orders/list/OrderOverdueBar.tsx` | `/orders` |
 | `src/pages/orders/list/OrdersRefreshAlert.tsx` | `/orders` |
 | `src/pages/orders/list/OrdersRefreshMeta.tsx` | `/orders` |
 | `src/pages/orders/list/OrdersTable.tsx` | `/orders` |
@@ -4286,7 +4289,6 @@ Manba: `src/widgets/Sidebar/model/menuConfig.tsx` (kod) va `design/kit/roles.jso
 | Qabul va yaratish | `newOrders` | `/new-orders` | `/new-orders` | — | `superadmin-neworders-markets` |
 | Pochta | `mails` | `/mails` | `/mails/today` | — | `superadmin-mails-today` |
 | Paketlar | `batches` | `/batches` | `/batches` | — | `superadmin-batches-new` (+3) |
-| Kuryerdagi buyurtmalar | `courierHold` | `/courier-hold` | `/courier-hold` | — | izohga qarang |
 | Mahsulotlar | `products` | `/products` | `/products` | — | `superadmin-products-list` (+4) |
 | Ombor | `warehouse` | `/warehouses` | `/warehouses` | — | `superadmin-warehouse-list` (+1) |
 | Foydalanuvchilar | `users` | `/all-users` | `/all-users` | — | `superadmin-users-list` (+9) |
@@ -4309,7 +4311,6 @@ Manba: `src/widgets/Sidebar/model/menuConfig.tsx` (kod) va `design/kit/roles.jso
 | Qabul va yaratish | `newOrders` | `/new-orders` | `/new-orders` | — | `admin-neworders-markets` |
 | Pochta | `mails` | `/mails` | `/mails/today` | — | `admin-mails-today` |
 | Paketlar | `batches` | `/batches` | `/batches` | — | `admin-batches-new` (+2) |
-| Kuryerdagi buyurtmalar | `courierHold` | `/courier-hold` | `/courier-hold` | — | izohga qarang |
 | Mahsulotlar | `products` | `/products` | `/products` | — | `admin-products-list` (+3) |
 | Ombor | `warehouse` | `/warehouses` | `/warehouses` | — | `admin-warehouse-list` (+1) |
 | Foydalanuvchilar | `users` | `/all-users` | `/all-users` | — | `admin-users-list` (+4) |
@@ -4333,7 +4334,6 @@ Manba: `src/widgets/Sidebar/model/menuConfig.tsx` (kod) va `design/kit/roles.jso
 | Qabul va yaratish | `newOrders` | `/new-orders` | `/new-orders` | HQ · PICKUP · HYBRID | `manager-new-orders-markets` (+1) |
 | Pochta | `mails` | `/mails` | `/mails/today` | HQ · REGIONAL · HYBRID | `manager-mails-today` |
 | Qo'shimcha xarajatli buyurtmalar | `extraCosts` | `/extra-costs` | `/extra-costs` | barchasi | izohga qarang |
-| Kuryerdagi buyurtmalar | `courierHold` | `/courier-hold` | `/courier-hold` | barchasi | izohga qarang |
 | Paketlar | `batches` | `/batches` | `/batches` | HQ · PICKUP · HYBRID | `manager-batches-new` (+2) |
 | Mahsulotlar | `products` | `/products` | `/products` | barchasi | `manager-products-list` (+3) |
 | Ombor | `warehouse` | `/warehouses` | `/warehouses` | REGIONAL · HYBRID | izohga qarang |

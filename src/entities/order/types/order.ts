@@ -320,6 +320,13 @@ export interface OrderListParams {
      * kuryer qo'lida EMAS (filialga qaytgan, «kelmagan» tasdiqlangan). Buyurtmalar ro'yxati filtrida yo'q.
      */
     courier_hold?: CourierHoldFilter | "none";
+    /**
+     * «Limitdan oshganlar» (ega 2026-12-23): bizdagi (kuryer, filial, HQ) ochiq buyurtma hozirgi joyida shu soatdan
+     * ko'p turgan (`last_handover_at`). Berilsa va saralash yo'q bo'lsa — eng uzoq turgani birinchi.
+     */
+    overdue?: 24 | 48 | 72;
+    /** `overdue` bilan: qayerda turgani (bo'sh — hammasi). */
+    holder?: "COURIER" | "BRANCH" | "HQ";
     /** «Pul holati» (BE #973): kuryer — o'z bo'g'ini, menejer / filial / superadmin — eng ilg'or bo'g'in. */
     cash_handover?: CashHandoverFilter;
 }

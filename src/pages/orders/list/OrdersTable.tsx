@@ -1,6 +1,6 @@
 // dizayn-v2: superadmin-orders-list, admin-orders-list, registrator-orders-list, market-orders-list, manager-orders-list-all, manager-orders-list-pending, manager-orders-list-cancelled
 import { memo, useCallback, useMemo, type ReactNode } from "react";
-import { Copy, Inbox, RotateCcw } from "lucide-react";
+import { Clock, Copy, Inbox, RotateCcw } from "lucide-react";
 import { useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -17,6 +17,7 @@ import {
 } from "../../../entities/order";
 import type { OrderListItem } from "../../../entities/order/types/order";
 import { ExtraCostApprovalTag } from "../../../entities/orders/ui/ExtraCostApprovalTag";
+import { orderOverdueHold } from "../../../entities/orders/orderOverdue";
 import { CashHandoverBadge } from "../../../entities/orders/ui/CashHandoverBadge";
 import { ExtraCostRequestTag } from "../../../entities/orders/ui/ExtraCostRequestTag";
 import { hasCancelPost, isCancelledSentOrder } from "../../../entities/orders/rollbackEligibility";
@@ -157,6 +158,11 @@ interface Props {
      * bo'yicha topilsa o'sha raqam ko'rsatiladi (ega 2026-12-19).
      */
     searchQuery?: string;
+    /**
+     * Ega 2026-12-23 «Limitdan oshganlar» rejimi: holat ostida buyurtma qayerda va qancha turgani («Kuryerda · 73
+     * soat»); saralash belgisi sukutdagi «sana» ni ko'rsatmaydi (rejimda server tartibi — eng uzoq turgani birinchi).
+     */
+    showHeldTime?: boolean;
     /** Jadval / kartalar ro'yxati nomi. */
     label?: string;
     /** Bo'sh holatda «Filtrlarni tozalash» (filtr faol bo'lsa). */
@@ -178,6 +184,27 @@ const getDisplayStatus = (order: OrderListItem) =>
  * yaratilardi — `memo(DataTable)` hech qachon ishlamasdi.
  */
 const defaultOrderHref = (order: OrderListItem) => `edit/${order.id}`;
+
+/**
+ * «Limitdan oshganlar»: buyurtma hozirgi joyida qancha turgani — «Kuryerda · 73 soat» (xavf rangi matn + ikonka bilan;
+ * soat `last_handover_at` dan, bo'sh bo'lsa yaratilgan paytdan — backend filtri bilan bir xil).
+ */
+const HeldTime = ({ order }: { order: OrderListItem }) => {
+    const { t } = useTranslation("orders");
+    const { holder, hours } = orderOverdueHold(order);
+    if (hours === null) return null;
+    const place = holder ? t(`overdue.holder.${holder}`) : "";
+    return (
+        <span
+            data-testid="order-held-time"
+            className="inline-flex items-center gap-1 whitespace-nowrap text-[13px] font-semibold text-danger-fg"
+            title={place ? t("overdue.heldLabel", { place, hours }) : undefined}
+        >
+            <Clock aria-hidden="true" size={16} strokeWidth={2} className="flex-none" />
+            {place ? t("overdue.held", { place, hours }) : t("overdue.heldUnknown", { hours })}
+        </span>
+    );
+};
 const orderRowKey = (order: OrderListItem) => String(order.id);
 
 const OrdersTable = ({
@@ -205,6 +232,7 @@ const OrdersTable = ({
     onSortChange,
     pinnedOrderId,
     searchQuery = "",
+    showHeldTime = false,
     label,
     onClearFilters,
     busy = false,
@@ -473,6 +501,7 @@ const OrdersTable = ({
                 cell: (order) => (
                     <div className="flex flex-col items-start gap-1">
                         <div className="flex flex-wrap items-center gap-1">{statusBadges(order)}</div>
+                        {showHeldTime ? <HeldTime order={order} /> : null}
                         {/* BG7: «Marketga eslatildi» — xodim ro'yxatida (market tomonida yo'q). */}
                         <OrderReturnPlace order={order} withNotified={!isMarket} />
                     </div>
@@ -539,6 +568,7 @@ const OrdersTable = ({
         money,
         renderActions,
         searchQuery,
+        showHeldTime,
         showTabletMarket,
         statusBadges,
         t,
@@ -598,6 +628,7 @@ const OrdersTable = ({
                                 <span className="ml-auto whitespace-nowrap text-xs text-text-muted">{dateTime(order.createdAt)}</span>
                             )}
                         </span>
+                        {showHeldTime ? <HeldTime order={order} /> : null}
                         <OrderReturnPlace order={order} withNotified={!isMarket} />
                     </Link>
                     {showCourierHeldNote ? (
@@ -624,6 +655,7 @@ const OrdersTable = ({
             onSellOrder,
             renderActions,
             searchQuery,
+            showHeldTime,
             statusBadges,
             t,
         ],
@@ -698,7 +730,7 @@ const OrdersTable = ({
                     columns={columns}
                     getRowKey={orderRowKey}
                     label={label}
-                    sort={onSortChange ? (sortConfig ?? DEFAULT_SORT) : undefined}
+                    sort={onSortChange ? (sortConfig ?? (showHeldTime ? null : DEFAULT_SORT)) : undefined}
                     onSortChange={onSortChange}
                     density={density}
                     selection={selection}

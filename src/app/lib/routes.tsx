@@ -98,7 +98,7 @@ const ReturnsPage = lazy(() => import("../../pages/returns"));
 const ReplacementReturnsPage = lazy(() => import("../../pages/replacement-returns"));
 // GykuOz8f: «Qo'shimcha xarajatli buyurtmalar» — kuryer, menejer, market, operator (admin/superadmin — yo'q).
 const ExtraCostsPage = lazy(() => import("../../pages/extra-costs"));
-const CourierHoldPage = lazy(() => import("../../pages/courier-hold"));
+const CourierHoldPage = lazy(() => import("../../pages/courier-hold/CourierHoldEntry"));
 const UserListPage = lazy(() => import("../../pages/users/list/UserListPage"));
 const CreateUserPage = lazy(
   () => import("../../pages/users/create/CreateUserPage"),
@@ -744,8 +744,9 @@ const AppRouter = () => {
               ),
             },
             {
-              // onXzDc5n: kuryerdagi buyurtmalar (72 soatdan oshgan · 48 soatga yaqin · kuryerlar bo'yicha) —
-              // superadmin, admin, menejer (menyuda), market va kuryer (/orders sarlavhasidagi havola). Boshqasi — 403.
+              // onXzDc5n: kuryerdagi buyurtmalar — kuryerda o'z sahifasi (o'z «Buyurtmalar» sarlavhasidagi havola).
+              // Ega 2026-12-23: superadmin, admin, menejer, market — /orders «Limitdan oshganlar» rejimiga yo'naltiriladi
+              // (`CourierHoldEntry`, eski havolalar ishlayveradi). Boshqasi — 403.
               path: "courier-hold",
               element: (
                 <ProtectedRoute canActivate={canViewCourierHoldPage}>
