@@ -2,54 +2,80 @@ import { expect, test } from "@playwright/test";
 import { mockCourierHold } from "./support/courierHold";
 
 /**
- * «KURYERDAGI BUYURTMALAR», 1440px (onXzDc5n): yon menyudan ochiladi; «72 soatdan oshgan» → «48 soatga yaqin» →
- * «Kuryerlar bo'yicha» (kuryer tanlansa — uning hamma ochiq buyurtmalari); /orders dagi «Kuryerda turgan vaqti» filtri.
+ * «LIMITDAN OSHGANLAR», 1440px (ega 2026-12-23): /orders sarlavhasidagi tugma («Excelga yuklash» dan oldin) ro'yxatni
+ * rejimga o'tkazadi — kuryerda, filialda va Bosh ofisda muddatidan ko'p turgan buyurtmalar; muddat (24 · 48 · 72) va
+ * «Qayerda» chiplari, qolgan filtrlar (viloyat …) bilan birga. Eski `/courier-hold` (onXzDc5n) admin uchun shu rejimga
+ * yo'naltiradi; /orders dagi «Kuryerda turgan vaqti» filtri o'zgarmagan.
  */
-test.describe("Kuryerdagi buyurtmalar — 1440px", () => {
+test.describe("Limitdan oshganlar — 1440px", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
   test.describe.configure({ timeout: 90_000 });
 
-  test("⭐ superadmin: menyudan ochiladi, uchta ro'yxat va kuryer tanlovi", async ({ page }) => {
+  test("⭐ superadmin: sarlavhadagi tugma, kuryer + filial + Bosh ofis, chiplar va viloyat filtri", async ({ page }) => {
     const { leaked, listQueries } = await mockCourierHold(page);
-    await page.goto("/");
+    await page.goto("/orders");
 
-    await page.getByRole("link", { name: "Kuryerdagi buyurtmalar" }).first().click({ timeout: 60_000 });
-    await expect(page).toHaveURL(/\/courier-hold$/);
+    const button = page.getByTestId("orders-overdue-button");
+    await expect(button).toBeVisible({ timeout: 60_000 });
+    await expect(button).toHaveText("Limitdan oshganlar");
+    // Joyi: «Excelga yuklash» va «Bekor qilish sabablari» dan oldin.
+    const order = await page
+      .locator("[data-testid=orders-overdue-button], button:has-text('Excelga yuklash'), a:has-text('Bekor qilish sabablari')")
+      .evaluateAll((nodes) => nodes.map((node) => node.textContent?.trim() ?? ""));
+    expect(order[0]).toBe("Limitdan oshganlar");
+    expect(order.slice(1).some((text) => text.includes("Excelga yuklash"))).toBe(true);
 
-    const list = page.getByRole("table", { name: "Kuryerdagi buyurtmalar ro'yxati" });
-    await expect(list.getByRole("row")).toHaveCount(3); // sarlavha + 98 va 80 soatlik
-    await expect(list.getByRole("row").nth(1)).toContainText("98 soat");
-    await expect.poll(() => listQueries.at(-1)?.get("courier_hold")).toBe("over_72");
-    const tabs = page.getByRole("tablist", { name: "Ro'yxat turi" });
-    await expect(tabs.getByRole("tab", { name: /72 soatdan oshgan\s*2/ })).toBeVisible();
+    await button.click();
+    await expect(page).toHaveURL(/[?&]overdue=48(&|$)/);
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(() => listQueries.at(-1)?.get("overdue")).toBe("48");
+    expect(listQueries.at(-1)?.has("holder")).toBe(false);
 
-    await tabs.getByRole("tab", { name: /48 soatga yaqin/ }).click();
-    await expect.poll(() => listQueries.at(-1)?.get("courier_hold")).toBe("near_48");
-    await expect(list.getByRole("row")).toHaveCount(2);
-    await expect(list.getByRole("row").nth(1)).toContainText("40 soat");
+    const bar = page.getByTestId("order-overdue-bar");
+    await expect(bar).toContainText("Limitdan oshganlar");
+    const held = page.getByTestId("order-held-time");
+    // 98 · 80 · 60 (filial) · 50 soat — kuryer va filial birga, eng uzoq turgani birinchi.
+    await expect(held).toHaveCount(4);
+    await expect(held.first()).toContainText("Kuryerda · 98 soat");
+    await expect(page.getByTestId("order-held-time").filter({ hasText: "Filialda · 60 soat" })).toHaveCount(1);
 
-    await tabs.getByRole("tab", { name: /Kuryerlar bo'yicha/ }).click();
-    const summary = page.getByRole("table", { name: "Kuryerlar bo'yicha jamlama" });
-    const bobur = summary.getByRole("row").filter({ hasText: "Bobur Aliyevich Abdurahmonov" });
-    await expect(bobur).toContainText("80 soat");
-    await bobur.getByRole("button", { name: /buyurtmalarini ochish/ }).click();
+    await bar.getByRole("button", { name: "Filialda" }).click();
+    await expect(page).toHaveURL(/[?&]holder=BRANCH(&|$)/);
+    await expect.poll(() => listQueries.at(-1)?.get("holder")).toBe("BRANCH");
+    await expect(held).toHaveCount(1);
 
-    await expect.poll(() => listQueries.at(-1)?.get("courier_id")).toBe("27");
-    expect(listQueries.at(-1)?.get("courier_hold")).toBe("any");
-    await expect(list.getByRole("row")).toHaveCount(3);
-    await expect(page.getByTestId("courier-hold-courier")).toContainText("Kuryer: Bobur Aliyevich Abdurahmonov");
+    await bar.getByRole("button", { name: /^24 soatdan ko'p/ }).click();
+    await expect.poll(() => listQueries.at(-1)?.get("overdue")).toBe("24");
+    expect(listQueries.at(-1)?.get("holder")).toBe("BRANCH");
+
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
     expect(leaked).toEqual([]);
   });
 
-  test("⭐ /orders: «Kuryerda turgan vaqti» — «72 soatdan oshgan» so'rovga `courier_hold=over_72` bo'lib ketadi", async ({ page }) => {
+  test("⭐ rejim boshqa filtrlar bilan birga: viloyat URL'dan so'rovga, yopilsa rejim so'rovdan ketadi", async ({ page }) => {
+    const { listQueries } = await mockCourierHold(page);
+    await page.goto("/orders?overdue=48&orderRegionId=2");
+
+    await expect.poll(() => listQueries.at(-1)?.get("overdue"), { timeout: 60_000 }).toBe("48");
+    expect(listQueries.at(-1)?.get("region_id")).toBe("2");
+    await expect(page.getByTestId("order-held-time")).toHaveCount(1);
+    await expect(page.getByTestId("order-held-time")).toContainText("Filialda · 60 soat");
+
+    await page.getByRole("button", { name: "«Limitdan oshganlar» ni yopish" }).click();
+    await expect.poll(() => listQueries.at(-1)?.has("overdue")).toBe(false);
+    expect(listQueries.at(-1)?.get("region_id")).toBe("2");
+    await expect(page.getByTestId("order-overdue-bar")).toHaveCount(0);
+  });
+
+  test("⭐ eski /courier-hold admin uchun «Limitdan oshganlar» ga yo'naltiradi; «Kuryerda turgan vaqti» filtri ishlaydi", async ({ page }) => {
     const { listQueries } = await mockCourierHold(page);
     await page.goto("/courier-hold");
-    await page.getByRole("link", { name: "Buyurtmalar ro'yxatida ochish" }).click({ timeout: 60_000 });
+    await expect(page).toHaveURL(/\/orders\?overdue=72&holder=COURIER$/, { timeout: 60_000 });
+    await expect.poll(() => listQueries.at(-1)?.get("overdue")).toBe("72");
+    expect(listQueries.at(-1)?.get("holder")).toBe("COURIER");
 
-    await expect(page).toHaveURL(/\/orders\?courier_hold=over_72$/);
+    await page.goto("/orders?courier_hold=over_72");
     await expect.poll(() => listQueries.at(-1)?.get("courier_hold")).toBe("over_72");
-    // Faol filtr — chip bilan (olib tashlansa so'rovdan ham ketadi).
     const chip = page.getByRole("button", { name: /Kuryerda turgan vaqti/ }).last();
     await expect(chip).toBeVisible();
     await chip.click();

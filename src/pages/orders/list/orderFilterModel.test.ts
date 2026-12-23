@@ -138,6 +138,7 @@ describe("orderFilterModel", () => {
       source: false,
       courierHold: false,
       cashHandover: false,
+      overdue: false,
     });
     expect(buildOrderListParams({ ...filled, search: "Ali" }, "market_operator", { page: 1, limit: 10 })).toEqual({
       page: 1,
@@ -317,6 +318,59 @@ describe("ega 2026-12-18 `cash_handover` — «Pul holati» filtri (BE #973)", (
     const values = { ...EMPTY_ORDER_FILTERS, cashHandover: "handed" as const };
     expect(countPanelFilters(values, getOrderFilterScope("admin"))).toBe(1);
     expect(countPanelFilters(values, getOrderFilterScope("market"))).toBe(0);
+  });
+});
+
+describe("ega 2026-12-23 «Limitdan oshganlar» — `overdue` / `holder` rejimi", () => {
+  it("⭐ superadmin / admin / menejer / market — rejim bor; registrator / operator / market operatori — yo'q", () => {
+    for (const role of ["superadmin", "admin", "manager", "market"]) {
+      expect(getOrderFilterScope(role).overdue, role).toBe(true);
+    }
+    for (const role of ["registrator", "operator", "market_operator", "investor", null]) {
+      expect(getOrderFilterScope(role).overdue, String(role)).toBe(false);
+    }
+  });
+
+  it("⭐ API: soat `overdue`, joy `holder` — qolgan hamma filtr (viloyat, market, kuryer, filial, holat, sana, qidiruv) bilan birga", () => {
+    const values = { ...filled, overdueHours: 48 as const, overdueHolder: "BRANCH" as const, search: "Ali" };
+    expect(buildOrderListParams(values, "superadmin", { page: 2, limit: 50 })).toMatchObject({
+      page: 2,
+      limit: 50,
+      overdue: 48,
+      holder: "BRANCH",
+      market_id: "m1",
+      branch_id: "b1",
+      region_id: "r1",
+      courier_id: "c1",
+      status: ["waiting", "sold"],
+      start_day: "2026-10-01",
+      end_day: "2026-10-08",
+      search: "Ali",
+    });
+  });
+
+  it("joy tanlanmagan — `holder` ketmaydi; rejim yo'q — ikkalasi ham ketmaydi; ruxsatsiz rol va noma'lum qiymat — yo'q", () => {
+    const params = buildOrderListParams({ ...EMPTY_ORDER_FILTERS, overdueHours: 72 }, "manager", { page: 1, limit: 25 });
+    expect(params).toMatchObject({ overdue: 72 });
+    expect(params).not.toHaveProperty("holder");
+    const off = buildOrderListParams(
+      { ...EMPTY_ORDER_FILTERS, overdueHolder: "COURIER" },
+      "admin",
+      { page: 1, limit: 25 },
+    );
+    expect(off).not.toHaveProperty("overdue");
+    expect(off).not.toHaveProperty("holder");
+    expect(
+      buildOrderListParams({ ...EMPTY_ORDER_FILTERS, overdueHours: 48 }, "registrator", { page: 1, limit: 25 }),
+    ).not.toHaveProperty("overdue");
+    expect(
+      buildOrderListParams({ ...EMPTY_ORDER_FILTERS, overdueHours: 36 as never }, "admin", { page: 1, limit: 25 }),
+    ).not.toHaveProperty("overdue");
+  });
+
+  it("rejim — panel filtri emas: «Filtrlar N» soniga kirmaydi", () => {
+    const values = { ...EMPTY_ORDER_FILTERS, overdueHours: 48 as const, overdueHolder: "HQ" as const };
+    expect(countPanelFilters(values, getOrderFilterScope("admin"))).toBe(0);
   });
 });
 

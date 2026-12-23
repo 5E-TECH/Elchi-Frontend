@@ -15,12 +15,21 @@ import {
 } from "../../entities/orders/extraCostApproval";
 import type { OrderListItem, OrderListParams } from "../../entities/order/types/order";
 import { exactOrderIdFromSearch } from "../../entities/order/model/orderNumber";
-import { canViewCourierHold, parseCourierHoldFilter } from "../../entities/orders/courierHold";
+import { parseCourierHoldFilter } from "../../entities/orders/courierHold";
+import {
+  ORDER_OVERDUE_DEFAULT_HOURS,
+  parseOrderOverdueHolder,
+  parseOrderOverdueHours,
+  type OrderOverdueHolder,
+  type OrderOverdueHours,
+} from "../../entities/orders/orderOverdue";
 import { parseCashHandoverFilter } from "../../entities/orders/handover";
 import OrderFilters from "./list/OrderFilters";
 import CancelStageChips from "./list/CancelStageChips";
+import OrderOverdueBar from "./list/OrderOverdueBar";
 import {
   buildOrderListParams,
+  getOrderFilterScope,
   isDeliveryType,
   isFulfillmentSource,
   LEGACY_DATE_FROM_KEY,
@@ -250,9 +259,10 @@ const Orders = () => {
   // GykuOz8f: «Qo'shimcha xarajatli buyurtmalar» — market operatorida telefonda «Menyu» yo'q (pastki menyu to'la), shuning
   // uchun sahifaga kirish shu sarlavhadagi havola (boshqa rollarda — yon menyu va «Menyu» varag'ida).
   const canSeeExtraCostsLink = role === "market_operator";
-  // onXzDc5n: «Kuryerdagi buyurtmalar» — marketda yon menyu bandi yo'q (qisqa menyu o'zgarmasin), kirish shu havola;
-  // superadmin / admin / menejerda — yon menyu.
-  const canSeeCourierHoldLink = role === "market" && canViewCourierHold(role);
+  // Ega 2026-12-23: «Limitdan oshganlar» — sarlavhadagi tugma (eski «Kuryerdagi buyurtmalar» menyu bandi va market
+  // havolasi o'rniga): kuryerda, filialda va Bosh ofisda muddatidan ko'p turgan hamma ochiq buyurtma, shu ro'yxatning
+  // o'zida — qolgan filtrlar, sahifalash va Excel o'zi ishlaydi. Superadmin, admin, menejer, market.
+  const canSeeOverdue = getOrderFilterScope(role).overdue;
   const branchType = getUserBranchType(currentUser);
   const myBranchId = useSelector(getCurrentBranchId);
   const isPhone = useIsPhone();
@@ -312,6 +322,9 @@ const Orders = () => {
   const urlCourierHold = parseCourierHoldFilter(urlParams[ORDER_FILTER_KEYS.courierHold]);
   // Ega 2026-12-18: «Pul holati» (`?cash_handover=open|partial|handed`); noma'lumi — filtr yo'q.
   const urlCashHandover = parseCashHandoverFilter(urlParams[ORDER_FILTER_KEYS.cashHandover]);
+  // Ega 2026-12-23: «Limitdan oshganlar» rejimi (`?overdue=24|48|72&holder=COURIER|BRANCH|HQ`); noma'lumi — rejim yo'q.
+  const urlOverdueHours = canSeeOverdue ? parseOrderOverdueHours(urlParams[ORDER_FILTER_KEYS.overdue]) : null;
+  const urlOverdueHolder = urlOverdueHours ? parseOrderOverdueHolder(urlParams[ORDER_FILTER_KEYS.overdueHolder]) : "";
   // Noto'g'ri sana (`?startDay=falonchi`) va bo'sh / «№53» qidiruv API'ga xom ketmaydi (D-08, D-11).
   const urlDateFrom = sanitizeDayParam(urlParams[ORDER_FILTER_KEYS.dateFrom] ?? urlParams[LEGACY_DATE_FROM_KEY]);
   const urlDateTo = sanitizeDayParam(urlParams[ORDER_FILTER_KEYS.dateTo] ?? urlParams[LEGACY_DATE_TO_KEY]);
@@ -388,6 +401,24 @@ const Orders = () => {
     [setMultipleParams],
   );
 
+  // «Limitdan oshganlar»: rejim, muddat va joy — bitta URL yangilanishida, 1-sahifadan. Rejim ochilganda va
+  // yopilganda saralash tozalanadi (rejimda sukut — eng uzoq turgani birinchi), qolgan filtrlar saqlanadi.
+  const setOverdueMode = useCallback(
+    (hours: OrderOverdueHours | null, holder: OrderOverdueHolder | "" = "") => {
+      setMultipleParams({
+        [ORDER_FILTER_KEYS.overdue]: hours ? String(hours) : "",
+        [ORDER_FILTER_KEYS.overdueHolder]: hours ? holder : "",
+        ...(Boolean(hours) !== Boolean(urlOverdueHours) ? { [ORDER_SORT_BY_KEY]: "", [ORDER_SORT_DIR_KEY]: "" } : {}),
+        page: "1",
+      });
+    },
+    [setMultipleParams, urlOverdueHours],
+  );
+  const handleOverdueToggle = useCallback(() => {
+    setOverdueMode(urlOverdueHours ? null : ORDER_OVERDUE_DEFAULT_HOURS);
+    scrollShellContentToTop();
+  }, [setOverdueMode, urlOverdueHours]);
+
   const filterValues = useMemo(
     (): OrderFilterValues & { search: string } => ({
       marketId: urlMarketId,
@@ -399,6 +430,8 @@ const Orders = () => {
       fulfillmentSource: isFulfillmentSource(urlFulfillmentSource) ? urlFulfillmentSource : "",
       courierHold: urlCourierHold,
       cashHandover: urlCashHandover,
+      overdueHours: urlOverdueHours,
+      overdueHolder: urlOverdueHolder,
       statuses: urlStatuses,
       cancelStage: urlCancelStage,
       dateFrom: urlDateFrom,
@@ -415,6 +448,8 @@ const Orders = () => {
       urlFulfillmentSource,
       urlCourierHold,
       urlCashHandover,
+      urlOverdueHours,
+      urlOverdueHolder,
       urlStatuses,
       urlCancelStage,
       urlDateFrom,
@@ -1310,8 +1345,9 @@ const Orders = () => {
     return <CourierOrders />;
   }
 
-  const listLabel =
-    activeStatusTab === "waiting"
+  const listLabel = urlOverdueHours
+    ? t("overdue.listLabel")
+    : activeStatusTab === "waiting"
       ? t("ordersList.cardLabelPending")
       : activeStatusTab === "cancelled"
         ? t("ordersList.cardLabelCancelled")
@@ -1355,6 +1391,20 @@ const Orders = () => {
         actions={
           <>
             <OrdersRefreshButton refreshing={refresh.refreshing} onRefresh={() => void refresh.refreshAll()} />
+            {canSeeOverdue ? (
+              <Button
+                variant="secondary"
+                compact
+                leftIcon={Clock}
+                aria-pressed={Boolean(urlOverdueHours)}
+                title={t("overdue.buttonHint")}
+                data-testid="orders-overdue-button"
+                className="aria-pressed:border-action aria-pressed:bg-action-soft aria-pressed:text-action-fg"
+                onClick={handleOverdueToggle}
+              >
+                {t("overdue.button")}
+              </Button>
+            ) : null}
             <Button
               variant="secondary"
               compact
@@ -1375,12 +1425,6 @@ const Orders = () => {
               <Link to="/replacement-returns" className={buttonClasses({ variant: "secondary", compact: true })}>
                 <Repeat aria-hidden="true" size={16} strokeWidth={2} />
                 {t("ordersList.replacementReturns")}
-              </Link>
-            ) : null}
-            {canSeeCourierHoldLink ? (
-              <Link to="/courier-hold" className={buttonClasses({ variant: "secondary", compact: true })}>
-                <Clock aria-hidden="true" size={16} strokeWidth={2} />
-                {t("courierHold.link")}
               </Link>
             ) : null}
             {canSeeExtraCostsLink ? (
@@ -1424,6 +1468,16 @@ const Orders = () => {
           ) : undefined
         }
       >
+        {urlOverdueHours ? (
+          <OrderOverdueBar
+            hours={urlOverdueHours}
+            holder={urlOverdueHolder}
+            onHoursChange={(hours) => setOverdueMode(hours, urlOverdueHolder)}
+            onHolderChange={(holder) => setOverdueMode(urlOverdueHours, holder)}
+            onClose={() => setOverdueMode(null)}
+          />
+        ) : null}
+
         <Tabs
           items={statusTabs}
           value={activeStatusTab}
@@ -1527,6 +1581,7 @@ const Orders = () => {
           label={listLabel}
           pinnedOrderId={pinnedOrderId || undefined}
           searchQuery={urlSearch}
+          showHeldTime={Boolean(urlOverdueHours)}
           isError={isOrdersError}
           error={ordersError}
           onRetry={handleRetryOrders}

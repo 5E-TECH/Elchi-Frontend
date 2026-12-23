@@ -13,6 +13,15 @@ import { isMarketSideRole } from "../../../entities/user/lib/role";
 import { hidesMarketMoney } from "../../../entities/order/model/marketMoney";
 import { canViewCourierHold, isCourierHoldFilter } from "../../../entities/orders/courierHold";
 import { canFilterCashHandover, isCashHandoverFilter } from "../../../entities/orders/handover";
+import {
+  ORDER_OVERDUE_HOLDER_URL_KEY,
+  ORDER_OVERDUE_URL_KEY,
+  canViewOrderOverdue,
+  parseOrderOverdueHolder,
+  parseOrderOverdueHours,
+  type OrderOverdueHolder,
+  type OrderOverdueHours,
+} from "../../../entities/orders/orderOverdue";
 
 /**
  * «Buyurtmalar» ro'yxati filtrlari — sof mantiq (UI'siz): URL kalitlari, holat tablari, API parametrlari,
@@ -38,6 +47,10 @@ export const ORDER_FILTER_KEYS = {
   courierHold: "courier_hold",
   /** Ega 2026-12-18: «Pul holati» — `open` · `partial` · `handed` (API param bilan bir xil nom, BE #973). */
   cashHandover: "cash_handover",
+  /** Ega 2026-12-23: «Limitdan oshganlar» rejimi — `24` · `48` · `72` soat (API param bilan bir xil nom). */
+  overdue: ORDER_OVERDUE_URL_KEY,
+  /** «Limitdan oshganlar» ichida: qayerda turgani — `COURIER` · `BRANCH` · `HQ` (API param bilan bir xil nom). */
+  overdueHolder: ORDER_OVERDUE_HOLDER_URL_KEY,
 } as const;
 
 export const ORDER_STATUS_URL_KEY = "status";
@@ -224,6 +237,13 @@ export type OrderFilterValues = {
   courierHold?: "" | CourierHoldFilter;
   /** Ega 2026-12-18: «Pul holati» (`scope.cashHandover` bo'lgan rollarda). */
   cashHandover?: "" | CashHandoverFilter;
+  /**
+   * Ega 2026-12-23: «Limitdan oshganlar» rejimi (`scope.overdue` bo'lgan rollarda) — panel filtri emas, ro'yxat
+   * ko'rinishi: qolgan hamma filtr ustidan ishlaydi.
+   */
+  overdueHours?: OrderOverdueHours | null;
+  /** Rejim ichida: qayerda turgani (bo'sh — hammasi). */
+  overdueHolder?: "" | OrderOverdueHolder;
 };
 
 export const EMPTY_ORDER_FILTERS: OrderFilterValues = {
@@ -239,6 +259,8 @@ export const EMPTY_ORDER_FILTERS: OrderFilterValues = {
   fulfillmentSource: "",
   courierHold: "",
   cashHandover: "",
+  overdueHours: null,
+  overdueHolder: "",
 };
 
 /** Rolga qarab qaysi filtrlar ishlaydi — `pages/orders/index.tsx` dagi API parametrlari bilan bir xil qoida. */
@@ -271,6 +293,11 @@ export type OrderFilterScope = {
    * (backend #973; registrator va market — 403).
    */
   cashHandover: boolean;
+  /**
+   * Ega 2026-12-23: «Limitdan oshganlar» (sarlavhadagi tugma) — superadmin, admin, menejer, market (backend
+   * `ORDER_OVERDUE_ROLES` ichida; registrator va market operatoriga 403).
+   */
+  overdue: boolean;
 };
 
 /**
@@ -289,6 +316,7 @@ export const getOrderFilterScope = (role: string | null): OrderFilterScope => {
     source: isAdmin || role === "registrator" || role === "manager",
     courierHold: canViewCourierHold(role),
     cashHandover: canFilterCashHandover(role),
+    overdue: canViewOrderOverdue(role),
   };
 };
 
@@ -336,6 +364,13 @@ export const buildOrderListParams = (
   }
   if (scope.courierHold && isCourierHoldFilter(values.courierHold)) params.courier_hold = values.courierHold;
   if (scope.cashHandover && isCashHandoverFilter(values.cashHandover)) params.cash_handover = values.cashHandover;
+  // «Limitdan oshganlar»: rejim yoqilgan bo'lsa — qolgan filtrlar bilan AND (backend).
+  const overdueHours = scope.overdue ? parseOrderOverdueHours(values.overdueHours) : null;
+  if (overdueHours) {
+    params.overdue = overdueHours;
+    const holder = parseOrderOverdueHolder(values.overdueHolder);
+    if (holder) params.holder = holder;
+  }
   if (values.dateFrom) params.start_day = values.dateFrom;
   if (values.dateTo) params.end_day = values.dateTo;
   // rwAy8Qyk: ro'yxatdagi raqam («EL-100081») bilan qidirish — backend hozircha faqat ichki id'ni oladi.

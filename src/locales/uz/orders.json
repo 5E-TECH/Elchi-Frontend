@@ -1578,6 +1578,26 @@
       "over_72": "72 soatdan oshgan"
     }
   },
+  "overdue": {
+    "button": "Limitdan oshganlar",
+    "buttonHint": "Muddatidan ko'p turgan buyurtmalar: kuryerda, filialda va Bosh ofisda",
+    "title": "Limitdan oshganlar",
+    "description": "Kuryerda, filialda va Bosh ofisda muddatidan ko'p turgan ochiq buyurtmalar — eng uzoq turgani birinchi. Soat buyurtma hozirgi joyiga topshirilgan paytdan hisoblanadi, limit — {{limit}} soat.",
+    "close": "«Limitdan oshganlar» ni yopish",
+    "hoursLabel": "Muddat",
+    "hours": "{{value}} soatdan ko'p",
+    "hoursLimit": "{{value}} soatdan ko'p (limit)",
+    "holderLabel": "Qayerda",
+    "holder": {
+      "COURIER": "Kuryerda",
+      "BRANCH": "Filialda",
+      "HQ": "Bosh ofisda"
+    },
+    "listLabel": "Limitdan oshgan buyurtmalar",
+    "held": "{{place}} · {{hours}} soat",
+    "heldUnknown": "{{hours}} soat",
+    "heldLabel": "{{place}} {{hours}} soatdan beri turibdi"
+  },
   "cashHandover": {
     "title": "Pul holati",
     "courier": {

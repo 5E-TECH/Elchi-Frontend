@@ -94,3 +94,26 @@ export const COURIER_HOLD_LEVEL_TONE: Record<CourierHoldLevel, Tone> = {
 
 /** Buyurtma tafsiloti (barcha rollar uchun bitta yo'l — `routes.tsx` → `/orders/edit/:orderId`). */
 export const courierHoldOrderHref = (orderId: string) => `/orders/edit/${encodeURIComponent(orderId)}`;
+
+/**
+ * Ega 2026-12-23 («Limitdan oshganlar»): kuryerdan boshqa rollar uchun bu sahifa Buyurtmalar ro'yxatining rejimiga
+ * ko'chdi (`/orders?overdue=…`). Eski havola (menyu, xatcho'p, 36 soat ogohlantirishidagi `?tab=near_48`) ma'nosi
+ * saqlangan holda o'sha ro'yxatga olib boradi:
+ *   over_72 (sukut) — `overdue=72&holder=COURIER`;
+ *   near_48         — mavjud «Kuryerda turgan vaqti» filtri `courier_hold=near_48` (36–48 soat — hali limitdan oshmagan);
+ *   couriers        — `overdue=48&holder=COURIER` (limitdan oshgan, kuryerdagilar).
+ * Tanlangan kuryer — `orderCourierId` (Buyurtmalar filtri).
+ */
+export const legacyCourierHoldOrdersHref = (params: URLSearchParams): string => {
+  const tab = readCourierHoldTab(params);
+  const courierId = readCourierHoldCourier(params);
+  const next = new URLSearchParams();
+  if (tab === "near_48") {
+    next.set("courier_hold", "near_48");
+  } else {
+    next.set("overdue", tab === "over_72" ? "72" : "48");
+    next.set("holder", "COURIER");
+  }
+  if (courierId) next.set("orderCourierId", courierId);
+  return `/orders?${next.toString()}`;
+};

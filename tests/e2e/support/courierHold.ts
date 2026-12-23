@@ -1,8 +1,9 @@
 import { type Page, type Route } from "@playwright/test";
 
 /**
- * «Kuryerdagi buyurtmalar» (onXzDc5n) uchun soxta backend: `GET /orders?courier_hold=…` (kuryer bo'yicha ham
- * filtrlaydi) va `GET orders/courier-hold/summary`. Har ro'yxat so'rovi `listQueries` ga, yozuvchi so'rov — `leaked` ga.
+ * «Kuryerdagi buyurtmalar» (onXzDc5n) va «Limitdan oshganlar» (ega 2026-12-23) uchun soxta backend:
+ * `GET /orders?courier_hold=…` / `?overdue=…&holder=…` (kuryer va viloyat bo'yicha ham filtrlaydi) va
+ * `GET orders/courier-hold/summary`. Har ro'yxat so'rovi `listQueries` ga, yozuvchi so'rov — `leaked` ga.
  */
 const ORIGIN = process.env.E2E_ORIGIN ?? "http://127.0.0.1:4173";
 const cors = {
@@ -49,6 +50,16 @@ const ORDERS = [
   order(83, 40, COURIERS[0]),
   order(84, 50, COURIERS[1]),
   order(85, 10, COURIERS[0]),
+  // «Limitdan oshganlar»: filialda va Bosh ofisda turganlari (kuryerda emas).
+  order(86, 60, COURIERS[0], {
+    status: "received",
+    holder_type: "BRANCH",
+    holder_courier_id: null,
+    courier: null,
+    region_id: "2",
+    district: { id: "9", name: "Urganch tumani", region: { id: "2", name: "Xorazm viloyati" } },
+  }),
+  order(87, 30, COURIERS[0], { status: "received", holder_type: "HQ", holder_courier_id: null, courier: null }),
 ];
 
 const bucketOf = (hours: number) => (hours >= 72 ? "over_72" : hours >= 48 ? "over_48" : hours >= 36 ? "near_48" : "under_36");
@@ -56,7 +67,7 @@ const hoursOf = (row: (typeof ORDERS)[number]) => Math.floor((Date.now() - Date.
 
 const summary = (rows: typeof ORDERS) => {
   const couriers = COURIERS.map((courier) => {
-    const own = rows.filter((row) => row.holder_courier_id === courier.id);
+    const own = rows.filter((row) => row.holder_type === "COURIER" && row.holder_courier_id === courier.id);
     const count = (bucket: string) => own.filter((row) => bucketOf(hoursOf(row)) === bucket).length;
     const oldest = own.reduce((max, row) => Math.max(max, hoursOf(row)), 0);
     return {
@@ -130,14 +141,21 @@ export const mockCourierHold = async (page: Page, { role = "superadmin", theme =
     if (path === "orders" && request.method() === "GET") {
       listQueries.push(url.searchParams);
       const hold = url.searchParams.get("courier_hold");
+      const overdue = Number(url.searchParams.get("overdue") ?? 0);
+      const holder = url.searchParams.get("holder");
       const courierId = url.searchParams.get("courier_id");
+      const regionId = url.searchParams.get("region_id");
       const rows = visible
         .filter((row) => {
           if (!hold) return true;
+          if (row.holder_type !== "COURIER") return false;
           const bucket = bucketOf(hoursOf(row));
           return hold === "any" || bucket === hold;
         })
+        .filter((row) => !overdue || hoursOf(row) >= overdue)
+        .filter((row) => !holder || row.holder_type === holder)
         .filter((row) => !courierId || row.holder_courier_id === courierId)
+        .filter((row) => !regionId || row.region_id === regionId)
         .sort((a, b) => Date.parse(a.last_handover_at) - Date.parse(b.last_handover_at));
       return reply(route, { statusCode: 200, data: rows, total: rows.length, page: 1, limit: 25 });
     }

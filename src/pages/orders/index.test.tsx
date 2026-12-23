@@ -76,14 +76,17 @@ vi.mock("./list/OrdersTable", () => ({
     pinnedOrderId,
     sortConfig,
     onSortChange,
+    showHeldTime,
   }: {
     data: { id: string }[];
     pinnedOrderId?: string;
     sortConfig: SortConfig | null;
     onSortChange: (config: SortConfig | null) => void;
+    showHeldTime?: boolean;
   }) => (
     <div
       data-testid="orders-table"
+      data-held={showHeldTime ? "true" : "false"}
       data-sort={sortConfig ? `${sortConfig.key}:${sortConfig.direction}` : ""}
       data-ids={data.map((order) => order.id).join(",")}
       data-pinned={pinnedOrderId ?? ""}
@@ -781,5 +784,99 @@ describe("Orders list — Excel eksporti (xWsCAA5N)", () => {
 
     expect((await screen.findAllByText("Server javob bermadi. Birozdan keyin qayta urinib ko'ring.")).length).toBeGreaterThan(0);
     expect(screen.queryByText("Gateway Timeout")).toBeNull();
+  });
+});
+
+describe("Orders list — «Limitdan oshganlar» rejimi (ega 2026-12-23)", () => {
+  const marketState = { role: { id: "77", role: "market", region: null, name: "Baraka Shop" } } as never;
+  const registratorState = { role: { id: "5", role: "registrator", region: null, name: "Registrator" } } as never;
+  const lastParams = () => getOrdersMock.mock.lastCall?.[0] as Record<string, unknown>;
+
+  beforeEach(() => {
+    getOrdersMock.mockClear();
+    ordersResponse.total = 25;
+    ordersResponse.search_truncated = false;
+  });
+
+  it("tugma sarlavhada «Excelga yuklash» va «Bekor qilish sabablari» dan oldin turadi (eski menyu havolasi o'rnida)", () => {
+    open("/orders");
+
+    const button = screen.getByTestId("orders-overdue-button");
+    expect(button).toHaveTextContent("Limitdan oshganlar");
+    expect(button).toHaveAttribute("aria-pressed", "false");
+    const excel = screen.getByRole("button", { name: "Excelga yuklash" });
+    expect(button.compareDocumentPosition(excel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const reasons = screen.queryByRole("link", { name: "Bekor qilish sabablari" });
+    if (reasons) expect(button.compareDocumentPosition(reasons) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Eski «Kuryerdagi buyurtmalar» havolasi (34f601a2) sarlavhada qolmagan.
+    expect(screen.queryByRole("link", { name: "Kuryerdagi buyurtmalar" })).not.toBeInTheDocument();
+    expect(screen.queryByTestId("order-overdue-bar")).not.toBeInTheDocument();
+    expect(lastParams()).not.toHaveProperty("overdue");
+  });
+
+  it("bosilsa: URL'da `overdue=48` va 1-sahifa, so'rovda `overdue`, panel va «turgan vaqti» ko'rinadi", async () => {
+    const user = userEvent.setup();
+    open("/orders?page=3&orderSortBy=total_price&orderSortDir=desc");
+
+    await user.click(screen.getByTestId("orders-overdue-button"));
+
+    await waitFor(() => expect(currentSearch().get("overdue")).toBe("48"));
+    expect(currentSearch().get("page")).toBe("1");
+    // Rejim o'zi eng uzoq turganini birinchi qo'yadi — eski saralash olib tashlanadi.
+    expect(currentSearch().has("orderSortBy")).toBe(false);
+    expect(lastParams()).toMatchObject({ overdue: 48, page: 1 });
+    expect(lastParams()).not.toHaveProperty("sort_by");
+    expect(lastParams()).not.toHaveProperty("holder");
+    expect(screen.getByTestId("orders-overdue-button")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("order-overdue-bar")).toBeInTheDocument();
+    expect(screen.getByTestId("orders-table")).toHaveAttribute("data-held", "true");
+  });
+
+  it("boshqa filtrlar bilan birga: viloyat, market va holat so'rovga rejim bilan AND bo'lib ketadi", () => {
+    open("/orders?overdue=72&holder=BRANCH&orderRegionId=2&orderMarketId=5&status=waiting");
+
+    expect(lastParams()).toMatchObject({
+      overdue: 72,
+      holder: "BRANCH",
+      region_id: "2",
+      market_id: "5",
+      status: ["waiting"],
+    });
+  });
+
+  it("chiplar URL'ni yangilaydi, «×» rejimni yopadi (qolgan filtrlar qoladi)", async () => {
+    const user = userEvent.setup();
+    open("/orders?overdue=48&orderRegionId=2");
+    const bar = screen.getByTestId("order-overdue-bar");
+
+    await user.click(within(bar).getByRole("button", { name: "Kuryerda" }));
+    await waitFor(() => expect(currentSearch().get("holder")).toBe("COURIER"));
+    expect(lastParams()).toMatchObject({ overdue: 48, holder: "COURIER", region_id: "2" });
+
+    await user.click(within(bar).getByRole("button", { name: /^72 soatdan ko'p/ }));
+    await waitFor(() => expect(currentSearch().get("overdue")).toBe("72"));
+    expect(currentSearch().get("holder")).toBe("COURIER");
+
+    await user.click(within(bar).getByRole("button", { name: "Barchasi" }));
+    await waitFor(() => expect(currentSearch().has("holder")).toBe(false));
+
+    await user.click(screen.getByRole("button", { name: "«Limitdan oshganlar» ni yopish" }));
+    await waitFor(() => expect(currentSearch().has("overdue")).toBe(false));
+    expect(currentSearch().get("orderRegionId")).toBe("2");
+    expect(lastParams()).not.toHaveProperty("overdue");
+    expect(screen.queryByTestId("order-overdue-bar")).not.toBeInTheDocument();
+    expect(screen.getByTestId("orders-table")).toHaveAttribute("data-held", "false");
+  });
+
+  it("market — tugma bor; registrator — tugma yo'q va URL'dagi `overdue` e'tiborsiz (backend 403)", () => {
+    const { unmount } = renderWithProviders(<Orders />, { route: "/orders", preloadedState: marketState });
+    expect(screen.getByTestId("orders-overdue-button")).toBeInTheDocument();
+    unmount();
+
+    getOrdersMock.mockClear();
+    renderWithProviders(<Orders />, { route: "/orders?overdue=48", preloadedState: registratorState });
+    expect(screen.queryByTestId("orders-overdue-button")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("order-overdue-bar")).not.toBeInTheDocument();
+    expect(lastParams()).not.toHaveProperty("overdue");
   });
 });
