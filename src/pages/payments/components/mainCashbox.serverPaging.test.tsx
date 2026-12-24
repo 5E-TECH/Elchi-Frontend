@@ -1,7 +1,7 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useLocation } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import MainCashbox from "./mainCashbox";
 import { historyPageResponse, historySummaryResponse } from "../../../test/cashboxHistorySummary";
 import { renderWithProviders } from "../../../test/test-utils";
@@ -105,8 +105,8 @@ const server = {
   rows: ROWS as unknown[],
   summaryError: null as number | null,
   summaryBody: null as unknown,
-  /** Berilsa — shu sahifa javobi `release()` gacha kutadi (sekin internet). */
-  holdPage: null as number | null,
+  /** Mos kelgan ro'yxat so'rovining javobi `release()` gacha kutadi (sekin internet). */
+  hold: null as ((params: Record<string, unknown>) => boolean) | null,
   release: () => {},
 };
 
@@ -149,11 +149,11 @@ beforeEach(() => {
   server.rows = ROWS;
   server.summaryError = null;
   server.summaryBody = null;
-  server.holdPage = null;
+  server.hold = null;
   server.release = () => {};
   http.get.mockImplementation(async (url: string, config?: RequestConfig) => {
     if (url === HISTORY_URL) {
-      if (server.holdPage !== null && Number(config?.params?.page) === server.holdPage) {
+      if (server.hold?.(config?.params ?? {})) {
         await new Promise<void>((resolve) => (server.release = resolve));
       }
       return { data: historyPageResponse(server.rows, config?.params) };
@@ -168,6 +168,10 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+});
+
+beforeAll(() => {
+  Element.prototype.scrollIntoView = vi.fn();
 });
 
 describe("Asosiy kassa — tarix server sahifalashi bilan", () => {
@@ -210,7 +214,7 @@ describe("Asosiy kassa — tarix server sahifalashi bilan", () => {
     await waitFor(() => expect(periodLabels()).toHaveLength(3));
     const before = periodLabels();
 
-    server.holdPage = 2;
+    server.hold = (params) => params.page === 2;
     await user.click(nextPage());
     await waitFor(() => expect(calls(HISTORY_URL)).toHaveLength(2));
     // Javob hali yo'q: skelet emas, 1-sahifa qatorlari; soni ham, jamlar ham joyida.
@@ -254,6 +258,25 @@ describe("Asosiy kassa — tarix server sahifalashi bilan", () => {
     await historyTable();
     expect(calls(HISTORY_URL)).toEqual([{ page: 1, limit: 10, ...filters }]);
     expect(calls(SUMMARY_URL)).toEqual([filters]);
+  });
+
+  it("filtr almashganda eski filtrning soni va sahifalari ko'rsatilmaydi (yangi javob kelguncha)", async () => {
+    const user = userEvent.setup();
+    open();
+    await historyTable();
+    expect(screen.getByText(/^25 ta operatsiya · barcha vaqt$/)).toBeInTheDocument();
+
+    server.hold = (params) => params.payment_method === "cash";
+    // Kompyuter va telefon filtri ikkalasi DOM'da — birinchisi kompyuterniki.
+    await user.click(screen.getAllByLabelText("To'lov usuli")[0]);
+    await user.click(await screen.findByRole("option", { name: "Naqd" }));
+    await waitFor(() => expect(calls(HISTORY_URL)).toHaveLength(2));
+    expect(screen.queryByText(/ta operatsiya · barcha vaqt$/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Keyingi sahifa" })).not.toBeInTheDocument();
+
+    server.rows = ROWS.slice(1, 4);
+    await act(async () => server.release());
+    expect(await screen.findByText(/^3 ta operatsiya · barcha vaqt$/)).toBeInTheDocument();
   });
 
   it.each([
