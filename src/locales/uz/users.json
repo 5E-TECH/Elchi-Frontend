@@ -661,6 +661,13 @@
       "reasonTooLong": "Ko'pi bilan {{max}} ta belgi yozing",
       "tariffSection": "Tarif",
       "courierTariffNote": "Kuryer har bir buyurtmadan tarif bo'yicha oladi — ikkala tarif ham majburiy. Maoshni superadmin belgilaydi."
+    },
+    "tariffLimits": {
+      "minHint": "Kamida {{amount}} ({{name}} ulushi).",
+      "maxHint": "Ko'pi bilan {{amount}} ({{name}} tarifi).",
+      "covered": "Hozir Pochta har buyurtmada {{amount}} gacha qoplaydi; tarif o'zgarsa, qoplash tugaydi.",
+      "minError": "Kamida {{amount}} bo'lsin: {{name}} har buyurtmadan shuncha oladi, aks holda Pochta zarar ko'radi",
+      "maxError": "Ko'pi bilan {{amount}}: «{{name}}» buyurtmasida Pochta zarar ko'radi. Avval market tarifini oshiring"
     }
   },
   "tgGroup": {

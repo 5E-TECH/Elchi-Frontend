@@ -36,6 +36,8 @@ import type {
 } from "../../../../entities/user/types/user";
 import { useSearchParams } from "../../../../shared/lib/useSearchParams";
 import { useUser } from "../../../../entities/user/api/userApi";
+import { useTariffLimits } from "../../../../entities/user/api/tariffLimits";
+import { findTariffIssue } from "../../../../entities/user/lib/tariffLimits";
 import { getUserRoleLabelKey } from "../../../../entities/user/lib/role";
 import { useBranches, type Branch } from "../../../../entities/branch";
 import { useInvestors } from "../../../../entities/investors";
@@ -61,6 +63,7 @@ import {
   type SelectOption,
 } from "../../../../shared/ui/primitives";
 import { applyBackendFieldErrors } from "../../lib/backendFieldErrors";
+import { tariffIssueText, tariffLimitHint } from "../../lib/tariffLimitText";
 import {
   checkPasswordPolicy,
   getPasswordPolicyServerMessage,
@@ -341,7 +344,7 @@ const FormSection = ({ title, note, children }: { title: string; note?: ReactNod
  * o'tish». Avvalgi (2026-11-04) «Ro'yxatga qaytish» + «ro'yxatda ko'rinmaydi» xabari olib tashlandi.
  */
 export const CreateUserForm = memo(() => {
-  const { t } = useTranslation(["users", "common", "auth"]);
+  const { t, i18n } = useTranslation(["users", "common", "auth"]);
   const navigate = useNavigate();
   const goBack = useGoBack("/all-users");
   const [searchParams] = useSearchParams();
@@ -418,6 +421,11 @@ export const CreateUserForm = memo(() => {
   const { createInvestment } = useInvestors();
   // Filial tanlovi faqat superadmin/admin formasida — menejer uchun `GET branches` 403 (BatchesPage naqshi).
   const canLoadBranches = authRole === "superadmin" || authRole === "admin";
+  // Tarif chegarasi (ega 2026-12-24): zararli tarif yuborilmaydi. Menejerga ko'rsatilmaydi (market tariflari yopiq).
+  const tariffTarget = role === "marketing" ? "market" : role === "manager" || role === "courier" ? "seller" : null;
+  const { data: tariffLimits } = useTariffLimits({
+    enabled: (authRole === "superadmin" || authRole === "admin") && tariffTarget !== null,
+  });
   // To'liq ro'yxat (ilgari `limit: 500`, backend 100 ga kesardi — 101-filial «Filial» tanlovida yo'q edi).
   const { data: branchesResponse, isLoading: isBranchesLoading } = useBranches(
     { page: 1, limit: FULL_LIST_LIMIT },
@@ -640,6 +648,19 @@ export const CreateUserForm = memo(() => {
       }
       if (!values.deliveryType) {
         setError("deliveryType", { message: t("deliveryTypeRequired") });
+        valid = false;
+      }
+    }
+
+    if (tariffTarget) {
+      for (const [name, mode] of [
+        ["homeRate", "home"],
+        ["centerRate", "center"],
+      ] as const) {
+        if (!values[name].trim()) continue;
+        const issue = findTariffIssue(tariffLimits, tariffTarget, mode, parseAmount(values[name]), null);
+        if (!issue) continue;
+        setError(name, { message: tariffIssueText(t, i18n.language, issue) });
         valid = false;
       }
     }
@@ -1215,15 +1236,19 @@ export const CreateUserForm = memo(() => {
   );
 
   const salaryPlaceholder = t("v2.create.fields.salaryPlaceholder");
+  const tariffHint = (mode: "home" | "center", base: string) =>
+    [base, tariffTarget && tariffLimitHint(t, i18n.language, tariffLimits, tariffTarget, mode)]
+      .filter(Boolean)
+      .join(". ");
   const homeTariff = (required: boolean) =>
     renderMoneyField("homeRate", t("v2.create.fields.homeTariff"), t("v2.create.fields.homeTariffPlaceholder"), {
       required,
-      hint: t("v2.create.fields.homeTariffHint"),
+      hint: tariffHint("home", t("v2.create.fields.homeTariffHint")),
     });
   const centerTariff = (required: boolean) =>
     renderMoneyField("centerRate", t("v2.create.fields.centerTariff"), t("v2.create.fields.centerTariffPlaceholder"), {
       required,
-      hint: t("v2.create.fields.centerTariffHint"),
+      hint: tariffHint("center", t("v2.create.fields.centerTariffHint")),
     });
 
   const showBranchField =

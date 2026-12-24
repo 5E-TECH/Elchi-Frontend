@@ -661,6 +661,13 @@
       "reasonTooLong": "Use at most {{max}} characters",
       "tariffSection": "Tariff",
       "courierTariffNote": "The courier is paid per order by tariff — both tariffs are required. The superadmin sets the salary."
+    },
+    "tariffLimits": {
+      "minHint": "At least {{amount}} ({{name}}'s share).",
+      "maxHint": "At most {{amount}} ({{name}}'s tariff).",
+      "covered": "Pochta currently covers up to {{amount}} per order; changing the tariff ends this.",
+      "minError": "At least {{amount}}: {{name}} earns this much per order, otherwise Pochta loses money",
+      "maxError": "At most {{amount}}: Pochta would lose money on “{{name}}” orders. Raise the market tariff first"
     }
   },
   "tgGroup": {
