@@ -1,6 +1,7 @@
 import { api } from "../../../shared/api/api";
 import { API_ENDPOINTS } from "../../../shared/api";
 import { authClient } from "../../../auth/authService";
+import { onServiceWorkerFailure, serviceWorkerFailure } from "./swRegistration";
 
 /**
  * Web Push — brauzer bilan ishlash (davC9QOX).
@@ -53,20 +54,31 @@ export const SW_READY_TIMEOUT_MS = 20_000;
  * ISHLAYOTGAN SW — obuna faqat shunda ochiladi. Ilova birinchi ochilganda `register()` hali tugamagan bo'ladi:
  * ilgari shu payt «SW yo'q» deyilardi va obuna keyingi ochilishgacha qolardi. Endi faollashuvi kutiladi.
  *
- * `null` — bu yerda SW umuman yo'q (dev rejim: u faqat PROD da ro'yxatdan o'tadi). PROD da vaqtida tayyor
- * bo'lmasa — xato: bu «brauzer qo'llamaydi» emas, qayta urinsa bo'ladi.
+ * `null` — bu yerda SW umuman yo'q: dev rejim (u faqat PROD da ro'yxatdan o'tadi) yoki shu ochilishda
+ * ro'yxatdan o'tish YIQILDI (brauzer SW'ni qo'llamaydi / taqiqlagan, `lib/swRegistration.ts`) — 20 s kutilmaydi,
+ * holat «Bu brauzerda mavjud emas». PROD da SW o'rnatilyapti, lekin vaqtida tayyor bo'lmasa — xato: bu
+ * «brauzer qo'llamaydi» emas, qayta urinsa bo'ladi.
  */
 export const getReadyRegistration = async (): Promise<ServiceWorkerRegistration | null> => {
   if (!isPushSupported()) return null;
   const current = await navigator.serviceWorker.getRegistration("/");
+  // Oldingi ochilishdan qolgan ishlayotgan SW — yangilanish yiqilgan bo'lsa ham push u bilan ishlaydi.
   if (current?.active) return current;
-  if (!current && !import.meta.env.PROD) return null;
+  if (!current && (!import.meta.env.PROD || serviceWorkerFailure())) return null;
 
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let stopListening = () => {};
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(new Error("service-worker-not-ready")), SW_READY_TIMEOUT_MS);
   });
-  return Promise.race([navigator.serviceWorker.ready, timeout]).finally(() => clearTimeout(timer));
+  // Kutish paytida ro'yxatdan o'tish yiqilsa — shu zahoti `null` (20 s emas).
+  const failed = new Promise<null>((resolve) => {
+    stopListening = onServiceWorkerFailure(() => resolve(null));
+  });
+  return Promise.race([navigator.serviceWorker.ready, timeout, failed]).finally(() => {
+    clearTimeout(timer);
+    stopListening();
+  });
 };
 
 /** Qurilmadagi obuna. SW kutilmaydi — chiqish (logout) shu yerdan o'tadi va kechikmasligi kerak. */

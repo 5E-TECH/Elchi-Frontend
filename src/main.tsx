@@ -5,6 +5,7 @@ import App from "./app/ui/App";
 import { registerBeforeLogout } from "./auth/authService";
 import { primeDeviceName } from "./auth/deviceName";
 import { unsubscribePushOnLogout } from "./features/push-notifications/lib/pushClient";
+import { registerServiceWorker } from "./features/push-notifications/lib/swRegistration";
 import { captureInstallPrompt } from "./features/pwa-install/lib/installPrompt";
 import { preloadLoginPage } from "./app/lib/loginPagePreload";
 import { i18nReady, startsOnLogin } from "./i18n";
@@ -66,9 +67,8 @@ void Promise.all([i18nReady, firstScreen]).then(render, showBootFailure);
 // urushmasin. Sahifa to'liq yuklangach — birinchi chizishni sekinlashtirmasin.
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker
-      .register("/sw.js", { scope: "/" })
-      .catch((error: unknown) => console.error("Service Worker ro'yxatdan o'tmadi:", error));
+    // Yiqilsa — sabab saqlanadi, push darhol «Bu brauzerda mavjud emas» bo'ladi (`lib/swRegistration.ts`).
+    void registerServiceWorker();
   });
 }
 
