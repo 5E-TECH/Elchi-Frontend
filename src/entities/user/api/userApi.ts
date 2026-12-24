@@ -199,6 +199,8 @@ export const useUser = () => {
       // Telegram guruhlari), buyurtma tafsilotidagi kuryer / market aloqasi, filial xodimlari va soni, logistlar,
       // investorlar.
       client.invalidateQueries({ queryKey: ["markets"] }),
+      // Tarif chegaralari boshqa foydalanuvchilar tarifidan hisoblanadi.
+      client.invalidateQueries({ queryKey: queryKeys.tariffLimits.all }),
       client.invalidateQueries({ queryKey: ["order-meta", "user"] }),
       client.invalidateQueries({ queryKey: queryKeys.branches.all }),
       client.invalidateQueries({ queryKey: ["logists"] }),
