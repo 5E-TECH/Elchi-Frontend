@@ -71,6 +71,7 @@ export const API_ENDPOINTS = {
   // createOperator mutation that posted to /operators was removed.
   MARKETS: {
     BASE: "markets", // GET list / POST create
+    TARIFF_LIMITS: "markets/tariff-limits", // GET ?market_id= — tarif chegaralari (superadmin, admin)
     ADD_ORDER: (id: string | number) => `markets/${id}/add-order`, // PATCH
     CANCELLED_HANDOVER_QR: (id: string | number) => `markets/${id}/cancelled-handover-qr`, // PATCH
     // PATCH { extra_cost_enabled?, extra_cost_requires_approval? } — w2bDrE3i, faqat superadmin va admin

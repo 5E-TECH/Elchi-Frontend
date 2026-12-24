@@ -24,6 +24,9 @@ const mocks = vi.hoisted(() => ({
   updateMarketTelegramGroupPii: vi.fn(),
 }));
 
+// Tarif chegarasi so'rovi (ega 2026-12-24) — `tariffLimits.forms.test.tsx` da tekshiriladi.
+vi.mock("../../../entities/user/api/tariffLimits", () => ({ useTariffLimits: () => ({ data: undefined }) }));
+
 vi.mock("../../../entities/user/api/userApi", () => ({
   useUser: () => ({
     updateUser: { mutateAsync: mocks.updateUser, isPending: false },
