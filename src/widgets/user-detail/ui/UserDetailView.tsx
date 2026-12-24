@@ -440,7 +440,9 @@ export const UserDetailView = memo(({ user, back = "/all-users" }: UserDetailVie
   };
 
   const marketExtraCostEnabled = user.extra_cost_enabled === true;
-  const marketExtraCostApproval = user.extra_cost_requires_approval !== false;
+  const marketExtraCostPaidByPost = user.extra_cost_paid_by_post === true;
+  // Pochta qoplasa market tasdig'i so'ralmaydi — kalit o'chiq ko'rinadi (saqlangan qiymat o'zgarmaydi).
+  const marketExtraCostApproval = !marketExtraCostPaidByPost && user.extra_cost_requires_approval !== false;
 
   const handleToggleMarketExtraCost = async () => {
     if (!isMarket || !canManagePrivilegedToggles) return;
@@ -460,6 +462,17 @@ export const UserDetailView = memo(({ user, back = "/all-users" }: UserDetailVie
       t,
       request: () => updateMarketExtraCost.mutateAsync({ id: user.id, extra_cost_requires_approval: nextValue }),
       successMessage: nextValue ? t("marketExtraCostApprovalEnabled") : t("marketExtraCostApprovalDisabled"),
+      errorMessage: editError,
+    });
+  };
+
+  const handleToggleMarketExtraCostPaidByPost = async () => {
+    if (!isMarket || !canManagePrivilegedToggles) return;
+    const nextValue = !marketExtraCostPaidByPost;
+    await runUserRequest({
+      t,
+      request: () => updateMarketExtraCost.mutateAsync({ id: user.id, extra_cost_paid_by_post: nextValue }),
+      successMessage: nextValue ? t("marketExtraCostPaidByPostEnabled") : t("marketExtraCostPaidByPostDisabled"),
       errorMessage: editError,
     });
   };
@@ -618,11 +631,23 @@ export const UserDetailView = memo(({ user, back = "/all-users" }: UserDetailVie
                   onToggle={() => void handleToggleMarketExtraCost()}
                 />
                 <SettingSwitch
-                  title={t("v2.detail.marketExtraCostApproval")}
-                  description={t("v2.detail.marketExtraCostApprovalHint")}
-                  checked={marketExtraCostApproval}
+                  title={t("v2.detail.marketExtraCostPaidByPost")}
+                  description={t("v2.detail.marketExtraCostPaidByPostHint")}
+                  checked={marketExtraCostPaidByPost}
                   busy={updateMarketExtraCost.isPending}
                   disabled={updateMarketExtraCost.isPending || !marketExtraCostEnabled}
+                  onToggle={() => void handleToggleMarketExtraCostPaidByPost()}
+                />
+                <SettingSwitch
+                  title={t("v2.detail.marketExtraCostApproval")}
+                  description={
+                    marketExtraCostPaidByPost
+                      ? t("v2.detail.marketExtraCostApprovalByPostHint")
+                      : t("v2.detail.marketExtraCostApprovalHint")
+                  }
+                  checked={marketExtraCostApproval}
+                  busy={updateMarketExtraCost.isPending}
+                  disabled={updateMarketExtraCost.isPending || !marketExtraCostEnabled || marketExtraCostPaidByPost}
                   onToggle={() => void handleToggleMarketExtraCostApproval()}
                 />
                 <SettingSwitch

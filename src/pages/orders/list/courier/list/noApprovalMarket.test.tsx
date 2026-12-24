@@ -103,7 +103,7 @@ describe("Sotish oynasi — tasdiqsiz market, menejer (2KisY7DL)", () => {
     ["maydon kelmagan", undefined],
     ["maydon null", null],
   ])(
-    "%s — avvalgidek: eslatma, xarajat yozilgach ogohlantirish, uyga yetkazishda maydon bor",
+    "%s — eslatma, xarajat yozilgach ogohlantirish; uyga yetkazishda maydon yo'q (ega 2026-12-24)",
     async (_label, flag) => {
       const user = userEvent.setup();
       const { unmount } = renderSell({ order: order(flag) });
@@ -115,11 +115,30 @@ describe("Sotish oynasi — tasdiqsiz market, menejer (2KisY7DL)", () => {
       unmount();
 
       renderSell({ order: order(flag, "address") });
-      expect(extraCostInput()).toBeInTheDocument();
-      expect(screen.queryByText(HOME_NOTE)).not.toBeInTheDocument();
+      expect(extraCostInput()).not.toBeInTheDocument();
+      expect(screen.getByRole("note")).toHaveTextContent(HOME_NOTE);
     },
   );
+});
 
+describe("Xarajatni Pochta qoplaydi (`extra_cost_paid_by_post`, ega 2026-12-24)", () => {
+  const paidByPost = () => {
+    const base = order(true);
+    return { ...base, market: { ...base.market, extra_cost_paid_by_post: true } };
+  };
+
+  it("⭐ sotish va bekor: xarajat yoziladi, «market tasdig'i» yozuvi yo'q — tasdiq sozlamasi yoqiq bo'lsa ham", async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderSell({ order: paidByPost() });
+    expect(screen.queryByText(HINT)).not.toBeInTheDocument();
+    await user.type(extraCostInput()!, "5000");
+    expect(screen.queryByText(NOTICE)).not.toBeInTheDocument();
+    unmount();
+
+    renderCancel({ order: paidByPost() });
+    await user.type(extraCostInput()!, "5000");
+    expect(screen.queryByText(NOTICE)).not.toBeInTheDocument();
+  });
 });
 
 describe("Sotish oynasi — kuryer, market tasdig'i yozuvi (QoYyRl6S)", () => {

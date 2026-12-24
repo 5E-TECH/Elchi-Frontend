@@ -152,6 +152,8 @@ export const readOrderMarket = (order: OrderDetail | null) => {
     extra_cost_requires_approval:
       typeof raw.extra_cost_requires_approval === "boolean" ? raw.extra_cost_requires_approval : null,
     extra_cost_enabled: typeof raw.extra_cost_enabled === "boolean" ? raw.extra_cost_enabled : null,
+    extra_cost_paid_by_post:
+      typeof raw.extra_cost_paid_by_post === "boolean" ? raw.extra_cost_paid_by_post : null,
   };
 };
 
@@ -271,6 +273,7 @@ export const buildActionOrder = (order: OrderDetail | null) => {
       expense_proof_conditions: market?.expense_proof_conditions ?? null,
       extra_cost_requires_approval: market?.extra_cost_requires_approval ?? null,
       extra_cost_enabled: market?.extra_cost_enabled ?? null,
+      extra_cost_paid_by_post: market?.extra_cost_paid_by_post ?? null,
     },
     customer: { name: order.customer.name, phone_number: order.customer.phone_number },
     district: { name: getDistrictName(order) ?? "—" },

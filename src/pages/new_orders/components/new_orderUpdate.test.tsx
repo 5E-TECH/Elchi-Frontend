@@ -417,6 +417,7 @@ describe("NewOrderUpdate — dalillar (proof_files) va dalil majburiyati", () =>
       expense_proof_conditions: ["sell_any", "cancel_any"],
       extra_cost_requires_approval: false,
       extra_cost_enabled: false,
+      extra_cost_paid_by_post: null,
     };
     expect((sellModalProps.last?.order as unknown as { market: unknown }).market).toEqual(expected);
     expect(cancelModalProps.last?.order?.market).toEqual(expected);
@@ -429,6 +430,7 @@ describe("NewOrderUpdate — dalillar (proof_files) va dalil majburiyati", () =>
       expense_proof_conditions: null,
       extra_cost_requires_approval: null,
       extra_cost_enabled: null,
+      extra_cost_paid_by_post: null,
     });
   });
 });
