@@ -294,8 +294,9 @@ const ScopedRegionView = ({ dateParams, periodLabel, controls }: ScopedRegionVie
                     meta: lowest
                       ? t("v2.common.rateMeta", {
                           rate: percent(lowest.rate),
+                          // (2026-12-24) Izoh foiz bilan bir maxrajda: sotilgan / (sotilgan + bekor).
                           part: number(lowest.sold),
-                          total: number(lowest.orders),
+                          total: number(lowest.sold + lowest.cancelled),
                         })
                       : undefined,
                   },

@@ -513,7 +513,8 @@ describe("DashboardPage (v2)", () => {
     const table = within(card).getByRole("table");
     expect(within(table).getByText("18,5 mln so'm")).toBeInTheDocument();
     expect(within(table).getByText("Jami · 2 hudud")).toBeInTheDocument();
-    expect(card).toHaveTextContent("Eng past sotuv (10+ ta)Andijon71,4% · 15 / 21 ta");
+    // (2026-12-24) Izoh foiz bilan bir maxrajda: 15 sotilgan / (15 + 3 bekor), qabul qilingan 21 emas.
+    expect(card).toHaveTextContent("Eng past sotuv (10+ ta)Andijon71,4% · 15 / 18 ta");
     expect(card).toHaveTextContent("Faol kuryerlar26 ta2 hududda");
     expect(card).toHaveTextContent("Hududni bosing — tumanlar kesimi ochiladi");
     // Oyna bosilmaguncha mount bo'lmaydi (lazy chunk ham yuklanmaydi).

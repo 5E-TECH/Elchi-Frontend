@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { shareOf } from "../../../entities/region";
+import { resolvedSuccessRate, shareOf } from "../../../entities/region";
 import { cx } from "../../../shared/lib/cx";
 import {
   MINUS_SIGN,
@@ -386,7 +386,8 @@ export const DistrictTable = ({
     { orders: 0, sold: 0, pending: 0, cancelled: 0, revenue: 0 },
   );
   const maxOrders = withOrders[0]?.orders ?? 0;
-  const totalRate = total.orders > 0 ? (total.sold / total.orders) * 100 : 0;
+  // (2026-12-24) «Jami» qatori tuman qatorlari bilan bir xil: sotilgan ÷ (sotilgan + bekor).
+  const totalRate = resolvedSuccessRate(total.sold, total.cancelled);
   const td = "h-12 border-b border-border px-3 py-1.5 align-middle";
   const shortName = (name: string) => name.replace(/\s+tumani$/i, "");
 
