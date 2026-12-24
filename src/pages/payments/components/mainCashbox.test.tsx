@@ -35,6 +35,17 @@ vi.mock("../../../entities/payments/financeDaily", async (importOriginal) => {
   };
 });
 
+// Davr jamlari — operatsiyasiz kassa javobi (bugungi sof oqim 0).
+vi.mock("../../../entities/payments/financeHistorySummary", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../../../entities/payments/financeHistorySummary")>();
+  const { historySummaryResponse } = await import("../../../test/cashboxHistorySummary");
+  const summary = original.normalizeHistorySummary(historySummaryResponse());
+  return {
+    ...original,
+    useFinanceHistorySummary: () => ({ data: summary, isError: false, isLoading: false, refetch: vi.fn() }),
+  };
+});
+
 vi.mock("../../../entities/user/api/userApi", () => ({
   useUser: () => ({
     useGetUser: () => emptyQuery,

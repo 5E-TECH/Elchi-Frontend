@@ -28,6 +28,11 @@ vi.mock("../../../entities/payments/financeDaily", async (importOriginal) => {
   };
 });
 
+// Davr jamlari bu testda emas — server xatosi holati («—»), sahifa qolgan qismi o'zgarmaydi.
+vi.mock("../../../entities/payments/financeHistorySummary", () => ({
+  useFinanceHistorySummary: () => ({ data: undefined, isError: true, isLoading: false, refetch: vi.fn() }),
+}));
+
 vi.mock("../../../entities/user/api/userApi", () => ({
   useUser: () => ({
     useGetUser: () => emptyQuery,

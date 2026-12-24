@@ -16,6 +16,7 @@ const LocationProbe = () => {
 
 const state = vi.hoisted(() => ({
   historyParams: [] as Array<Record<string, unknown>>,
+  summaryParams: [] as Array<Record<string, unknown>>,
   cardsEnabled: [] as boolean[],
 }));
 const idleMutation = { mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false };
@@ -29,6 +30,13 @@ vi.mock("../../../entities/payments/financeDaily", async (importOriginal) => {
     useFinancialBalanceDaily: forbidden,
   };
 });
+
+vi.mock("../../../entities/payments/financeHistorySummary", () => ({
+  useFinanceHistorySummary: (params: Record<string, unknown>) => {
+    state.summaryParams.push(params);
+    return { data: undefined, isError: false, isLoading: true, refetch: vi.fn() };
+  },
+}));
 
 vi.mock("../../../entities/user/api/userApi", () => ({
   useUser: () => ({
@@ -103,7 +111,16 @@ const open = (route: string, preloadedState: never) =>
     { route, preloadedState },
   );
 const currentSearch = () => screen.getByTestId("search").textContent ?? "";
-const lastHistoryParams = () => state.historyParams.at(-1);
+/** Ro'yxat so'rovi. Davr jamlari so'rovi doim aynan shu filtr bilan ketadi — sahifa va hajmsiz. */
+const lastHistoryParams = () => {
+  const params = state.historyParams.at(-1);
+  if (params) {
+    const { page, limit, ...filters } = params;
+    expect([page, limit]).toEqual([1, 10]);
+    expect(state.summaryParams.at(-1)).toEqual(filters);
+  }
+  return params;
+};
 // Kompyuter (`max-md:hidden`) va telefon (`md:hidden`) qatorlari ikkalasi ham DOM'da — birinchisi kompyuterniki.
 const field = (label: string) => screen.getAllByLabelText(label)[0];
 
@@ -113,6 +130,7 @@ describe("KRN902pg — MainCashbox tarix filtrlari", () => {
   });
   beforeEach(() => {
     state.historyParams = [];
+    state.summaryParams = [];
     state.cardsEnabled = [];
   });
 

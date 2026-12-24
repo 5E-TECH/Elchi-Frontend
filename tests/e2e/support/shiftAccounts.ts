@@ -1,4 +1,5 @@
 import { test, type Page, type Route } from "@playwright/test";
+import { historySummaryResponse } from "../../../src/test/cashboxHistorySummary";
 
 /**
  * kiZgTybn e2e yordamchisi — smena yopishda kartalar qoldig'ini tasdiqlash (superadmin, asosiy kassa). Soxta gateway:
@@ -198,6 +199,7 @@ export const mockShiftAccounts = async (page: Page) => {
         }),
       );
     }
+    if (path === "finance/history/summary") return reply(route, historySummaryResponse());
     return reply(route, wrap({ items: [], meta: { page: 1, limit: 10, total: 0, totalPages: 0 } }));
   });
 

@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { useLocation } from "react-router-dom";
 import { vi } from "vitest";
 import MainCashbox from "./mainCashbox";
+import { historyPageResponse, historySummaryResponse } from "../../../test/cashboxHistorySummary";
 import { renderWithProviders } from "../../../test/test-utils";
 
 /**
@@ -466,8 +467,10 @@ describe("Asosiy kassa tarixi — xarajat kategoriyasi", () => {
     const base = http.get.getMockImplementation();
     http.get.mockImplementation(async (url: string, config?: unknown) =>
       url === "finance/history"
-        ? { data: { statusCode: 200, message: "success", data: { items: historyRows } } }
-        : base?.(url, config),
+        ? { data: historyPageResponse(historyRows) }
+        : url === "finance/history/summary"
+          ? { data: historySummaryResponse(historyRows) }
+          : base?.(url, config),
     );
   });
 

@@ -5,7 +5,8 @@ import { renderWithProviders } from "../../../test/test-utils";
 import FinanceHistoryDetailPopup from "./FinanceHistoryDetailPopup";
 import PaymentHistoryList from "./PaymentHistoryList";
 import PaymentHistoryTable, { type PaymentRow } from "./patmentHistoryTable";
-import { buildDailyBalanceSeries, groupBySource, summarizeHistory } from "./lib/mainCashboxStats";
+import { summarizeHistory } from "../../../test/cashboxHistorySummary";
+import { buildDailyBalanceSeries, groupBySource } from "./lib/mainCashboxStats";
 import { collapsePassThroughPairs, isPassThroughRow, passThroughView } from "./lib/passThrough";
 
 /**

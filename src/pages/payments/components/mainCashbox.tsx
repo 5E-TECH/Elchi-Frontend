@@ -44,7 +44,7 @@ import { notify } from "../../../shared/lib/notify";
 import { isSettledQuery } from "../../../shared/lib/invalidateWait";
 import { getApiErrorMessage } from "../../../shared/lib/apiError";
 import { useUrlDateRange } from "../../../shared/lib/urlState";
-import { scrollShellContentToTop, usePagination } from "../../../shared/lib/usePagination";
+import { scrollShellContentToTop, useLastPageFallback, usePagination } from "../../../shared/lib/usePagination";
 import { HISTORY_PAGE_PARAM, RESETS_HISTORY_PAGE } from "./historyUrl";
 import {
   Badge,
@@ -73,6 +73,7 @@ import {
   type CashboxShift,
 } from "../../../entities/payments";
 import { dayOverDay, lastDaysRange, useFinanceHistoryDaily } from "../../../entities/payments/financeDaily";
+import { useFinanceHistorySummary } from "../../../entities/payments/financeHistorySummary";
 import { paymentCorrectionBadgeKind } from "../../../entities/payments/paymentCorrection";
 import { toReceiptRef } from "../../../entities/payments/receipt";
 import { MAIN_CASHBOX_USER_ID } from "../../../entities/payments/shiftHistory";
@@ -105,7 +106,7 @@ import SettlementPickerDialog, {
   type SettlementPickerTarget,
 } from "./SettlementPickerDialog";
 import type { PaymentRow } from "./patmentHistoryTable";
-import { collapsePassThroughPairs, isPassThroughRow, passThroughView } from "./lib/passThrough";
+import { isPassThroughRow, passThroughView } from "./lib/passThrough";
 import { PassThroughAmount, PassThroughBadge } from "./PassThroughBadge";
 import { resolvePaymentActorName, resolvePaymentCounterparty } from "./paymentHistoryActor";
 import {
@@ -120,13 +121,12 @@ import { useCashboxShift } from "./lib/useCashboxShift";
 import HistoryMethodCardFilters from "./HistoryMethodCardFilters";
 import { methodCardParams, useCardFilterOptions, useMethodCardUrlFilters } from "./lib/historyMethodCardFilter";
 import {
+  blankPeriods,
   buildDailyBalanceSeries,
-  computePeriodStats,
-  filterRowsFrom,
-  groupBySource,
   PERIOD_KEYS,
   rowDateValue,
   toNumber,
+  toSourceBuckets,
   type FlowTotals,
   type PeriodKey,
   type PeriodStats,
@@ -138,7 +138,6 @@ import {
   settlePaymentKey,
   takePaymentKey,
 } from "./lib/paymentIdempotency";
-import { FULL_LIST_LIMIT } from "../../../shared/config/listLimits";
 
 /**
  * «ASOSIY KASSA» — /payments/main-cashbox (dizayn v2; maketlar `superadmin-payments-main-cashbox` =
@@ -169,8 +168,10 @@ import { FULL_LIST_LIMIT } from "../../../shared/config/listLimits";
  *    (bu oy, manba turi bo'yicha), «Operatsiyalar tarixi» (sana filtri, jadval → telefonda kartalar, tafsilot).
  *
  * Ega qarorlari (2026-10-17): D1 — SA/admin tarixi FAQAT asosiy kassa (`GET finance/history?cashbox_type=main`),
- * jadval, davrlar, manbalar va Excel shu qatorlardan; menejer so'rovi o'zgarmagan (gateway filial kassasini o'zi
- * qo'yadi). D3 — «Kassani to'ldirish» / «Kassadan xarajat» `Idempotency-Key` bilan (`paymentIdempotency`
+ * jadval, davrlar, manbalar va Excel shu doiradan; menejer so'rovi o'zgarmagan (gateway filial kassasini o'zi
+ * qo'yadi). Tarix server sahifalashi bilan (`page` / `limit` — URL'dan; o'tkazma izi jufti serverda bitta qator),
+ * davr jamlari va shu oy manbalari — `GET finance/history/summary` (2026-12-24; ilgari butun tarix, `limit=10000`,
+ * brauzerga yuklanib shu yerda hisoblanardi). Ikkalasiga bir xil filtr ketadi. D3 — «Kassani to'ldirish» / «Kassadan xarajat» `Idempotency-Key` bilan (`paymentIdempotency`
  * yordamchilari: kalit shu operatsiya javob olguncha saqlanadi — qayta yuborishda o'sha kalit, keyingi yangi
  * operatsiyaga yangi kalit).
  *
@@ -491,19 +492,23 @@ const MainCashbox = () => {
 
   const cashboxInfoQuery = useGetCashBoxInfo();
   const mainCashboxQuery = useGetCashBoxMain(mainCashboxParams);
-  const historyParams = useMemo(
+  // Ro'yxat (bitta sahifa) va davr jamlari — bir xil filtr.
+  const historyFilters = useMemo(
     () => ({
-      page: 1,
-      limit: FULL_LIST_LIMIT,
       // D1: superadmin/admin — faqat asosiy kassa operatsiyalari (kuryer/market kassalaridagi sotuv va
       // bekorlar aralashmasin). Menejerda param yo'q — gateway o'z filiali kassasini qo'yadi.
       ...(isStaffRole ? { cashbox_type: "main" } : {}),
-      ...(draftHistoryFrom && draftHistoryTo && { fromDate: draftHistoryFrom, toDate: draftHistoryTo }),
+      ...(draftHistoryFrom && draftHistoryTo && { from_date: draftHistoryFrom, to_date: draftHistoryTo }),
       ...methodCardQuery,
     }),
     [draftHistoryFrom, draftHistoryTo, isStaffRole, methodCardQuery],
   );
-  const historyQuery = useGetFinanceHistory(historyParams);
+  const historyParams = useMemo(
+    () => ({ page: historyPage, limit: historyPageSize, ...historyFilters }),
+    [historyFilters, historyPage, historyPageSize],
+  );
+  const historyQuery = useGetFinanceHistory(historyParams, true, { keepPreviousPage: true });
+  const summaryQuery = useFinanceHistorySummary(historyFilters);
   // Menejer (maket): «kechaga nisbatan» — bugungi − kechagi `closing_balance` (qzjTMWPb). Noma'lum bo'lsa chizilmaydi.
   const dayChangeParams = useMemo(() => {
     const range = lastDaysRange(2);
@@ -514,9 +519,12 @@ const MainCashbox = () => {
     () => (dayChangeQuery.data ? dayOverDay(dayChangeQuery.data.days) : null),
     [dayChangeQuery.data],
   );
-  const historyLoading = Boolean(historyQuery.isLoading);
   const historyFetching = Boolean(historyQuery.isFetching);
   const historyIsError = Boolean(historyQuery.isError);
+  // Davr kartalari, bugungi sof oqim va manbalar. Jamlar noma'lum (xato, oflayn, buzuq javob) — «—», yolg'on 0 emas.
+  const summary = summaryQuery.data ?? null;
+  const summaryLoading = Boolean(summaryQuery.isLoading);
+  const summaryIsError = Boolean(summaryQuery.isError) || (!summaryLoading && !summary);
 
   // ── Kassa balansi ───────────────────────────────────────────────────────────
   const cashboxInfoData = asRecord(cashboxInfoQuery.data?.data);
@@ -549,16 +557,17 @@ const MainCashbox = () => {
   }, [cashboxInfoData, isManagerRole]);
 
   // ── Tarix ───────────────────────────────────────────────────────────────────
-  const historyItems = asRecord(historyQuery.data?.data).items;
+  const historyData = asRecord(historyQuery.data?.data);
+  const historyItems = historyData.items;
   const historyRows: PaymentRow[] = useMemo(
     () => (Array.isArray(historyItems) ? (historyItems as PaymentRow[]) : []),
     [historyItems],
   );
-  const periods = useMemo(() => computePeriodStats(historyRows), [historyRows]);
+  // Javob kelguncha — faqat sana oraliqlari (kartada skelet turadi, nol ko'rsatilmaydi).
+  const periods = useMemo(() => summary?.periods ?? blankPeriods(), [summary]);
   const todayNet = periods.today.income - periods.today.expense;
-  const monthRows = useMemo(() => filterRowsFrom(historyRows, periods.month.from), [historyRows, periods.month.from]);
-  const incomeSources = useMemo(() => groupBySource(monthRows, "income"), [monthRows]);
-  const expenseSources = useMemo(() => groupBySource(monthRows, "expense"), [monthRows]);
+  const incomeSources = useMemo(() => toSourceBuckets(summary?.monthSources.income ?? []), [summary]);
+  const expenseSources = useMemo(() => toSourceBuckets(summary?.monthSources.expense ?? []), [summary]);
 
   const cashboxHistory = useMemo(() => toDataItems(mainCashboxData.cashboxHistory), [mainCashboxData]);
   const balancePoints = useMemo(
@@ -566,14 +575,19 @@ const MainCashbox = () => {
     [cashboxHistory, draftHistoryFrom, draftHistoryTo],
   );
 
-  // Ro'yxat: o'tkazma izi jufti — bitta qator (`lib/passThrough.ts`); davr hisoblari `historyRows` dan (iz kirmaydi).
-  const listRows = useMemo(() => collapsePassThroughPairs(historyRows), [historyRows]);
-  const pageCount = Math.max(1, Math.ceil(listRows.length / historyPageSize));
-  const currentPage = Math.min(historyPage, pageCount);
-  const pageRows = useMemo(
-    () => listRows.slice((currentPage - 1) * historyPageSize, currentPage * historyPageSize),
-    [currentPage, historyPageSize, listRows],
-  );
+  // Ro'yxat — server sahifasi: o'tkazma izi jufti bitta qator bo'lib keladi (jufti `pass_through_partner` da), `total`
+  // ham shunga mos.
+  const historyTotal = toNumber(asRecord(historyData.pagination).total, historyRows.length);
+  const currentPage = Math.min(historyPage, Math.max(1, Math.ceil(historyTotal / historyPageSize)));
+  // Ochiq sahifa endi yo'q (yozuvlar kamaydi, eski havola) — oxirgi sahifaga o'tiladi; o'tguncha «bo'sh» deyilmaydi.
+  const historySettling = historyRows.length === 0 && historyTotal > 0 && historyPage > currentPage;
+  const historyLoading = Boolean(historyQuery.isLoading) || historySettling;
+  useLastPageFallback({
+    data: historyQuery.data && { items: historyRows, total: historyTotal },
+    page: historyPage,
+    limit: historyPageSize,
+    setPage: setHistoryPage,
+  });
 
   // ── Amallar ─────────────────────────────────────────────────────────────────
   const openPicker = useCallback((kind: SettlementPickerKind) => {
@@ -648,9 +662,10 @@ const MainCashbox = () => {
     await Promise.allSettled([
       mainCashboxQuery.refetch?.(),
       historyQuery.refetch?.(),
+      summaryQuery.refetch?.(),
       cashboxInfoQuery.refetch?.(),
     ]);
-  }, [cashboxInfoQuery, historyQuery, mainCashboxQuery]);
+  }, [cashboxInfoQuery, historyQuery, mainCashboxQuery, summaryQuery]);
 
   /**
    * Qo'lda kirim/chiqim (tasdiqdan keyin). Payload `{ amount, type, comment? }` (bo'sh izoh yuborilmaydi —
@@ -1208,10 +1223,10 @@ const MainCashbox = () => {
             ) : null
           ) : (
             <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-muted">
-              {historyLoading ? (
+              {summaryLoading ? (
                 <Skeleton shape="line" width={96} height={22} />
-              ) : historyIsError ? (
-                // Tarix yuklanmadi — bugungi oqim noma'lum («0 so'm» deb ko'rsatilmaydi).
+              ) : summaryIsError ? (
+                // Jamlar yuklanmadi — bugungi oqim noma'lum («0 so'm» deb ko'rsatilmaydi).
                 <span className="inline-flex h-[22px] items-center rounded-md bg-sunken px-1.5 text-xs font-bold text-text-muted">
                   —
                 </span>
@@ -1417,7 +1432,7 @@ const MainCashbox = () => {
       net: formatSignedMoneyLocalized(stats.income - stats.expense, { language }),
     });
   const netValue = (stats: PeriodStats) =>
-    historyIsError ? "—" : formatSignedMoneyLocalized(stats.income - stats.expense, { language, withCurrency: false });
+    summaryIsError ? "—" : formatSignedMoneyLocalized(stats.income - stats.expense, { language, withCurrency: false });
 
   const periodCards = (
     <section
@@ -1435,15 +1450,15 @@ const MainCashbox = () => {
               <span className="min-w-0 text-[13px] font-semibold text-text-muted">{periodLabel(key)}</span>
               <span className="whitespace-nowrap text-xs text-text-subtle">{formatShortRange(stats.from, stats.to)}</span>
             </div>
-            {historyLoading ? (
+            {summaryLoading ? (
               <>
                 <Skeleton shape="line" width={160} height={32} />
                 <SkeletonLines lines={3} />
               </>
             ) : (
               <>
-                <KpiValue value={netValue(stats)} unit={historyIsError ? undefined : currency} />
-                {historyIsError ? null : (
+                <KpiValue value={netValue(stats)} unit={summaryIsError ? undefined : currency} />
+                {summaryIsError ? null : (
                   <>
                     <span className="text-xs text-text-muted">{netMeta(stats)}</span>
                     <div role="img" aria-label={periodSummary(key, stats)} className="mt-2">
@@ -1478,15 +1493,15 @@ const MainCashbox = () => {
           fullWidth
           options={PERIOD_KEYS.map((key) => ({ value: key, label: periodLabel(key) }))}
         />
-        {historyLoading ? (
+        {summaryLoading ? (
           <SkeletonLines lines={3} />
         ) : (
           <>
             <div className="flex items-baseline justify-between gap-2">
-              <KpiValue value={netValue(mobileStats)} unit={historyIsError ? undefined : currency} />
+              <KpiValue value={netValue(mobileStats)} unit={summaryIsError ? undefined : currency} />
               <span className="text-xs text-text-muted">{t("v2MainCashbox.periods.netChange")}</span>
             </div>
-            {historyIsError ? null : (
+            {summaryIsError ? null : (
               <div role="img" aria-label={periodSummary(mobilePeriod, mobileStats)}>
                 <FlowLines totals={mobileStats} language={language} labels={flowLabels} />
               </div>
@@ -1507,13 +1522,13 @@ const MainCashbox = () => {
       })}
       bodyClassName="flex flex-col gap-4"
     >
-      {historyLoading ? (
+      {summaryLoading ? (
         <SkeletonLines lines={6} />
-      ) : historyIsError ? (
+      ) : summaryIsError ? (
         <ErrorState
-          error={historyQuery.error}
+          error={summaryQuery.error}
           title={t("v2MainCashbox.sources.loadError")}
-          onRetry={() => void historyQuery.refetch?.()}
+          onRetry={() => void summaryQuery.refetch?.()}
         />
       ) : (
         <>
@@ -1557,7 +1572,7 @@ const MainCashbox = () => {
 
   // ── Operatsiyalar tarixi ────────────────────────────────────────────────────
   const historyCountText = t("v2MainCashbox.history.count", {
-    n: formatNumberLocalized(listRows.length, { language }),
+    n: formatNumberLocalized(historyTotal, { language }),
   });
   const historyRangeText = hasDateFilter
     ? formatShortRange(draftHistoryFrom, draftHistoryTo)
@@ -1622,11 +1637,11 @@ const MainCashbox = () => {
         </div>
       }
       footer={
-        listRows.length > 0 && !historyIsError ? (
+        historyTotal > 0 && !historyIsError ? (
           <Pagination
             page={currentPage}
             pageSize={historyPageSize}
-            total={listRows.length}
+            total={historyTotal}
             onPageChange={(next) => {
               setHistoryPage(next);
               scrollShellContentToTop(historyCardRef.current);
@@ -1647,7 +1662,8 @@ const MainCashbox = () => {
         {methodCardFilters("flex flex-col gap-2", "w-full")}
         {clearButton ? <div>{clearButton}</div> : null}
       </div>
-      {historyFetching && historyRows.length > 0 ? (
+      {/* Sahifa almashayotganda belgi yo'q (jadval sakramasin) — `DataTable` ning o'zi xiralashadi. */}
+      {historyFetching && historyRows.length > 0 && !historyQuery.isPlaceholderData ? (
         <div role="status" className="flex items-center gap-2 border-b border-border bg-sunken px-5 py-2 max-md:px-4">
           <span
             aria-hidden="true"
@@ -1658,7 +1674,7 @@ const MainCashbox = () => {
       ) : null}
       <QueryBoundary
         query={{
-          data: historyQuery.data ? pageRows : undefined,
+          data: historyQuery.data && !historySettling ? historyRows : undefined,
           isLoading: historyLoading,
           isError: historyIsError,
           error: historyQuery.error,
