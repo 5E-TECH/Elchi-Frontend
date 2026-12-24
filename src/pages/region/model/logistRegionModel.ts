@@ -1,7 +1,7 @@
 import {
   regionsOfLogist,
   shortRegionName,
-  successRateOf,
+  resolvedSuccessRate,
   type DistrictStatsItem,
   type RegionCourierStats,
   type RegionItem,
@@ -119,6 +119,7 @@ export const toLogistCourierRows = (
     .map((courier) => {
       const orders = Math.max(0, courier.totalOrders);
       const sold = Math.max(0, courier.deliveredOrders);
+      const cancelled = Math.max(0, courier.cancelledOrders ?? 0);
       return {
         id: courier.id,
         name: courier.name || "—",
@@ -127,8 +128,8 @@ export const toLogistCourierRows = (
         districtName: courier.districtId ? districtName.get(courier.districtId) : undefined,
         orders,
         sold,
-        cancelled: Math.max(0, courier.cancelledOrders ?? 0),
-        rate: successRateOf(sold, orders),
+        cancelled,
+        rate: resolvedSuccessRate(sold, cancelled),
       };
     })
     .sort((a, b) => b.orders - a.orders || b.sold - a.sold || a.name.localeCompare(b.name, "uz"));

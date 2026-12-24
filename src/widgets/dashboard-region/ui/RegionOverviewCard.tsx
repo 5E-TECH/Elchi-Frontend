@@ -2,7 +2,7 @@
 import { ChevronDown, ChevronUp, MapPinned } from "lucide-react";
 import { memo, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useRegionStats } from "../../../entities/region";
+import { resolvedSuccessRate, useRegionStats } from "../../../entities/region";
 import { cx } from "../../../shared/lib/cx";
 import { getTodayRange } from "../../../shared/lib/dateRange";
 import {
@@ -94,7 +94,7 @@ const RegionOverviewCard = ({ startDate, endDate, periodText, periodLabel, varia
     return {
       totalOrders: summary.totalOrders,
       totalRevenue: summary.totalRevenue,
-      successRate: summary.totalOrders > 0 ? (summary.totalDelivered / summary.totalOrders) * 100 : 0,
+      successRate: resolvedSuccessRate(summary.totalDelivered, summary.totalCancelled),
     };
   }, [query.data]);
 

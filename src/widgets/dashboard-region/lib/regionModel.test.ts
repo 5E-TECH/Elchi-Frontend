@@ -38,9 +38,9 @@ describe("regionTileLayout", () => {
 });
 
 describe("regionModel", () => {
-  it("qatorlar buyurtma bo'yicha kamayadi; foiz yo'q bo'lsa sotilgan/jami dan", () => {
+  it("qatorlar buyurtma bo'yicha kamayadi; foiz yo'q bo'lsa sotilgan ÷ (sotilgan + bekor) dan", () => {
     const rows = toRegionRows([
-      region("2", "Samarqand viloyati", 31, 24),
+      region("2", "Samarqand viloyati", 31, 24, { cancelledOrders: 7 }),
       region("1", "Toshkent shahri", 112, 91, { successRate: 81.3 }),
     ]);
     expect(rows.map((row) => row.name)).toEqual(["Toshkent sh.", "Samarqand"]);

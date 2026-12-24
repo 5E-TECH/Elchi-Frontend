@@ -6,7 +6,7 @@ import { useSelector } from "react-redux";
 import type { RootState } from "../../../app/config/store";
 import {
   shareOf,
-  successRateOf,
+  resolvedSuccessRate,
   useRegionDetailStats,
   useRegionStats,
 } from "../../../entities/region";
@@ -337,7 +337,7 @@ const LogistRegionView = ({ dateParams, periodLabel, controls }: LogistRegionVie
   const sold = detail.summary.totalDelivered;
   const cancelled = detail.summary.totalCancelled;
   const pending = Math.max(0, detail.summary.pendingOrders ?? total - sold - cancelled);
-  const rate = successRateOf(sold, total);
+  const rate = resolvedSuccessRate(sold, cancelled);
   const withOrders = rows.filter((row) => row.orders > 0);
   const mostActive = withOrders[0];
   const lowest = withOrders

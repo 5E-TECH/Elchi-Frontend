@@ -8,6 +8,8 @@ import { ChartNote, Donut, type DonutSegment } from "../../../shared/ui/charts";
 import { buttonClasses, Card } from "../../../shared/ui/primitives";
 
 export interface OrderStatusCardProps {
+  /** Sarlavha (sukut — «Buyurtmalar holati»; bosh sahifada «Davr natijasi»). */
+  title?: string;
   segments: DonutSegment[];
   /** Markazdagi jami (berilmasa — bo'laklar yig'indisi). */
   total: number;
@@ -26,6 +28,7 @@ export interface OrderStatusCardProps {
  * Legenda — grafikning jadval egizagi (son va foiz matn bilan).
  */
 const OrderStatusCard = ({
+  title,
   segments,
   total,
   description,
@@ -44,7 +47,7 @@ const OrderStatusCard = ({
     <Card
       divided={false}
       className={className}
-      title={t("v2Dashboard.status.title")}
+      title={title ?? t("v2Dashboard.status.title")}
       description={description}
       actions={
         listHref ? (

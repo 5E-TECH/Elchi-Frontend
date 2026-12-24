@@ -173,7 +173,10 @@
       "aria": "Success rate: {{rate}}. Sold {{sold}}, cancelled {{cancelled}}",
       "target": "Target · {{value}}",
       "subTarget": "{{period}} · target {{target}}",
-      "ariaTarget": "Success rate: {{rate}}, target {{target}}. Sold {{sold}}, cancelled {{cancelled}}"
+      "ariaTarget": "Success rate: {{rate}}, target {{target}}. Sold {{sold}}, cancelled {{cancelled}}",
+      "subResolved": "{{period}} · sold / (sold + cancelled)",
+      "gaugeResolved": "Sold / (sold + cancelled)",
+      "subResolvedShort": "sold / (sold + cancelled)"
     },
     "status": {
       "title": "Order status",
@@ -185,7 +188,11 @@
       "inProgress": "In progress",
       "cancelled": "Cancelled",
       "inProgressNote": "In progress = on the way, pending and held at a branch",
-      "aria": "{{label}}: {{total}} — {{list}}"
+      "aria": "{{label}}: {{total}} — {{list}}",
+      "periodTitle": "Period result",
+      "subPeriod": "{{period}} · {{accepted}} accepted",
+      "centerPeriod": "Total",
+      "periodNote": "Sold and cancelled — what happened in this period (including orders accepted earlier). In progress — accepted in this period and not yet delivered."
     },
     "quality": {
       "title": "Delivery quality",
@@ -198,7 +205,7 @@
     },
     "results": {
       "title": "Delivery results",
-      "sub": "{{period}} · of all accepted",
+      "sub": "{{period}} · sold and cancelled in the period",
       "delivered": "Delivered",
       "deliveredHint": "sold and closed",
       "inProgressHint": "{{share}} · not delivered"
@@ -410,7 +417,7 @@
     },
     "regions": {
       "title": "Success by region",
-      "sub": "Sold / accepted · lowest first",
+      "sub": "Sold / (sold + cancelled) · lowest first",
       "aria": "{{name}} success rate",
       "noOrders": "No orders",
       "lowest": "Lowest success",

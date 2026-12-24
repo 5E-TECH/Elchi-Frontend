@@ -1,4 +1,4 @@
-import type { RegionItem } from "../../../entities/region";
+import { pendingOf, resolvedSuccessRate, type RegionItem } from "../../../entities/region";
 import { findRegionTile, type RegionTile } from "./regionTileLayout";
 
 /** Kartogramma ko'rsatkichi: buyurtmalar soni, muvaffaqiyat foizi, daromad. */
@@ -38,15 +38,17 @@ export const toRegionRows = (regions: readonly RegionItem[]): RegionRow[] =>
       const tile = findRegionTile(item.name);
       const orders = finite(item.ordersCount);
       const delivered = finite(item.deliveredOrders);
-      const rate = finite(item.successRate) || (orders > 0 ? (delivered / orders) * 100 : 0);
+      const cancelled = finite(item.cancelledOrders);
+      // (2026-12-24, ega «Davrda nima bo'ldi») sotilgan ÷ (sotilgan + bekor); «jarayonda» — backend soni.
+      const rate = finite(item.successRate) || resolvedSuccessRate(delivered, cancelled);
       return {
         id: item.id,
         name: tile?.label ?? item.name,
         tile,
         orders,
         delivered,
-        cancelled: finite(item.cancelledOrders),
-        pending: finite(item.pendingOrders),
+        cancelled,
+        pending: pendingOf(orders, delivered, cancelled, item.pendingOrders),
         revenue: finite(item.totalRevenue),
         rate: Math.min(100, Math.max(0, rate)),
         activeCouriers: finite(item.activeCouriers),

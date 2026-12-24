@@ -17,7 +17,8 @@ export interface DeliveryQualityCardProps {
   kpi?: Kpi;
   previous?: KpiComparable;
   loading: boolean;
-  accepted: number;
+  /** Davrda sotilganlar — bekor ulushining maxraji (sotilgan + bekor), kpi `cancellationRate` bilan bir. */
+  sold: number;
   cancelled: number;
 }
 
@@ -27,7 +28,7 @@ export interface DeliveryQualityCardProps {
  * 0) — SLA «—» va «O'lchanmagan» (yrLt5oMi). «Barchasi»da ham chiziladi — kpi `all=true` bilan (XdKajqLe; ilgari
  * karta o'rnida izoh edi), delta yo'q (oldingi davr yo'q).
  */
-const DeliveryQualityCard = ({ description, kpi, previous, loading, accepted, cancelled }: DeliveryQualityCardProps) => {
+const DeliveryQualityCard = ({ description, kpi, previous, loading, sold, cancelled }: DeliveryQualityCardProps) => {
   const { t, i18n } = useTranslation("dashboard");
   const language = i18n.language;
 
@@ -71,7 +72,7 @@ const DeliveryQualityCard = ({ description, kpi, previous, loading, accepted, ca
               {cancelDelta != null ? (
                 <DeltaChip value={cancelDelta} goodWhen="down" text={formatPointDelta(t, cancelDelta, language)} />
               ) : null}
-              {formatPartOfTotal(t, cancelled, accepted, language)}
+              {formatPartOfTotal(t, cancelled, sold + cancelled, language)}
             </>
           }
         />

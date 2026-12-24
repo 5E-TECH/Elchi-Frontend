@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../../shared/api/api";
 import { API_ENDPOINTS } from "../../shared/api";
 import { silentErrorMeta, type SilentErrorOption } from "../../shared/lib/queryErrorEvents";
+import { pendingOf, resolvedSuccessRate } from "./lib/stats";
 
 export { extractRegionOptions, useRegionOptions, type RegionOption } from "./api/regionOptions";
 export {
@@ -18,7 +19,7 @@ export {
   shareOf,
   shortRegionName,
   splitCompactMoney,
-  successRateOf,
+  resolvedSuccessRate,
 } from "./lib/stats";
 
 /**
@@ -49,7 +50,11 @@ export interface RegionItem {
   ordersCount: number;
   deliveredOrders: number;
   cancelledOrders: number;
-  pendingOrders: number;
+  /**
+   * Davrda qabul qilinib hali yakunlanmaganlar (backend `pendingOrders`, 2026-12-24). Eski backend bermaydi —
+   * `undefined` (0 emas: `pendingOf` u holda ayirmaga qaytadi).
+   */
+  pendingOrders?: number;
   totalRevenue: number;
   successRate: number;
   /**
@@ -78,6 +83,8 @@ export interface RegionSummary {
   totalDelivered: number;
   totalCancelled: number;
   totalRevenue: number;
+  /** `stats/all` → `summary.pendingOrders` (2026-12-24); eski backend — `undefined`. */
+  pendingOrders?: number;
 }
 
 export interface DistrictStatsItem {
@@ -102,7 +109,7 @@ export interface RegionCourierStats {
   totalOrders: number;
   deliveredOrders: number;
   cancelledOrders?: number;
-  /** 0..100, sotilgan / jami (backend butun songa yaxlitlaydi — bu yerda aniq). */
+  /** 0..100, sotilgan ÷ (sotilgan + bekor) (backend butun songa yaxlitlaydi — bu yerda aniq). */
   successRate: number;
   /** Viloyatning asosiy kuryeri (`region.mainCourier`). */
   isPrimary?: boolean;
@@ -138,6 +145,13 @@ export const toNumber = (value: unknown, fallback = 0): number => {
   if (value === null || value === undefined || value === "") return fallback;
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : fallback;
+};
+
+/** Son yoki (qiymat kelmagan / son emas) `undefined` — «0» va «kelmagan» farqlanadi. */
+const toOptionalNumber = (value: unknown): number | undefined => {
+  if (value === null || value === undefined || value === "") return undefined;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : undefined;
 };
 
 const toIdOrNull = (value: unknown): string | null =>
@@ -181,7 +195,7 @@ export const normalizeRegionItem = (raw: unknown): RegionItem | null => {
     cancelledOrders: toNumber(
       item.cancelledOrders ?? item.cancelled_orders ?? stats.cancelledOrders ?? stats.cancelled_orders,
     ),
-    pendingOrders: toNumber(
+    pendingOrders: toOptionalNumber(
       item.pendingOrders ?? item.pending_orders ?? stats.pendingOrders ?? stats.pending_orders,
     ),
     totalRevenue: toNumber(
@@ -244,6 +258,7 @@ export const normalizeSummary = (payload: unknown): RegionSummary => {
         summary.cancelled_orders,
     ),
     totalRevenue: toNumber(summary.totalRevenue ?? summary.total_revenue ?? summary.revenue),
+    pendingOrders: toOptionalNumber(summary.pendingOrders ?? summary.pending_orders),
   };
 };
 
@@ -297,7 +312,7 @@ const normalizeDistrictStatsItem = (raw: unknown, index: number): DistrictStatsI
       stats.cancelled ??
       stats.canceled,
   );
-  const rawPending = toNumber(
+  const rawPending = toOptionalNumber(
     item.pendingOrders ??
       item.pending_orders ??
       item.pending ??
@@ -307,11 +322,10 @@ const normalizeDistrictStatsItem = (raw: unknown, index: number): DistrictStatsI
       stats.pending ??
       stats.waiting,
   );
-  const pendingOrders =
-    rawPending > 0 ? rawPending : Math.max(totalOrders - deliveredOrders - cancelledOrders, 0);
+  const pendingOrders = pendingOf(totalOrders, deliveredOrders, cancelledOrders, rawPending);
   const successRate =
     toNumber(item.successRate ?? item.success_rate) ||
-    (totalOrders > 0 ? Math.round((deliveredOrders / totalOrders) * 100) : 0);
+    Math.round(resolvedSuccessRate(deliveredOrders, cancelledOrders));
 
   return {
     id: String(item.id ?? item.district_id ?? item.districtId ?? index + 1),
@@ -357,6 +371,7 @@ const normalizeRegionCouriers = (source: Record<string, unknown>): RegionCourier
     const courier = asRecord(value);
     const totalOrders = toNumber(courier.totalOrders ?? courier.total_orders ?? courier.ordersCount);
     const deliveredOrders = toNumber(courier.deliveredOrders ?? courier.delivered_orders);
+    const cancelledOrders = toNumber(courier.cancelledOrders ?? courier.cancelled_orders);
     const id = String(courier.id ?? index + 1);
     const phone = courier.phoneNumber ?? courier.phone_number ?? courier.phone;
     return {
@@ -366,9 +381,12 @@ const normalizeRegionCouriers = (source: Record<string, unknown>): RegionCourier
       revenue: toNumber(courier.totalRevenue ?? courier.total_revenue ?? courier.revenue),
       totalOrders,
       deliveredOrders,
-      cancelledOrders: toNumber(courier.cancelledOrders ?? courier.cancelled_orders),
+      cancelledOrders,
+      // (2026-12-24) sotilgan ÷ (sotilgan + bekor), aniq (backend butun songa yaxlitlaydi).
       successRate:
-        totalOrders > 0 ? (deliveredOrders / totalOrders) * 100 : toNumber(courier.successRate ?? courier.success_rate),
+        deliveredOrders + cancelledOrders > 0
+          ? resolvedSuccessRate(deliveredOrders, cancelledOrders)
+          : toNumber(courier.successRate ?? courier.success_rate),
       isPrimary: mainId != null && String(mainId) === id,
       status: courier.status == null || courier.status === "" ? null : String(courier.status).toLowerCase(),
       districtId: toIdOrNull(courier.districtId ?? courier.district_id),
@@ -422,7 +440,7 @@ export const normalizeRegionDetailStats = (payload: unknown): RegionDetailStats 
     districts.reduce((sum, district) => sum + district.activeCouriers, 0);
   const successRate =
     toNumber(effectiveSummary.successRate ?? effectiveSummary.success_rate) ||
-    (totalOrders > 0 ? Math.round((totalDelivered / totalOrders) * 100) : 0);
+    Math.round(resolvedSuccessRate(totalDelivered, totalCancelled));
   const regionSato = region.satoCode ?? region.sato_code;
   const couriers = normalizeRegionCouriers(source);
 

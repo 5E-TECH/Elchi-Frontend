@@ -76,7 +76,9 @@ const operatorState = role("operator");
 const today = getTodayRange();
 const yesterday = getPreviousPeriodRange(today)!;
 
-const ordersFixture = { acceptedCount: 12, soldAndPaid: 5, cancelled: 2, profit: 480000, totalRevenue: 960000 };
+// (2026-12-24, ega «Davrda nima bo'ldi») muvaffaqiyat = sotilgan ÷ (sotilgan + bekor) = 5 / 12 = 41,7%; «Jarayonda» —
+// backend `inProgress` (davrda qabul qilinib hali yakunlanmaganlar), qabul 12 dan ayirma emas.
+const ordersFixture = { acceptedCount: 12, soldAndPaid: 5, cancelled: 7, inProgress: 3, profit: 480000, totalRevenue: 960000 };
 const query = (data: unknown, extra: Record<string, unknown> = {}) => ({
   data,
   isLoading: false,
@@ -144,16 +146,21 @@ describe("DashboardPage (v2)", () => {
     expect(within(lost).getByText("—")).toBeInTheDocument();
     expect(screen.queryByText("Buyurtmalar vaqti")).not.toBeInTheDocument();
 
-    // 5 / 12 = 41,7% — o'rtacha zona
+    // 5 / (5 + 7) = 41,7% — o'rtacha zona
     const success = sectionOf("Muvaffaqiyat darajasi");
     expect(within(success).getByText("41,7%")).toBeInTheDocument();
     expect(within(success).getByText("O'rtacha · 40–70%")).toBeInTheDocument();
 
-    const status = sectionOf("Buyurtmalar holati");
+    // «Davr natijasi»: sotilgan va bekor — davrda sodir bo'lganlar, jarayonda — backend soni; markazda ularning
+    // yig'indisi, qabul qilinganlar — izohda.
+    const status = sectionOf("Davr natijasi");
+    expect(status).toHaveTextContent("Bugun · qabul qilingan 12 ta");
     const legend = within(status).getByRole("list", { name: "Holatlar bo'yicha taqsimot" });
     expect(legend).toHaveTextContent("Sotilgan5 ta");
-    expect(legend).toHaveTextContent("Jarayonda5 ta");
-    expect(legend).toHaveTextContent("Bekor qilingan2 ta");
+    expect(legend).toHaveTextContent("Jarayonda3 ta");
+    expect(legend).toHaveTextContent("Bekor qilingan7 ta");
+    expect(status).toHaveTextContent("15Jami");
+    expect(within(success).getByText("Bugun · sotilgan / (sotilgan + bekor)")).toBeInTheDocument();
     expect(within(status).getByRole("link", { name: /Ro'yxat/ })).toHaveAttribute(
       "href",
       `/orders?startDay=${today.from}&endDay=${today.to}`,
@@ -162,7 +169,7 @@ describe("DashboardPage (v2)", () => {
     const quality = sectionOf("Yetkazish sifati");
     expect(quality).toHaveTextContent("80%");
     expect(quality).toHaveTextContent("16,7%");
-    expect(quality).toHaveTextContent("2 / 12 ta");
+    expect(quality).toHaveTextContent("7 / 12 ta");
     expect(quality).toHaveTextContent("5 soat 40 daq");
     expect(screen.getByRole("heading", { name: "Moliyaviy tahlil" })).toBeInTheDocument();
   });
@@ -318,7 +325,7 @@ describe("DashboardPage (v2)", () => {
     });
     expect(getDashboardMock).toHaveBeenCalledWith({ start_day: "2026-04-01", end_day: "2026-04-14" }, true, "admin:unknown");
     expect(screen.getByText("Tanlangan davr ko'rsatkichlari · butun kompaniya bo'yicha")).toBeInTheDocument();
-    expect(sectionOf("Muvaffaqiyat darajasi")).toHaveTextContent("01.04 – 14.04 · sotilgan / qabul qilingan");
+    expect(sectionOf("Muvaffaqiyat darajasi")).toHaveTextContent("01.04 – 14.04 · sotilgan / (sotilgan + bekor)");
   });
 
   it("⭐ dushanba: «Bu hafta» bosilsa o'zi belgilanadi, sarlavha — «Tanlangan davr»", async () => {
@@ -536,7 +543,8 @@ describe("DashboardPage (v2)", () => {
         region: { id: "1", name: "Toshkent shahri" },
         dateParams: { startDate: today.from, endDate: today.to },
         periodLabel: "Bugun",
-        company: { totalOrders: 133, totalRevenue: 21_500_000, successRate: (106 / 133) * 100 },
+        // (2026-12-24) sotilgan ÷ (sotilgan + bekor): 106 / (106 + 11).
+        company: { totalOrders: 133, totalRevenue: 21_500_000, successRate: (106 / 117) * 100 },
         showRevenue: true,
       }),
     );

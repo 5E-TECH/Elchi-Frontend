@@ -117,7 +117,7 @@ describe("resolveLogistRegion", () => {
 describe("toLogistCourierRows / courierCounts", () => {
   const couriers = [
     courier("a", { name: "Ali Valiyev", totalOrders: 4, deliveredOrders: 3, cancelledOrders: 1, districtId: "d1", status: "active", revenue: 5 }),
-    courier("b", { name: "Bobur", totalOrders: 9, deliveredOrders: 4, districtId: "d9", status: "inactive" }),
+    courier("b", { name: "Bobur", totalOrders: 9, deliveredOrders: 4, cancelledOrders: 5, districtId: "d9", status: "inactive" }),
     courier("c", { name: "Hasan", totalOrders: 4, deliveredOrders: 4, phone: "+998905556677", status: "active" }),
     courier("d", { name: "", status: "active" }),
   ];
@@ -137,6 +137,7 @@ describe("toLogistCourierRows / courierCounts", () => {
       rate: 75,
     });
     expect(rows[0].districtName).toBeUndefined();
+    // sotilgan ÷ (sotilgan + bekor) = 4 / 9 (ega 2026-12-24).
     expect(rows[0].rate).toBeCloseTo(44.44, 1);
     expect(Object.keys(rows[0])).not.toContain("revenue");
   });
