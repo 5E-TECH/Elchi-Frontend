@@ -424,6 +424,7 @@
       "title": "Orders not ticked: {{value}}",
       "noneTitle": "None arrived — orders: {{value}}",
       "description": "The ticked ones ({{value}}) will be received. What should happen to the rest?",
+      "stayOnlyDescription": "The ticked ones ({{value}}) will be received; the rest stay in this post.",
       "legend": "Unticked orders: {{value}}",
       "later": {
         "title": "The rest later",

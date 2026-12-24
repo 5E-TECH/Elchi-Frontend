@@ -20,6 +20,8 @@ const CHOICES: Record<ReceiveRest["kind"], readonly { value: RestChoice; icon: L
     { value: "return", icon: RotateCcw },
     { value: "stay", icon: PackageOpen },
   ],
+  // Qaytaradigan joy noma'lum — qolgani faqat pochtada turadi (oyna nima bo'lishini aytadi, staging 2026-12-24).
+  refusedStay: [{ value: "stay", icon: PackageOpen }],
 };
 
 /** `.el-choice-card` — `SendPostModal` dagi bilan bir xil. */
@@ -84,7 +86,11 @@ export const ReceiveRestDialog = ({ value, busy, onClose, onSubmit }: Props) => 
       iconTone="warning"
       title={t(nothingReceived ? "detailPage.receiveRest.noneTitle" : "detailPage.receiveRest.title", { value: restCount })}
       description={
-        nothingReceived ? optionText("return", "hint") : t("detailPage.receiveRest.description", { value: receivedCount })
+        nothingReceived
+          ? optionText("return", "hint")
+          : t(shown.kind === "refusedStay" ? "detailPage.receiveRest.stayOnlyDescription" : "detailPage.receiveRest.description", {
+              value: receivedCount,
+            })
       }
       footer={
         <>

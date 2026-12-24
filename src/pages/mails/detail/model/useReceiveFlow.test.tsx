@@ -203,13 +203,41 @@ describe("useReceiveFlow — bekor pochta, qabul qilinmagani jo'natuvchiga", () 
 });
 
 describe("useReceiveFlow — bekor pochta, Bosh ofis", () => {
-  it("qaytaradigan joy yo'q (noma'lum) — oyna yo'q, qolgani pochtada", async () => {
+  it("⭐ qaytaradigan joy yo'q (noma'lum) — oyna baribir chiqadi: yagona tanlov «pochtada tursin» (staging 2026-12-24)", async () => {
     receiveCanceled.mockReset().mockRejectedValue(reject(409, { data: { reason: "canceled_post_busy" } }));
-    await start({ mode: "refusedHq", selected: ["101"], target: null });
+    const user = await start({ mode: "refusedHq", selected: ["101"], target: null });
+    const dialog = await screen.findByRole("dialog", { name: "2 ta buyurtma belgilanmagan" });
+    expect(receiveCanceled).not.toHaveBeenCalled();
+    expect(within(dialog).getByText("Belgilangan 1 tasi qabul qilinadi, qolganlari shu pochtada qoladi.")).toBeInTheDocument();
+    expect(within(dialog).getAllByRole("radio")).toHaveLength(1);
+    expect(within(dialog).getByRole("radio", { name: "Qolgani pochtada tursin" })).toBeChecked();
+    expect(within(dialog).getByTestId("receive-rest-orders")).toHaveTextContent("№EL-100102, №EL-100103");
+
+    await user.click(within(dialog).getByRole("button", { name: "Qabul qilish — 1 ta" }));
     expect(receiveCanceled).toHaveBeenCalledWith({ postId: "7", payload: { order_ids: ["101"], return_order_ids: [] } });
-    expect(screen.queryByRole("dialog")).toBeNull();
     expect(await screen.findByText("Bu pochtani hozir boshqa xodim qabul qilyapti")).toBeInTheDocument();
     expect(onClosed).not.toHaveBeenCalled();
+  });
+
+  it("qaytaradigan joy yo'q, oynada «Bekor qilish» — so'rov yo'q", async () => {
+    receiveCanceled.mockReset();
+    const user = await start({ mode: "refusedHq", selected: ["101"], target: null });
+    const dialog = await screen.findByRole("dialog", { name: "2 ta buyurtma belgilanmagan" });
+    await user.click(within(dialog).getByRole("button", { name: "Bekor qilish" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(receiveCanceled).not.toHaveBeenCalled();
+  });
+
+  it("hammasi belgilangan — oynasiz darhol (hech narsa qaytmaydi, pochtada qolmaydi)", async () => {
+    receiveCanceled
+      .mockReset()
+      .mockResolvedValue(refusedResult({ orderIds: ["101", "102", "103"], postClosed: true, postStatus: "canceled_received" }));
+    await start({ mode: "refusedHq", selected: ["101", "102", "103"], target: BRANCH });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(receiveCanceled).toHaveBeenCalledWith({
+      postId: "7",
+      payload: { order_ids: ["101", "102", "103"], return_order_ids: [] },
+    });
   });
 
   it("⭐ hozir hech biri qabul qilinmagan (bittasi avval, bittasi bajarilmadi) — muvaffaqiyat ko'rsatilmaydi", async () => {
@@ -227,7 +255,9 @@ describe("useReceiveFlow — bekor pochta, Bosh ofis", () => {
       failed: [{ orderId: "102", reason: "update_failed", message: null }],
       hasDetails: true,
     });
-    await start({ mode: "refusedHq", selected: ["101", "102"], target: null });
+    const user = await start({ mode: "refusedHq", selected: ["101", "102"], target: null });
+    // Belgilanmagan №103 — «pochtada tursin» oynasi (staging 2026-12-24).
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Qabul qilish — 2 ta" }));
     expect(await screen.findByText("1 ta buyurtma qabul qilinmadi")).toBeInTheDocument();
     expect(screen.getByText(/№EL-100102 — yozilmay qoldi/)).toBeInTheDocument();
     expect(screen.queryByText("Bu buyurtmalar avval qabul qilingan")).toBeNull();
@@ -260,7 +290,8 @@ describe("useReceiveFlow — hamkasbi shu orada qaytarib yuborgan", () => {
 
   it("⭐ tanlanganlarning hammasi qaytarilgan — «qabul qilindi» emas, sababi aytiladi; qatorlar ro'yxatdan ketadi", async () => {
     receiveCanceled.mockResolvedValue(refusedResult({ returnedOrderIds: ["101", "102"], remainingOrderIds: ["103"] }));
-    await start({ mode: "refusedHq", selected: ["101", "102"], target: null });
+    const user = await start({ mode: "refusedHq", selected: ["101", "102"], target: null });
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Qabul qilish — 2 ta" }));
     expect(await screen.findByText("Bu buyurtmalar allaqachon qaytarilgan")).toBeInTheDocument();
     expect(screen.queryByText(/qabul qilindi/)).toBeNull();
     expect(screen.queryByText("Muvaffaqiyatli")).toBeNull();
@@ -304,7 +335,7 @@ describe("useReceiveFlow — javob kelguncha boshqa sahifaga o'tilgan", () => {
           path="/mails/7"
           element={
             <>
-              <Harness mode="refusedHq" selected={["101"]} target={null} />
+              <Harness mode="refusedHq" selected={["101", "102", "103"]} target={null} />
               <Link to="/orders">boshqa</Link>
             </>
           }

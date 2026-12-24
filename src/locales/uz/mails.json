@@ -424,6 +424,7 @@
       "title": "{{value}} ta buyurtma belgilanmagan",
       "noneTitle": "Hech biri kelmadi — {{value}} ta buyurtma",
       "description": "Belgilangan {{value}} tasi qabul qilinadi. Qolganlari bilan nima qilamiz?",
+      "stayOnlyDescription": "Belgilangan {{value}} tasi qabul qilinadi, qolganlari shu pochtada qoladi.",
       "legend": "Belgilanmagan {{value}} ta buyurtma",
       "later": {
         "title": "Qolgani keyin",
