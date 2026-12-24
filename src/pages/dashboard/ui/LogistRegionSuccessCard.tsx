@@ -38,7 +38,8 @@ const RegionMeterRow = ({ row }: { row: LogistRegionRow }) => {
           {row.hasOrders ? formatPercentLocalized(row.rate, { language }) : t("v2Logist.regions.noOrders")}
         </span>
         <span className="w-12 whitespace-nowrap text-right text-xs text-text-muted">
-          {count(row.delivered)} / {count(row.total)}
+          {/* (2026-12-24) foiz bilan bir maxraj: sotilgan / (sotilgan + bekor). */}
+          {count(row.delivered)} / {count(row.delivered + row.cancelled)}
         </span>
       </div>
       <Meter
@@ -52,7 +53,7 @@ const RegionMeterRow = ({ row }: { row: LogistRegionRow }) => {
 };
 
 /**
- * «VILOYATLAR MUVAFFAQIYATI» (maket `logist-dashboard-main`): har viloyat — nom, zona belgisi, foiz, «58 / 86» va
+ * «VILOYATLAR MUVAFFAQIYATI» (maket `logist-dashboard-main`): har viloyat — nom, zona belgisi, foiz, «58 / 67» (sotilgan / sotilgan + bekor) va
  * o'lchagich (maqsad chizig'i 70%), eng pastdan boshlab; ostida «Eng past / Eng yuqori muvaffaqiyat».
  */
 export const LogistRegionSuccessCard = ({
@@ -72,7 +73,7 @@ export const LogistRegionSuccessCard = ({
         {t("v2Logist.regions.extremeMeta", {
           rate: formatPercentLocalized(row.rate, { language }),
           sold: formatNumberLocalized(row.delivered, { language }),
-          total: formatNumberLocalized(row.total, { language }),
+          total: formatNumberLocalized(row.delivered + row.cancelled, { language }),
         })}
       </span>
     </div>

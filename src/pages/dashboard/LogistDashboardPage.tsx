@@ -334,7 +334,7 @@ const LogistDashboardPage = () => {
                 sold={summary.delivered}
                 cancelled={summary.cancelled}
                 description={t("v2Logist.success.sub", { period: periodText, count: summary.regionCount })}
-                gaugeLabel={t("v2Dashboard.success.gaugeAccepted")}
+                gaugeLabel={t("v2Dashboard.success.gaugeResolved")}
                 showThreshold={false}
               />
             </SectionErrorBoundary>

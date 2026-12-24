@@ -1,4 +1,4 @@
-import type { RegionItem } from "../../../entities/region";
+import { pendingOf, resolvedSuccessRate, type RegionItem } from "../../../entities/region";
 import { findRegionTile, type RegionTile } from "./regionTileLayout";
 
 /** Kartogramma ko'rsatkichi: buyurtmalar soni, muvaffaqiyat foizi, daromad. */
@@ -38,15 +38,17 @@ export const toRegionRows = (regions: readonly RegionItem[]): RegionRow[] =>
       const tile = findRegionTile(item.name);
       const orders = finite(item.ordersCount);
       const delivered = finite(item.deliveredOrders);
-      const rate = finite(item.successRate) || (orders > 0 ? (delivered / orders) * 100 : 0);
+      const cancelled = finite(item.cancelledOrders);
+      // (2026-12-24, ega «Davrda nima bo'ldi») sotilgan ÷ (sotilgan + bekor); «jarayonda» — backend soni.
+      const rate = finite(item.successRate) || resolvedSuccessRate(delivered, cancelled);
       return {
         id: item.id,
         name: tile?.label ?? item.name,
         tile,
         orders,
         delivered,
-        cancelled: finite(item.cancelledOrders),
-        pending: finite(item.pendingOrders),
+        cancelled,
+        pending: pendingOf(orders, delivered, cancelled, item.pendingOrders),
         revenue: finite(item.totalRevenue),
         rate: Math.min(100, Math.max(0, rate)),
         activeCouriers: finite(item.activeCouriers),
@@ -118,11 +120,20 @@ export interface RegionSummaryModel {
 
 export const MIN_ORDERS_FOR_RANK = 10;
 
+/**
+ * (2026-12-24, ega «Davrda nima bo'ldi») Bekor ulushi: bekor ÷ (sotilgan + bekor), 0..100 — sotuv foizi bilan
+ * bir xil maxraj (jarayondagilar ulushni kamaytirmaydi).
+ */
+export const cancelShareOf = (row: Pick<RegionRow, "delivered" | "cancelled">): number => {
+  const done = Math.max(0, row.delivered) + Math.max(0, row.cancelled);
+  return done > 0 ? (Math.max(0, row.cancelled) / done) * 100 : 0;
+};
+
 export const summarizeRegions = (rows: readonly RegionRow[]): RegionSummaryModel => {
   const eligible = rows.filter((row) => row.orders >= MIN_ORDERS_FOR_RANK);
   const lowest = eligible.reduce<RegionRow | undefined>((min, row) => (!min || row.rate < min.rate ? row : min), undefined);
   const mostCancelled = eligible.reduce<RegionRow | undefined>(
-    (max, row) => (!max || row.cancelled / row.orders > max.cancelled / max.orders ? row : max),
+    (max, row) => (!max || cancelShareOf(row) > cancelShareOf(max) ? row : max),
     undefined,
   );
   return {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { RegionItem } from "../../../entities/region";
-import { regionStep, summarizeRegions, toRegionRows } from "./regionModel";
+import { cancelShareOf, regionStep, summarizeRegions, toRegionRows } from "./regionModel";
 import { findRegionTile, normalizeRegionName, REGION_TILES } from "./regionTileLayout";
 
 const region = (id: string, name: string, ordersCount: number, deliveredOrders: number, extra: Partial<RegionItem> = {}): RegionItem => ({
@@ -38,9 +38,9 @@ describe("regionTileLayout", () => {
 });
 
 describe("regionModel", () => {
-  it("qatorlar buyurtma bo'yicha kamayadi; foiz yo'q bo'lsa sotilgan/jami dan", () => {
+  it("qatorlar buyurtma bo'yicha kamayadi; foiz yo'q bo'lsa sotilgan ÷ (sotilgan + bekor) dan", () => {
     const rows = toRegionRows([
-      region("2", "Samarqand viloyati", 31, 24),
+      region("2", "Samarqand viloyati", 31, 24, { cancelledOrders: 7 }),
       region("1", "Toshkent shahri", 112, 91, { successRate: 81.3 }),
     ]);
     expect(rows.map((row) => row.name)).toEqual(["Toshkent sh.", "Samarqand"]);
@@ -73,6 +73,20 @@ describe("regionModel", () => {
     expect(summary.totalOrders).toBe(138);
     expect(summary.activeCouriers).toBe(6);
     expect(summary.regionsWithCouriers).toBe(3);
+  });
+
+  it("(2026-12-24) bekor ulushi = bekor ÷ (sotilgan + bekor) — jarayondagilar maxrajga kirmaydi", () => {
+    expect(cancelShareOf({ delivered: 3, cancelled: 1 })).toBe(25);
+    expect(cancelShareOf({ delivered: 0, cancelled: 0 })).toBe(0);
+    // 20 ta qabul, 15 sotilgan, 3 bekor, 2 jarayonda: 3 ÷ 18 (eski 3 ÷ 20 emas); eng yuqori — Navoiy 2 ÷ 4.
+    const summary = summarizeRegions(
+      toRegionRows([
+        region("2", "Andijon", 20, 15, { cancelledOrders: 3 }),
+        region("3", "Navoiy", 12, 2, { cancelledOrders: 2 }),
+      ]),
+    );
+    expect(summary.mostCancelled?.name).toBe("Navoiy");
+    expect(cancelShareOf(summary.mostCancelled!)).toBe(50);
   });
 
   it("o2j9uDtT: backend kuryerlar sonini bermasa (`couriersKnown: false`) — yolg'on 0 emas, «ma'lum emas»", () => {

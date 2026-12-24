@@ -2,7 +2,7 @@
 import { ChevronDown, ChevronUp, MapPinned } from "lucide-react";
 import { memo, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useRegionStats } from "../../../entities/region";
+import { resolvedSuccessRate, useRegionStats } from "../../../entities/region";
 import { cx } from "../../../shared/lib/cx";
 import { getTodayRange } from "../../../shared/lib/dateRange";
 import {
@@ -21,6 +21,7 @@ import {
 } from "../../../shared/ui/primitives";
 import { useIsPhone } from "../../../shared/ui/primitives/date/useIsPhone";
 import {
+  cancelShareOf,
   ORDER_STEPS,
   regionStep,
   STEP_CLASS,
@@ -94,7 +95,7 @@ const RegionOverviewCard = ({ startDate, endDate, periodText, periodLabel, varia
     return {
       totalOrders: summary.totalOrders,
       totalRevenue: summary.totalRevenue,
-      successRate: summary.totalOrders > 0 ? (summary.totalDelivered / summary.totalOrders) * 100 : 0,
+      successRate: resolvedSuccessRate(summary.totalDelivered, summary.totalCancelled),
     };
   }, [query.data]);
 
@@ -140,7 +141,8 @@ const RegionOverviewCard = ({ startDate, endDate, periodText, periodLabel, varia
         {(data, { isRefetching }) => {
           const rows = toRegionRows(data.regions);
           const summary = summarizeRegions(rows);
-          const overallRate = summary.totalOrders > 0 ? (summary.totalDelivered / summary.totalOrders) * 100 : 0;
+          // «Jami» qatori ham «Davrda nima bo'ldi» ta'rifida: sotilgan ÷ (sotilgan + bekor) — qatorlar bilan bir xil.
+          const overallRate = resolvedSuccessRate(summary.totalDelivered, summary.totalCancelled);
           const tableRows = expanded ? rows : rows.slice(0, TABLE_LIMIT);
           const canExpand = rows.length > PHONE_LIMIT;
           const maxRevenue = Math.max(0, ...rows.map((row) => row.revenue));
@@ -193,8 +195,9 @@ const RegionOverviewCard = ({ startDate, endDate, periodText, periodLabel, varia
                         <dd className="m-0 text-xs text-text-muted">
                           {t("v2Dashboard.region.rateMeta", {
                             rate: pct(summary.lowest.rate),
+                            // Foiz maxraji bilan bir xil: sotilgan / (sotilgan + bekor), qabul qilingan jami emas.
                             part: count(summary.lowest.delivered),
-                            total: count(summary.lowest.orders),
+                            total: count(summary.lowest.delivered + summary.lowest.cancelled),
                           })}
                         </dd>
                       ) : null}
@@ -206,9 +209,9 @@ const RegionOverviewCard = ({ startDate, endDate, periodText, periodLabel, varia
                         {summary.mostCancelled ? (
                           <dd className="m-0 text-xs text-text-muted">
                             {t("v2Dashboard.region.rateMeta", {
-                              rate: pct((summary.mostCancelled.cancelled / summary.mostCancelled.orders) * 100),
+                              rate: pct(cancelShareOf(summary.mostCancelled)),
                               part: count(summary.mostCancelled.cancelled),
-                              total: count(summary.mostCancelled.orders),
+                              total: count(summary.mostCancelled.delivered + summary.mostCancelled.cancelled),
                             })}
                           </dd>
                         ) : null}

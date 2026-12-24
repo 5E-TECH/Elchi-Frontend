@@ -23,8 +23,11 @@ export interface DeliveryResultsCardProps {
 const DeliveryResultsCard = ({ description, accepted, sold, cancelled, inProgress }: DeliveryResultsCardProps) => {
   const { t, i18n } = useTranslation("dashboard");
   const language = i18n.language;
+  // «Jarayonda» — davrda qabul qilinganlarning ulushi; bekor darajasi — bekor ÷ (sotilgan + bekor) (ega 2026-12-24,
+  // `analytics/kpi` → `cancellationRate` bilan bir; ilgari `÷ qabul` — 100% dan oshardi).
   const progressShare = share(inProgress, accepted);
-  const cancelShare = share(cancelled, accepted);
+  const resolved = sold + cancelled;
+  const cancelShare = share(cancelled, resolved);
   return (
     <Card divided={false} title={t("v2Dashboard.results.title")} description={description} bodyClassName="flex flex-1 flex-col justify-center gap-5">
       <div className="flex min-w-0 items-center gap-4">
@@ -49,7 +52,7 @@ const DeliveryResultsCard = ({ description, accepted, sold, cancelled, inProgres
         value={cancelShare}
         label={t("v2Dashboard.quality.cancelRate")}
         valueText={formatPercentLocalized(cancelShare, { language })}
-        meta={formatPartOfTotal(t, cancelled, accepted, language)}
+        meta={formatPartOfTotal(t, cancelled, resolved, language)}
       />
     </Card>
   );

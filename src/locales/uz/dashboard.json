@@ -171,7 +171,10 @@
       "aria": "Muvaffaqiyat darajasi: {{rate}}. Sotilgan {{sold}} ta, bekor qilingan {{cancelled}} ta",
       "target": "Maqsad · {{value}}",
       "subTarget": "{{period}} · maqsad {{target}}",
-      "ariaTarget": "Muvaffaqiyat darajasi: {{rate}}, maqsad {{target}}. Sotilgan {{sold}} ta, bekor qilingan {{cancelled}} ta"
+      "ariaTarget": "Muvaffaqiyat darajasi: {{rate}}, maqsad {{target}}. Sotilgan {{sold}} ta, bekor qilingan {{cancelled}} ta",
+      "subResolved": "{{period}} · sotilgan / (sotilgan + bekor)",
+      "gaugeResolved": "Sotilgan / (sotilgan + bekor)",
+      "subResolvedShort": "sotilgan / (sotilgan + bekor)"
     },
     "status": {
       "title": "Buyurtmalar holati",
@@ -183,7 +186,11 @@
       "inProgress": "Jarayonda",
       "cancelled": "Bekor qilingan",
       "inProgressNote": "Jarayonda = yo'lda, kutilmoqda va filialda turgan buyurtmalar",
-      "aria": "{{label}} {{total}} ta: {{list}}"
+      "aria": "{{label}} {{total}} ta: {{list}}",
+      "periodTitle": "Davr natijasi",
+      "subPeriod": "{{period}} · qabul qilingan {{accepted}} ta",
+      "centerPeriod": "Jami",
+      "periodNote": "Sotilgan va bekor — shu davrda sodir bo'lganlar (oldin qabul qilinganlari ham). Jarayonda — shu davrda qabul qilinib hali yetkazilmaganlar."
     },
     "quality": {
       "title": "Yetkazish sifati",
@@ -196,7 +203,7 @@
     },
     "results": {
       "title": "Yetkazish natijalari",
-      "sub": "{{period}} · jami qabul qilinganlardan",
+      "sub": "{{period}} · davrda sotilgan va bekor qilinganlar",
       "delivered": "Yetkazib berilgan",
       "deliveredHint": "sotilgan va yopilgan",
       "inProgressHint": "{{share}} · yetkazilmagan"
@@ -406,7 +413,7 @@
     },
     "regions": {
       "title": "Viloyatlar muvaffaqiyati",
-      "sub": "Sotilgan / qabul qilingan · eng pastdan boshlab",
+      "sub": "Sotilgan / (sotilgan + bekor) · eng pastdan boshlab",
       "aria": "{{name}} muvaffaqiyati",
       "noOrders": "Buyurtma yo'q",
       "lowest": "Eng past muvaffaqiyat",

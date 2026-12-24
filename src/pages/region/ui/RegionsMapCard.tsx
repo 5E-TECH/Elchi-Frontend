@@ -269,8 +269,9 @@ const RegionsMapCard = ({ rows, summary, periodLower, onSelect }: RegionsMapCard
       meta: summary.lowest
         ? t("v2.common.rateMeta", {
             rate: percent(summary.lowest.rate),
+            // (2026-12-24) Izoh foiz bilan bir maxrajda: sotilgan / (sotilgan + bekor).
             part: number(summary.lowest.sold),
-            total: number(summary.lowest.orders),
+            total: number(summary.lowest.sold + summary.lowest.cancelled),
           })
         : undefined,
     },

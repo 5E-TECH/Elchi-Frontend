@@ -1,4 +1,4 @@
-import { pendingOf, successRateOf, type DistrictStatsItem } from "../../../entities/region";
+import { pendingOf, resolvedSuccessRate, type DistrictStatsItem } from "../../../entities/region";
 
 /**
  * Scoped `/regions` (menejer, kuryer — `GET region/my/district-stats`) tumanlar modeli.
@@ -43,7 +43,7 @@ export const toDistrictRows = (
         sold,
         cancelled,
         pending: pendingOf(orders, sold, cancelled, district.pendingOrders),
-        rate: successRateOf(sold, orders),
+        rate: resolvedSuccessRate(sold, cancelled),
         couriers: Math.max(0, district.activeCouriers),
       };
       if (withRevenue) row.revenue = Math.max(0, district.revenue);

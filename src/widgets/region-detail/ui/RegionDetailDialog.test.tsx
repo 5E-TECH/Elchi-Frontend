@@ -18,7 +18,8 @@ const fallback: RegionItem = {
   ordersCount: 31,
   deliveredOrders: 24,
   cancelledOrders: 3,
-  pendingOrders: 0,
+  // (2026-12-24) `stats/all` endi «jarayonda» ni beradi (davrda qabul qilinib hali yakunlanmaganlar).
+  pendingOrders: 4,
   totalRevenue: 4_860_000,
   successRate: 0,
 };
@@ -49,6 +50,7 @@ const DETAIL = {
         districtId: "d1",
         totalOrders: 6,
         deliveredOrders: 5,
+        cancelledOrders: 1,
         totalRevenue: 1_110_000,
       },
       {
@@ -57,6 +59,7 @@ const DETAIL = {
         phoneNumber: "+998904121805",
         totalOrders: 15,
         deliveredOrders: 12,
+        cancelledOrders: 3,
         totalRevenue: 2_340_000,
       },
     ],
@@ -135,10 +138,10 @@ describe("RegionDetailDialog (umumiy viloyat oynasi)", () => {
 
     const kpis = within(dialog).getByRole("group", { name: "Viloyat ko'rsatkichlari" });
     expect(within(kpis).getByText("Jarayonda 4 ta")).toBeInTheDocument();
-    // 31 / 312 = 9,9% — kompaniyadagi ulushi; 24 / 31 = 77,4% vs 77,2% → +0,2 p.p.
+    // 31 / 312 = 9,9% — kompaniyadagi ulushi; sotilgan ÷ (sotilgan + bekor) = 24 / 27 = 88,9% vs 77,2% → +11,7 p.p.
     expect(within(kpis).getAllByText("9,9%").length).toBeGreaterThan(0);
-    expect(within(kpis).getByText("77,4%")).toBeInTheDocument();
-    expect(within(kpis).getAllByText("+0,2 p.p.").length).toBeGreaterThan(0);
+    expect(within(kpis).getByText("88,9%")).toBeInTheDocument();
+    expect(within(kpis).getAllByText("+11,7 p.p.").length).toBeGreaterThan(0);
     expect(within(kpis).getByText("4 860 000 so'm")).toBeInTheDocument();
 
     const couriers = await within(dialog).findByRole("list", { name: "Viloyat kuryerlari" });
@@ -220,11 +223,12 @@ describe("RegionDetailDialog (umumiy viloyat oynasi)", () => {
     const couriers = await within(dialog).findByRole("list", { name: "Viloyat kuryerlari" });
     const kpis = within(dialog).getByRole("group", { name: "Viloyat ko'rsatkichlari" });
     expect(within(kpis).queryByText("Umumiy tushum")).not.toBeInTheDocument();
-    expect(within(kpis).getByText("77,4%")).toBeInTheDocument();
+    expect(within(kpis).getByText("88,9%")).toBeInTheDocument();
     // Kuryer qatorida telefon qoladi, summa yo'q; tuman qatorida faqat foiz.
     expect(within(couriers).getByText("+998 97 238 90 14")).toBeInTheDocument();
     const rank = within(dialog).getByRole("list", { name: "Tumanlar, buyurtmalar soni bo'yicha" });
-    expect(within(rank).getByText("81,8%")).toBeInTheDocument();
+    // Tuman: 9 / (9 + 1) = 90%.
+    expect(within(rank).getByText("90%")).toBeInTheDocument();
     expect(dialog).not.toHaveTextContent("so'm");
 
     await user.click(within(dialog).getByRole("radio", { name: "Jadval" }));
