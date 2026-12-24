@@ -1,0 +1,57 @@
+{
+  "statusCode": 200,
+  "message": "Finance history summary",
+  "data": {
+    "timezone": "Asia/Tashkent",
+    "periods": {
+      "today": {
+        "income": 6970000,
+        "expense": 2400000,
+        "from": "2026-10-15",
+        "to": "2026-10-15"
+      },
+      "week": {
+        "income": 10640000,
+        "expense": 7065000,
+        "from": "2026-10-12",
+        "to": "2026-10-15"
+      },
+      "month": {
+        "income": 34570000,
+        "expense": 26535000,
+        "from": "2026-10-01",
+        "to": "2026-10-15"
+      }
+    },
+    "month_sources": {
+      "income": [
+        {
+          "source_type": "courier_payment",
+          "amount": 29450000
+        },
+        {
+          "source_type": "branch_to_main",
+          "amount": 3120000
+        },
+        {
+          "source_type": "manual_income",
+          "amount": 2000000
+        }
+      ],
+      "expense": [
+        {
+          "source_type": "market_payment",
+          "amount": 24835000
+        },
+        {
+          "source_type": "manual_expense",
+          "amount": 1550000
+        },
+        {
+          "source_type": "correction",
+          "amount": 150000
+        }
+      ]
+    }
+  }
+}

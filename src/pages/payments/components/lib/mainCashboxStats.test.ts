@@ -1,11 +1,12 @@
 import type { PaymentRow } from "../patmentHistoryTable";
+import { computePeriodStats, filterRowsFrom } from "../../../../test/cashboxHistorySummary";
 import {
+  blankPeriods,
   buildDailyBalanceSeries,
   buildRangeStart,
-  computePeriodStats,
-  filterRowsFrom,
   groupBySource,
   rowDateValue,
+  toSourceBuckets,
 } from "./mainCashboxStats";
 
 /** Mahalliy vaqt (testlar mintaqaga bog'liq bo'lmasin). */
@@ -48,6 +49,32 @@ describe("mainCashboxStats — periods (same rules as the v1 page)", () => {
     expect(stats.week).toEqual({ income: 7_970_000, expense: 2_400_000, from: "2026-10-05", to: "2026-10-08" });
     expect(stats.month).toEqual({ income: 7_970_000, expense: 2_900_000, from: "2026-10-01", to: "2026-10-08" });
     expect(filterRowsFrom(rows, "2026-10-01", NOW)).toHaveLength(4);
+  });
+});
+
+describe("mainCashboxStats — server jamlari (2026-12-24)", () => {
+  it("blankPeriods: javob kelguncha faqat sana oraliqlari — `computePeriodStats` niki bilan bir xil", () => {
+    expect(blankPeriods(NOW)).toEqual(computePeriodStats([], NOW));
+    expect(blankPeriods(NOW).week).toEqual({ income: 0, expense: 0, from: "2026-10-05", to: "2026-10-08" });
+  });
+
+  it("toSourceBuckets: server summalaridan `groupBySource` bilan aynan bir xil ulush va tartib; bo'sh — bo'sh", () => {
+    const rows = [
+      row({ amount: 100, source_type: "sell" }),
+      row({ amount: 700, source_type: "courier_payment" }),
+      row({ amount: 200, source_type: "sell" }),
+      row({ amount: 0, source_type: "correction" }),
+    ];
+    const fromServer = toSourceBuckets([
+      { sourceType: "courier_payment", amount: 700 },
+      { sourceType: "sell", amount: 300 },
+    ]);
+    expect(fromServer).toEqual([
+      { sourceType: "courier_payment", amount: 700, share: 70 },
+      { sourceType: "sell", amount: 300, share: 30 },
+    ]);
+    expect(groupBySource(rows, "income")).toEqual(fromServer);
+    expect(toSourceBuckets([])).toEqual([]);
   });
 });
 

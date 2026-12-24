@@ -2,6 +2,7 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 import MainCashbox from "./mainCashbox";
+import { historyPageResponse, historySummaryResponse } from "../../../test/cashboxHistorySummary";
 import { renderWithProviders } from "../../../test/test-utils";
 
 /**
@@ -54,6 +55,7 @@ vi.mock("../../../shared/components/popupSelect", () => ({ default: () => null }
 
 const CURRENT_URL = "finance/shift/current";
 const HISTORY_URL = "finance/history";
+const SUMMARY_URL = "finance/history/summary";
 const MAIN_URL = "finance/cashbox/main";
 const SHIFT_OPEN_URL = "finance/shift/open";
 const SHIFT_CLOSE_URL = "finance/shift/close";
@@ -91,9 +93,9 @@ const hqManager = {
 const open = (preloadedState: never) =>
   renderWithProviders(<MainCashbox />, { route: "/payments/main-cashbox", preloadedState });
 
-const historyCalls = () =>
+const historyCalls = (historyUrl = HISTORY_URL) =>
   http.get.mock.calls
-    .filter(([url]) => url === HISTORY_URL)
+    .filter(([url]) => url === historyUrl)
     .map(([, config]) => (config as RequestConfig | undefined)?.params);
 const currentCalls = () => http.get.mock.calls.filter(([url]) => url === CURRENT_URL);
 const postsTo = (url: string) =>
@@ -118,7 +120,7 @@ beforeEach(() => {
   http.post.mockReset();
   http.patch.mockReset();
 
-  http.get.mockImplementation(async (url: string) => {
+  http.get.mockImplementation(async (url: string, config?: RequestConfig) => {
     if (url === CURRENT_URL) {
       if (server.currentError) throw httpError(server.currentError, "Managerning branch'i topilmadi");
       return {
@@ -144,14 +146,8 @@ beforeEach(() => {
         },
       };
     }
-    if (url === HISTORY_URL) {
-      return {
-        data: {
-          statusCode: 200,
-          data: { items: server.historyItems, pagination: { total: server.historyItems.length, page: 1, limit: 10000 } },
-        },
-      };
-    }
+    if (url === HISTORY_URL) return { data: historyPageResponse(server.historyItems, config?.params) };
+    if (url === SUMMARY_URL) return { data: historySummaryResponse(server.historyItems) };
     const userMatch = /^users\/(\d+)$/.exec(url);
     if (userMatch) {
       const name = server.users[userMatch[1]];
@@ -517,14 +513,17 @@ describe("D1 — the main cashbox history is main-cashbox only for superadmin/ad
     open(preloadedState as never);
 
     await waitFor(() => expect(historyCalls().length).toBeGreaterThan(0));
-    expect(historyCalls().at(-1)).toEqual({ page: 1, limit: 10000, cashbox_type: "main" });
+    expect(historyCalls().at(-1)).toEqual({ page: 1, limit: 10, cashbox_type: "main" });
+    // Davr jamlari va manbalar — o'sha doira (ega D1).
+    expect(historyCalls(SUMMARY_URL).at(-1)).toEqual({ cashbox_type: "main" });
   });
 
   it("manager: the history request is unchanged (no cashbox_type — the gateway pins the own branch cashbox)", async () => {
     open(hqManager);
 
     await waitFor(() => expect(historyCalls().length).toBeGreaterThan(0));
-    expect(historyCalls().at(-1)).toEqual({ page: 1, limit: 10000 });
+    expect(historyCalls().at(-1)).toEqual({ page: 1, limit: 10 });
+    expect(historyCalls(SUMMARY_URL).at(-1)).toEqual({});
   });
 
   it("superadmin: the table shows the main-cashbox rows; Excel asks the server for the date filter (none → today)", async () => {

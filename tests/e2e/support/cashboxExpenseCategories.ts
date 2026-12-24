@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { historyPageResponse, historySummaryResponse } from "../../../src/test/cashboxHistorySummary";
 
 /**
  * Elchi Pochta №1 — kassa xarajati kategoriyalari: tanlov «Asosiy kassa» → «Kassadan xarajat» oynasida, boshqaruv
@@ -224,8 +225,9 @@ export const mockCashboxCategoriesApi = async (
       );
     }
     if (path === "finance/history" && method === "GET") {
-      return reply(route, wrap({ items: state.history, total: state.history.length }));
+      return reply(route, historyPageResponse(state.history, Object.fromEntries(url.searchParams)));
     }
+    if (path === "finance/history/summary") return reply(route, historySummaryResponse(state.history));
     const historyMatch = path.match(/^finance\/history\/(\d+)$/);
     if (historyMatch && method === "GET") {
       const row = state.history.find((item) => item.id === historyMatch[1]);
