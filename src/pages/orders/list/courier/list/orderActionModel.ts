@@ -47,6 +47,8 @@ export type ActionOrder = {
     expense_proof_conditions?: string[] | null;
     extra_cost_requires_approval?: boolean | null;
     extra_cost_enabled?: boolean | null;
+    /** `true` — xarajatni Pochta qoplaydi (ega 2026-12-24): market tasdig'i so'ralmaydi. */
+    extra_cost_paid_by_post?: boolean | null;
   } | null;
   customer?: { name?: string | null; phone_number?: string | null } | null;
   district?: { name?: string | null } | null;
@@ -76,6 +78,10 @@ export type ActionOrder = {
    */
   external_id?: string | null;
 };
+
+/** Xarajat market tasdig'idan o'tadimi. Pochta qoplasa — yo'q (market puli ketmaydi). Maydon kelmasa — ha. */
+export const isExtraCostApprovalRequired = (market: ActionOrder["market"]): boolean =>
+  market?.extra_cost_paid_by_post !== true && market?.extra_cost_requires_approval !== false;
 
 /** Faqat raqamlar (pul maydoni qiymati) → son; bo'sh — 0. */
 export const toAmount = (digits: string) => Number(digits) || 0;

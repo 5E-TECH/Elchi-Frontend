@@ -738,6 +738,7 @@ const Orders = () => {
         expense_proof_conditions: selectedActionOrder.market?.expense_proof_conditions ?? null,
         extra_cost_requires_approval: selectedActionOrder.market?.extra_cost_requires_approval ?? null,
         extra_cost_enabled: selectedActionOrder.market?.extra_cost_enabled ?? null,
+        extra_cost_paid_by_post: selectedActionOrder.market?.extra_cost_paid_by_post ?? null,
       },
       customer: {
         name: selectedActionOrder.customer?.name ?? "—",

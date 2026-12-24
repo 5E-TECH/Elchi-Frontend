@@ -480,6 +480,7 @@ export const useUser = () => {
       id: string;
       extra_cost_enabled?: boolean;
       extra_cost_requires_approval?: boolean;
+      extra_cost_paid_by_post?: boolean;
     }) =>
       api
         .patch(API_ENDPOINTS.MARKETS.EXTRA_COST(id), policy)

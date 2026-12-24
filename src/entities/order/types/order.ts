@@ -260,6 +260,8 @@ export interface OrderListItem {
         extra_cost_requires_approval?: boolean | null;
         /** `false` — market qo'shimcha xarajatni yopgan: sotish/bekor oynalarida maydon yo'q (QoYyRl6S). */
         extra_cost_enabled?: boolean | null;
+        /** `true` — qo'shimcha xarajatni Pochta qoplaydi, market tasdig'i so'ralmaydi. */
+        extra_cost_paid_by_post?: boolean | null;
     };
     branch?: {
         id: string;

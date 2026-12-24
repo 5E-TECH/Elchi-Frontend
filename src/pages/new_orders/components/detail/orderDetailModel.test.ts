@@ -71,6 +71,7 @@ describe("buildActionOrder — sotish/bekor qilish oynalari uchun", () => {
       expense_proof_conditions: null,
       extra_cost_requires_approval: null,
       extra_cost_enabled: null,
+      extra_cost_paid_by_post: null,
     });
     expect(action?.items[0]).toMatchObject({ id: "124", product_id: null, product: { id: null, name: "tv" } });
     expect(action?.product_quantity).toBe(2);
