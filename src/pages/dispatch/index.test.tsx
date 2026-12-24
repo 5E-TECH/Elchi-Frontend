@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   assign: vi.fn(),
   fetchScanDetail: vi.fn(),
   feedback: vi.fn(() => Promise.resolve()),
+  branchDetail: vi.fn(),
 }));
 
 vi.mock("../../entities/user/api/userApi", () => ({
@@ -26,6 +27,12 @@ vi.mock("../../entities/user/api/userApi", () => ({
 // 2-xil tashqi yetkazuvchilar (`GET integrations/dispatch-carriers` — superadmin, admin, menejer, registrator) — `enabled` bilan.
 vi.mock("../../entities/integrations/dispatch", () => ({
   useDispatchCarrierLinks: (enabled: boolean) => ({ data: enabled ? mocks.carrierLinks() : undefined }),
+}));
+
+// SA/admin: tanlangan buyurtmalar filiali nomi (`GET branches/:id`) — kuryer oynasi sarlavhasi uchun.
+vi.mock("../../entities/branch", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../entities/branch")>()),
+  useBranchDetail: (id?: string) => ({ data: id ? mocks.branchDetail(id) : undefined }),
 }));
 
 vi.mock("../../entities/order/api/orderApi", () => ({
@@ -242,6 +249,58 @@ describe("DispatchPage — kuryerlar ro'yxati", () => {
     expect(within(dialog).getByText("Avtomatik jo'natiladi")).toBeInTheDocument();
     await user.click(within(dialog).getByRole("radio", { name: /FCargo \(LDG\) kuryeri/ }));
     expect(within(dialog).getByText("1 ta posilka «FCargo (LDG)» API'siga yuboriladi")).toBeInTheDocument();
+  });
+
+  // Staging 2026-12-24: SA ro'yxatida 64 ta begona filial kuryeri chiqardi, tanlansa backend 400 berardi.
+  it("superadmin: faqat tanlangan buyurtmalar filiali kuryerlari (`branch_id`), oynada filial nomi; bitta kuryerda ham oyna", async () => {
+    mocks.assign.mockReset();
+    mocks.branchDetail.mockImplementation((id: string) => (id === "14" ? { id: "14", name: "Urgut filiali" } : undefined));
+    addToDispatchBasket(SA_SCOPE, { ...BASKET_ORDER, branchId: "14" });
+    const user = userEvent.setup();
+    renderWithProviders(<DispatchPage />, { preloadedState: superadmin });
+
+    expect(lastCourierQuery()[0]).toEqual({ page: 1, limit: 10_000, status: "active", branch_id: "14" });
+    expect(mocks.branchDetail).toHaveBeenCalledWith("14");
+
+    await user.click(await screen.findByRole("button", { name: "Kuryerga biriktirish — 1 ta" }));
+    const dialog = await screen.findByRole("dialog", { name: "Kuryerni tanlang" });
+    expect(dialog).toHaveTextContent("Urgut filialining faol kuryerlari · 1 ta");
+    expect(within(dialog).getByRole("radio", { name: /HQ kuryer/ })).toBeInTheDocument();
+    expect(mocks.assign).not.toHaveBeenCalled();
+  });
+
+  it("superadmin: turli filial buyurtmalari — ogohlantirish, biriktirish o'chiq; bittasini olib tashlasa — o'sha filial kuryerlari", async () => {
+    mocks.branchDetail.mockReturnValue(undefined);
+    addToDispatchBasket(SA_SCOPE, { ...BASKET_ORDER, branchId: "14" });
+    addToDispatchBasket(SA_SCOPE, { ...BASKET_ORDER, id: "10317", token: "tok-10317", branchId: "9" });
+    const user = userEvent.setup();
+    renderWithProviders(<DispatchPage />, { preloadedState: superadmin });
+
+    expect(await screen.findByText("Buyurtmalar turli filiallarda")).toBeInTheDocument();
+    expect(screen.getByText(/tanlanganlar 2 ta filialda/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Kuryerga biriktirish — 2 ta" })).toBeDisabled();
+    expect(lastCourierQuery()[0]).not.toHaveProperty("branch_id");
+
+    await user.click(screen.getByRole("checkbox", { name: "№EL-110317 ni tanlash" }));
+    expect(screen.queryByText("Buyurtmalar turli filiallarda")).not.toBeInTheDocument();
+    expect(lastCourierQuery()[0]).toEqual({ page: 1, limit: 10_000, status: "active", branch_id: "14" });
+    expect(screen.getByRole("button", { name: "Kuryerga biriktirish — 1 ta" })).toBeEnabled();
+  });
+
+  it("menejer: buyurtma filiali `branch_id` sifatida yuborilmaydi (server o'z filialiga cheklaydi), bitta kuryer — oynasiz", async () => {
+    mocks.assign.mockReset();
+    mocks.assign.mockResolvedValue({});
+    const scope = { userId: "198", branchId: "15" };
+    addToDispatchBasket(scope, { ...BASKET_ORDER, branchId: "15" });
+    const user = userEvent.setup();
+    renderWithProviders(<DispatchPage />, {
+      preloadedState: stateFor("manager", { id: "198", role: "manager", branch: { id: "15", type: "REGIONAL", name: "Urgut filiali" } }),
+    });
+
+    expect(lastCourierQuery()[0]).not.toHaveProperty("branch_id");
+    await user.click(await screen.findByRole("button", { name: "Kuryerga biriktirish — 1 ta" }));
+    await waitFor(() => expect(mocks.assign).toHaveBeenCalledWith({ courier_id: "263", order_ids: ["10316"] }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("superadmin: holat o'zgarib qayta chizilganda ham so'rov faqat faol kuryerlar uchun", async () => {

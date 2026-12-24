@@ -72,6 +72,10 @@
     "emptyBranch": "Only active couriers of the {{branch}} branch are listed.",
     "emptyUsers": "To add a courier, open the <usersLink>Users</usersLink> section."
   },
+  "branchScope": {
+    "mixedTitle": "Orders are in different branches",
+    "mixedText": "A courier can take orders from only one branch at a time — the selected orders are in {{count}} branches. Keep one branch's orders and unselect the rest."
+  },
   "assign": {
     "successTitle": "Success",
     "success_one": "{{count}} order assigned to {{courier}}",

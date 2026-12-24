@@ -4,6 +4,7 @@ import {
   extractCouriers,
   filterCouriers,
   getBranchStem,
+  getDispatchBranchScope,
   describeStaleDispatchOrders,
   getDispatchErrorMessage,
   getDispatchStats,
@@ -58,8 +59,30 @@ describe("dispatchModel", () => {
       deliveryKind: "home",
       createdAt: "2026-10-06T14:05:00.000Z",
       status: "received",
+      branchId: null,
     });
     expect(normalizeDispatchOrder({ data: { status: "new" } }, "tok-2")).toBeNull();
+  });
+
+  it("buyurtma filiali — backend kabi `holder_branch_id ?? branch_id` (staging 2026-12-24)", () => {
+    const branchOf = (data: Record<string, unknown>) => normalizeDispatchOrder({ data: { id: 1, ...data } }, "t")?.branchId;
+
+    expect(branchOf({ holder_branch_id: 9, branch_id: 14 })).toBe("9");
+    expect(branchOf({ holder_branch_id: null, branch_id: 14 })).toBe("14");
+    expect(branchOf({ holder_branch: { id: "7" }, branch: { id: "14" } })).toBe("7");
+    expect(branchOf({ branch: { id: 14 } })).toBe("14");
+    expect(branchOf({})).toBeNull();
+  });
+
+  it("tanlangan buyurtmalar filiali: bitta, aralash, noma'lum (eski savat yozuvi), bo'sh", () => {
+    expect(getDispatchBranchScope([])).toEqual({ kind: "none" });
+    expect(getDispatchBranchScope([{ branchId: "14" }, { branchId: "14" }])).toEqual({ kind: "single", branchId: "14" });
+    expect(getDispatchBranchScope([{ branchId: "14" }, { branchId: "9" }, { branchId: null }])).toEqual({
+      kind: "mixed",
+      branchIds: ["14", "9"],
+    });
+    expect(getDispatchBranchScope([{ branchId: "14" }, {}])).toEqual({ kind: "unknown" });
+    expect(getDispatchBranchScope([{ branchId: null }])).toEqual({ kind: "unknown" });
   });
 
   it("yetkazish turi xom qiymatdan (tarjima matnidan emas)", () => {

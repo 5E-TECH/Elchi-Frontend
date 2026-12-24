@@ -17,6 +17,7 @@ import { useScanTarget, type ScanSource, type ScanTargetListItem } from "../../s
 import { formatMoneyLocalized, formatNumberLocalized } from "../../shared/lib/formatMoney";
 import { useOrders } from "../../entities/order/api/orderApi";
 import { useUser } from "../../entities/user/api/userApi";
+import { useBranchDetail } from "../../entities/branch";
 import type { RootState } from "../../app/config/store";
 import { canViewUsers } from "../../app/lib/access";
 import { useDispatchCarrierLinks } from "../../entities/integrations/dispatch";
@@ -32,6 +33,7 @@ import {
   describeStaleDispatchOrders,
   extractCouriers,
   getBranchStem,
+  getDispatchBranchScope,
   getDispatchErrorMessage,
   getDispatchStats,
   getDispatchStatusRejection,
@@ -68,7 +70,9 @@ const REJECTED_LIMIT = 10;
  *
  * Menejer/registrator uchun region_id YUBORILMAYDI: GET /couriers so'rovchining filialiga o'zi cheklaydi (filial
  * kuryerlari bo'yicha, sahifalashdan oldin). Avvalgi viloyat filtri HQ registratorida ro'yxatni butunlay bo'sh
- * qoldirardi — HQ ning viloyati yo'q (region_id NULL). SA/admin — barcha filiallarning faol kuryerlari.
+ * qoldirardi — HQ ning viloyati yo'q (region_id NULL). SA/admin — tanlangan buyurtmalar filialining faol kuryerlari
+ * (`branch_id`, staging 2026-12-24: ilgari barcha filiallarniki chiqardi — 64 ta begona kuryer, tanlansa backend 400
+ * berardi). Buyurtma tanlanmagan yoki filiali noma'lum (eski savat yozuvi) — avvalgidek barchasi.
  */
 /** «Kuryerni tanlang» — to'liq ro'yxat (ilgari `limit: 100`: SA/admin'da 101-kuryer qidiruvda ham yo'q edi). */
 const COURIER_PARAMS = { page: 1, limit: FULL_LIST_LIMIT, status: "active" } as const;
@@ -123,14 +127,40 @@ const DispatchPage = () => {
   const showUsersLink = useSelector(canViewUsers);
   const isBranchScopedRole = role === "manager" || role === "registrator";
   const branchFullName = isBranchScopedRole ? readBranchName(user) : null;
-  const branchName = getBranchStem(branchFullName);
+
+  const basket = useDispatchBasket(useDispatchBasketScope());
+  const { items: basketItems, orders: pendingOrders, selectedIds: selectedOrderIds } = basket;
+  const { add: addToBasket, remove: removeFromBasket, setSelected: setBasketSelected, has: isInBasket } = basket;
+  const selectedOrders = useMemo(
+    () => pendingOrders.filter((order) => selectedOrderIds.has(order.id)),
+    [pendingOrders, selectedOrderIds],
+  );
+
+  /**
+   * SA/admin: kuryer tanlovi — tanlangan buyurtmalar filiali (backend `assignOrdersToCourier` qoidasi: kuryer AYNAN
+   * o'sha filialning COURIER a'zosi; HQ'dagi buyurtma — HQ kuryerlari). Menejer/registrator — server o'z filialiga
+   * o'zi cheklaydi (`branch_id` e'tiborsiz). Aralash filial — ogohlantirish, biriktirish o'chiq (server ham 400).
+   */
+  const branchScope = useMemo(
+    () => (isBranchScopedRole ? ({ kind: "none" } as const) : getDispatchBranchScope(selectedOrders)),
+    [isBranchScopedRole, selectedOrders],
+  );
+  const scopeBranchId = branchScope.kind === "single" ? branchScope.branchId : undefined;
+  const isMixedBranches = branchScope.kind === "mixed";
+  const courierParams = useMemo(
+    () => (scopeBranchId ? { ...COURIER_PARAMS, branch_id: scopeBranchId } : COURIER_PARAMS),
+    [scopeBranchId],
+  );
+  const scopeBranchQuery = useBranchDetail(scopeBranchId, { silentError: true });
+  const scopeBranchName = scopeBranchId ? scopeBranchQuery.data?.name?.trim() || null : null;
+  const branchName = getBranchStem(isBranchScopedRole ? branchFullName : scopeBranchName);
 
   const {
     data: couriersResponse,
     isLoading: isCouriersLoading,
     isError: isCouriersError,
     refetch: refetchCouriers,
-  } = useGetCouriers(COURIER_PARAMS, true);
+  } = useGetCouriers(courierParams, true);
 
   const couriers = useMemo(() => extractCouriers(couriersResponse), [couriersResponse]);
   /**
@@ -140,9 +170,6 @@ const DispatchPage = () => {
    */
   const carrierLinks = useDispatchCarrierLinks(CARRIER_LINK_ROLES.has(String(role ?? ""))).data;
 
-  const basket = useDispatchBasket(useDispatchBasketScope());
-  const { items: basketItems, orders: pendingOrders, selectedIds: selectedOrderIds } = basket;
-  const { add: addToBasket, remove: removeFromBasket, setSelected: setBasketSelected, has: isInBasket } = basket;
   const [scanNotice, setScanNotice] = useState<ScanNotice | null>(null);
   const [rejectedScans, setRejectedScans] = useState<RejectedScan[]>([]);
   const [activeLookupCount, setActiveLookupCount] = useState(0);
@@ -183,10 +210,6 @@ const DispatchPage = () => {
     );
   }, []);
 
-  const selectedOrders = useMemo(
-    () => pendingOrders.filter((order) => selectedOrderIds.has(order.id)),
-    [pendingOrders, selectedOrderIds],
-  );
   const stats = useMemo(() => getDispatchStats(pendingOrders, selectedOrderIds), [pendingOrders, selectedOrderIds]);
 
   const handleScanValue = useCallback(
@@ -406,9 +429,13 @@ const DispatchPage = () => {
     }
   };
 
+  // Menejer/registrator: filialda bitta faol kuryer — tanlash oynasi ochilmaydi, buyurtmalar darhol unga biriktiriladi.
+  // SA/admin uchun oyna doim (filial buyurtmalarga qarab o'zgaradi — kimga ketayotgani ko'rinib tursin).
+  const assignsWithoutDialog = isBranchScopedRole && couriers.length === 1;
+
   const handleAssignCourier = () => {
-    // Filialda bitta faol kuryer — tanlash oynasi ochilmaydi, buyurtmalar darhol unga biriktiriladi.
-    if (couriers.length === 1) {
+    if (isMixedBranches) return;
+    if (assignsWithoutDialog) {
       void handleComplete(couriers[0]);
       return;
     }
@@ -420,7 +447,12 @@ const DispatchPage = () => {
 
   const noCouriers = !isCouriersLoading && !isCouriersError && couriers.length === 0;
   const assignDisabled =
-    selectedOrders.length === 0 || isLookingUpOrder || isCouriersLoading || isCouriersError || couriers.length === 0;
+    selectedOrders.length === 0 ||
+    isMixedBranches ||
+    isLookingUpOrder ||
+    isCouriersLoading ||
+    isCouriersError ||
+    couriers.length === 0;
   const assignLabel = t("page.assign", { count: selectedOrders.length });
   const hasOrders = pendingOrders.length > 0;
   const allSelected = hasOrders && selectedOrders.length === pendingOrders.length;
@@ -436,7 +468,7 @@ const DispatchPage = () => {
       disabled={assignDisabled}
       loading={assignCourier.isPending}
       loadingText={t("page.assigning")}
-      aria-haspopup={couriers.length > 1 ? "dialog" : undefined}
+      aria-haspopup={assignsWithoutDialog || couriers.length === 0 ? undefined : "dialog"}
       aria-label={isPhone && !assignCourier.isPending ? assignLabel : undefined}
       onClick={handleAssignCourier}
       className={isPhone ? "min-w-0 flex-1" : undefined}
@@ -554,7 +586,13 @@ const DispatchPage = () => {
         )}
       </Card>
 
-      {noCouriers ? (
+      {branchScope.kind === "mixed" ? (
+        <DispatchAlert tone="warning" title={t("branchScope.mixedTitle")}>
+          {t("branchScope.mixedText", { count: branchScope.branchIds.length })}
+        </DispatchAlert>
+      ) : null}
+
+      {noCouriers && !isMixedBranches ? (
         <DispatchAlert tone="warning" title={t("couriers.emptyTitle")}>
           {branchName || showUsersLink ? (
             <>

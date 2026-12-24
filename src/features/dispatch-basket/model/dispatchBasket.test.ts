@@ -86,6 +86,24 @@ describe("dispatchBasket", () => {
     expect(stored()?.items.map((item) => item.order.id)).toEqual(["3"]);
   });
 
+  it("filial saqlanadi; filialsiz eski yozuv — `branchId: null` (SA kuryer tanlovi cheklanmaydi)", () => {
+    const now = Date.now();
+    window.localStorage.setItem(
+      dispatchBasketStorageKey(SCOPE),
+      JSON.stringify({
+        items: [
+          { order: { ...order("1"), branchId: "14" }, selected: true, addedAt: now },
+          { order: order("2"), selected: true, addedAt: now },
+        ],
+      }),
+    );
+
+    expect(readDispatchBasket(SCOPE).map((item) => [item.order.id, item.order.branchId])).toEqual([
+      ["1", "14"],
+      ["2", null],
+    ]);
+  });
+
   it("JSON emas — bo'sh savat, xato chiqmaydi", () => {
     window.localStorage.setItem(dispatchBasketStorageKey(SCOPE), "{buzilgan");
     expect(readDispatchBasket(SCOPE)).toEqual([]);

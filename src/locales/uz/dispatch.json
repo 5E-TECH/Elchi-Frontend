@@ -69,6 +69,10 @@
     "emptyBranch": "Ro'yxatda faqat {{branch}} filialining faol kuryerlari ko'rinadi.",
     "emptyUsers": "Kuryer qo'shish uchun <usersLink>Foydalanuvchilar</usersLink> bo'limiga o'ting."
   },
+  "branchScope": {
+    "mixedTitle": "Buyurtmalar turli filiallarda",
+    "mixedText": "Kuryerga bir martada faqat bitta filial buyurtmalarini berish mumkin — tanlanganlar {{count}} ta filialda. Bitta filialnikini qoldirib, qolganlarini belgidan chiqaring."
+  },
   "assign": {
     "successTitle": "Muvaffaqiyatli",
     "success": "{{count}} ta buyurtma {{courier}}ga biriktirildi",

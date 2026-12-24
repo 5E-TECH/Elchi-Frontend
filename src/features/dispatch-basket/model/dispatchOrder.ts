@@ -25,6 +25,12 @@ export type DispatchOrder = {
   /** Xom sana (ISO) — `formatDateTimeLocalized` uchun. */
   createdAt: string | null;
   status: string | null;
+  /**
+   * Buyurtma turgan filial — backend kuryer doirasi bilan AYNAN bir xil: `holder_branch_id ?? branch_id`
+   * (logistics `assignOrdersToCourier`). SA/admin kuryer tanlovi shu filial kuryerlari bilan cheklanadi (staging
+   * 2026-12-24). Ixtiyoriy: bu maydondan oldin qurilmada saqlangan savat yozuvida yo'q — noma'lum (`null`).
+   */
+  branchId?: string | null;
 };
 
 export type DispatchDeliveryKind = "home" | "center";
@@ -78,6 +84,7 @@ export const normalizeDispatchOrder = (payload: unknown, token: string): Dispatc
     deliveryKind: readDeliveryKind(order.where_deliver ?? order.delivery_type ?? order.deliveryType),
     createdAt: text(order.createdAt ?? order.created_at ?? order.updatedAt ?? order.updated_at),
     status: text(order.status),
+    branchId: text(order.holder_branch_id ?? asRecord(order.holder_branch).id ?? order.branch_id ?? asRecord(order.branch).id),
   };
 };
 
@@ -105,6 +112,7 @@ export const sanitizeDispatchOrder = (value: unknown): DispatchOrder | null => {
     deliveryKind: source.deliveryKind === "home" || source.deliveryKind === "center" ? source.deliveryKind : null,
     createdAt: nullableText(source.createdAt),
     status: nullableText(source.status),
+    branchId: nullableText(source.branchId),
   };
 };
 
