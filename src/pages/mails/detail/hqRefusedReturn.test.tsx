@@ -659,7 +659,8 @@ describe("MailDetailPage — filial: kuryerning bekor pochtasi", () => {
     expect(screen.getByRole("checkbox", { name: "№EL-100102 ni tanlash" })).toBeInTheDocument();
   });
 
-  it("Bosh ofis qaytargan pochta: kuryer yo'q — oynasiz qabul, qolgani pochtada", async () => {
+  // Staging 2026-12-24: qisman qabul tasdiqsiz ketardi — endi qaytaradigan joy yo'q bo'lsa ham oyna so'raydi.
+  it("Bosh ofis qaytargan pochta: kuryer yo'q — tasdiq oynasi (yagona tanlov «pochtada tursin»), qolgani pochtada", async () => {
     const user = userEvent.setup();
     setup(["101", "102"]);
     mocks.receive.mockResolvedValue(result({ orderIds: ["101"], remainingOrderIds: ["102"] }));
@@ -668,13 +669,17 @@ describe("MailDetailPage — filial: kuryerning bekor pochtasi", () => {
     expect(screen.getByText("Bosh ofis qaytargan buyurtmalarning QR kodini skanerlang.")).toBeInTheDocument();
     await selectRow(user, "101");
     await user.click(screen.getByRole("button", { name: "Pochtani qabul qilish — 1 ta" }));
+    const dialog = await restDialog();
+    expect(mocks.receive).not.toHaveBeenCalled();
+    expect(within(dialog).getByText("Belgilangan 1 tasi qabul qilinadi, qolganlari shu pochtada qoladi.")).toBeInTheDocument();
+    expect(within(dialog).getAllByRole("radio")).toHaveLength(1);
+    await user.click(within(dialog).getByRole("button", { name: "Qabul qilish — 1 ta" }));
     await waitFor(() =>
       expect(mocks.receive).toHaveBeenCalledWith({
         postId: POST_ID,
         payload: { order_ids: ["101"], return_order_ids: [] },
       }),
     );
-    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("Bosh ofisga jo'natilgani (`direction: outgoing`) — faqat ko'rish: qabul yo'q, qayerdaligi aytiladi", () => {

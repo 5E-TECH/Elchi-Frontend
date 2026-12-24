@@ -492,7 +492,16 @@
       "cameraMeter": "ta tanlandi",
       "cameraListTitle": "Tanlanganlar",
       "cameraSelected": "Buyurtma tanlandi №{{id}}",
-      "cameraMissing": "Bu paketda yo'q"
+      "cameraMissing": "Bu paketda yo'q",
+      "partialConfirm": {
+        "title": "Paketni qisman qabul qilish",
+        "description": "Faqat tanlangan {{value}} ta buyurtma qabul qilinadi, paket yopiladi.",
+        "received": "{{value}} ta buyurtma qabul qilinadi",
+        "returned": "{{value}} ta buyurtma qabul qilinmadi va jo'natuvchiga qaytadi",
+        "returnedHint": "{{branch}} — yangi paketga tushadi, qayta jo'natilishi kerak",
+        "note": "Hammasini qabul qilmoqchi bo'lsangiz — «Bekor qilish», qolganlarini ham tanlang yoki skanerlang.",
+        "confirm": "Qabul qilish — {{value}} ta"
+      }
     }
   },
   "cancelled": {

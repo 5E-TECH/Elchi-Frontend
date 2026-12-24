@@ -34,10 +34,14 @@ export type RestChoice = "later" | "missing" | "stay" | "return";
 /** Bekor pochtada qabul qilinmagani kimga qaytadi: jo'natgan kuryer yoki filial (nomi noma'lum bo'lishi mumkin). */
 export type RestReturnTarget = { to: "courier" | "branch"; name: string | null };
 
-/** Tanlov oynasi: qabul qilinadiganlar va sahifada ko'rinib turgan belgilanmaganlar. */
+/**
+ * Tanlov oynasi: qabul qilinadiganlar va sahifada ko'rinib turgan belgilanmaganlar. `refusedStay` — bekor pochta,
+ * qaytaradigan joy noma'lum (Bosh ofis qaytargan pochta, pochta ma'lumoti kelmagan): yagona tanlov — pochtada tursin.
+ */
 export type ReceiveRest = { receivedIds: string[]; restIds: string[] } & (
   | { kind: "post" }
   | { kind: "refused"; target: RestReturnTarget }
+  | { kind: "refusedStay" }
 );
 
 type Mutation<Payload, Result> = { mutateAsync: (input: { postId: string; payload: Payload }) => Promise<Result> };
@@ -304,8 +308,14 @@ export const useReceiveFlow = ({
       else void submitOnce(() => submitPost(receivedIds, [], 0)).catch(reportError);
       return;
     }
-    if (returnTarget && restIds.length > 0) {
-      setRest({ kind: "refused", receivedIds, restIds, target: returnTarget });
+    // Staging 2026-12-24: belgilanmagani bor — oyna har doim (qaytaradigan joy noma'lum bo'lsa ham, ilgari bu holatda
+    // qolgani oynasiz pochtada qolardi). Hammasi belgilangan — darhol, hech narsa qaytmaydi.
+    if (restIds.length > 0) {
+      setRest(
+        returnTarget
+          ? { kind: "refused", receivedIds, restIds, target: returnTarget }
+          : { kind: "refusedStay", receivedIds, restIds },
+      );
       return;
     }
     void submitOnce(() => submitRefused(receivedIds, [])).catch(reportError);
@@ -324,7 +334,7 @@ export const useReceiveFlow = ({
       const { receivedIds, restIds } = rest;
       await submitOnce(async () => {
         try {
-          if (rest.kind === "refused") await submitRefused(receivedIds, choice === "return" ? restIds : []);
+          if (rest.kind !== "post") await submitRefused(receivedIds, choice === "return" ? restIds : []);
           else await submitPost(receivedIds, choice === "missing" ? restIds : [], choice === "missing" ? 0 : restIds.length);
         } catch (error) {
           reportError(error);
