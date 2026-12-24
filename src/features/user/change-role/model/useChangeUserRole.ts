@@ -28,6 +28,7 @@ export const useChangeUserRole = () => {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: [USER_QUERY_ROOT], refetchType: "active" }),
       queryClient.invalidateQueries({ queryKey: queryKeys.users.all }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.tariffLimits.all }),
     ]);
 
   return useMutation({

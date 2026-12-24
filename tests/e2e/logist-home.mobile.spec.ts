@@ -20,7 +20,8 @@ test("⭐ 390: kartalar, pastki menyu, nishonlar ≥ 44 px, oqish yo'q", async (
   await expect(page.getByRole("button", { name: "Qidiruvni ochish" })).toHaveCount(1);
 
   await expect(page.getByRole("table")).toHaveCount(0);
-  await expect(page.getByText("67,4% sotildi · 18 / 22 kuryer")).toBeVisible();
+  // 2026-12-24 «Davrda nima bo'ldi»: 58 ÷ (58 sotilgan + 9 bekor) — jarayondagilar ulushni kamaytirmaydi.
+  await expect(page.getByText("86,6% sotildi · 18 / 22 kuryer")).toBeVisible();
   expect(tooSmall(await tapTargets(page))).toEqual([]);
   await expectNoHorizontalOverflow(page);
   expect(mock.leaked).toEqual([]);

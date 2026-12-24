@@ -151,11 +151,12 @@ describe("LogistDashboardPage — o'z viloyatlari (LG-1)", () => {
     const card = section("Viloyatlar muvaffaqiyati");
     const meters = within(card).getAllByRole("meter").map((meter) => meter.getAttribute("aria-label"));
     expect(meters).toEqual(["Samarqand muvaffaqiyati", "Qashqadaryo muvaffaqiyati", "Navoiy muvaffaqiyati"]);
-    expect(within(card).getByText("67,4%")).toBeInTheDocument();
-    expect(within(card).getByText("58 / 86")).toBeInTheDocument();
+    // (2026-12-24) sotilgan ÷ (sotilgan + bekor): 58 / (58 + 9) = 86,6%.
+    expect(within(card).getByText("86,6%")).toBeInTheDocument();
+    expect(within(card).getByText("58 / 67")).toBeInTheDocument();
     expect(within(card).getByText("Eng past muvaffaqiyat")).toBeInTheDocument();
     expect(within(card).getByText("Eng yuqori muvaffaqiyat")).toBeInTheDocument();
-    expect(within(card).getByText(/^80(,0)?% · 4 \/ 5 ta$/)).toBeInTheDocument();
+    expect(within(card).getByText(/^100% · 4 \/ 4 ta$/)).toBeInTheDocument();
   });
 
   it("«Viloyatlarim» jadvali — buyurtmalar bo'yicha, «Jami» qatori; nom va «›» — viloyat tafsiloti (LG-3)", async () => {
@@ -324,7 +325,7 @@ describe("LogistDashboardPage — telefon (390)", () => {
       expect.stringContaining("Qashqadaryo12 ta"),
       expect.stringContaining("Navoiy5 ta"),
     ]);
-    expect(within(card).getByText("67,4% sotildi · 18 / 22 kuryer")).toBeInTheDocument();
+    expect(within(card).getByText("86,6% sotildi · 18 / 22 kuryer")).toBeInTheDocument();
     expect(within(card).queryByText(/Jami ·/)).not.toBeInTheDocument();
     // LG-3: butun karta — viloyat tafsiloti havolasi.
     expect(items[0].querySelector("a")).toHaveAttribute("href", "/regions?region=1&period=today");

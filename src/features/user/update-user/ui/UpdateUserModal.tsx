@@ -8,6 +8,8 @@ import { Building2, Eye, EyeOff, Pencil, UserX } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { formatMoneyLocalized } from "../../../../shared/lib/formatMoney";
 import { user as userQueryKey, useUser } from "../../../../entities/user/api/userApi";
+import { useTariffLimits } from "../../../../entities/user/api/tariffLimits";
+import { findTariffIssue } from "../../../../entities/user/lib/tariffLimits";
 import { useSetMarketWarehouseOrder } from "../../../../entities/warehouse";
 import type { ChangeableUserRole, UpdateUserRequest, User as UserType } from "../../../../entities/user/types/user";
 import { unwrapUserResponse } from "../../../../entities/user/lib/normalizeUser";
@@ -39,6 +41,7 @@ import {
 } from "../../../../shared/ui/primitives";
 import { formatDay, normalizeISODay } from "../../../../shared/ui/primitives/date/calendarMath";
 import { applyBackendFieldErrors } from "../../lib/backendFieldErrors";
+import { tariffIssueText, tariffLimitHint } from "../../lib/tariffLimitText";
 import {
   fromSalaryPayerOption,
   hiredAtBounds,
@@ -362,6 +365,16 @@ export const UpdateUserModal = memo(({
     role === "manager" &&
     effectiveRole === "manager" &&
     (authRole === "admin" || authRole === "superadmin");
+  // Tarif chegarasi (ega 2026-12-24): zararli tarif yuborilmaydi; marketda Pochta qoplayotgan summa ham ko'rinadi.
+  const tariffTarget = isMarket ? "market" : isCourier || canEditManagerFinancial ? "seller" : null;
+  const { data: tariffLimits } = useTariffLimits({
+    marketId: isMarket && userId ? String(userId) : undefined,
+    enabled:
+      Boolean(userId) &&
+      !isOwnProfile &&
+      tariffTarget !== null &&
+      (authRole === "admin" || authRole === "superadmin"),
+  });
 
   useEffect(() => {
     if (!userData) return;
@@ -484,6 +497,18 @@ export const UpdateUserModal = memo(({
       }
       if (!values.tariff_center.trim()) {
         fail("tariff_center", t("v2.edit.marketCenterPriceRequired"));
+      }
+    }
+
+    if (tariffTarget) {
+      for (const [name, mode] of [
+        ["tariff_home", "home"],
+        ["tariff_center", "center"],
+      ] as const) {
+        if (!values[name].trim()) continue;
+        const current = Number(userData?.[name] ?? 0);
+        const issue = findTariffIssue(tariffLimits, tariffTarget, mode, parseAmount(values[name]), current);
+        if (issue) fail(name, tariffIssueText(t, language, issue));
       }
     }
 
@@ -823,7 +848,16 @@ export const UpdateUserModal = memo(({
       control={control}
       name={name}
       render={({ field, fieldState }) => (
-        <Field label={label} required={required} error={fieldState.error?.message}>
+        <Field
+          label={label}
+          required={required}
+          hint={
+            tariffTarget && name !== "salary"
+              ? tariffLimitHint(t, language, tariffLimits, tariffTarget, name === "tariff_home" ? "home" : "center")
+              : undefined
+          }
+          error={fieldState.error?.message}
+        >
           <TextInput
             mode="money"
             name={field.name}

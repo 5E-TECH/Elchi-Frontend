@@ -30,13 +30,15 @@ export const extractBackendFieldErrors = (error: unknown): BackendFieldMap => {
           errors?: BackendFieldMap;
           data?: {
             errors?: BackendFieldMap;
+            /** Gateway `errors` ni o'tkazmaydi: maydon matnlari `data.details` da (tarif chegarasi). */
+            details?: BackendFieldMap;
           };
         };
       };
     }
   ).response?.data;
 
-  return responseData?.errors ?? responseData?.data?.errors ?? {};
+  return responseData?.errors ?? responseData?.data?.errors ?? responseData?.data?.details ?? {};
 };
 
 export const applyBackendFieldErrors = <TFieldValues extends FieldValues>(

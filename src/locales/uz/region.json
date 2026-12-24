@@ -62,12 +62,13 @@
       "show": "Ko'rsatish",
       "hide": "Yashirish",
       "showLess": "Kamroq ko'rsatish",
-      "soldOfAccepted": "Sotilgan / qabul qilingan",
+      "soldOfAccepted": "Sotilgan / (sotilgan + bekor)",
       "statusAria": "Jami {{total}} ta: sotilgan {{sold}}, jarayonda {{pending}}, bekor qilingan {{cancelled}}",
       "statusListAria": "Holatlar bo'yicha taqsimot",
       "statusShortAria": "{{sold}} sotilgan, {{pending}} jarayonda, {{cancelled}} bekor",
       "pendingNote": "Jarayonda = yo'lda, kutilmoqda va filialda turgan buyurtmalar",
-      "noDistricts": "Tumanlar ma'lumoti topilmadi"
+      "noDistricts": "Tumanlar ma'lumoti topilmadi",
+      "periodNote": "Sotilgan va bekor — shu davrda sodir bo'lganlar (oldin qabul qilinganlari ham). Jarayonda — shu davrda qabul qilinib hali yetkazilmaganlar."
     },
     "status": {
       "sold": "Sotilgan",
@@ -170,7 +171,7 @@
     },
     "success": {
       "title": "Viloyatlar muvaffaqiyati",
-      "subtitle": "Sotilgan / qabul qilingan · eng pastdan boshlab",
+      "subtitle": "Sotilgan / (sotilgan + bekor) · eng pastdan boshlab",
       "aria": "Viloyatlar muvaffaqiyati, eng pastdan",
       "rowAria": "{{name}}: muvaffaqiyat",
       "empty": "Bu davrda buyurtma yo'q",
@@ -220,14 +221,14 @@
       "districtsShort": "Tumanlar",
       "gauge": {
         "title": "Muvaffaqiyat darajasi",
-        "subtitle": "Sotilgan / qabul qilingan · kompaniyaga nisbatan",
+        "subtitle": "Sotilgan / (sotilgan + bekor) · kompaniyaga nisbatan",
         "marker": "Kompaniya bo'yicha · {{rate}}",
         "aria": "{{name}} muvaffaqiyat darajasi {{rate}}, kompaniya bo'yicha {{company}}. Sotilgan {{sold}} ta, bekor qilingan {{cancelled}} ta"
       },
       "status": {
-        "title": "Buyurtmalar holati",
-        "subtitle": "{{period}} qabul qilinganlar · {{count}} ta",
-        "center": "Jami qabul qilingan"
+        "title": "Davr natijasi",
+        "subtitle": "{{period}} · qabul qilingan {{count}} ta",
+        "center": "Jami"
       },
       "districts": {
         "title": "Tumanlar",

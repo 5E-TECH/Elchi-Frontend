@@ -500,7 +500,16 @@
       "cameraMeter": "selected",
       "cameraListTitle": "Selected",
       "cameraSelected": "Order selected №{{id}}",
-      "cameraMissing": "Not in this package"
+      "cameraMissing": "Not in this package",
+      "partialConfirm": {
+        "title": "Receive part of the batch",
+        "description": "Only the {{value}} selected orders will be received, and the batch will be closed.",
+        "received": "{{value}} orders will be received",
+        "returned": "{{value}} orders were not received and will return to the sender",
+        "returnedHint": "{{branch}} — they go into a new batch and must be sent again",
+        "note": "To receive everything, press “Cancel” and select or scan the rest.",
+        "confirm": "Receive — {{value}}"
+      }
     }
   },
   "cancelled": {

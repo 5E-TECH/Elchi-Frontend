@@ -62,12 +62,13 @@
       "show": "Show",
       "hide": "Hide",
       "showLess": "Show less",
-      "soldOfAccepted": "Sold / accepted",
+      "soldOfAccepted": "Sold / (sold + cancelled)",
       "statusAria": "Total {{total}}: sold {{sold}}, in progress {{pending}}, cancelled {{cancelled}}",
       "statusListAria": "Breakdown by status",
       "statusShortAria": "{{sold}} sold, {{pending}} in progress, {{cancelled}} cancelled",
       "pendingNote": "In progress = on the way, pending and held at a branch",
-      "noDistricts": "No district data found"
+      "noDistricts": "No district data found",
+      "periodNote": "Sold and cancelled — what happened in this period (including orders accepted earlier). In progress — accepted in this period and not yet delivered."
     },
     "status": {
       "sold": "Sold",
@@ -170,7 +171,7 @@
     },
     "success": {
       "title": "Regions success",
-      "subtitle": "Sold / accepted · lowest first",
+      "subtitle": "Sold / (sold + cancelled) · lowest first",
       "aria": "Regions success, lowest first",
       "rowAria": "{{name}}: success",
       "empty": "No orders in this period",
@@ -220,14 +221,14 @@
       "districtsShort": "Districts",
       "gauge": {
         "title": "Success rate",
-        "subtitle": "Sold / accepted · vs company",
+        "subtitle": "Sold / (sold + cancelled) · vs company",
         "marker": "Company-wide · {{rate}}",
         "aria": "{{name}} success rate {{rate}}, company-wide {{company}}. Sold {{sold}}, cancelled {{cancelled}}"
       },
       "status": {
-        "title": "Order status",
-        "subtitle": "{{period}}: accepted · {{count}}",
-        "center": "Total accepted"
+        "title": "Period result",
+        "subtitle": "{{period}} · {{count}} accepted",
+        "center": "Total"
       },
       "districts": {
         "title": "Districts",

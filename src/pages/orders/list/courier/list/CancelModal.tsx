@@ -30,6 +30,7 @@ import {
 import { ExtraCostUnavailableNote, OrderCustomerSummary, ProofField } from "./OrderActionParts";
 import {
   getDeliveryLabelKey,
+  isExtraCostApprovalRequired,
   toAmount,
   type ActionOrder,
   type OrderActionVariant,
@@ -146,7 +147,7 @@ const CancelDialog = ({
   const reasonReady = isCancelReasonComplete(reason, comment) && !isExtraCostReasonMissingNow;
   // Tasdiqsiz marketda «market tasdig'idan o'tadi» eslatmasi yo'q — kuryer va menejer uchun bir xil (sotish
   // oynasidagidek; 2KisY7DL menejer, QoYyRl6S kuryer).
-  const approvalRequired = order.market?.extra_cost_requires_approval !== false;
+  const approvalRequired = isExtraCostApprovalRequired(order.market);
   const showExtraNotice = approvalRequired && extraCostAmount > 0;
 
   const reasonOptions: SelectOption<CancelReason>[] = CANCEL_REASONS.map((value) => ({

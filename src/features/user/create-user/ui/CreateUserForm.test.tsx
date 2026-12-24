@@ -44,6 +44,9 @@ const mocks = vi.hoisted(() => {
   };
 });
 
+// Tarif chegarasi so'rovi (ega 2026-12-24) — `tariffLimits.forms.test.tsx` da tekshiriladi.
+vi.mock("../../../../entities/user/api/tariffLimits", () => ({ useTariffLimits: () => ({ data: undefined }) }));
+
 vi.mock("react-router-dom", async () => {
   const actual = await vi.importActual<typeof import("react-router-dom")>("react-router-dom");
   return { ...actual, useNavigate: () => mocks.navigate };

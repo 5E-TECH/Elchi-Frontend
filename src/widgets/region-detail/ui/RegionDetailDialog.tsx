@@ -19,7 +19,7 @@ import {
   pendingOf,
   shareOf,
   splitCompactMoney,
-  successRateOf,
+  resolvedSuccessRate,
   useRegionDetailStats,
   type DistrictStatsItem,
   type RegionCourierStats,
@@ -226,7 +226,7 @@ const RegionDetailDialog = ({
     detail?.summary.pendingOrders ?? fallback?.pendingOrders,
   );
   const revenue = detail?.summary.totalRevenue ?? fallback?.totalRevenue ?? 0;
-  const rate = successRateOf(sold, total);
+  const rate = resolvedSuccessRate(sold, cancelled);
   const activeCouriers = detail?.summary.activeCouriers ?? fallback?.activeCouriers ?? 0;
   const couriers: RegionCourierStats[] = detail?.couriers ?? [];
   const districts: DistrictStatsItem[] = useMemo(
@@ -251,7 +251,7 @@ const RegionDetailDialog = ({
     .filter((district) => district.totalOrders >= LOWEST_MIN_ORDERS)
     .map((district) => ({
       district,
-      rate: successRateOf(district.deliveredOrders, district.totalOrders),
+      rate: resolvedSuccessRate(district.deliveredOrders, district.cancelledOrders),
     }))
     .sort((a, b) => a.rate - b.rate || b.district.totalOrders - a.district.totalOrders)[0];
   const noCourier = districts.filter((district) => district.activeCouriers <= 0);
@@ -270,7 +270,7 @@ const RegionDetailDialog = ({
 
   const maxDistrictOrders = withOrders[0]?.totalOrders ?? 0;
   const districtItem = (district: DistrictStatsItem, index: number): RankItem => {
-    const districtRate = successRateOf(district.deliveredOrders, district.totalOrders);
+    const districtRate = resolvedSuccessRate(district.deliveredOrders, district.cancelledOrders);
     const pendingCount = pendingOf(
       district.totalOrders,
       district.deliveredOrders,
@@ -310,9 +310,10 @@ const RegionDetailDialog = ({
       id: courier.id,
       name: courier.name || t("unknown"),
       value: percent(courier.successRate),
+      // Foiz bilan bir maxraj: sotilgan / (sotilgan + bekor).
       sub: t("v2.common.partOfTotal", {
         part: number(courier.deliveredOrders),
-        total: number(courier.totalOrders),
+        total: number(courier.deliveredOrders + (courier.cancelledOrders ?? 0)),
       }),
       share: courier.successRate,
       badge: courier.isPrimary
@@ -460,7 +461,7 @@ const RegionDetailDialog = ({
               </td>
               <td className="h-11 whitespace-nowrap border-b border-border px-3 py-1.5 text-right align-middle text-text">
                 {district.totalOrders > 0
-                  ? percent(successRateOf(district.deliveredOrders, district.totalOrders))
+                  ? percent(resolvedSuccessRate(district.deliveredOrders, district.cancelledOrders))
                   : "—"}
               </td>
               {showRevenue ? (
@@ -714,20 +715,22 @@ const RegionDetailDialog = ({
                   count: number(total),
                 })}
               />
+              {/* (2026-12-24, ega «Davrda nima bo'ldi») sotilgan va bekor — davrda sodir bo'lganlar, jarayonda —
+                  davrda qabul qilinib hali yakunlanmaganlar: markazda ularning yig'indisi (qabul — sarlavhada). */}
               <Donut
                 segments={statusSegments}
-                total={total}
+                total={sold + pending + cancelled}
                 layout="side"
                 centerLabel={t("v2.detail.status.center")}
                 ariaLabel={t("v2.common.statusAria", {
-                  total: number(total),
+                  total: number(sold + pending + cancelled),
                   sold: number(sold),
                   pending: number(pending),
                   cancelled: number(cancelled),
                 })}
                 legendLabel={t("v2.common.statusListAria")}
               />
-              <ChartNote>{t("v2.common.pendingNote")}</ChartNote>
+              <ChartNote>{t("v2.common.periodNote")}</ChartNote>
             </section>
           </div>
         ) : showFigures ? (

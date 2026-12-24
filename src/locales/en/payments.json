@@ -1603,6 +1603,7 @@
       "cashFull": "Cashbox amount",
       "receiveFull": "To receive",
       "giveFull": "To give",
+      "giveNegativeNote": "“To give” is negative: markets' advances and debts exceed what we owe them by {{amount}} — this adds to the net position.",
       "aria": "Net position {{net}}: cashbox amount {{cash}}, plus to receive {{receive}}, minus to give {{give}}",
       "loadError": "Could not load the cashbox position"
     },

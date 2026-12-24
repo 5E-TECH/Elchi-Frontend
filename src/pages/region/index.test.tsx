@@ -666,7 +666,8 @@ describe("Region page — logist (LG-3, region/stats/all + region/stats/:id, pul
     expect(rows).toHaveLength(5);
     expect(rows[0]).toHaveTextContent("Ilhom Saidov");
     expect(rows[0]).toHaveTextContent("Samarqand sh.");
-    expect(rows[0]).toHaveTextContent("77,8%");
+    // sotilgan ÷ (sotilgan + bekor) = 7 / 8 (ega 2026-12-24).
+    expect(rows[0]).toHaveTextContent("87,5%");
     expect(rows[1]).toHaveTextContent("Urgut tumani");
     expect(within(card).queryByText("Buyurtmasiz Kuryer")).not.toBeInTheDocument();
 

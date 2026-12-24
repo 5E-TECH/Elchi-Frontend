@@ -5,8 +5,8 @@ import { cx } from "../../../shared/lib/cx";
 import { formatDateTimeLocalized } from "../../../shared/lib/formatDateTime";
 import {
   CURRENCY_LABEL,
+  formatCompactMoneyLocalized,
   formatMoneyLocalized,
-  formatSignedMoneyLocalized,
   resolveMoneyLanguage,
 } from "../../../shared/lib/formatMoney";
 import { Waterfall } from "../../../shared/ui/charts";
@@ -29,6 +29,11 @@ type CashStateCardProps = {
 /**
  * «KASSA HOLATI» (maket `superadmin-payments-overview`): sof holat = kassa + qabul qilinishi kerak − berilishi kerak.
  * Qiymatlar KPI kartalari bilan bir manbadan (`GET /finance/cashbox/all-info`) — alohida so'rov yo'q.
+ *
+ * BIR MANTIQ (staging 2026-12-24): har yorliq yonida — o'sha ko'rsatkichning O'ZI, KPI kartasidagi bilan bir xil ishora
+ * bilan («Berilishi kerak −764 829» — KPI'da ham «−764,8 ming»). Ilgari qator formuladagi hissani (`−give`) ko'rsatardi:
+ * avanslar ko'p bo'lganda KPI «−764,8 ming», bu yerda «+764 829» — bir yorliq, ikki ishora. Qanday qo'shilishini formula
+ * qatori va grafikdagi ustun yo'nalishi aytadi; manfiy «Berilishi kerak» uchun izoh. Hisob o'zgarmagan (`net`).
  */
 const CashStateCard = ({ cash, receive, give, loading, isError, error, onRetry, updatedAt, className }: CashStateCardProps) => {
   const { t, i18n } = useTranslation("payments");
@@ -38,7 +43,6 @@ const CashStateCard = ({ cash, receive, give, loading, isError, error, onRetry, 
   const net = cash + receive - give;
   const isPositive = net >= 0;
   const money = (value: number) => formatMoneyLocalized(value, { language });
-  const signed = (value: number) => formatSignedMoneyLocalized(value, { language });
   const ready = !loading && !isError;
 
   return (
@@ -80,6 +84,8 @@ const CashStateCard = ({ cash, receive, give, loading, isError, error, onRetry, 
             </span>
           </div>
           <Waterfall
+            // Ustun ustida — ko'rsatkichning o'zi (ishorasi bilan, KPI kabi); qo'shiladimi-ayriladimi — ustun yo'nalishi.
+            formatValue={(step) => formatCompactMoneyLocalized(step.value, { language, withCurrency: false })}
             ariaLabel={t("v2Daily.state.aria", {
               net: money(net),
               cash: money(cash),
@@ -97,11 +103,11 @@ const CashStateCard = ({ cash, receive, give, loading, isError, error, onRetry, 
           <dl className="m-0 flex flex-col border-t border-border text-sm">
             {[
               { key: "cash", label: t("v2Daily.state.cashFull"), value: money(cash), color: "bg-text-muted", tone: "text-text" },
-              { key: "receive", label: t("v2Daily.state.receiveFull"), value: signed(receive), color: "bg-chart-1", tone: "text-text" },
+              { key: "receive", label: t("v2Daily.state.receiveFull"), value: money(receive), color: "bg-chart-1", tone: "text-text" },
               {
                 key: "give",
                 label: t("v2Daily.state.giveFull"),
-                value: signed(-give),
+                value: money(give),
                 // Grafikdagi qadam bilan bir rang: manfiy «berilishi kerak» — «up» (chart-1).
                 color: give < 0 ? "bg-chart-1" : "bg-chart-8",
                 tone: give > 0 ? "text-danger-fg" : "text-text",
@@ -116,6 +122,11 @@ const CashStateCard = ({ cash, receive, give, loading, isError, error, onRetry, 
               </div>
             ))}
           </dl>
+          {give < 0 ? (
+            <p className="m-0 text-[13px] leading-[18px] text-text-muted" data-testid="cash-state-give-negative">
+              {t("v2Daily.state.giveNegativeNote", { amount: money(-give) })}
+            </p>
+          ) : null}
         </>
       )}
     </Card>

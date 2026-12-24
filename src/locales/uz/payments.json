@@ -1601,6 +1601,7 @@
       "cashFull": "Kassadagi summa",
       "receiveFull": "Qabul qilinishi kerak",
       "giveFull": "Berilishi kerak",
+      "giveNegativeNote": "«Berilishi kerak» manfiy: marketlarning avansi va qarzi ularga beriladigan puldan {{amount}} ko'p — sof holatga qo'shiladi.",
       "aria": "Sof holat {{net}}: kassadagi summa {{cash}}, qabul qilinishi kerak {{receive}} qo'shiladi, berilishi kerak {{give}} ayriladi",
       "loadError": "Kassa holatini yuklab bo'lmadi"
     },

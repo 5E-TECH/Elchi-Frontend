@@ -1,6 +1,6 @@
 // dizayn-v2: superadmin-neworders-branch-batch-detail, admin-neworders-branch-batch-detail
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Check, Inbox, ListChecks, ScanLine } from "lucide-react";
+import { ArrowRight, Check, Inbox, ListChecks, RotateCcw, ScanLine } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
 import {
@@ -29,6 +29,7 @@ import {
   PageHeader,
   QueryBoundary,
   Skeleton,
+  useConfirm,
   type DataTableColumn,
   type DataTableSelection,
 } from "../../../shared/ui/primitives";
@@ -53,6 +54,13 @@ import { formatOrderIdRef, orderNumberFromId } from "../../../shared/lib/orderNu
 
 const known = (value: string | null | undefined) => (value && value.trim() && value !== "—" ? value : null);
 
+const MAX_LISTED_ORDERS = 10;
+
+/** Tasdiq oynasidagi qaytadigan buyurtmalar: «№EL-110172, №EL-110171 +3». */
+const listOrderRefs = (ids: readonly string[]) =>
+  ids.slice(0, MAX_LISTED_ORDERS).map(formatOrderIdRef).join(", ") +
+  (ids.length > MAX_LISTED_ORDERS ? ` +${ids.length - MAX_LISTED_ORDERS}` : "");
+
 /** Buyurtma tafsiloti (maketdagi `@orders-detail`). */
 const orderHref = (order: BatchOrder) => `/orders/edit/${order.id}`;
 
@@ -60,7 +68,10 @@ const orderHref = (order: BatchOrder) => `/orders/edit/${order.id}`;
  * FILIAL PAKETI TAFSILOTI — `/new-orders/branches/:branchId/batches/:batchId` (superadmin/admin; qobiq `bare`).
  *
  * Sarlavha: «← {filial}» · «Paket B-140» + holat badge'i · «{viloyat} buyurtmalari · N ta · summa», yagona asosiy
- * amal «Qabul qilish — N ta buyurtma» (tanlanganlar; tasdiq oynasi yo'q — v1 va maketdagidek).
+ * amal «Qabul qilish — N ta buyurtma» (tanlanganlar). Hammasi tanlangan bo'lsa — darhol (v1 va maketdagidek).
+ * QISMAN QABUL (staging 2026-12-24, B-1 → B-40): backend paketni yopadi va tanlanmaganlarni jo'natuvchi filialga
+ * yangi paketga qaytaradi — bu ataylab (`receiveBranchTransferBatchOrders`), lekin ilgari ogohlantirishsiz edi.
+ * Endi tasdiq oynasi: «N ta buyurtma qabul qilinmadi va jo'natuvchiga qaytadi» + raqamlar, «Bekor qilish» bilan.
  * Karta: «Yo'nalish {manba} → {manzil}» + skaner maslahati («USB skaner tayyor»), tanlov paneli, jadval
  * (telefonda kartalar). USB skaner (klaviatura) buyurtma QR'ini o'qisa — buyurtma ro'yxatda tanlanadi.
  * KAMERA (Trello v1eLN2tV 2-bosqich; maket `superadmin-neworders-branch-batch-detail-camera`): sahifada kamera
@@ -138,41 +149,80 @@ const BranchBatchDetailPage = () => {
     await Promise.all([detailQuery.refetch(), remainingQuery.refetch()]);
   }, [detailQuery, remainingQuery]);
 
-  const handleAcceptSelectedOrders = () => {
+  const confirm = useConfirm();
+
+  /**
+   * Skan auditi #16: qisman qabulda backend paketni YOPADI va tanlanmaganlarni jo'natuvchi filialga «yangi»
+   * holatda qaytaradi. Ilgari ular ekranda qolib, keyingi skan va «Qabul qilish» «Bu paket allaqachon qabul
+   * qilingan» xatosini berardi — endi darhol olib tashlanadi va nima bo'lgani aytiladi.
+   * Skan auditi #17: qayta so'rash — mutatsiya hook'ining `[BATCH_KEY]` yangilanishi (ikkinchi refetch
+   * birinchisini bekor qilib, og'ir so'rovlarni ikki baravar qilardi).
+   */
+  const reportReceived = (ids: string[], returned: string[]) => {
+    markOrdersReceived([...ids, ...returned]);
+    notify.success(t("branchBatches.detail.receiveSuccess"), {
+      description: t("branchBatches.detail.receiveSuccessDescription", {
+        count: ids.length,
+        value: formatNumberLocalized(ids.length, { language }),
+      }),
+    });
+    if (returned.length) {
+      notify.info(t("branchBatches.detail.partialReturned", { value: formatNumberLocalized(returned.length, { language }) }), {
+        duration: 6000,
+      });
+    }
+  };
+
+  const handleAcceptSelectedOrders = async () => {
     const ids = Array.from(selectedOrderIds);
     if (ids.length === 0 || receiveBatchOrders.isPending || !batchId) return;
+    const returned = orders.filter((order) => !selectedOrderIds.has(order.id)).map((order) => order.id);
 
-    receiveBatchOrders.mutate(
-      { batchId, orderIds: ids },
-      {
-        onSuccess: () => {
-          /**
-           * Skan auditi #16: qisman qabulda backend paketni YOPADI va tanlanmaganlarni jo'natuvchi filialga «yangi»
-           * holatda qaytaradi. Ilgari ular ekranda qolib, keyingi skan va «Qabul qilish» «Bu paket allaqachon qabul
-           * qilingan» xatosini berardi — endi darhol olib tashlanadi va nima bo'lgani aytiladi.
-           */
-          const returned = orders.filter((order) => !ids.includes(order.id)).map((order) => order.id);
-          markOrdersReceived([...ids, ...returned]);
-          notify.success(t("branchBatches.detail.receiveSuccess"), {
-            description: t("branchBatches.detail.receiveSuccessDescription", {
-              count: ids.length,
-              value: formatNumberLocalized(ids.length, { language }),
-            }),
-          });
-          if (returned.length) {
-            notify.info(t("branchBatches.detail.partialReturned", { value: formatNumberLocalized(returned.length, { language }) }), {
-              duration: 6000,
-            });
-          }
-          // Skan auditi #17: qayta so'rash — mutatsiya hook'ining `[BATCH_KEY]` yangilanishi (ikkinchi refetch
-          // birinchisini bekor qilib, og'ir so'rovlarni ikki baravar qilardi).
+    if (returned.length === 0) {
+      receiveBatchOrders.mutate(
+        { batchId, orderIds: ids },
+        {
+          onSuccess: () => reportReceived(ids, returned),
+          onError: (error: unknown) => {
+            const msg = getBackendErrorMessage(error) ?? t("receiveError");
+            notify.error(t("receiveError"), { description: msg });
+          },
         },
-        onError: (error: unknown) => {
-          const msg = getBackendErrorMessage(error) ?? t("receiveError");
-          notify.error(t("receiveError"), { description: msg });
+      );
+      return;
+    }
+
+    // Qisman qabul — tasdiq oynasi; xato oynaning o'zida ko'rinadi (qayta urinish yoki «Bekor qilish»).
+    const receivedValue = formatNumberLocalized(ids.length, { language });
+    const returnedValue = formatNumberLocalized(returned.length, { language });
+    const confirmed = await confirm({
+      tone: "primary",
+      icon: RotateCcw,
+      iconTone: "warning",
+      title: t("branchBatches.detail.partialConfirm.title"),
+      description: t("branchBatches.detail.partialConfirm.description", { value: receivedValue }),
+      consequences: [
+        { text: t("branchBatches.detail.partialConfirm.received", { value: receivedValue }), tone: "success" },
+        {
+          text: t("branchBatches.detail.partialConfirm.returned", { value: returnedValue }),
+          hint: t("branchBatches.detail.partialConfirm.returnedHint", { branch: sourceName }),
+          tone: "warning",
+          icon: RotateCcw,
         },
-      },
-    );
+      ],
+      details: (
+        <p className="m-0 text-[13px] text-text-muted" data-testid="partial-receive-returned">
+          {listOrderRefs(returned)}
+        </p>
+      ),
+      note: t("branchBatches.detail.partialConfirm.note"),
+      confirmLabel: t("branchBatches.detail.partialConfirm.confirm", { value: receivedValue }),
+      confirmIcon: Check,
+      loadingLabel: t("receiving"),
+      errorMessage: (error) => getBackendErrorMessage(error) ?? t("receiveError"),
+      onConfirm: () => receiveBatchOrders.mutateAsync({ batchId, orderIds: ids }),
+    });
+    if (confirmed) reportReceived(ids, returned);
   };
 
   const handleMissingScannedOrder = useCallback(() => {
@@ -430,7 +480,7 @@ const BranchBatchDetailPage = () => {
       disabled={selectedOrderIds.size === 0}
       loading={receiveBatchOrders.isPending}
       loadingText={t("receiving")}
-      onClick={handleAcceptSelectedOrders}
+      onClick={() => void handleAcceptSelectedOrders()}
       className={isPhone ? "flex-1" : undefined}
     >
       <Trans

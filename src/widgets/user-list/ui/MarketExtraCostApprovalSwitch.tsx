@@ -36,8 +36,13 @@ export const MarketExtraCostApprovalSwitch = ({ user, pending, onToggle, layout 
   const checked = marketRequiresExtraCostApproval(user);
   const stateLabel = t(checked ? "extraCostApproval.required" : "extraCostApproval.not_required");
 
-  if (marketExtraCostClosed(user)) {
-    const closed = <span className="text-[13px] text-text-muted">{t("extraCostApproval.disabled")}</span>;
+  // Xarajat yopiq yoki uni Pochta qoplaydi — market tasdig'i ahamiyatsiz, kalit o'rnida holat nomi.
+  if (marketExtraCostClosed(user) || user.extra_cost_paid_by_post === true) {
+    const closed = (
+      <span className="text-[13px] text-text-muted">
+        {t(marketExtraCostClosed(user) ? "extraCostApproval.disabled" : "extraCostApproval.paid_by_post")}
+      </span>
+    );
     return layout === "card" ? (
       <div className="flex min-w-0 items-center justify-between gap-3 rounded-[10px] bg-sunken px-3 py-2.5">
         <span className="min-w-0 text-[13px] text-text">{t("extraCostApproval.column")}</span>

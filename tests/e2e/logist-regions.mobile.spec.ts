@@ -21,7 +21,8 @@ test("⭐ 390: Select, pastki menyu, kuryerlar ro'yxati, nishonlar ≥ 44 px, oq
   await expect(page.getByRole("table")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Buyurtma bo'lmagan tumanlar" })).toBeVisible();
   await expect(page.getByText("1. Jasur Tursunov")).toBeVisible();
-  await expect(page.getByText("79,2% sotildi · 2 bekor")).toBeVisible();
+  // 2026-12-24 «Davrda nima bo'ldi»: 19 ÷ (19 sotilgan + 2 bekor).
+  await expect(page.getByText("90,5% sotildi · 2 bekor")).toBeVisible();
 
   const text = await page.locator("[data-shell-slot=content]").innerText();
   expect(text).not.toMatch(/so'm|987|Tushum/);

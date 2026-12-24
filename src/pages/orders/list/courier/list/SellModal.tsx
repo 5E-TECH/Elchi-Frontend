@@ -36,6 +36,7 @@ import { OrderActionErrorAlert } from "../../../../../entities/orders/ui/OrderAc
 import { ExtraCostUnavailableNote, OrderCustomerSummary, ProofField } from "./OrderActionParts";
 import {
   getDeliveryLabelKey,
+  isExtraCostApprovalRequired,
   toAmount,
   type ActionOrder,
   type ActionOrderItem,
@@ -201,16 +202,15 @@ const SellDialog = ({
   // Tasdiqsiz market (`extra_cost_requires_approval: false`) — backend xarajatni darhol yozadi: «market tasdig'idan
   // o'tadi» eslatmasi yo'q, kuryer va menejer uchun bir xil (2KisY7DL menejer, QoYyRl6S kuryer). Maydon kelmasa —
   // avvalgidek.
-  const approvalRequired = order.market?.extra_cost_requires_approval !== false;
+  const approvalRequired = isExtraCostApprovalRequired(order.market);
   // QoYyRl6S: market qo'shimcha xarajatni yopgan (`extra_cost_enabled: false`) — maydon o'rnida izoh, so'rovda 0
   // (backend 403 qaytarardi). Maydon kelmasa — avvalgidek.
   const isExtraCostDisabled = order.market?.extra_cost_enabled === false;
-  // Uyga yetkazishda xarajat yo'q: kuryer — `restrictExtraCostToCenter`, menejer — tasdiqsiz marketda (2KisY7DL,
-  // backend 04e1ad9). Faqat ANIQ "markaz emas" bo'lsa yashiriladi: maydon kelmagan bo'lsa
+  // Uyga yetkazishda xarajat yo'q: kuryer — `restrictExtraCostToCenter`, menejer — doim (ega 2026-12-24). Faqat ANIQ "markaz emas" bo'lsa yashiriladi: maydon kelmagan bo'lsa
   // kuryerni bekorga cheklamaymiz — backend baribir tekshiradi.
   const deliveryType = typeof order.where_deliver === "string" ? order.where_deliver.trim() : "";
   const isHomeExtraCostBlocked =
-    (restrictExtraCostToCenter || (isManager && !approvalRequired)) && deliveryType !== "" && deliveryType !== "center";
+    (restrictExtraCostToCenter || isManager) && deliveryType !== "" && deliveryType !== "center";
   const isExtraCostBlocked = isExtraCostDisabled || isHomeExtraCostBlocked;
   const effectiveExtraCost = isExtraCostBlocked ? 0 : toAmount(extraCost);
   const operationTotal = isPartial

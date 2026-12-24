@@ -86,6 +86,11 @@ export const queryKeys = {
      */
     options: ["regions", "options"] as const,
   },
+  /** Tarif chegaralari (`GET markets/tariff-limits`); `null` — yangi foydalanuvchi formasi. */
+  tariffLimits: {
+    all: ["tariff-limits"] as const,
+    detail: (marketId: string | null) => ["tariff-limits", marketId] as const,
+  },
   /** Kuryerning «Xizmat viloyatlari» (`GET couriers/:id/regions`; super-kuryer bayroqlari, viloyatlar va tariflari). */
   courierRegions: {
     all: ["courier-regions"] as const,

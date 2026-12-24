@@ -8,7 +8,8 @@ import {
   regionsOfLogist,
   shortRegionName,
   splitCompactMoney,
-  successRateOf,
+  resolvedSuccessRate,
+  pendingOf,
 } from "./index";
 
 describe("region statistics adapters", () => {
@@ -191,6 +192,7 @@ describe("region statistics adapters", () => {
             phoneNumber: "+998972389014",
             totalOrders: 6,
             deliveredOrders: 5,
+            cancelledOrders: 1,
             totalRevenue: 1_110_000,
             successRate: 83,
           },
@@ -216,6 +218,7 @@ describe("region statistics adapters", () => {
       revenue: 1_110_000,
       isPrimary: false,
     });
+    // sotilgan ÷ (sotilgan + bekor) = 5 / 6, aniq (backend 83 ga yaxlitlagan).
     expect(result.couriers?.[0].successRate).toBeCloseTo(83.33, 1);
     expect(result.couriers?.[1]).toMatchObject({ id: "c2", isPrimary: true });
   });
@@ -227,7 +230,7 @@ describe("region statistics adapters", () => {
         region: { id: "6", name: "Samarqand viloyati" },
         summary: { totalOrders: 3, deliveredOrders: 2, cancelledOrders: 1 },
         couriers: [
-          { id: "c1", name: "A", status: "ACTIVE", districtId: 15, totalOrders: 3, deliveredOrders: 2 },
+          { id: "c1", name: "A", status: "ACTIVE", districtId: 15, totalOrders: 3, deliveredOrders: 2, cancelledOrders: 1 },
           { id: "c2", name: "B", status: null, districtId: null, totalOrders: 0, deliveredOrders: 0 },
           { id: "c3", name: "C", status: "inactive", district_id: "16" },
         ],
@@ -332,8 +335,17 @@ describe("region statistics adapters", () => {
   });
 
   it("formats helper values for the v2 cards", () => {
-    expect(successRateOf(24, 31)).toBeCloseTo(77.42, 1);
-    expect(successRateOf(0, 0)).toBe(0);
+    // (2026-12-24, ega «Davrda nima bo'ldi») sotilgan ÷ (sotilgan + bekor): 24 / (24 + 7) = 77,42%.
+    expect(resolvedSuccessRate(24, 7)).toBeCloseTo(77.42, 1);
+    expect(resolvedSuccessRate(0, 0)).toBe(0);
+    // Bekor davrda ko'p bo'lsa ham foiz 0..100 dan chiqmaydi (staging «−3 080 p.p.» holati).
+    expect(resolvedSuccessRate(2, 154)).toBeCloseTo(1.28, 2);
+    expect(resolvedSuccessRate(-3, 5)).toBe(0);
+    // Jarayonda: backend 0 bersa — 0 (ayirma emas); bermasa (eski backend) — ayirma.
+    expect(pendingOf(10, 3, 2, 0)).toBe(0);
+    expect(pendingOf(10, 3, 2, 4)).toBe(4);
+    expect(pendingOf(10, 3, 2, undefined)).toBe(5);
+    expect(pendingOf(3, 4, 2)).toBe(0);
     expect(splitCompactMoney(48_600_000, "uz")).toEqual({ value: "48,6", unit: "mln so'm" });
     expect(splitCompactMoney(48_600_000, "en")).toEqual({ value: "48.6M", unit: "UZS" });
     expect(shortRegionName("Toshkent shahri")).toBe("Toshkent sh.");

@@ -16,7 +16,8 @@ const baseRow = {
   market_id: "201",
   customer_id: "c-1",
   product_quantity: 1,
-  where_deliver: "address",
+  // Xarajat faqat markazga (uyga — taqiq, ega 2026-12-24).
+  where_deliver: "center",
   total_price: 96000,
   to_be_paid: 0,
   paid_amount: 0,
@@ -123,7 +124,7 @@ describe("Menejer ro'yxati — amal oynalari (dizayn v2)", () => {
 
     await user.click(rowAction("№10302 ni kutilmoqda holatiga qaytarish"));
     const dialog = await screen.findByRole("alertdialog", { name: "Buyurtmani qaytarish" });
-    expect(dialog).toHaveTextContent("№EL-110302 · Chilonzor Market · Uygacha");
+    expect(dialog).toHaveTextContent("№EL-110302 · Chilonzor Market · Markazgacha");
     expect(dialog).toHaveTextContent("Buyurtma «Kutilmoqda» holatiga qaytariladi. Davom etasizmi?");
     await pickRollbackReason(user, "Adashib bosildi", { scope: dialog });
     await user.click(within(dialog).getByRole("button", { name: "Ha, qaytarish" }));

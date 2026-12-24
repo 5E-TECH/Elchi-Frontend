@@ -117,6 +117,8 @@ export const useSetCourierRegions = () => {
     onSuccess: (view, { courierId }) => {
       client.setQueryData(queryKeys.courierRegions.detail(courierId), view);
       void client.invalidateQueries({ queryKey: queryKeys.courierRegions.all });
+      // Viloyat tarifi market tarifining eng kam chegarasiga kiradi.
+      void client.invalidateQueries({ queryKey: queryKeys.tariffLimits.all });
       // Viloyatlar kesimidagi kuryerlar soni (`region/stats/*`) super-kuryer viloyatlarini ham sanaydi.
       void client.invalidateQueries({ queryKey: ["region-stats"] });
     },

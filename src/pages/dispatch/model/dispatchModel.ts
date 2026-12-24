@@ -114,6 +114,31 @@ export const getDispatchStats = (
   );
 
 /**
+ * Tanlangan buyurtmalar qaysi filialda (SA/admin kuryer tanlovi uchun, staging 2026-12-24): backend kuryerni AYNAN
+ * buyurtmalar filialining COURIER a'zosidan qabul qiladi (`holder_branch_id ?? branch_id`, HQ'dagi buyurtma — HQ
+ * kuryeri), aralash filial — 400. `unknown` — filiali noma'lum buyurtma bor (eski savat yozuvi): tanlov cheklanmaydi,
+ * tekshiruvni server qiladi.
+ */
+export type DispatchBranchScope =
+  | { kind: "none" }
+  | { kind: "single"; branchId: string }
+  | { kind: "mixed"; branchIds: string[] }
+  | { kind: "unknown" };
+
+export const getDispatchBranchScope = (orders: readonly Pick<DispatchOrder, "branchId">[]): DispatchBranchScope => {
+  if (orders.length === 0) return { kind: "none" };
+  const ids = new Set<string>();
+  let unknown = false;
+  for (const order of orders) {
+    if (order.branchId) ids.add(order.branchId);
+    else unknown = true;
+  }
+  if (ids.size > 1) return { kind: "mixed", branchIds: [...ids] };
+  if (unknown || ids.size === 0) return { kind: "unknown" };
+  return { kind: "single", branchId: [...ids][0] };
+};
+
+/**
  * Kuryer qidiruvi (yuklangan ≤ 100 ta ichida): ism yoki telefon (raqamlar bo'yicha ham). Telefon raqamlari
  * faqat so'rovning o'zi raqam bo'lsa solishtiriladi: aks holda «Kuryer 2» dagi «2» deyarli hamma telefonga
  * to'g'ri kelib, ro'yxat toraymasdi.

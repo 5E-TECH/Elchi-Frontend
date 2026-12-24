@@ -246,10 +246,14 @@ const DashboardPage = () => {
   const accepted = orders?.acceptedCount ?? 0;
   const sold = orders?.soldAndPaid ?? 0;
   const cancelled = orders?.cancelled ?? 0;
-  const inProgress = inProgressCount(accepted, sold, cancelled);
-  const successRate = share(sold, accepted);
-  const previousRate =
-    previousOrders && previousOrders.acceptedCount > 0 ? share(previousOrders.soldAndPaid, previousOrders.acceptedCount) : null;
+  // (2026-12-24, ega «Davrda nima bo'ldi»): sotilgan va bekor — davrda SODIR BO'LGANLAR (oldin qabul qilinganlari
+  // ham), qabul — davrda yaratilganlar. Shuning uchun muvaffaqiyat = sotilgan ÷ (sotilgan + bekor) (ilgari
+  // `÷ qabul` — 100% dan oshardi), «Jarayonda» — backend `orders.inProgress` (davrda qabul qilinib hali
+  // yakunlanmaganlar). Eski backend bermasa — avvalgi ayirma.
+  const inProgress = orders?.inProgress ?? inProgressCount(accepted, sold, cancelled);
+  const successRate = share(sold, sold + cancelled);
+  const previousResolved = previousOrders ? previousOrders.soldAndPaid + previousOrders.cancelled : 0;
+  const previousRate = previousOrders && previousResolved > 0 ? share(previousOrders.soldAndPaid, previousResolved) : null;
   const moneyCompact = (value: number) => formatCompactMoneyLocalized(value, { language });
   /** Sparkline ma'nosi (ekran o'quvchi): «Jami daromad, oxirgi 14 kun: kuniga 2,1 – 9,6 mln so'm, oxirgi kun 4,9 mln so'm». */
   const sparkline = (label: string, values: number[] | null, format: (value: number) => string = moneyCompact) =>
@@ -360,8 +364,8 @@ const DashboardPage = () => {
             period: periodText,
             target: formatPercentLocalized(successTarget, { language }),
           })
-        : t("v2Dashboard.success.subAccepted", { period: periodText })
-      : t("v2Dashboard.success.subScoped", { period: periodText, scope: branchName ?? t("v2Dashboard.success.subAcceptedShort") });
+        : t("v2Dashboard.success.subResolved", { period: periodText })
+      : t("v2Dashboard.success.subScoped", { period: periodText, scope: branchName ?? t("v2Dashboard.success.subResolvedShort") });
     return (
       <>
         {renderKpis()}
@@ -378,19 +382,20 @@ const DashboardPage = () => {
                 sold={sold}
                 cancelled={cancelled}
                 description={successDescription}
-                gaugeLabel={t("v2Dashboard.success.gaugeAccepted")}
+                gaugeLabel={t("v2Dashboard.success.gaugeResolved")}
                 previous={isAnalyticsAdmin && previousRate != null ? { rate: previousRate, label: prevName } : null}
                 showThreshold={!isRegistrator}
                 target={successTarget}
                 note={isRegistrator ? t("v2Dashboard.success.zonesNote") : undefined}
               />
               <OrderStatusCard
+                title={t("v2Dashboard.status.periodTitle")}
                 segments={statusSegments}
-                total={accepted}
-                description={t("v2Dashboard.status.subAccepted", { period: periodText })}
-                centerLabel={t("v2Dashboard.status.centerAccepted")}
+                total={sold + inProgress + cancelled}
+                description={t("v2Dashboard.status.subPeriod", { period: periodText, accepted: count(accepted) })}
+                centerLabel={t("v2Dashboard.status.centerPeriod")}
                 listHref={ordersListHref}
-                note={t("v2Dashboard.status.inProgressNote")}
+                note={t("v2Dashboard.status.periodNote")}
               />
             </>
           )}
@@ -400,7 +405,7 @@ const DashboardPage = () => {
               kpi={kpi}
               previous={previousKpi}
               loading={kpiLoading || isLoading}
-              accepted={accepted}
+              sold={sold}
               cancelled={cancelled}
             />
           ) : isLoading ? (

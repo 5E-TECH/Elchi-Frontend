@@ -24,6 +24,9 @@ const mocks = vi.hoisted(() => ({
   updateMarketTelegramGroupPii: vi.fn(),
 }));
 
+// Tarif chegarasi so'rovi (ega 2026-12-24) — `tariffLimits.forms.test.tsx` da tekshiriladi.
+vi.mock("../../../entities/user/api/tariffLimits", () => ({ useTariffLimits: () => ({ data: undefined }) }));
+
 vi.mock("../../../entities/user/api/userApi", () => ({
   useUser: () => ({
     updateUser: { mutateAsync: mocks.updateUser, isPending: false },
@@ -331,6 +334,26 @@ describe("UserDetailView — ruxsat kalitlari (darhol saqlanadi)", () => {
       }),
     );
     expect(await screen.findByText("Qo'shimcha xarajat endi tasdiqsiz yoziladi")).toBeInTheDocument();
+  });
+
+  it("⭐ market: «Xarajatni Pochta qoplaydi» — sukut o'chiq; yoqilgach «Market tasdig'i» o'chiq va bosilmaydi", async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderView(makeUser("market", { extra_cost_enabled: true }), "superadmin");
+
+    const toggle = screen.getByRole("switch", { name: "Xarajatni Pochta qoplaydi" });
+    expect(toggle).toHaveAttribute("aria-checked", "false");
+    await user.click(toggle);
+    await waitFor(() =>
+      expect(mocks.updateMarketExtraCost).toHaveBeenCalledWith({ id: "201", extra_cost_paid_by_post: true }),
+    );
+    expect(await screen.findByText("Qo'shimcha xarajatni endi Pochta qoplaydi")).toBeInTheDocument();
+    unmount();
+
+    renderView(makeUser("market", { extra_cost_enabled: true, extra_cost_paid_by_post: true }), "superadmin");
+    expect(screen.getByRole("switch", { name: "Xarajatni Pochta qoplaydi" })).toHaveAttribute("aria-checked", "true");
+    const approval = screen.getByRole("switch", { name: "Market tasdig'i" });
+    expect(approval).toHaveAttribute("aria-checked", "false");
+    expect(approval).toBeDisabled();
   });
 
   it("market: «Kassa qarzga ishlaydi» — sukut o'chiq, yoqadi va o'chiradi", async () => {

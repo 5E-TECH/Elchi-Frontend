@@ -3,7 +3,7 @@ import {
   pendingOf,
   regionsOfLogist,
   shortRegionName,
-  successRateOf,
+  resolvedSuccessRate,
   type RegionItem,
 } from "../../../entities/region";
 
@@ -72,7 +72,7 @@ const toRow = (region: RegionItem): LogistRegionRow => {
     delivered,
     cancelled,
     pending: pendingOf(total, delivered, cancelled, region.pendingOrders),
-    rate: successRateOf(delivered, total),
+    rate: resolvedSuccessRate(delivered, cancelled),
     hasOrders: total > 0,
     activeCouriers: known ? region.activeCouriers : null,
     totalCouriers: known ? (region.totalCouriers ?? 0) : null,
@@ -114,7 +114,7 @@ export const buildLogistDashboard = (
       delivered,
       cancelled,
       pending,
-      rate: successRateOf(delivered, total),
+      rate: resolvedSuccessRate(delivered, cancelled),
       activeCouriers: sumKnown(rows, (row) => row.activeCouriers),
       totalCouriers: sumKnown(rows, (row) => row.totalCouriers),
     },

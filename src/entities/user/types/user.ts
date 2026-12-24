@@ -115,6 +115,8 @@ export interface User {
   /** Market bo'yicha qo'shimcha xarajat (w2bDrE3i): yangi market — yopiq, eski marketlar — ochiq. */
   extra_cost_enabled?: boolean;
   extra_cost_requires_approval?: boolean;
+  /** (ega 2026-12-24) Qo'shimcha xarajatni kim qoplaydi: `true` — Pochta, aks holda marketning o'zi (sukut). */
+  extra_cost_paid_by_post?: boolean;
   /** Market kassasi qarzga ishlaydimi: yoqilsa marketga qarzdan ortiq to'lash mumkin (sukut — o'chiq). */
   cashbox_debt_enabled?: boolean;
   /**

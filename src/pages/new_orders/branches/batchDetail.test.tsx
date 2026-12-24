@@ -154,7 +154,8 @@ const bodyRows = () => within(table()).getAllByRole("row").slice(1);
 const rowOf = (id: string) => bodyRows().find((row) => row.textContent?.includes(`№EL-${Number(id) + 100_000}`)) as HTMLElement;
 const selectionTitle = () =>
   within(screen.getByRole("region", { name: "Tanlanganlar" })).getByText(/tanlandi|tanlanmagan/);
-const receiveButton = () => screen.getByRole("button", { name: /^Qabul qilish —/ });
+const receiveButton = () => screen.getByRole("button", { name: /^Qabul qilish — \d+ ta buyurtma/ });
+const partialDialog = () => screen.findByRole("alertdialog", { name: "Paketni qisman qabul qilish" });
 const scanned = (id: string) => mocks.scanner!.orders.find((row) => row.id === id)!;
 
 beforeEach(() => {
@@ -318,6 +319,18 @@ describe("Paket tafsiloti — qabul", () => {
     await user.click(screen.getByRole("checkbox", { name: "№EL-110171 ni tanlash" }));
     await user.click(receiveButton());
 
+    // Staging 2026-12-24: qisman qabul — avval tasdiq oynasi (qolgani jo'natuvchiga qaytishi aniq aytiladi).
+    const dialog = await partialDialog();
+    expect(mocks.post).not.toHaveBeenCalled();
+    expect(within(dialog).getByText("Faqat tanlangan 2 ta buyurtma qabul qilinadi, paket yopiladi.")).toBeInTheDocument();
+    expect(within(dialog).getByText("2 ta buyurtma qabul qilinadi")).toBeInTheDocument();
+    expect(within(dialog).getByText("1 ta buyurtma qabul qilinmadi va jo'natuvchiga qaytadi")).toBeInTheDocument();
+    expect(
+      within(dialog).getByText("Chilonzor qabul punkti — yangi paketga tushadi, qayta jo'natilishi kerak"),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByTestId("partial-receive-returned")).toHaveTextContent("№EL-110172");
+    await user.click(within(dialog).getByRole("button", { name: "Qabul qilish — 2 ta" }));
+
     await waitFor(() => expect(mocks.post).toHaveBeenCalledTimes(1));
     expect(mocks.post).toHaveBeenCalledWith("transfer-batches/140/receive-orders", { orderIds: ["10173", "10171"] });
     expect(await screen.findByText("Buyurtmalar qabul qilindi")).toBeInTheDocument();
@@ -337,23 +350,74 @@ describe("Paket tafsiloti — qabul", () => {
 
     await user.click(screen.getByRole("checkbox", { name: "№EL-110199 ni tanlash" }));
     await user.click(receiveButton());
+    await user.click(within(await partialDialog()).getByRole("button", { name: "Qabul qilish — 1 ta" }));
 
     await waitFor(() => expect(mocks.post).toHaveBeenCalledTimes(1));
     expect(mocks.post).toHaveBeenCalledWith("transfer-batches/140/receive-orders", { orderIds: ["10199"] });
   });
 
-  it("xato — backend xabari bilan «Qabul qilishda xatolik», ro'yxat o'zgarmaydi", async () => {
+  it("hammasi tanlangan — tasdiq oynasisiz darhol qabul (hech narsa qaytmaydi)", async () => {
     const user = userEvent.setup();
-    mocks.post.mockRejectedValue({ response: { data: { message: "Buyurtma allaqachon qabul qilingan" } } });
+    mocks.post.mockResolvedValue({ data: {} });
+    renderPage();
+    await waitFor(() => expect(bodyRows()).toHaveLength(3));
+
+    await user.click(screen.getByRole("button", { name: "Barchasini tanlash" }));
+    await user.click(receiveButton());
+
+    await waitFor(() => expect(mocks.post).toHaveBeenCalledTimes(1));
+    expect(mocks.post).toHaveBeenCalledWith("transfer-batches/140/receive-orders", {
+      orderIds: ["10173", "10172", "10171"],
+    });
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(await screen.findByText("3 ta buyurtma qabul qilindi.")).toBeInTheDocument();
+    expect(screen.queryByText(/jo'natuvchi filialga qaytarildi/)).toBeNull();
+  });
+
+  it("qisman qabul oynasida «Bekor qilish» — so'rov yo'q, ro'yxat va tanlov joyida", async () => {
+    const user = userEvent.setup();
     renderPage();
     await waitFor(() => expect(bodyRows()).toHaveLength(3));
 
     await user.click(screen.getByRole("checkbox", { name: "№EL-110173 ni tanlash" }));
     await user.click(receiveButton());
+    await user.click(within(await partialDialog()).getByRole("button", { name: "Bekor qilish" }));
+
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(mocks.post).not.toHaveBeenCalled();
+    expect(bodyRows()).toHaveLength(3);
+    expect(screen.getByRole("checkbox", { name: "№EL-110173 ni tanlash" })).toBeChecked();
+    expect(receiveButton()).toHaveTextContent("Qabul qilish — 1 ta buyurtma");
+  });
+
+  it("xato (hammasi tanlangan) — backend xabari bilan «Qabul qilishda xatolik», ro'yxat o'zgarmaydi", async () => {
+    const user = userEvent.setup();
+    mocks.post.mockRejectedValue({ response: { data: { message: "Buyurtma allaqachon qabul qilingan" } } });
+    renderPage();
+    await waitFor(() => expect(bodyRows()).toHaveLength(3));
+
+    await user.click(screen.getByRole("button", { name: "Barchasini tanlash" }));
+    await user.click(receiveButton());
 
     expect(await screen.findByText("Qabul qilishda xatolik")).toBeInTheDocument();
     expect(screen.getByText("Buyurtma allaqachon qabul qilingan")).toBeInTheDocument();
     expect(bodyRows()).toHaveLength(3);
+  });
+
+  it("xato (qisman) — backend xabari oynaning o'zida, ro'yxat o'zgarmaydi", async () => {
+    const user = userEvent.setup();
+    mocks.post.mockRejectedValue({ response: { data: { message: "Bu paket allaqachon qabul qilingan" } } });
+    renderPage();
+    await waitFor(() => expect(bodyRows()).toHaveLength(3));
+
+    await user.click(screen.getByRole("checkbox", { name: "№EL-110173 ni tanlash" }));
+    await user.click(receiveButton());
+    const dialog = await partialDialog();
+    await user.click(within(dialog).getByRole("button", { name: "Qabul qilish — 1 ta" }));
+
+    expect(await within(dialog).findByText("Bu paket allaqachon qabul qilingan")).toBeInTheDocument();
+    expect(bodyRows()).toHaveLength(3);
+    expect(screen.queryByText("Buyurtmalar qabul qilindi")).toBeNull();
   });
 });
 
