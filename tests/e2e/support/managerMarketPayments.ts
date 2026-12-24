@@ -1,4 +1,5 @@
 import { expect, type Page, type Route } from "@playwright/test";
+import { historySummaryResponse } from "../../../src/test/cashboxHistorySummary";
 
 /**
  * Menejer — marketga (ega 2026-11-11, BeePost kabi) e2e uchun soxta backend: Urgut filiali menejeri, ochiq smena,
@@ -214,6 +215,7 @@ export const mockManagerMarketPayments = async (
         }),
       );
     }
+    if (path === "finance/history/summary") return reply(route, historySummaryResponse());
     return reply(route, wrap({ items: [], meta: { page: 1, limit: 10, total: 0, totalPages: 0 } }));
   });
   await page.context().routeWebSocket(/\/socket\.io\//, (ws) => ws.close());
