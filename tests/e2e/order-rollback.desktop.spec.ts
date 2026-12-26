@@ -67,7 +67,7 @@ test("superadmin, `CORRECTION_REQUIRED`: tugma yo'q, «Qaytarish yopiq.» va ser
   await expect(note).toContainText("Moliya → kuryer to'lovlari tarixida shu topshiriqni qaytaring");
 });
 
-test("⭐ superadmin /orders/edit/95 (sotilgan): «Bekor qilish» → POST { target_status: cancelled }, holat yangilanadi", async ({ page }) => {
+test("⭐ superadmin /orders/edit/95 (sotilgan): «Bekor qilish» + «Posilka hozir qayerda?» → POST { target_status: cancelled, parcel_place }, holat yangilanadi", async ({ page }) => {
   const order: Record<string, unknown> = { ...ORDER_95, rollback: ALLOWED };
   const bodies: unknown[] = [];
   const { requests, leaked } = await mockOrderDetailApi(page, order, {
@@ -102,10 +102,19 @@ test("⭐ superadmin /orders/edit/95 (sotilgan): «Bekor qilish» → POST { tar
   await choice.getByRole("radio", { name: "Bekor qilish" }).click();
   await expect(dialog).toContainText("Buyurtma «Bekor qilingan» holatiga qaytariladi.");
   await pickRollbackReason(dialog);
+  // BE #1106: «Posilka hozir qayerda?» — majburiy, hech biri oldindan tanlanmagan; hozirgi joy — kuryer (nomi
+  // `GET users/93` dan), tanlanmaguncha tasdiq o'chiq.
+  const place = dialog.getByRole("group", { name: /Posilka hozir qayerda/ });
+  const current = place.getByRole("radio", { name: /^Kuryerda — Xorazm Courier/ });
+  const hq = place.getByRole("radio", { name: /^Bosh ofisda/ });
+  await expect(current).not.toBeChecked();
+  await expect(hq).not.toBeChecked();
+  await expect(dialog.getByRole("button", { name: "Ha, qaytarish" })).toBeDisabled();
+  await hq.check();
   await dialog.getByRole("button", { name: "Ha, qaytarish" }).click();
 
   await expect(dialog).toBeHidden();
-  expect(bodies).toEqual([{ target_status: "cancelled", reason: "mistake" }]);
+  expect(bodies).toEqual([{ target_status: "cancelled", reason: "mistake", parcel_place: "hq" }]);
   expect(keys).toEqual([expect.stringMatching(/\S{8,}/)]);
   // Buyurtma qayta o'qildi — sahifadagi holat «Bekor qilingan».
   await expect.poll(() => requests.filter((entry) => entry === "GET orders/95").length).toBeGreaterThan(readsBefore);
