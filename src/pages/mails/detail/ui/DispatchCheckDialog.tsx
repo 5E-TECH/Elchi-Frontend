@@ -2,13 +2,14 @@
 import { useId, useState, type FormEvent } from "react";
 import { ScanLine, Send, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import type { PostOrder } from "../../../../entities/mails";
+// To'g'ridan-to'g'ri modul: sahifa testlari `entities/mails` ni to'liq mock qiladi — sabablar ro'yxati doim haqiqiy.
 import {
   POST_DISPATCH_REASON_MAX_LENGTH,
   POST_DISPATCH_REASON_MIN_LENGTH,
   POST_LEFT_BEHIND_REASONS,
   type PostLeftBehindReason,
-  type PostOrder,
-} from "../../../../entities/mails";
+} from "../../../../entities/mails/lib/postLeftBehind";
 import { cx } from "../../../../shared/lib/cx";
 import { formatNumberLocalized } from "../../../../shared/lib/formatMoney";
 import { formatOrderIdRef } from "../../../../shared/lib/orderNumber";

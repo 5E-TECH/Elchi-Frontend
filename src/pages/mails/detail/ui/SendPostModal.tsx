@@ -6,13 +6,16 @@ import { useSelector } from "react-redux";
 import type { RootState } from "../../../../app/config/store";
 import { useAppNotification } from "../../../../app/providers/notification/NotificationProvider";
 import {
-  HQ_DISPATCH_SELECTION_REJECTIONS,
   useDispatchPostToBranch,
   useDispatchPostToCourier,
   type CourierDestination,
   type DispatchedPostReceipt,
-  type HqDispatchSelection,
 } from "../../../../entities/mails";
+// To'g'ridan-to'g'ri modul: sahifa testlari `entities/mails` ni to'liq mock qiladi.
+import {
+  HQ_DISPATCH_SELECTION_REJECTIONS,
+  type HqDispatchSelection,
+} from "../../../../entities/mails/lib/postLeftBehind";
 import { getBackendReason } from "../../../../shared/lib/backendReason";
 import type { Branch } from "../../../../entities/branch";
 import { cx } from "../../../../shared/lib/cx";
