@@ -1643,7 +1643,7 @@ const Orders = () => {
         awaitingApproval={!!cancelOrder && approvalOrderId === cancelOrder.id}
         variant="manager"
       />
-      <RollbackOrderDialog {...rollback.dialogProps} variant="manager" />
+      <RollbackOrderDialog {...rollback.dialogProps} variant="manager" askParcelPlace={role === "superadmin"} />
     </div>
   );
 };

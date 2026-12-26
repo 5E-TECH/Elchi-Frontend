@@ -77,6 +77,17 @@ export type ActionOrder = {
    * replay yo'li: 202, buyurtma `waiting` da qoladi) — oynadagi ogohlantirish shunga qarab (`isExtraCostReplayOrder`).
    */
   external_id?: string | null;
+  /**
+   * Posilka joyi (BE #1106, qaytarish oynasidagi «Posilka hozir qayerda?» — `readRollbackParcelHolder`). Ro'yxat
+   * qatorlarida to'liq yozuv keladi; tafsilotda `buildActionOrder` o'tkazadi. Xom qiymat — o'quvchi tekshiradi.
+   */
+  holder_type?: unknown;
+  holder_branch_id?: unknown;
+  holder_courier_id?: unknown;
+  branch_id?: unknown;
+  courier_id?: unknown;
+  branch?: unknown;
+  courier?: unknown;
 };
 
 /** Xarajat market tasdig'idan o'tadimi. Pochta qoplasa — yo'q (market puli ketmaydi). Maydon kelmasa — ha. */

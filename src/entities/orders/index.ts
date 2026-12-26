@@ -14,6 +14,7 @@ import { refreshAfterAction } from "../../shared/lib/unknownOutcome";
 import { subtractUnsentCancelledCount } from "../order/api/unsentCancelledCount";
 import { SEND_TO_POST_MUTATION_KEY, toSendToPostResult, type SendToPostTarget } from "./sendToPost";
 import { uploadProofOnce } from "./proofUpload";
+import type { RollbackParcelPlace } from "./rollbackParcelPlace";
 import type { RollbackReasonPayload } from "./rollbackReason";
 import {
   courierActionRequest,
@@ -640,31 +641,41 @@ export const useOrders = () => {
       orderId,
       targetStatus,
       reason,
+      parcelPlace,
     }: {
       orderId: string;
       targetStatus: RollbackTarget;
       /** Ega 2026-12-18 (BE #975): sabab majburiy — oyna tanlovi (`toRollbackReasonPayload`). */
       reason: RollbackReasonPayload;
+      /**
+       * BE #1106: «Bekor qilindi» ga qaytarishda posilka joyi (faqat superadmin, `rollbackParcelPlace`). Berilmasa —
+       * joyi o'zgarmaydi (avvalgidek).
+       */
+      parcelPlace?: RollbackParcelPlace | null;
     }) =>
       api
         .post(
           API_ENDPOINTS.ORDERS.ROLLBACK(orderId),
-          { target_status: targetStatus, ...reason },
+          { target_status: targetStatus, ...reason, ...(parcelPlace ? { parcel_place: parcelPlace } : {}) },
           {
-            headers: { "Idempotency-Key": takeRollbackKey(orderId, targetStatus, reason) },
+            headers: {
+              "Idempotency-Key": takeRollbackKey(orderId, targetStatus, reason, Date.now(), parcelPlace),
+            },
             // Gateway rollback'ni 60 s kutadi (BE #738) — brauzer undan oldin uzmasin, aks holda server javobi
             // (natija yoki aniq xato) o'rniga «javob kelmadi» bo'lardi.
             timeout: LONG_REQUEST_TIMEOUT_MS,
           },
         )
         .then((res) => res.data),
-    onSuccess: (_data, { orderId, targetStatus, reason }) => {
-      settleRollbackKey(orderId, targetStatus, reason);
+    onSuccess: (_data, { orderId, targetStatus, reason, parcelPlace }) => {
+      settleRollbackKey(orderId, targetStatus, reason, parcelPlace);
       invalidateMoney();
     },
-    onError: (error, { orderId, targetStatus, reason }) => {
+    onError: (error, { orderId, targetStatus, reason, parcelPlace }) => {
       // 422 — kalit boshqa tanaga bog'langan: keyingi urinish yangi kalit bilan.
-      if (classifyRollbackError(error).kind === "key_mismatch") settleRollbackKey(orderId, targetStatus, reason);
+      if (classifyRollbackError(error).kind === "key_mismatch") {
+        settleRollbackKey(orderId, targetStatus, reason, parcelPlace);
+      }
       void client.invalidateQueries({ queryKey: [orders] });
     },
   });

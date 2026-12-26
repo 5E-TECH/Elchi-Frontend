@@ -690,7 +690,12 @@ const NewOrderUpdate = () => {
         awaitingApproval={isApprovalRequested}
         variant="manager"
       />
-      <RollbackOrderDialog {...rollback.dialogProps} variant="manager" ledgerNote={role === "superadmin"} />
+      <RollbackOrderDialog
+        {...rollback.dialogProps}
+        variant="manager"
+        ledgerNote={role === "superadmin"}
+        askParcelPlace={role === "superadmin"}
+      />
 
       {/* Faqat ochilganda mount — yopiq oyna so'rov hook'larini yaratmaydi. */}
       {isInitiateReturnOpen && order ? (
