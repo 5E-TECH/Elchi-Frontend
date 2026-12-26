@@ -1,7 +1,7 @@
 // dizayn-v2: superadmin-mails-detail, superadmin-mails-detail-duplicates, superadmin-mails-detail-search, superadmin-mails-detail-search-empty, admin-mails-detail-duplicates, admin-mails-detail-search, admin-mails-detail-search-empty, registrator-mails-detail-duplicates, registrator-mails-detail-search, registrator-mails-detail-search-empty, manager-mails-detail-receive-duplicates, manager-mails-detail-receive-search, manager-mails-detail-receive-search-empty, superadmin-mails-detail-refused, superadmin-mails-detail-old, admin-mails-detail, admin-mails-refused-detail, admin-mails-old-detail, manager-mails-detail-receive, manager-mails-detail-refused-receive, manager-mails-detail-old, registrator-mails-detail, registrator-mails-detail-refused, registrator-mails-detail-old, courier-mails-detail-receive, courier-mails-detail-refused, courier-mails-detail-old
 import { memo, useCallback, useMemo, type ReactNode, type RefObject } from "react";
 import { Link } from "react-router-dom";
-import { EyeOff, ListChecks, PackageX, Phone, RotateCcw, ScanLine, SearchX, Trash2, X } from "lucide-react";
+import { EyeOff, History, ListChecks, PackageX, Phone, RotateCcw, ScanLine, SearchX, Trash2, X } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next";
 import type { PostOrder } from "../../../../entities/mails";
 import { OrderStatusBadge } from "../../../../entities/order";
@@ -179,6 +179,11 @@ interface OrdersTableProps {
   requestingOrderId?: string | null;
   /** «Kelmagan» tugmalari vaqtincha o'chiq (qabul yoki boshqa so'rov yurmoqda). */
   requestReturnDisabled?: boolean;
+  /**
+   * ZQ5cb1KC: Bosh ofis jo'natishi (registrator, admin) — tanlov FAQAT skan bilan: katakcha faqat tanlanganda
+   * (tanlovdan chiqarish uchun), qatorni bosish tanlamaydi, «Barchasini tanlash» / «Ko'rinayotganlarni tanlash» yo'q.
+   */
+  scanOnlySelection?: boolean;
 }
 
 export type OrdersTableSearch = {
@@ -255,6 +260,7 @@ const OrdersTable = memo(
     onRequestReturn,
     requestingOrderId = null,
     requestReturnDisabled = false,
+    scanOnlySelection = false,
   }: OrdersTableProps) => {
     const { t, i18n } = useTranslation(["mails", "orders"]);
     const language = i18n.resolvedLanguage ?? i18n.language;
@@ -399,6 +405,24 @@ const OrdersTable = memo(
       [language, t],
     );
 
+    /** ZQ5cb1KC: avvalgi jo'natishda Bosh ofisda sabab bilan qoldirilgan — sabab va birinchi qoldirilgan vaqt. */
+    const leftBehindBadge = useCallback(
+      (order: PostOrder) => {
+        const info = order.left_behind;
+        if (!info?.first_left_at) return null;
+        const reason = info.reason ? t(`detailPage.dispatchCheck.reasons.${info.reason}`) : t("detailPage.leftBehind.noReason");
+        return (
+          <Badge tone="warning" icon={History} title={info.note ?? undefined} data-testid="post-order-left-behind">
+            {t("detailPage.leftBehind.badge", {
+              reason,
+              date: formatDateTimeLocalized(info.first_left_at, { language }),
+            })}
+          </Badge>
+        );
+      },
+      [language, t],
+    );
+
     const cell = useCallback(
       (id: OrdersTableColumn): DataTableColumn<PostOrder> => {
         const header = t(`detailPage.columns.${id}`);
@@ -440,6 +464,7 @@ const OrdersTable = memo(
                     <div className="whitespace-nowrap text-[13px] text-text-muted">{view.customerPhone(order)}</div>
                     {duplicate ? <div className="mt-1">{duplicateBadge(duplicate)}</div> : null}
                     {order.unreceived_at ? <div className="mt-1">{unreceivedBadge(order.unreceived_at)}</div> : null}
+                    {order.left_behind ? <div className="mt-1">{leftBehindBadge(order)}</div> : null}
                     {tabletPlaceUnderCustomer && place ? (
                       <div className="hidden whitespace-nowrap text-[13px] text-text-muted max-lg:block">{place}</div>
                     ) : null}
@@ -524,6 +549,7 @@ const OrdersTable = memo(
         duplicateBadge,
         duplicateNote,
         hiddenOnTablet,
+        leftBehindBadge,
         money,
         orderHref,
         sortable,
@@ -555,17 +581,35 @@ const OrdersTable = memo(
     const selection = useMemo<DataTableSelection<PostOrder> | undefined>(
       () =>
         selectable
-          ? {
-              isSelected: (order) => selectedIds.has(order.id),
-              onToggle: (order) => onToggleOne(order.id),
-              // Qidiruvda sarlavha belgisi faqat ko'rinadigan qatorlarga (yashirin tanlov o'zgarmaydi).
-              onToggleAll: (checked) =>
-                search ? search.onSelectRows(rows.map((order) => order.id), checked) : onToggleAll(),
-              headerLabel: t("detailPage.selectAllRows"),
-              rowLabel: (order) => t("detailPage.selectRow", { id: orderNumberFromId(order.id) }),
-            }
+          ? scanOnlySelection
+            ? {
+                // Faqat skan: belgi faqat tanlangan qatorda (tanlovdan chiqarish); tanlanmagani — skanerlash kerak.
+                isSelected: (order) => selectedIds.has(order.id),
+                isSelectable: (order) => selectedIds.has(order.id),
+                onToggle: (order, checked) => {
+                  if (!checked) onToggleOne(order.id);
+                },
+                onToggleAll: (checked) => {
+                  if (checked) return;
+                  const ids = rows.map((order) => order.id).filter((id) => selectedIds.has(id));
+                  if (search) search.onSelectRows(ids, false);
+                  else ids.forEach((id) => onToggleOne(id));
+                },
+                headerLabel: t("detailPage.dispatchCheck.deselectAllRows"),
+                rowLabel: (order) => t("detailPage.dispatchCheck.deselectRow", { id: orderNumberFromId(order.id) }),
+                disabledRowLabel: (order) => t("detailPage.dispatchCheck.scanRow", { id: orderNumberFromId(order.id) }),
+              }
+            : {
+                isSelected: (order) => selectedIds.has(order.id),
+                onToggle: (order) => onToggleOne(order.id),
+                // Qidiruvda sarlavha belgisi faqat ko'rinadigan qatorlarga (yashirin tanlov o'zgarmaydi).
+                onToggleAll: (checked) =>
+                  search ? search.onSelectRows(rows.map((order) => order.id), checked) : onToggleAll(),
+                headerLabel: t("detailPage.selectAllRows"),
+                rowLabel: (order) => t("detailPage.selectRow", { id: orderNumberFromId(order.id) }),
+              }
           : undefined,
-      [onToggleAll, onToggleOne, rows, search, selectable, selectedIds, t],
+      [onToggleAll, onToggleOne, rows, scanOnlySelection, search, selectable, selectedIds, t],
     );
 
     const renderCard = useCallback(
@@ -586,6 +630,7 @@ const OrdersTable = memo(
               <>
                 {note ? duplicateBadge(note) : null}
                 {order.unreceived_at ? unreceivedBadge(order.unreceived_at) : null}
+                {leftBehindBadge(order)}
               </>
             );
           })()}
@@ -599,6 +644,7 @@ const OrdersTable = memo(
         isBatch,
         isCourierCard,
         isHistory,
+        leftBehindBadge,
         orderHref,
         requestReturnFooter,
         rowActions,
@@ -626,7 +672,7 @@ const OrdersTable = memo(
 
     const selectionActions = (
       <>
-        {searching ? (
+        {scanOnlySelection ? null : searching ? (
           rows.length > 0 ? (
             <Button
               variant="ghost"
@@ -730,6 +776,8 @@ const OrdersTable = memo(
                 ) : (
                   selectionHint
                 )
+              ) : scanOnlySelection ? (
+                t("detailPage.dispatchCheck.scanOnlyHint")
               ) : (
                 t("detailPage.selectionNoneHint")
               )
@@ -872,7 +920,16 @@ const OrdersTable = memo(
                 density="tight"
                 selection={selection}
                 // Qator (telefonda karta) bosilsa — tanlov (v1 dagidek); havola, tugma va belgi o'z ishini qiladi.
-                onRowClick={selectable ? (order) => onToggleOne(order.id) : undefined}
+                onRowClick={
+                  !selectable
+                    ? undefined
+                    : scanOnlySelection
+                      ? // Faqat skan: qatorni bosish faqat tanlovdan chiqaradi.
+                        (order) => {
+                          if (selectedIds.has(order.id)) onToggleOne(order.id);
+                        }
+                      : (order) => onToggleOne(order.id)
+                }
                 renderCard={renderCard}
                 rowClassName={duplicateNote ? (order) => (duplicateNote(order) ? DUPLICATE_ROW : null) : undefined}
                 className="border-t border-border"

@@ -24,6 +24,8 @@ import {
   type CanceledPostActionResult,
   type CourierDestination,
   type DispatchedPostReceipt,
+  type HqDispatchSelection,
+  type PostLeftBehindReason,
   type PostOrder,
   type RequestOrderReturnResult,
   useReceiveCanceledPost,
@@ -89,6 +91,7 @@ import TransferPostBranchModal from "./ui/TransferPostBranchModal";
 import DeleteFromPostDialog from "./ui/DeleteFromPostDialog";
 import { DuplicatePhonesAlert } from "./ui/DuplicatePhonesAlert";
 import { ReceiveRestDialog } from "./ui/ReceiveRestDialog";
+import { DispatchCheckDialog, type DispatchCheck, type DispatchCheckDecision } from "./ui/DispatchCheckDialog";
 import { useMailPrintOptions } from "./ui/printOptions";
 import { getPostStatusBadge } from "./lib/postStatus";
 import {
@@ -912,6 +915,53 @@ const MailDetailPage = () => {
   const canDeleteFromPost =
     role === "superadmin" && !isEffectiveRefusedDetail && !isOldDetail && postStatus === "new";
 
+  // ─── ZQ5cb1KC: Bosh ofis jo'natishi — tanlov skan bilan, qoldiq sabab bilan ──
+  const isSuperadmin = role === "superadmin";
+  /** Pochtani jo'natish rejimi (`SendPostModal` shu rejimda ochiladi): Bosh ofis xodimi, qabul yoki tarix emas. */
+  const isHqDispatchMode =
+    canDispatchToBranch &&
+    !isCourierLikeReceiver &&
+    !isEffectiveRefusedDetail &&
+    !isOldDetail &&
+    !shouldReceiveCurrentPost &&
+    !isScanReceive;
+  /**
+   * Registrator va admin: tanlov FAQAT QR skan yoki EL raqamini qo'lda kiritish bilan — katakcha, qatorni bosish va
+   * «Barchasini tanlash» yo'q (tanlangani bekor qilinadi). Superadmin «Barchasini tanlash» bilan qoladi, lekin
+   * skansiz tanlov sababi so'raladi (server ham shuni tekshiradi).
+   */
+  const scanOnlySelection = isHqDispatchMode && !isSuperadmin;
+  /** Tanlangan buyurtma qanday tanlangani: QR skan (kamera / USB) yoki EL raqami qo'lda. Belgisi yo'q — skansiz. */
+  const [scanMarks, setScanMarks] = useState<ReadonlyMap<string, "scan" | "manual">>(() => new Map());
+  useEffect(() => {
+    // Tanlovdan chiqqan buyurtma belgisi ham ketadi (keyin «Barchasini tanlash» bilan qaytsa — skansiz).
+    setScanMarks((prev) => {
+      if (prev.size === 0) return prev;
+      const next = new Map(prev);
+      for (const orderId of prev.keys()) if (!selectedIds.has(orderId)) next.delete(orderId);
+      return next.size === prev.size ? prev : next;
+    });
+  }, [selectedIds]);
+  const markScanned = useCallback((orderId: string, source?: ScanSource) => {
+    const kind = source === "manual" ? "manual" : "scan";
+    setScanMarks((prev) => (prev.get(orderId) === kind ? prev : new Map(prev).set(orderId, kind)));
+  }, []);
+  /** Avvalgi jo'natishda sabab bilan qoldirilganlar — ro'yxat tepasida, eng eskisi birinchi. */
+  const leftBehindOrders = useMemo(
+    () =>
+      isHqDispatchMode
+        ? orders
+            .filter((order) => Boolean(order.left_behind?.first_left_at))
+            .sort((a, b) => String(a.left_behind?.first_left_at).localeCompare(String(b.left_behind?.first_left_at)))
+        : [],
+    [isHqDispatchMode, orders],
+  );
+  const tableOrders = useMemo(() => {
+    if (leftBehindOrders.length === 0) return orders;
+    const leftIds = new Set(leftBehindOrders.map((order) => order.id));
+    return [...leftBehindOrders, ...orders.filter((order) => !leftIds.has(order.id))];
+  }, [leftBehindOrders, orders]);
+
   // ─── Region nomi ──────────────────────────────────────────────────────────
   // `regionLabel` — aniq viloyat (yo'q bo'lsa `null`); `regionName` — sarlavha uchun, pochta raqami bilan to'ldirilgan.
   const regionLabel = useMemo(
@@ -938,8 +988,16 @@ const MailDetailPage = () => {
     [postMeta, fallbackRegionId, orders],
   );
 
-  const selectScannedOrder = useCallback((order: PostOrder) => {
+  const selectScannedOrder = useCallback((order: PostOrder, source?: ScanSource) => {
     if (selectedIds.has(order.id)) {
+      // ZQ5cb1KC: «Barchasini tanlash» bilan (skansiz) tanlangan buyurtma endi skanerlandi — skan deb belgilanadi.
+      if (isHqDispatchMode && !scanMarks.has(order.id)) {
+        markScanned(order.id, source);
+        touchRecentScan(`order:${order.id}`);
+        void playScanFeedback("success", t("detailPage.cameraSelected", { id: orderNumberFromId(order.id) }), undefined, { voice: "selected" });
+        scanNotify.success(t("orderSelected"), { description: formatOrderIdRef(order.id), duration: 2000 });
+        return;
+      }
       void playScanFeedback("duplicate", t("common:scannerFeedbackDuplicate"));
       scanNotify.warning(t("common:scannerFeedbackDuplicate"), { description: formatOrderIdRef(order.id), duration: 2000 });
       return;
@@ -958,13 +1016,14 @@ const MailDetailPage = () => {
       });
     }
     selectOne(order.id);
+    markScanned(order.id, source);
     touchRecentScan(`order:${order.id}`);
     void playScanFeedback("success", t("detailPage.cameraSelected", { id: orderNumberFromId(order.id) }), undefined, { voice: "selected" });
     scanNotify.success(t("orderSelected"), {
       description: reclaimed ? t("detailPage.requestReturn.scannedRequested", { id: orderNumberFromId(order.id) }) : formatOrderIdRef(order.id),
       duration: reclaimed ? 4000 : 2000,
     });
-  }, [requestedOrderIds, selectOne, selectedIds, t, touchRecentScan]);
+  }, [isHqDispatchMode, markScanned, requestedOrderIds, scanMarks, selectOne, selectedIds, t, touchRecentScan]);
 
   const scanNotFound = useScanNotFoundMemory();
   const rejectScannedCode = useCallback((rawValue: string) => {
@@ -1004,16 +1063,19 @@ const MailDetailPage = () => {
    * tanlanadi (tanlov ro'yxatdagi qatorlarga qisqaradi — qator kelmasdan tanlab bo'lmaydi). `after` — shu vaqtdan
    * keyingi javob: unda ham ro'yxatda yo'q bo'lsa (masalan shu sahifada jo'natilgan) — «Bu pochtada yo'q».
    */
-  const [pendingScanSelect, setPendingScanSelect] = useState<{ id: string; rawValue: string; after: number } | null>(
-    null,
-  );
+  const [pendingScanSelect, setPendingScanSelect] = useState<{
+    id: string;
+    rawValue: string;
+    after: number;
+    source?: ScanSource;
+  } | null>(null);
   const regularUpdatedAt = regularDataUpdatedAt ?? 0;
   useEffect(() => {
     if (!pendingScanSelect) return;
     const row = scanOrders.find((order) => String(order.id) === pendingScanSelect.id);
     if (row) {
       setPendingScanSelect(null);
-      selectScannedOrder(row);
+      selectScannedOrder(row, pendingScanSelect.source);
       return;
     }
     if (regularUpdatedAt < pendingScanSelect.after) return;
@@ -1044,7 +1106,7 @@ const MailDetailPage = () => {
       const scannedOrder = detail.type === "order" ? unwrapScannedOrder(detail.data) : {};
       const matchedOrder = findExactScannedRow(scanOrders, scannedOrderKeys(scannedOrder, rawCandidates));
       if (matchedOrder) {
-        selectScannedOrder(matchedOrder);
+        selectScannedOrder(matchedOrder, source);
         return;
       }
 
@@ -1072,7 +1134,7 @@ const MailDetailPage = () => {
         rejectMissing();
         return;
       }
-      setPendingScanSelect({ id: scannedId, rawValue, after: result?.dataUpdatedAt ?? 0 });
+      setPendingScanSelect({ id: scannedId, rawValue, after: result?.dataUpdatedAt ?? 0, source });
     } catch (error) {
       reportScanLookupError(rawValue, error);
     }
@@ -1401,7 +1463,7 @@ const MailDetailPage = () => {
     enabled: !isOldDetail && !isReadOnlyRefused,
     onMatch: (order, _rawValue, source) => {
       if (isScanReceive) receiveScannedOrder(order, source);
-      else selectScannedOrder(order);
+      else selectScannedOrder(order, source);
       restoreQueryAfterScan(source);
     },
     onMissing: (rawValue, source) => {
@@ -1723,8 +1785,30 @@ const MailDetailPage = () => {
     handleBack,
   ]);
 
+  // ─── ZQ5cb1KC: jo'natishdan oldin taqqoslash va natija ────────────────────
+  const [dispatchCheck, setDispatchCheck] = useState<DispatchCheck | null>(null);
+  /** Taqqoslash oynasidagi qaror (qoldiq sababi, izoh, skansiz sababi) — jo'natish so'rovida ishlatiladi. */
+  const [dispatchDecision, setDispatchDecision] = useState<DispatchCheckDecision | null>(null);
+  /** Server aytgan, sahifada hali yo'q qoldiqlar (sahifa ochilgandan keyin pochtaga tushgan). */
+  const [extraLeftBehindIds, setExtraLeftBehindIds] = useState<string[]>([]);
+  /** «K ta jo'natildi · M ta Bosh ofisda qoldi» — yopilguncha turadi (TC5). */
+  const [dispatchResult, setDispatchResult] = useState<{
+    sent: number;
+    leftIds: string[];
+    reason: PostLeftBehindReason | null;
+  } | null>(null);
+
   // ─── Muvaffaqiyatli yuborilgandan keyin ───────────────────────────────────
-  const handleSendSuccess = useCallback(async (sentIds: string[] = Array.from(selectedIds)) => {
+  const handleSendSuccess = useCallback(async (sentIds: string[] = Array.from(selectedIds), leftBehindIds: string[] = []) => {
+    if (isHqDispatchMode) {
+      setDispatchResult(
+        leftBehindIds.length > 0
+          ? { sent: sentIds.length, leftIds: leftBehindIds, reason: dispatchDecision?.reason ?? null }
+          : null,
+      );
+      setDispatchDecision(null);
+      setExtraLeftBehindIds([]);
+    }
     setSentOrderIds((prev) => {
       const next = new Set(prev);
       sentIds.forEach((id) => next.add(id));
@@ -1741,7 +1825,7 @@ const MailDetailPage = () => {
     if (remainingOrders === 0 && isStillHere()) {
       returnTo(getMailTabPath("today"));
     }
-  }, [isStillHere, refetchRegularDetail, returnTo, selectedIds, setManySelected]);
+  }, [dispatchDecision, isHqDispatchMode, isStillHere, refetchRegularDetail, returnTo, selectedIds, setManySelected]);
 
   // ─── «Manzilni tanlang» oynasini ochish (jo'natish) ──────────────────────
   // Manzil filiallar (faol REGIONAL/HYBRID, menejeri bilan) bitta so'rovda. Avvalgi GET /branches +
@@ -1799,6 +1883,111 @@ const MailDetailPage = () => {
         setIsCheckingCouriers(false);
       });
   }, [selectedIds, postId, regionId, isCheckingCouriers, loadSendBranches, t]);
+
+  /** Jo'natishga ketadigan buyurtma: tanlangan va (superadmindan boshqada) skan / qo'lda belgili. */
+  const isPickedForDispatch = useCallback(
+    (orderId: string) => selectedIds.has(orderId) && (isSuperadmin || scanMarks.has(orderId)),
+    [isSuperadmin, scanMarks, selectedIds],
+  );
+
+  const buildDispatchCheck = useCallback(
+    (notice: string | null = null, extraIds: readonly string[] = extraLeftBehindIds): DispatchCheck | null => {
+      const picked = orders.filter((order) => isPickedForDispatch(order.id));
+      const left = orders.filter((order) => !isPickedForDispatch(order.id));
+      const known = new Set(orders.map((order) => order.id));
+      const extra = extraIds.filter((orderId) => !known.has(orderId));
+      const unscanned = isSuperadmin ? picked.filter((order) => !scanMarks.has(order.id)) : [];
+      if (left.length === 0 && extra.length === 0 && unscanned.length === 0 && !notice) return null;
+      return {
+        total: orders.length + extra.length,
+        selected: picked.length,
+        leftBehind: left,
+        extraLeftBehindIds: extra,
+        unscanned,
+        notice,
+      };
+    },
+    [extraLeftBehindIds, isPickedForDispatch, isSuperadmin, orders, scanMarks],
+  );
+
+  /**
+   * «Pochtani jo'natish» (ZQ5cb1KC): Bosh ofis jo'natishida tanlanganlar pochtadagidan kam bo'lsa yoki superadmin
+   * skansiz tanlagan bo'lsa — avval taqqoslash oynasi; hammasi skanerlangan bo'lsa (TC3) — to'g'ridan-to'g'ri.
+   */
+  const requestSend = useCallback(() => {
+    if (!isHqDispatchMode) {
+      handleSend();
+      return;
+    }
+    // Himoya: registrator / adminda belgisiz tanlov bo'lmaydi (katakcha yo'q) — bo'lsa, tanlovdan chiqadi.
+    if (!isSuperadmin) {
+      const stray = orders.filter((order) => selectedIds.has(order.id) && !scanMarks.has(order.id));
+      if (stray.length > 0) setManySelected(stray.map((order) => order.id), false);
+    }
+    const check = buildDispatchCheck();
+    if (!check) {
+      setDispatchDecision(null);
+      handleSend();
+      return;
+    }
+    setDispatchCheck(check);
+  }, [buildDispatchCheck, handleSend, isHqDispatchMode, isSuperadmin, orders, scanMarks, selectedIds, setManySelected]);
+
+  const submitDispatchCheck = useCallback(
+    (decision: DispatchCheckDecision) => {
+      setDispatchDecision(decision);
+      setDispatchCheck(null);
+      handleSend();
+    },
+    [handleSend],
+  );
+
+  /** Jo'natish so'rovidagi tanlov ma'lumoti — oyna yuborilayotgan paytdagi tanlov va belgilar bo'yicha. */
+  const buildDispatchSelection = useCallback(
+    (orderIds: string[]): HqDispatchSelection | null => {
+      if (!isHqDispatchMode) return null;
+      const chosen = new Set(orderIds);
+      const known = new Set(orders.map((order) => order.id));
+      const leftIds = [
+        ...orders.filter((order) => !chosen.has(order.id)).map((order) => order.id),
+        ...extraLeftBehindIds.filter((orderId) => !known.has(orderId) && !chosen.has(orderId)),
+      ];
+      return {
+        scannedOrderIds: orderIds.filter((orderId) => scanMarks.get(orderId) === "scan"),
+        manualOrderIds: orderIds.filter((orderId) => scanMarks.get(orderId) === "manual"),
+        unscannedReason: dispatchDecision?.unscannedReason ?? null,
+        leftBehind:
+          leftIds.length > 0 && dispatchDecision?.reason
+            ? { orderIds: leftIds, reason: dispatchDecision.reason, note: dispatchDecision.note }
+            : null,
+      };
+    },
+    [dispatchDecision, extraLeftBehindIds, isHqDispatchMode, orders, scanMarks],
+  );
+
+  /**
+   * Server tanlov / qoldiqni rad etdi (hech narsa jo'natilmadi): skansiz tanlov (403) — o'sha buyurtmalar tanlovdan
+   * chiqadi; sabab yo'q yoki pochtaga yangi buyurtma tushgan — pochta qayta o'qiladi va taqqoslash oynasi server
+   * aytgan buyurtmalar bilan qayta ochiladi.
+   */
+  const handleSelectionRejected = useCallback(
+    (error: unknown) => {
+      const rejection = readBackendRejection(error);
+      setIsModalOpen(false);
+      void refetchRegularDetail();
+      if (rejection.reason === "unscanned_selection_forbidden") {
+        setManySelected(rejection.orderIds, false);
+        return;
+      }
+      const extraIds =
+        rejection.reason === "unscanned_reason_required"
+          ? extraLeftBehindIds
+          : Array.from(new Set([...extraLeftBehindIds, ...rejection.orderIds]));
+      setExtraLeftBehindIds(extraIds);
+      setDispatchCheck(buildDispatchCheck(getBackendErrorMessage(error) ?? t("sendError"), extraIds));
+    },
+    [buildDispatchCheck, extraLeftBehindIds, refetchRegularDetail, setManySelected, t],
+  );
 
   /** Oynadagi «Qayta urinish»: faqat xato bo'lgan ro'yxat qayta so'raladi. */
   const handleRetrySendTarget = useCallback(
@@ -2116,7 +2305,7 @@ const MailDetailPage = () => {
       selectedCount={selectedCount}
       isCourier={shouldReceiveCurrentPost}
       mode={isEffectiveRefusedDetail ? "receive" : "send"}
-      onSend={handleSend}
+      onSend={requestSend}
       onReceive={handleReceive}
       disabled={
         (isEffectiveRefusedDetail && (!canReceiveRefusedPost || returnCanceledOrders.isPending)) ||
@@ -2271,7 +2460,9 @@ const MailDetailPage = () => {
       ? t("detailPage.selectionHintReceiveShort")
       : shouldReceiveCurrentPost
         ? t("detailPage.selectionHintReceive")
-        : t("detailPage.selectionHintSend");
+        : scanOnlySelection
+          ? t("detailPage.dispatchCheck.scanOnlyHint")
+          : t("detailPage.selectionHintSend");
   const tableColumns = isCourier
     ? isOldDetail
       ? COURIER_HISTORY_COLUMNS
@@ -2430,8 +2621,33 @@ const MailDetailPage = () => {
         receiveTotal={scanReceiveTotal}
       />
 
+      {dispatchResult ? (
+        <DetailAlert
+          tone="warning"
+          icon={PackageX}
+          role="status"
+          titleBlock
+          data-testid="mail-dispatch-result"
+          title={t("detailPage.dispatchResult.title", {
+            sent: count(dispatchResult.sent),
+            left: count(dispatchResult.leftIds.length),
+          })}
+          aside={
+            <Button variant="ghost" size="sm" onClick={() => setDispatchResult(null)} data-testid="mail-dispatch-result-close">
+              {t("common:close")}
+            </Button>
+          }
+        >
+          {t(dispatchResult.reason ? "detailPage.dispatchResult.textReason" : "detailPage.dispatchResult.text", {
+            orders: dispatchResult.leftIds.map((orderId) => formatOrderIdRef(orderId)).join(", "),
+            reason: dispatchResult.reason ? t(`detailPage.dispatchCheck.reasons.${dispatchResult.reason}`) : "",
+          })}
+        </DetailAlert>
+      ) : null}
+
       <OrdersTable
-        orders={orders}
+        orders={tableOrders}
+        scanOnlySelection={scanOnlySelection}
         selectedIds={selectedIds}
         allSelected={allSelected}
         someSelected={someSelected}
@@ -2491,6 +2707,16 @@ const MailDetailPage = () => {
                 })}
               </span>
             </>
+          ) : leftBehindOrders.length > 0 ? (
+            <>
+              <PackageX aria-hidden="true" size={16} className="shrink-0 text-warning-fg" />
+              <span className="min-w-0" data-testid="mail-left-behind-notice">
+                {t("detailPage.leftBehind.notice", {
+                  value: count(leftBehindOrders.length),
+                  count: leftBehindOrders.length,
+                })}
+              </span>
+            </>
           ) : undefined
         }
         onRequestReturn={canRequestReturn ? (order) => void handleRequestReturn(order) : undefined}
@@ -2508,7 +2734,12 @@ const MailDetailPage = () => {
                 active: searchResult.active,
                 visible: searchResult.visible,
                 byMarket: searchResult.byMarket,
-                onSelectRows: setManySelected,
+                // Faqat skan rejimi: qidiruvdagi belgi faqat tanlovdan chiqaradi.
+                onSelectRows: scanOnlySelection
+                  ? (ids: string[], selected: boolean) => {
+                      if (!selected) setManySelected(ids, false);
+                    }
+                  : setManySelected,
               }
             : undefined
         }
@@ -2590,6 +2821,8 @@ const MailDetailPage = () => {
           selectedIds={selectedIds}
           onSuccess={handleSendSuccess}
           onBranchDispatched={handleBranchDispatched}
+          buildSelection={buildDispatchSelection}
+          onSelectionRejected={handleSelectionRejected}
           regionName={regionLabel}
         />
       )}
@@ -2608,6 +2841,13 @@ const MailDetailPage = () => {
           }}
         />
       ) : null}
+
+      <DispatchCheckDialog
+        value={dispatchCheck}
+        onClose={() => setDispatchCheck(null)}
+        onRescan={() => setDispatchCheck(null)}
+        onSubmit={submitDispatchCheck}
+      />
 
       <ReceiveRestDialog
         value={receiveRest}

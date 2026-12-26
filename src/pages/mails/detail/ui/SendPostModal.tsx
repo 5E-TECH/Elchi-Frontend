@@ -11,6 +11,12 @@ import {
   type CourierDestination,
   type DispatchedPostReceipt,
 } from "../../../../entities/mails";
+// To'g'ridan-to'g'ri modul: sahifa testlari `entities/mails` ni to'liq mock qiladi.
+import {
+  HQ_DISPATCH_SELECTION_REJECTIONS,
+  type HqDispatchSelection,
+} from "../../../../entities/mails/lib/postLeftBehind";
+import { getBackendReason } from "../../../../shared/lib/backendReason";
 import type { Branch } from "../../../../entities/branch";
 import { cx } from "../../../../shared/lib/cx";
 import { formatNumberLocalized } from "../../../../shared/lib/formatMoney";
@@ -36,6 +42,10 @@ const sentIdsOf = (response: unknown, orderIds: readonly string[]): string[] => 
   const failed = new Set(readFailedOrders(response).map((issue) => issue.orderId));
   return orderIds.filter((id) => !failed.has(id));
 };
+
+/** ZQ5cb1KC: Bosh ofisda (pochtada) sabab bilan qoldirilganlar — javobda bo'lmasa (eski backend) bo'sh. */
+const leftBehindIdsOf = (response: unknown): string[] =>
+  idList((response as { data?: { left_behind_order_ids?: unknown } | null } | undefined)?.data?.left_behind_order_ids);
 
 /** Hammasi shu filialga avval jo'natilgan (qayta bosish). */
 const isAlreadySent = (response: unknown): boolean => {
@@ -76,7 +86,15 @@ interface SendPostModalProps {
   onClose: () => void;
   postId: string;
   selectedIds: Set<string>;
-  onSuccess: (sentIds?: string[]) => void;
+  /** `leftBehindIds` — ZQ5cb1KC: Bosh ofisda sabab bilan qoldirilganlar (natija xabari uchun). */
+  onSuccess: (sentIds?: string[], leftBehindIds?: string[]) => void;
+  /**
+   * ZQ5cb1KC: Bosh ofis jo'natishi — so'rov paytidagi tanlov ma'lumoti (skan / qo'lda / qoldiq sababi). `null` yoki
+   * berilmasa — maydonlarsiz (boshqa rejimlar).
+   */
+  buildSelection?: (orderIds: string[]) => HqDispatchSelection | null;
+  /** ZQ5cb1KC: server tanlov / qoldiqni rad etdi — ota sahifa taqqoslash oynasini qayta ochadi. */
+  onSelectionRejected?: (error: unknown) => void;
   /**
    * Ega 2026-12-11 («Ikkalasi ham», A): filialga jo'natilgach — manzil pochta(lar)i (javobdagi `destination_posts`;
    * eski backendda `undefined`). Ota sahifa «Pochta cheki»ni darhol chiqaradi. Kuryerga berishda chaqirilmaydi.
@@ -135,6 +153,8 @@ const SendPostModal = memo(
     selectedIds,
     onSuccess,
     onBranchDispatched,
+    buildSelection,
+    onSelectionRejected,
     regionName,
     branches,
     branchesError,
@@ -235,6 +255,14 @@ const SendPostModal = memo(
       };
     };
 
+    /** ZQ5cb1KC: tanlov / qoldiq rad etildi (hech narsa jo'natilmadi) — oyna yopiladi, ota sahifa qaror so'raydi. */
+    const handleDispatchError = (error: unknown) => {
+      const reason = getBackendReason(error);
+      if (!reason || !HQ_DISPATCH_SELECTION_REJECTIONS.has(reason) || !onSelectionRejected) return;
+      reset();
+      onSelectionRejected(error);
+    };
+
     /** Juda tez qo'sh bosish: `isPending` hali chizilmagan bo'lsa ham ikkinchi so'rov ketmaydi (staging 2026-12-20). */
     const sendOnce = async (send: () => Promise<unknown>) => {
       if (inFlightRef.current) return;
@@ -259,7 +287,7 @@ const SendPostModal = memo(
         request: () =>
           dispatchPostToBranch.mutateAsync({
             postId,
-            payload: { destinationBranchId: branchId, orderIds },
+            payload: { destinationBranchId: branchId, orderIds, selection: buildSelection?.(orderIds) ?? undefined },
           }),
         successMessage: (data) =>
           isAlreadySent(data)
@@ -272,9 +300,10 @@ const SendPostModal = memo(
           reset();
           // Hozir hech narsa ketmagan (hammasi avval jo'natilgan) — chiqariladigan yangi chek yo'q.
           if (!isAlreadySent(data)) onBranchDispatched?.(Array.isArray(destinationPosts) ? destinationPosts : undefined);
-          onSuccess(sentIdsOf(data, orderIds));
+          onSuccess(sentIdsOf(data, orderIds), leftBehindIdsOf(data));
           onClose();
         },
+        onError: handleDispatchError,
       }));
     };
 
@@ -285,7 +314,11 @@ const SendPostModal = memo(
         request: () =>
           dispatchPostToCourier.mutateAsync({
             postId,
-            payload: { courierId: selectedCourier.courier_user_id, orderIds },
+            payload: {
+              courierId: selectedCourier.courier_user_id,
+              orderIds,
+              selection: buildSelection?.(orderIds) ?? undefined,
+            },
           }),
         // Backend bekor qilingan / yopilganlarni jim o'tkazib yuboradi — xabarda haqiqatda berilgan son.
         successMessage: (data) => {
@@ -296,9 +329,10 @@ const SendPostModal = memo(
         errorMessage: t("sendError"),
         onSuccess: (data) => {
           reset();
-          onSuccess(sentIdsOf(data, orderIds));
+          onSuccess(sentIdsOf(data, orderIds), leftBehindIdsOf(data));
           onClose();
         },
+        onError: handleDispatchError,
       }));
     };
 
