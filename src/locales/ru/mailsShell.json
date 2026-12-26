@@ -73,7 +73,9 @@
     "courierTitle": "Нужно принять",
     "courierDescription": "Откройте почту, проверьте заказы и примите их",
     "partlyReceived": "Принято частично",
-    "remainingOf": "Осталось {{remaining}} из {{total}}"
+    "remainingOf": "Осталось {{remaining}} из {{total}}",
+    "leftBehind": "Оставлено: {{value}} · уже {{days}} дн.",
+    "leftBehindToday": "Оставлено: {{value}} · сегодня"
   },
   "refused": {
     "loading": "Загружается отказанная почта",

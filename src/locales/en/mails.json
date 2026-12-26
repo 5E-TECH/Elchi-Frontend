@@ -420,6 +420,49 @@
       "text": "{{orders}}. They are still in this mail — send them again.",
       "already": "These orders were already sent to this branch"
     },
+    "dispatchCheck": {
+      "title_one": "{{value}} order not scanned",
+      "title_other": "{{value}} orders not scanned",
+      "unscannedTitle_one": "{{value}} order selected without scanning",
+      "unscannedTitle_other": "{{value}} orders selected without scanning",
+      "summary": "In mail {{total}} · scanned {{scanned}} · not scanned {{left}}",
+      "summaryUnscanned": "selected without scanning {{value}}",
+      "leftLegend": "Not scanned — {{value}}",
+      "leftHint": "They stay at the head office, in this mail. Find the parcel and scan it, or choose a reason.",
+      "newInPost": "Added to the mail later",
+      "reasonLegend": "Reason",
+      "reasons": {
+        "not_found": "Parcel not found",
+        "damaged": "Damaged",
+        "next_bag": "With the next bag",
+        "other": "Other (comment)"
+      },
+      "noteLabel": "Comment",
+      "noteHint": "At least {{min}} characters. Saved to each order's history.",
+      "notePlaceholder": "Why is it left behind?",
+      "unscannedLegend": "Selected without scanning — {{value}}",
+      "unscannedHint": "These orders were selected without a QR scan («Select all» or a checkbox). The reason is saved to each order's history.",
+      "unscannedReasonLabel": "Reason for sending without scanning",
+      "unscannedReasonPlaceholder": "For example: scanner broken, bag counted by hand",
+      "submit": "Send and leave {{value}} behind",
+      "submitUnscanned": "Continue to sending",
+      "rescan": "Back to scanning",
+      "scanOnlyHint": "Orders are selected only by scanning the QR. If the QR can't be read, use «Enter the code manually» in the camera.",
+      "deselectAllRows": "Clear selected",
+      "deselectRow": "Unselect #{{id}}",
+      "scanRow": "#{{id}} — scan the QR to select"
+    },
+    "dispatchResult": {
+      "title": "{{sent}} sent · {{left}} left at the head office",
+      "text": "Left behind: {{orders}}.",
+      "textReason": "Left behind ({{reason}}): {{orders}}."
+    },
+    "leftBehind": {
+      "badge": "Left behind: {{reason}} · {{date}}",
+      "noReason": "no reason",
+      "notice_one": "{{value}} order was left at the head office in an earlier dispatch — it is at the top of the list.",
+      "notice_other": "{{value}} orders were left at the head office in an earlier dispatch — they are at the top of the list."
+    },
     "receiveRest": {
       "title": "Orders not ticked: {{value}}",
       "noneTitle": "None arrived — orders: {{value}}",

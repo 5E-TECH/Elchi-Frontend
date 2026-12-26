@@ -62,6 +62,10 @@ defineScene({
   act: async (page) => {
     await page.getByRole("button", { name: "Barchasini tanlash" }).click();
     await page.getByRole("button", { name: /Pochtani jo'natish — 4 ta/ }).first().click();
+    // ZQ5cb1KC: superadmin skansiz tanlasa — avval sabab so'raladi, keyin «Manzilni tanlang».
+    const check = page.getByRole("dialog", { name: "4 ta buyurtma skansiz tanlangan" });
+    await check.getByRole("textbox", { name: /Skansiz jo'natish sababi/ }).fill("Skaner ishlamayapti");
+    await check.getByRole("button", { name: "Jo'natishga o'tish" }).click();
     const dialog = page.getByRole("dialog", { name: "Manzilni tanlang" });
     await expect(dialog).toBeVisible();
     // Kuryer tabi: tashqi yetkazuvchi belgisi bilan kuryer tanlangan, to'xtatilgan akkaunt — o'chiq karta.
