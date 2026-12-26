@@ -9,6 +9,7 @@ import {
   isRetryableRollbackError,
   type RollbackErrorKind,
 } from "../../../../../entities/orders/rollbackError";
+import type { RollbackParcelPlace } from "../../../../../entities/orders/rollbackParcelPlace";
 import type { RollbackReasonPayload } from "../../../../../entities/orders/rollbackReason";
 import type { RollbackTarget } from "../../../../../entities/orders/rollbackTarget";
 import { notifyRollbackDone, type ActionOrder } from "./orderActionModel";
@@ -35,7 +36,12 @@ export type RollbackDialogError = {
 
 type RollbackMutation = {
   mutate: (
-    variables: { orderId: string; targetStatus: RollbackTarget; reason: RollbackReasonPayload },
+    variables: {
+      orderId: string;
+      targetStatus: RollbackTarget;
+      reason: RollbackReasonPayload;
+      parcelPlace?: RollbackParcelPlace | null;
+    },
     options?: { onSuccess?: (response: unknown) => void; onError?: (error: unknown) => void },
   ) => void;
   isPending: boolean;
@@ -105,9 +111,9 @@ export const useRollbackOrderFlow = <T extends ActionOrder>({
   }, [busy]);
 
   const send = useCallback(
-    (current: T, target: RollbackTarget, reason: RollbackReasonPayload) => {
+    (current: T, target: RollbackTarget, reason: RollbackReasonPayload, parcelPlace?: RollbackParcelPlace | null) => {
       mutation.mutate(
-        { orderId: current.id, targetStatus: target, reason },
+        { orderId: current.id, targetStatus: target, reason, ...(parcelPlace ? { parcelPlace } : {}) },
         {
           onSuccess: (response) => {
             setOrder(null);
@@ -123,7 +129,7 @@ export const useRollbackOrderFlow = <T extends ActionOrder>({
   );
 
   const confirm = useCallback(
-    async (target: RollbackTarget, reason: RollbackReasonPayload) => {
+    async (target: RollbackTarget, reason: RollbackReasonPayload, parcelPlace?: RollbackParcelPlace | null) => {
       if (!order || busy) return;
       let current = order;
       if (error?.kind === "state_changed") {
@@ -152,7 +158,7 @@ export const useRollbackOrderFlow = <T extends ActionOrder>({
         }
       }
       setError(null);
-      send(current, target, reason);
+      send(current, target, reason, parcelPlace);
     },
     [busy, client, error?.kind, order, send, t],
   );
@@ -170,7 +176,8 @@ export const useRollbackOrderFlow = <T extends ActionOrder>({
       loading: busy,
       error,
       onCancel: close,
-      onConfirm: (target: RollbackTarget, reason: RollbackReasonPayload) => void confirm(target, reason),
+      onConfirm: (target: RollbackTarget, reason: RollbackReasonPayload, parcelPlace?: RollbackParcelPlace | null) =>
+        void confirm(target, reason, parcelPlace),
       onTargetChange: clearError,
     },
   };

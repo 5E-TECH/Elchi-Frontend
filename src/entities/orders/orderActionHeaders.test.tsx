@@ -318,6 +318,29 @@ describe("useOrders — RollbackOrder", () => {
     expect(new Set([a, c, d]).size).toBe(3);
   });
 
+  it("⭐ (BE #1106) posilka joyi tanada (`parcel_place`); joy o'zgarsa — boshqa kalit, ayni joy — ayni kalit", async () => {
+    const { result } = setup();
+    for (const parcelPlace of ["hq", "hq", "current", undefined] as const) {
+      apiMock.post.mockRejectedValueOnce(httpError(503, { statusCode: 503, message: "Xizmat javob bermadi" }));
+      await act(() =>
+        result.current.RollbackOrder.mutateAsync({
+          orderId: "95",
+          targetStatus: "cancelled",
+          reason: MISTAKE,
+          ...(parcelPlace ? { parcelPlace } : {}),
+        }).catch(() => undefined),
+      );
+    }
+    const bodies = apiMock.post.mock.calls.map((call) => call[1]);
+    expect(bodies[0]).toEqual({ target_status: "cancelled", reason: "mistake", parcel_place: "hq" });
+    expect(bodies[2]).toEqual({ target_status: "cancelled", reason: "mistake", parcel_place: "current" });
+    // Joy aytilmasa — maydon umuman yo'q (menejer / kuryer, avvalgi tana).
+    expect(bodies[3]).toEqual({ target_status: "cancelled", reason: "mistake" });
+    const [a, b, c, d] = apiMock.post.mock.calls.map(keyOf);
+    expect(b).toBe(a);
+    expect(new Set([a, c, d]).size).toBe(3);
+  });
+
   it("rad etilsa (SUPERADMIN_ONLY) ham buyurtmalar keshi eskiradi, pul keshlari tegilmaydi", async () => {
     const { result, invalidatedKeys } = setup();
     apiMock.post.mockRejectedValueOnce(
