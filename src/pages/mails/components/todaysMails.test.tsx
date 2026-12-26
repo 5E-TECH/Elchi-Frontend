@@ -441,6 +441,29 @@ describe("TodaysMails", () => {
     expect(within(fresh).queryByText(/tasi qoldi/)).toBeNull();
   });
 
+  it("⭐ ZQ5cb1KC (TC6): Bosh ofisda qolib ketganlar — «M ta qolib ketgan · N kundan beri» belgisi", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-26T10:00:00.000Z"));
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    getNewMailsMock.mockReturnValue(
+      loaded([
+        { ...MAILS[0], left_behind_count: 2, left_behind_since: "2026-12-23T08:00:00.000Z" },
+        { ...MAILS[1], left_behind_count: 1, left_behind_since: "2026-12-26T06:00:00.000Z" },
+        MAILS[2],
+      ]),
+    );
+
+    renderToday();
+
+    const table = screen.getByRole("table", { name: "Bugungi pochtalar" });
+    const rowOf = (id: string) => within(table).getByRole("link", { name: `№${id}` }).closest("tr") as HTMLElement;
+    expect(within(rowOf("2486")).getByText("2 ta qolib ketgan · 3 kundan beri")).toBeInTheDocument();
+    expect(within(rowOf("2485")).getByText("1 ta qolib ketgan · bugun")).toBeInTheDocument();
+    expect(within(rowOf("2484")).queryByText(/qolib ketgan/)).toBeNull();
+  });
+
   it("branch manager: card-shaped loading skeleton", () => {
     silenceManagerFallback();
     getNewMailsMock.mockReturnValue({ data: undefined, isLoading: true, isError: false, refetch: vi.fn() });

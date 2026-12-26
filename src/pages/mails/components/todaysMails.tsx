@@ -16,6 +16,7 @@ import { hasMailBranch, selectMailsBranchColumn, useMailBranchName } from "../mo
 import { useMailsCardView } from "../model/mailsCardView";
 import type { MailsTabBodyProps } from "../model/mailsLayout";
 import { getPartlyReceived, toMailListRow, useTodayMails, type MailListRow } from "../model/mailsLists";
+import { getWaitingDays, waitingTone } from "../model/refusedRows";
 import { buildRegionFilterOptions, regionSearchFilter } from "./lib/regionFilterOptions";
 import MailsListBody from "./MailsListBody";
 
@@ -78,12 +79,35 @@ const TodaysMails = ({ layout }: MailsTabBodyProps) => {
           regionFallback: (id) => t("mails:regionFallback", { id }),
           branchName: branchColumn ? branchName : undefined,
         });
-        if (!partly) return row;
-        const label = t("today.remainingOf", {
-          remaining: formatNumberLocalized(partly.remaining, { language }),
-          total: formatNumberLocalized(partly.total, { language }),
-        });
-        return { ...row, marks: [{ tone: "neutral" as const, label }] };
+        // ZQ5cb1KC (TC6): jo'natishda Bosh ofisda sabab bilan qoldirilganlar — «M ta qolib ketgan · N kundan beri».
+        const leftCount = Number(mail.left_behind_count ?? 0);
+        const leftDays = mail.left_behind_since ? (getWaitingDays(mail.left_behind_since) ?? 0) : 0;
+        const leftMark =
+          leftCount > 0
+            ? {
+                tone: leftDays >= 1 ? waitingTone(leftDays) : ("warning" as const),
+                label: t(leftDays >= 1 ? "today.leftBehind" : "today.leftBehindToday", {
+                  count: leftCount,
+                  value: formatNumberLocalized(leftCount, { language }),
+                  days: formatNumberLocalized(leftDays, { language }),
+                }),
+              }
+            : null;
+        const marks = [
+          ...(partly
+            ? [
+                {
+                  tone: "neutral" as const,
+                  label: t("today.remainingOf", {
+                    remaining: formatNumberLocalized(partly.remaining, { language }),
+                    total: formatNumberLocalized(partly.total, { language }),
+                  }),
+                },
+              ]
+            : []),
+          ...(leftMark ? [leftMark] : []),
+        ];
+        return marks.length > 0 ? { ...row, marks } : row;
       }),
     [branchColumn, branchName, filteredMails, language, status, t],
   );

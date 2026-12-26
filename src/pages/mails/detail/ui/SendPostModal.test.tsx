@@ -14,7 +14,10 @@ import SendPostModal from "./SendPostModal";
 
 const mocks = vi.hoisted(() => ({ dispatch: vi.fn(), dispatchCourier: vi.fn() }));
 
-vi.mock("../../../../entities/mails", () => ({
+vi.mock("../../../../entities/mails", async () => ({
+  ...(await vi.importActual<typeof import("../../../../entities/mails/lib/postLeftBehind")>(
+    "../../../../entities/mails/lib/postLeftBehind",
+  )),
   useDispatchPostToBranch: () => ({ mutateAsync: mocks.dispatch, isPending: false, reset: vi.fn() }),
   useDispatchPostToCourier: () => ({ mutateAsync: mocks.dispatchCourier, isPending: false, reset: vi.fn() }),
 }));
@@ -133,7 +136,7 @@ describe("SendPostModal — filial (maket)", () => {
         payload: { destinationBranchId: "21", orderIds: ["101", "102"] },
       }),
     );
-    await waitFor(() => expect(onSuccess).toHaveBeenCalledWith(["101", "102"]));
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledWith(["101", "102"], []));
     expect(onClose).toHaveBeenCalled();
     expect(mocks.dispatchCourier).not.toHaveBeenCalled();
   });
@@ -160,7 +163,7 @@ describe("SendPostModal — filial (maket)", () => {
     await user.click(within(dialog).getByRole("radio", { name: /Qarshi filiali/ }));
     await user.click(within(dialog).getByRole("button", { name: "Filialga jo'natish — 2 ta" }));
     await waitFor(() => expect(onBranchDispatched).toHaveBeenCalledWith(destinationPosts));
-    expect(onSuccess).toHaveBeenCalledWith(["101", "102"]);
+    expect(onSuccess).toHaveBeenCalledWith(["101", "102"], []);
   });
 
   it("eski backend (`destination_posts` yo'q) — `undefined`", async () => {
@@ -185,7 +188,7 @@ describe("SendPostModal — filial (maket)", () => {
     expect(await screen.findByText("1 ta buyurtma jo'natildi, 1 tasi jo'natilmadi")).toBeInTheDocument();
     expect(screen.getByText(/№EL-100102 — Javob bermadi\. Ular shu pochtada qoldi/)).toBeInTheDocument();
     expect(screen.queryByText(/muvaffaqiyatli jo'natildi/)).not.toBeInTheDocument();
-    expect(onSuccess).toHaveBeenCalledWith(["101"]);
+    expect(onSuccess).toHaveBeenCalledWith(["101"], []);
   });
 
   it("qayta bosish: hammasi avval jo'natilgan — xato emas, chek so'ralmaydi", async () => {
@@ -199,7 +202,7 @@ describe("SendPostModal — filial (maket)", () => {
     await user.click(screen.getByRole("button", { name: "Filialga jo'natish — 2 ta" }));
 
     expect(await screen.findByText("Bu buyurtmalar shu filialga avval jo'natilgan")).toBeInTheDocument();
-    expect(onSuccess).toHaveBeenCalledWith(["101", "102"]);
+    expect(onSuccess).toHaveBeenCalledWith(["101", "102"], []);
     expect(onBranchDispatched).not.toHaveBeenCalled();
   });
 
@@ -348,7 +351,7 @@ describe("SendPostModal — HQ kuryeri (ega qarori 2026-11-15)", () => {
       }),
     );
     expect(await screen.findByText("1 ta buyurtma kuryer Ali Valiyevga berildi.")).toBeInTheDocument();
-    await waitFor(() => expect(onSuccess).toHaveBeenCalledWith(["101"]));
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledWith(["101"], []));
     expect(onClose).toHaveBeenCalled();
     expect(mocks.dispatch).not.toHaveBeenCalled();
   });
@@ -425,5 +428,67 @@ describe("SendPostModal — HQ kuryeri (ega qarori 2026-11-15)", () => {
   it("ikkala ro'yxat bo'sh va xatosiz — oyna ochilmaydi", () => {
     renderModal("superadmin", { branches: [], couriers: [] });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+});
+
+describe("SendPostModal — Bosh ofis jo'natishi: tanlov ma'lumoti (ZQ5cb1KC)", () => {
+  beforeEach(() => {
+    mocks.dispatch.mockReset();
+    mocks.dispatchCourier.mockReset();
+  });
+
+  it("so'rovga `selection` qo'shiladi; javobdagi `left_behind_order_ids` ota sahifaga beriladi", async () => {
+    const user = userEvent.setup();
+    mocks.dispatch.mockResolvedValue({ statusCode: 200, data: { left_behind_order_ids: [103] } });
+    const selection = {
+      scannedOrderIds: ["101", "102"],
+      manualOrderIds: [],
+      unscannedReason: null,
+      leftBehind: { orderIds: ["103"], reason: "damaged" as const, note: null },
+    };
+    const buildSelection = vi.fn(() => selection);
+    const { onSuccess } = renderModal("registrator", { buildSelection });
+    const dialog = screen.getByRole("dialog");
+    await user.click(within(dialog).getByRole("radio", { name: /Qarshi filiali/ }));
+    await user.click(within(dialog).getByRole("button", { name: "Filialga jo'natish — 2 ta" }));
+
+    await waitFor(() =>
+      expect(mocks.dispatch).toHaveBeenCalledWith({
+        postId: "74",
+        payload: { destinationBranchId: "21", orderIds: ["101", "102"], selection },
+      }),
+    );
+    expect(buildSelection).toHaveBeenCalledWith(["101", "102"]);
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledWith(["101", "102"], ["103"]));
+  });
+
+  it("server tanlovni rad etsa (sabab kodi) — onSelectionRejected; boshqa xatoda — chaqirilmaydi", async () => {
+    const user = userEvent.setup();
+    const rejection = {
+      response: {
+        status: 400,
+        data: {
+          message: "Skanerlanmagan buyurtmalar uchun sabab tanlang",
+          data: { reason: "left_behind_reason_required", details: { order_ids: ["103"] } },
+        },
+      },
+    };
+    mocks.dispatch.mockRejectedValueOnce(rejection).mockRejectedValueOnce({
+      response: { status: 500, data: { message: "Server xatosi" } },
+    });
+    const onSelectionRejected = vi.fn();
+    const { onSuccess } = renderModal("registrator", { buildSelection: () => null, onSelectionRejected });
+    const dialog = screen.getByRole("dialog");
+    await user.click(within(dialog).getByRole("radio", { name: /Qarshi filiali/ }));
+    await user.click(within(dialog).getByRole("button", { name: "Filialga jo'natish — 2 ta" }));
+    await waitFor(() => expect(onSelectionRejected).toHaveBeenCalledWith(rejection));
+    // Rad etilganda oyna holati tozalanadi (ota sahifa uni yopadi) — filial qaytadan tanlanadi.
+    expect(within(dialog).getByRole("radio", { name: /Qarshi filiali/ })).not.toBeChecked();
+
+    await user.click(within(dialog).getByRole("radio", { name: /Qarshi filiali/ }));
+    await user.click(within(dialog).getByRole("button", { name: "Filialga jo'natish — 2 ta" }));
+    await waitFor(() => expect(mocks.dispatch).toHaveBeenCalledTimes(2));
+    expect(onSelectionRejected).toHaveBeenCalledTimes(1);
+    expect(onSuccess).not.toHaveBeenCalled();
   });
 });
