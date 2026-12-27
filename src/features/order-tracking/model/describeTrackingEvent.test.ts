@@ -461,6 +461,87 @@ describe("describeTrackingEvent — pochta boshqa filialga o'tkazildi", () => {
 });
 
 /**
+ * ZQ5cb1KC: Bosh ofis jo'natishi izlari (holat o'zgarmaydi) — xom «Post Left Behind» / «Post Manual Entry» emas.
+ * Backend (BE #1105): `post_left_behind` `{ post_id, reason, reason_label, note }`, `post_unscanned_selected`
+ * `{ post_id, reason }`, `post_manual_entry` `{ post_id }`; `note` — sabab nomi / «qo'lda» / superadmin matni.
+ */
+describe("describeTrackingEvent — Bosh ofis jo'natishida qoldirildi / skansiz / qo'lda (ZQ5cb1KC)", () => {
+  const leftBehind = (metadata: Record<string, unknown>, note = "Keyingi qop bilan") =>
+    ({
+      ...base,
+      action: "post_left_behind",
+      from_status: "received",
+      to_status: "received",
+      description: "Pochta #73 jo'natilganda Bosh ofisda qoldirildi: Keyingi qop bilan",
+      note,
+      metadata,
+    }) as unknown as TrackingEvent;
+
+  it("⭐ qoldirildi: «Ro'yxatchi … pochta №73 jo'natilganda buyurtmani Bosh ofisda qoldirdi: Keyingi qop bilan»", () => {
+    const v = view(leftBehind({ post_id: "73", reason: "next_bag", reason_label: "Keyingi qop bilan", note: null }));
+    expect(sentence(v)).toBe(
+      "Ro'yxatchi Bobur Xolmatov pochta №73 jo'natilganda buyurtmani Bosh ofisda qoldirdi: Keyingi qop bilan",
+    );
+    expect(v.actionName).toBe("Bosh ofisda qoldirildi");
+    expect(v.note).toBe("");
+  });
+
+  it("«Boshqa» sababi izoh bilan; pochta raqamisiz eski yozuv — qisqa jumla", () => {
+    const other = view(leftBehind({ post_id: "73", reason: "other", reason_label: "Boshqa", note: "qop yirtilgan" }));
+    expect(sentence(other)).toBe(
+      "Ro'yxatchi Bobur Xolmatov pochta №73 jo'natilganda buyurtmani Bosh ofisda qoldirdi: Boshqa — qop yirtilgan",
+    );
+    const short = view(leftBehind({ reason: "not_found" }));
+    expect(sentence(short)).toBe(
+      "Ro'yxatchi Bobur Xolmatov pochta jo'natilganda buyurtmani Bosh ofisda qoldirdi: Posilka topilmadi",
+    );
+  });
+
+  it("superadmin skansiz tanladi — sababi jumlada; QR o'qilmadi — «qo'lda kiritdi»", () => {
+    const unscanned = view({
+      action: "post_unscanned_selected",
+      changed_by_role: "superadmin",
+      actor: { name: "Super Admin", role: "superadmin" },
+      from_status: "received",
+      to_status: "received",
+      note: "skaner ishlamayapti",
+      metadata: { post_id: "73", reason: "skaner ishlamayapti" },
+    });
+    expect(sentence(unscanned)).toContain("Super Admin pochta №73 jo'natishida buyurtmani skansiz tanladi: skaner ishlamayapti");
+    expect(unscanned.actionName).toBe("Skansiz tanlandi");
+    expect(unscanned.note).toBe("");
+
+    const manual = view({
+      action: "post_manual_entry",
+      from_status: "received",
+      to_status: "received",
+      note: "qo'lda",
+      metadata: { post_id: "73" },
+    });
+    expect(sentence(manual)).toBe("Ro'yxatchi Bobur Xolmatov QR o'qilmagani uchun EL raqamini qo'lda kiritdi (pochta №73)");
+    expect(manual.actionName).toBe("Qo'lda kiritildi");
+    expect(manual.note).toBe("");
+  });
+
+  it("ru/en — tarjima, xom kalit yoki o'zbekcha sabab emas", async () => {
+    await i18n.loadLanguages(["ru", "en"]);
+    const event = leftBehind({ post_id: "73", reason: "damaged", reason_label: "Shikastlangan" });
+    const inLang = (lang: "ru" | "en") => {
+      const v = describeTrackingEvent(event, i18n.getFixedT(lang, "orders") as never, null);
+      return { line: `${v.sentence.before}${v.actor}${v.sentence.after}`, action: v.actionName };
+    };
+    expect(inLang("ru")).toEqual({
+      line: "Bobur Xolmatov оставил заказ в головном офисе при отправке почты №73: Повреждена",
+      action: "Оставлен в головном офисе",
+    });
+    expect(inLang("en")).toEqual({
+      line: "Bobur Xolmatov left the order at the head office when dispatching post #73: Damaged",
+      action: "Left at the head office",
+    });
+  });
+});
+
+/**
  * HQ rad etilgan pochtadagi bekor buyurtmani jo'natgan filialga qaytardi (`cancelled_post_returned`, holat o'zgarmaydi —
  * `cancelled (sent)`): metadata `{ post_id, return_post_id, from_branch: "HQ", to_branch_id, to_branch_name }`.
  */
