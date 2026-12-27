@@ -1,6 +1,6 @@
 // dizayn-v2: courier-orders-rollback-confirm, manager-orders-rollback-dialog
 import { memo, useId, useRef, useState } from "react";
-import { ArrowRight, Info, RefreshCw, RotateCcw, TriangleAlert } from "lucide-react";
+import { ArrowRight, Building2, Info, RefreshCw, RotateCcw, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
   humanizeOrderStatus,
@@ -19,11 +19,18 @@ import {
   type RollbackReasonPayload,
 } from "../../../../../entities/orders/rollbackReason";
 import {
+  needsRollbackParcelPlace,
+  readRollbackParcelHolder,
+  type RollbackParcelHolder,
+  type RollbackParcelPlace,
+} from "../../../../../entities/orders/rollbackParcelPlace";
+import {
   getRollbackTargets,
   ROLLBACK_TARGET_STATUS,
   type RollbackTarget,
 } from "../../../../../entities/orders/rollbackTarget";
 import { OrderActionErrorAlert } from "../../../../../entities/orders/ui/OrderActionErrorAlert";
+import { cx } from "../../../../../shared/lib/cx";
 import { formatPhone } from "../../../../../shared/lib/formatPhone";
 import {
   Button,
@@ -39,6 +46,7 @@ import { getDeliveryLabelKey, type ActionOrder, type OrderActionVariant } from "
 import { useActionDialogSession } from "./useActionDialogSession";
 import type { RollbackDialogError } from "./useRollbackOrderFlow";
 import { formatOrderIdRef } from "../../../../../shared/lib/orderNumber";
+import { useOrderMetaLookups } from "../../../../../widgets/order-meta/model/useOrderMetaLookups";
 
 /**
  * BUYURTMANI QAYTARISH (rollback) TASDIG'I — sotilgan yoki bekor qilingan buyurtma «Kutilmoqda»
@@ -59,6 +67,11 @@ import { formatOrderIdRef } from "../../../../../shared/lib/orderNumber";
  * BE #738: rad etish / xato OYNA ICHIDA (`error`, `OrderActionErrorAlert`; maketda xato holati yo'q — sotish
  * oynasidagi naqsh): qayta urinish mumkin bo'lsa asosiy tugma «Qayta urinish», aniq rad etishda o'chiq. Superadmin
  * oynasida daftar izohi (`ledgerNote`: pul HQ'ga o'tgan / market to'langan — naqd ko'chmaydi).
+ *
+ * «Posilka hozir qayerda?» (BE #1106, `askParcelPlace` — superadmin): «Bekor qilish» tanlansa MAJBURIY savol —
+ * «Filialda — {nom}» / «Kuryerda — {ism}» (hozirgi joy, `holder_*`) yoki «Bosh ofisda». Hech biri oldindan
+ * tanlanmagan, tanlanmaguncha asosiy tugma o'chiq. Posilka allaqachon HQ'da bo'lsa — savol yo'q
+ * (`rollbackParcelPlace.ts`).
  */
 
 type Props = {
@@ -68,13 +81,51 @@ type Props = {
   /** Mutatsiya ketmoqda: tugmada yuklanish, Esc / fon / «Orqaga» ishlamaydi. */
   loading?: boolean;
   onCancel: () => void;
-  onConfirm: (target: RollbackTarget, reason: RollbackReasonPayload) => void;
+  onConfirm: (target: RollbackTarget, reason: RollbackReasonPayload, parcelPlace?: RollbackParcelPlace | null) => void;
   /** So'rov rad etildi yoki javob kelmadi — oyna ichida (`useRollbackOrderFlow`). */
   error?: RollbackDialogError | null;
   /** Maqsad holat almashtirildi (avvalgi xato endi tegishli emas). */
   onTargetChange?: () => void;
   /** Superadmin: «pul HQ'ga o'tgan / market to'langan — naqd ko'chmaydi, daftarga yoziladi» izohi. */
   ledgerNote?: boolean;
+  /**
+   * Superadmin (BE #1106): «Bekor qilish» da «Posilka hozir qayerda?» savoli. Menejer / kuryer uchun `false` — backend
+   * ularga «Bosh ofisda» ni ruxsat bermaydi (posilka faqat skan bilan qabulda ko'chadi), joyi o'zgarmaydi.
+   */
+  askParcelPlace?: boolean;
+};
+
+/** Savoldagi «hozirgi joy» varianti matni: nom javobda bo'lmasa — so'raladi (superadmin), u ham bo'lmasa `#id`. */
+const useParcelHolderLabel = (holder: RollbackParcelHolder, enabled: boolean) => {
+  const { t } = useTranslation("orders");
+  const branchId = enabled && holder.type === "BRANCH" && !holder.branchName ? holder.branchId : null;
+  const courierId = enabled && holder.type === "COURIER" && !holder.courierName ? holder.courierId : null;
+  const { userById, branchNameById } = useOrderMetaLookups({
+    userIds: courierId ? [courierId] : [],
+    branchIds: branchId ? [branchId] : [],
+    canUsers: enabled,
+    canBranches: enabled,
+  });
+  switch (holder.type) {
+    case "BRANCH": {
+      const name =
+        holder.branchName ??
+        (holder.branchId ? branchNameById.get(holder.branchId) : null) ??
+        (holder.branchId ? `#${holder.branchId}` : "—");
+      return t("rollbackParcelPlaceBranch", { name });
+    }
+    case "COURIER": {
+      const name =
+        holder.courierName ??
+        (holder.courierId ? userById.get(holder.courierId)?.name : null) ??
+        (holder.courierId ? `#${holder.courierId}` : "—");
+      return t("rollbackParcelPlaceCourier", { name });
+    }
+    case "MARKET":
+      return t("rollbackParcelPlaceMarket");
+    default:
+      return t("rollbackParcelPlaceCurrent");
+  }
 };
 
 const RollbackDialog = ({
@@ -87,6 +138,7 @@ const RollbackDialog = ({
   error = null,
   onTargetChange,
   ledgerNote = false,
+  askParcelPlace = false,
 }: Omit<Props, "order" | "variant"> & { order: ActionOrder; open: boolean; variant: OrderActionVariant }) => {
   const { t } = useTranslation(["orders", "common"]);
   const ids = useId();
@@ -141,6 +193,65 @@ const RollbackDialog = ({
       ) : null}
     </>
   );
+  const holder = readRollbackParcelHolder(order);
+  const parcelAsked = needsRollbackParcelPlace({ askParcelPlace, target, holder });
+  // Hech biri oldindan tanlanmagan (ega): superadmin posilka qayerdaligini o'zi aytadi.
+  const [parcelPlace, setParcelPlace] = useState<RollbackParcelPlace | "">("");
+  const parcelReady = !parcelAsked || parcelPlace !== "";
+  const currentPlaceLabel = useParcelHolderLabel(holder, askParcelPlace && holder.type !== "HQ");
+  const parcelGroup = `${ids}-parcel`;
+  const parcelOptions: { value: RollbackParcelPlace; label: string; note: string }[] = [
+    { value: "current", label: currentPlaceLabel, note: t("rollbackParcelPlaceCurrentNote") },
+    { value: "hq", label: t("rollbackParcelPlaceHq"), note: t("rollbackParcelPlaceHqNote") },
+  ];
+  const parcelField = parcelAsked ? (
+    <fieldset
+      data-testid="rollback-parcel-place"
+      aria-describedby={`${parcelGroup}-hint`}
+      className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0"
+    >
+      <legend className="mb-1 p-0 text-[13px] font-semibold text-text">
+        {t("rollbackParcelPlaceLabel")}
+        <span aria-hidden="true" className="text-danger-fg">
+          {" *"}
+        </span>
+      </legend>
+      {parcelOptions.map((option) => (
+        <label
+          key={option.value}
+          className={cx(
+            "flex items-start gap-2.5 rounded-xl border px-3.5 py-3 text-sm transition-[background-color,border-color] duration-150 motion-reduce:transition-none",
+            loading
+              ? "cursor-not-allowed border-border bg-sunken"
+              : "cursor-pointer border-border-strong bg-surface hover:bg-row-hover has-[:checked]:border-action has-[:checked]:bg-action-soft",
+          )}
+        >
+          <input
+            type="radio"
+            name={parcelGroup}
+            value={option.value}
+            required
+            checked={parcelPlace === option.value}
+            disabled={loading}
+            onChange={() => setParcelPlace(option.value)}
+            className="mt-0.5 size-[18px] shrink-0 cursor-pointer accent-action disabled:cursor-not-allowed"
+          />
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-text">
+              {option.value === "hq" ? (
+                <Building2 aria-hidden="true" size={16} strokeWidth={2} className="shrink-0 text-text-muted" />
+              ) : null}
+              {option.label}
+            </span>
+            <span className="text-[13px] text-text-muted">{option.note}</span>
+          </span>
+        </label>
+      ))}
+      <p id={`${parcelGroup}-hint`} className="m-0 text-[13px] text-text-muted">
+        {t("rollbackParcelPlaceHint")}
+      </p>
+    </fieldset>
+  ) : null;
   const targetStatus = ROLLBACK_TARGET_STATUS[target];
   const targetLabel = statusLabel(targetStatus);
   const choice =
@@ -182,11 +293,17 @@ const RollbackDialog = ({
       <Button
         leftIcon={retry ? RefreshCw : RotateCcw}
         loading={loading}
-        // Aniq rad etish (qayta urinish ma'nosiz) — tugma o'chiq, sabab oynada. Qaytarish sababi tanlanmaguncha ham.
-        disabled={(Boolean(error) && !retry) || !reasonReady}
+        // Aniq rad etish (qayta urinish ma'nosiz) — tugma o'chiq, sabab oynada. Qaytarish sababi va (superadmin,
+        // «Bekor») posilka joyi tanlanmaguncha ham.
+        disabled={(Boolean(error) && !retry) || !reasonReady || !parcelReady}
         onClick={() => {
           const payload = toRollbackReasonPayload(reasonInput);
-          if (payload) onConfirm(target, payload);
+          if (!payload) return;
+          if (parcelAsked) {
+            if (parcelPlace) onConfirm(target, payload, parcelPlace);
+            return;
+          }
+          onConfirm(target, payload);
         }}
       >
         {retry ? t("retry", { ns: "common" }) : isManager ? t("rollbackConfirmLabel") : t("rollbackRestoreConfirm")}
@@ -235,6 +352,7 @@ const RollbackDialog = ({
           }
         />
         {choice}
+        {parcelField}
         {reasonFields}
         <p id={`${ids}-desc`} className="m-0 text-sm text-text">
           {t("rollbackManagerDescription", { status: targetLabel })}

@@ -6,6 +6,7 @@ import {
   normalizeOrderDetail,
   readOrderCreatedAt,
 } from "./orderDetailModel";
+import { readRollbackParcelHolder } from "../../../../entities/orders/rollbackParcelPlace";
 
 describe("normalizeOrderDetail — xom javobni tozalash", () => {
   it("⭐ mock API `{}` va `{ data: {} }` — null (sahifa «topilmadi», yiqilmaydi)", () => {
@@ -58,6 +59,23 @@ describe("normalizeOrderDetail — xom javobni tozalash", () => {
 });
 
 describe("buildActionOrder — sotish/bekor qilish oynalari uchun", () => {
+  it("⭐ (BE #1106) posilka joyi maydonlari qaytarish oynasiga o'tadi («Posilka hozir qayerda?»)", () => {
+    const action = buildActionOrder(
+      normalizeOrderDetail({
+        id: "95",
+        status: "sold",
+        items: [],
+        holder_type: "COURIER",
+        holder_courier_id: "93",
+        courier_id: "93",
+        branch: { id: "1", name: "Bosh ofis" },
+      }),
+    );
+    expect(readRollbackParcelHolder(action)).toMatchObject({ type: "COURIER", courierId: "93" });
+    // Maydon kelmasa — qo'shilmaydi (o'quvchi «hozirgi joyida» deydi).
+    expect(buildActionOrder(normalizeOrderDetail({ id: "1", status: "sold", items: [] }))).not.toHaveProperty("holder_type");
+  });
+
   it("market kelmasa «-», dalil shartlari null; katalogsiz qator id'si product_id o'rniga qo'yilmaydi", () => {
     const action = buildActionOrder(
       normalizeOrderDetail({

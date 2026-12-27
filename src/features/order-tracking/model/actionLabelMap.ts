@@ -12,6 +12,8 @@ export const actionLabelMap: Record<string, string> = {
   // Ega 2026-12-20: bekor pochtada qabul qilinmadi — buyurtma jo'natuvchining bekorlariga qaytdi.
   cancelled_post_unreceived: "tracking.action.cancelledPostUnreceived",
   cancelled_hq_scan_received: "tracking.action.cancelledHqScanReceived",
+  // BE #1106: superadmin «Bekor» ga qaytarishda posilkani «Bosh ofisda» deb belgiladi (Tezkor qabul natijasi bilan bir xil).
+  rollback_parcel_marked_hq: "tracking.action.rollbackParcelMarkedHq",
   closed: "tracking.action.closed",
   received: "tracking.action.received",
   // vbu7Wr3o: filial menejeri / kuryer pochtani qabul qildi — «Qabul qilindi».
