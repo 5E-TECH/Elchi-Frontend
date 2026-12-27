@@ -20,6 +20,16 @@ import {
 } from "../lib/scanResource";
 import { getBranchReceiveDecision, isScanReceivableStatus, readOrderPostId, readScanReceiveResult } from "./courierReceive";
 import { formatOrderIdRef } from "../../../shared/lib/orderNumber";
+import {
+  describeHqLeftover,
+  fetchHqLeftoverScan,
+  hqLeftoverLine,
+  hqLeftoverReceiveErrorText,
+  hqLeftoverRef,
+  isHqLeftoverCandidate,
+  receiveHqLeftover,
+  type HqLeftoverScan,
+} from "../../../features/hq-leftover";
 
 /**
  * SKAN = QABUL — universal skanerning menejer «Pochtadan qabul» rejimi (`/scan` `branchReceive`, 2026-11-07; andoza —
@@ -44,6 +54,12 @@ import { formatOrderIdRef } from "../../../shared/lib/orderNumber";
  *   - begona QR (#620, anKpzwxk: 403 `order_not_in_your_branch` …) va qabul rad javobi (`post_receive_manager_only`)
  *     — lokal uz/ru/en matn (`common:coverage.*`), backend matni faqat noma'lum sabab uchun.
  * Bitta token parallel ikki marta ketmaydi (yo'ldagi tokenlar to'plami).
+ *
+ * ZQ5cb1KC TC8 — BOSH OFIS QOLDIG'I: begona QR (403 `order_not_in_your_branch`) Bosh ofisda skanerlanmay qolgan
+ * buyurtma bo'lishi mumkin (HQ jo'natishda qoldirgan, lekin u qopda kelgan) — `GET hq-leftovers/scan/:token`. Topilsa
+ * qatorda «Bu buyurtma Bosh ofisda skanerlanmay qolgan (Pochta №…)»: viloyat to'g'ri va so'rovchi menejer bo'lsa —
+ * «Qabul qilish» tugmasi (avtomatik qabul EMAS: HQ tarixida u qoldirilgan, xodim posilkani ko'rib tasdiqlaydi);
+ * boshqa viloyat — qaysi viloyatga tegishli ekani. Qoldiq emas (404) — oddiy «begona QR» matni.
  *
  * Skan auditi #68: qidiruv faqat buyurtma (`orderOnly` — 404 da qop zaxirasi so'ralmaydi, «topilmadi» bitta
  * so'rovda); `?view=light` ishlatilmaydi — qaror `post_id`, kuryer va ushlovchiga tayanadi, light javobda ular yo'q.
@@ -81,9 +97,20 @@ type FailedEntry = {
   title: string | null;
   reason: string;
   other: boolean;
+  /** Ogohlantirish (xato emas): masalan Bosh ofis qoldig'i jo'natildi, lekin qabul kiruvchi pochtada. */
+  warning?: boolean;
 };
 
-type ReceiveEntry = ReceivedEntry | FailedEntry;
+/** TC8: Bosh ofisda skanerlanmay qolgan — «Qabul qilish» tugmasi bilan (yoki nega qabul qilinmasligi). */
+type HqLeftoverEntry = {
+  key: string;
+  status: "hqLeftover";
+  token: string;
+  scan: HqLeftoverScan;
+  busy: boolean;
+};
+
+type ReceiveEntry = ReceivedEntry | FailedEntry | HqLeftoverEntry;
 
 /** «№EL-110191» — yorliqdagi raqam; backend raqami `#`/`№` bilan kelsa ham bitta belgi. */
 const orderRef = (value: string) => formatOrderIdRef(value.replace(/^[#№]\s*/u, ""));
@@ -197,6 +224,62 @@ export const useBranchReceive = ({
     [addEntry],
   );
 
+  /** Begona QR → Bosh ofis qoldig'imi (TC8). Qoldiq bo'lsa qator qo'shiladi va `true`. */
+  const showHqLeftover = useCallback(
+    async (token: string, source: ScanSource): Promise<boolean> => {
+      const scan = await fetchHqLeftoverScan(token).catch(() => null);
+      if (!scan) return false;
+      addEntry({ key: `${Date.now()}-${token}-hq`, status: "hqLeftover", token, scan, busy: false });
+      // Avtomatik qabul yo'q — ekranga qarash kerak (xato ovozi, matn qatorda).
+      void playScanFeedback("error", hqLeftoverLine(describeHqLeftover(t, scan)), source, { voice: false });
+      return true;
+    },
+    [addEntry, t],
+  );
+
+  /** «Qabul qilish» (TC8): jo'natish + qabul + «Bosh ofis skanerlamagan». Qator natija bilan almashtiriladi. */
+  const receiveLeftover = useCallback(
+    async (entry: HqLeftoverEntry) => {
+      const replace = (next: ReceiveEntry) => {
+        if (!mountedRef.current) return;
+        setEntries((previous) => previous.map((item) => (item.key === entry.key ? next : item)));
+      };
+      replace({ ...entry, busy: true });
+      const ref = hqLeftoverRef(entry.scan);
+      try {
+        const result = await receiveHqLeftover(entry.token);
+        if (result && !result.received) {
+          const message = t("common:hqLeftover.dispatchedOnly", { ref });
+          replace({ key: entry.key, status: "failed", token: entry.token, title: ref, reason: message, other: false, warning: true });
+          void playScanFeedback("duplicate", message, "manual", { voice: false });
+          return;
+        }
+        const receivedAt = Date.now();
+        receivedRef.current.set(entry.token, { ref, at: receivedAt });
+        cameraSeenRef.current.set(entry.token, receivedAt);
+        receivedOrderIdsRef.current.add(entry.scan.orderId);
+        if (mountedRef.current) setReceived(receivedOrderIdsRef.current.size);
+        replace({
+          key: entry.key,
+          status: "received",
+          token: entry.token,
+          orderId: entry.scan.orderId,
+          ref,
+          name: null,
+          place: t("common:hqLeftover.title"),
+        });
+        void queryClient.invalidateQueries({ queryKey: getScanDetailQueryKey(entry.token), refetchType: "none" });
+        void queryClient.invalidateQueries({ queryKey: ["orders"], refetchType: "none" });
+        void playScanFeedback("success", t("common:hqLeftover.received", { ref }), "manual", { voice: "received" });
+      } catch (error) {
+        const reason = hqLeftoverReceiveErrorText(t, error);
+        replace({ key: entry.key, status: "failed", token: entry.token, title: ref, reason, other: false });
+        void playScanFeedback("error", reason, "manual");
+      }
+    },
+    [queryClient, t],
+  );
+
   const process = useCallback(
     async (token: string, source: ScanSource, context: ScanContext) => {
       let order: OrderDetail | null = null;
@@ -217,6 +300,8 @@ export const useBranchReceive = ({
           void playScanFeedback("missing", t("order.notFoundTitle"), source, { voice: "notFound" });
           return;
         }
+        // TC8: begona QR Bosh ofisda skanerlanmay qolgan buyurtma bo'lishi mumkin — qoldiq bo'lsa o'z qatori.
+        if (isHqLeftoverCandidate(error) && (await showHqLeftover(token, source))) return;
         // Begona QR (#620): lokal matn («Bu buyurtma sizning filialingizda emas»), ma'lumotsiz. 5xx / 429 / tarmoq —
         // sababi bilan (#55).
         fail(
@@ -316,7 +401,7 @@ export const useBranchReceive = ({
         fail(token, receivingOrder, reason, source);
       }
     },
-    [addEntry, fail, notFound, queryClient, receivePost, t],
+    [addEntry, fail, notFound, queryClient, receivePost, showHqLeftover, t],
   );
 
   /** Kamera, USB yoki qo'lda kiritilgan kod. */
@@ -369,12 +454,30 @@ export const useBranchReceive = ({
   const list = useMemo<ScanTargetListItem[]>(
     () =>
       entries.map((entry) => {
+        if (entry.status === "hqLeftover") {
+          const text = describeHqLeftover(t, entry.scan);
+          return {
+            key: entry.key,
+            title: `${hqLeftoverRef(entry.scan)} · ${text.title}`,
+            subtitle: hqLeftoverLine(text),
+            tone: "warning",
+            ...(entry.scan.canReceive
+              ? {
+                  action: {
+                    label: entry.busy ? t("common:hqLeftover.receiving") : t("common:hqLeftover.receive"),
+                    onClick: () => void receiveLeftover(entry),
+                    busy: entry.busy,
+                  },
+                }
+              : {}),
+          };
+        }
         if (entry.status === "failed") {
           return {
             key: entry.key,
             title: entry.title ?? t("scanner.take.orderFallback"),
             subtitle: entry.reason,
-            tone: "danger",
+            tone: entry.warning ? "warning" : "danger",
             ...(entry.other ? { icon: UserX } : {}),
           };
         }
@@ -385,7 +488,7 @@ export const useBranchReceive = ({
           tone: "success",
         };
       }),
-    [entries, t],
+    [entries, receiveLeftover, t],
   );
 
   return { handleScan, list, received, pending: pendingCount > 0, pendingCount };

@@ -1,7 +1,7 @@
 // dizayn-v2: superadmin-mails-detail, superadmin-mails-detail-duplicates, superadmin-mails-detail-search, superadmin-mails-detail-search-empty, admin-mails-detail-duplicates, admin-mails-detail-search, admin-mails-detail-search-empty, registrator-mails-detail-duplicates, registrator-mails-detail-search, registrator-mails-detail-search-empty, manager-mails-detail-receive-duplicates, manager-mails-detail-receive-search, manager-mails-detail-receive-search-empty, superadmin-mails-detail-send-dialog, superadmin-mails-detail-refused, superadmin-mails-detail-old, admin-mails-detail, admin-mails-send-branch-dialog, admin-mails-refused-detail, admin-mails-old-detail, manager-mails-detail-receive, manager-mails-detail-refused-receive, manager-mails-detail-old, registrator-mails-detail, registrator-mails-detail-send-dialog, registrator-mails-detail-refused, registrator-mails-detail-old, courier-mails-detail-receive, courier-mails-detail-refused, courier-mails-detail-old, courier-mails-detail-print-menu
 import { Fragment, memo, useDeferredValue, useEffect, useMemo, useCallback, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { useIsMutating, useMutationState } from "@tanstack/react-query";
+import { useIsMutating, useMutationState, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
   ArrowRightLeft,
@@ -78,7 +78,16 @@ import { playScanFeedback } from "../../../shared/lib/scanner/feedback";
 import { useScanNotFoundMemory } from "../../../shared/lib/scanner/notFoundMemory";
 import { orderByRecent, scanNotify, useRecentScans } from "../../../shared/lib/scanner/scanSession";
 import type { ScanSource, ScanTargetListItem } from "../../../shared/lib/scanner/scanTargets";
-import { fetchScanDetail, getBackendErrorMessage } from "../../scan/lib/scanResource";
+import { fetchScanDetail, getBackendErrorMessage, normalizeScanToken } from "../../scan/lib/scanResource";
+import {
+  describeHqLeftover,
+  fetchHqLeftoverScan,
+  hqLeftoverLine,
+  hqLeftoverReceiveErrorText,
+  hqLeftoverRef,
+  isHqLeftoverCandidate,
+  receiveHqLeftover,
+} from "../../../features/hq-leftover";
 import { getErrorStatus } from "../../../shared/lib/errorKind";
 import { getMailTabPath, normalizeMailTab, type MailTab } from "../lib/navigation";
 
@@ -301,6 +310,7 @@ MailDetailSkeleton.displayName = "MailDetailSkeleton";
 // ─── Asosiy Page ──────────────────────────────────────────────────────────────
 const MailDetailPage = () => {
   const { t, i18n } = useTranslation(["mails", "newOrders", "orders"]);
+  const queryClient = useQueryClient();
   const language = i18n.resolvedLanguage ?? i18n.language;
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
@@ -1352,6 +1362,46 @@ const MailDetailPage = () => {
     ],
   );
 
+  /**
+   * ZQ5cb1KC TC8: skan-qabulda begona QR (403 `order_not_in_your_branch`) — Bosh ofisda skanerlanmay qolgan buyurtma
+   * bo'lishi mumkin (HQ jo'natishda qoldirgan, lekin u shu qopda kelgan). Qoldiq bo'lsa xabar «Bu buyurtma Bosh ofisda
+   * skanerlanmay qolgan (Pochta №…)»: viloyat to'g'ri va menejer — «Qabul qilish» tugmasi, boshqa viloyat — qaysi
+   * viloyatga tegishli ekani. Kamera ochiq bo'lsa ham ko'rinadi (`notify`, `scanNotify` emas). `true` — ko'rsatildi.
+   */
+  const offerHqLeftover = useCallback(
+    async (rawValue: string, source: ScanSource): Promise<boolean> => {
+      const token = normalizeScanToken(rawValue);
+      if (!token) return false;
+      const scan = await fetchHqLeftoverScan(token).catch(() => null);
+      if (!scan) return false;
+      const text = describeHqLeftover(t, scan);
+      const ref = hqLeftoverRef(scan);
+      void playScanFeedback("error", hqLeftoverLine(text), source, { voice: false });
+      const receive = async () => {
+        try {
+          const result = await receiveHqLeftover(token);
+          if (result && !result.received) {
+            notify.warning(t("common:hqLeftover.dispatchedOnly", { ref }));
+          } else {
+            notify.success(t("common:hqLeftover.received", { ref }));
+            void playScanFeedback("success", t("common:hqLeftover.received", { ref }), "manual", { voice: "received" });
+          }
+          // Buyurtma filialga tushdi — pochtalar ro'yxatlari va buyurtmalar yangilansin.
+          void queryClient.invalidateQueries({ queryKey: ["mails"], refetchType: "active" });
+          void queryClient.invalidateQueries({ queryKey: ["orders"], refetchType: "none" });
+        } catch (error) {
+          notify.error(t("common:hqLeftover.receiveFailed"), { description: hqLeftoverReceiveErrorText(t, error) });
+        }
+      };
+      notify.warning(`${ref} · ${text.title}`, {
+        description: hqLeftoverLine(text),
+        ...(scan.canReceive ? { action: { label: t("common:hqLeftover.receive"), onClick: () => void receive() } } : {}),
+      });
+      return true;
+    },
+    [queryClient, t],
+  );
+
   /** Skan-qabul: indeksda yo'q kod — faqat skan javobidagi buyurtma id'si pochta qatoriga AYNAN teng bo'lsa qabul. */
   const handleMissingScanReceive = useCallback(
     async (rawValue: string, source: ScanSource) => {
@@ -1387,10 +1437,11 @@ const MailDetailPage = () => {
         rejectScannedCode(rawValue);
         scanNotify.warning(t("qrNotFound"), { description: t("mailScanMissing"), duration: 3000 });
       } catch (error) {
+        if (isHqLeftoverCandidate(error) && (await offerHqLeftover(rawValue, source))) return;
         reportScanLookupError(rawValue, error);
       }
     },
-    [postId, receiveScannedOrder, rejectScannedCode, reportScanLookupError, scanNotFound, t],
+    [offerHqLeftover, postId, receiveScannedOrder, rejectScannedCode, reportScanLookupError, scanNotFound, t],
   );
 
   const scannerEnabled =

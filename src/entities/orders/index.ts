@@ -87,12 +87,15 @@ export const todayMarketsQueryOptions = (params?: unknown) => ({
     api.get(API_ENDPOINTS.ORDERS.MARKETS_NEW, { params, signal }).then((res) => res.data),
 });
 
+/** `start_day` / `end_day` — ish kunlari (`YYYY-MM-DD`); berilmasa — bugun (rW9GHdyU). */
+export type IntakeProgressParams = { market_id?: string; start_day?: string; end_day?: string };
+
 /**
  * wTu14ux7 — `GET orders/intake-progress` («Qabul va yaratish» kunlik hisobi: bugun nechta buyurtma bor va nechtasi
- * qabul qilingan; `market_id` — bitta market). Kalit `[orders, …]` ostida: qabul, yaratish va o'chirish
+ * qabul qilingan; `market_id` — bitta market; kunlar berilsa — o'sha kunlarda qabul qilinganlar). Kalit `[orders, …]` ostida: qabul, yaratish va o'chirish
  * (`invalidateQueries([orders])`) hisobni ham yangilaydi. Shartnoma va o'qish — `pages/new_orders/model/intakeProgress`.
  */
-export const intakeProgressQueryOptions = (params?: { market_id?: string }) => ({
+export const intakeProgressQueryOptions = (params?: IntakeProgressParams) => ({
   queryKey: [orders, "intake-progress", params ?? null] as const,
   queryFn: ({ signal }: { signal?: AbortSignal }) =>
     api.get(API_ENDPOINTS.ORDERS.INTAKE_PROGRESS, { params, signal }).then((res) => res.data),
@@ -416,7 +419,7 @@ export const useOrders = () => {
    * «Qabul va yaratish» kunlik hisobi. Xato — sahifa hisobsiz (eski ko'rinish) ishlaydi, global xabar yo'q: noma'lum
    * son yolg'on «0» bo'lib chiqmaydi.
    */
-  const useIntakeProgress = (params?: { market_id?: string }, enabled: boolean = true) =>
+  const useIntakeProgress = (params?: IntakeProgressParams, enabled: boolean = true) =>
     useQuery({ ...intakeProgressQueryOptions(params), enabled, meta: { silentError: true } });
 
   const useGetTodayOrdersByMarket = (

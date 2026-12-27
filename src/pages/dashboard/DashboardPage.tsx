@@ -4,6 +4,7 @@ import { memo, Suspense, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "react-redux";
 import type { RootState } from "../../app/config/store";
+import { branchTypeOf } from "../../app/lib/access";
 import { useDashboard } from "../../entities/dashboard";
 import {
   ANALYTICS_KPI_QUERY_KEY,
@@ -66,6 +67,7 @@ import FinancialAnalysis from "../../widgets/financial-analysis/ui/FinancialAnal
 import { DM_DELIVERY_QUERY_KEY } from "../../widgets/dm-delivery/api/dmDelivery";
 import DmDeliveryCard from "../../widgets/dm-delivery/ui/DmDeliveryCard";
 import CourierCashCard from "./ui/CourierCashCard";
+import HqLeftoverCard from "./ui/HqLeftoverCard";
 import CourierPlanCard from "./ui/CourierPlanCard";
 import DeliveryQualityCard from "./ui/DeliveryQualityCard";
 import DeliveryResultsCard from "./ui/DeliveryResultsCard";
@@ -126,6 +128,9 @@ const DashboardPage = () => {
   // Operator: backend rolga xos doira bermaydi — kompaniya reytinglari va hududlar ko'rsatilmaydi.
   const isOperator = normalizedRole === "operator";
   const isRegistrator = normalizedRole === "registrator";
+  // ZQ5cb1KC TC7: «Bosh ofisda qolib ketganlar» — superadmin, admin va Bosh ofis registratori (boshqasiga so'rov yo'q).
+  const isHqBranchUser = useSelector((state: RootState) => branchTypeOf(state) === "HQ");
+  const showHqLeftovers = isAnalyticsAdmin || (isRegistrator && isHqBranchUser);
   const canShowCompanyBlocks = !isCourier && !isOperator;
 
   const [fromDate, setFromDate] = useState(typeof storedFromDate === "string" ? storedFromDate : "");
@@ -672,6 +677,11 @@ const DashboardPage = () => {
       {isCourier ? (
         <SectionErrorBoundary>
           <InstallAppCard placement="dashboard" />
+        </SectionErrorBoundary>
+      ) : null}
+      {showHqLeftovers ? (
+        <SectionErrorBoundary>
+          <HqLeftoverCard enabled={showHqLeftovers} />
         </SectionErrorBoundary>
       ) : null}
       {renderCourier()}

@@ -131,6 +131,18 @@ export const ScanSessionCard = ({
                     </span>
                   ) : null}
                 </span>
+                {item.action ? (
+                  <Button
+                    size="md"
+                    compact
+                    loading={item.action.busy}
+                    disabled={item.action.busy}
+                    onClick={item.action.onClick}
+                    className="shrink-0"
+                  >
+                    {item.action.label}
+                  </Button>
+                ) : null}
               </li>
             );
           })}

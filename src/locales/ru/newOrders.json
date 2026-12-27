@@ -53,7 +53,13 @@
     "noMatchTitle": "По этому запросу маркет не найден",
     "noMatchDescription": "Проверьте название маркета или номер телефона.",
     "clearSearch": "Очистить поиск",
-    "loading": "Загрузка маркетов"
+    "loading": "Загрузка маркетов",
+    "history": {
+      "columnReceived": "Принято",
+      "columnAmount": "Сумма принятых",
+      "loadingHistory": "Загружается история приёма",
+      "sub": "принято {{value}}"
+    }
   },
   "sites": {
     "cardLabel": "Внешние сайты",
@@ -965,7 +971,42 @@
     "duplicatePhoneBadge": "Повторный номер",
     "receiveClosedTitle": "Время приёма на сегодня истекло ({{time}})",
     "receiveClosedReopens": "Приём новых заказов откроется в {{time}}, при смене дня.",
-    "receiveClosedBody": "Приём новых заказов откроется при смене дня."
+    "receiveClosedBody": "Приём новых заказов откроется при смене дня.",
+    "tabs": {
+      "label": "Состояние заказов",
+      "waiting": "Ожидают",
+      "received": "Приняты"
+    },
+    "dateLabel": "День приёма",
+    "received": {
+      "cardLabel": "{{market}} — принятые заказы",
+      "marketCardLabel": "Принятые заказы",
+      "tableLabel": "Принятые заказы",
+      "loading": "Загружаются принятые заказы",
+      "summaryOrders_one": "<strong>{{value}}</strong> заказ",
+      "summaryOrders_few": "<strong>{{value}}</strong> заказа",
+      "summaryOrders_many": "<strong>{{value}}</strong> заказов",
+      "summaryOrders_other": "<strong>{{value}}</strong> заказа",
+      "summaryTotal": "всего <strong>{{amount}}</strong>",
+      "columns": {
+        "order": "Заказ",
+        "customer": "Клиент",
+        "location": "Район / область",
+        "received": "Принят",
+        "status": "Текущий статус",
+        "amount": "Сумма"
+      },
+      "cardReceived": "Принят: {{time}} · {{name}}",
+      "bySystem": "Система",
+      "byUnknown": "Сотрудник №{{id}}",
+      "openOrder": "Открыть №{{id}}",
+      "emptyTodayTitle": "Сегодня заказы ещё не принимали",
+      "emptyTodayDescription": "Чтобы посмотреть прошлые дни, выберите дату выше.",
+      "emptyTitle": "За эту дату заказы не принимали",
+      "emptyDescription": "Выберите другой день или период.",
+      "backToToday": "Вернуться к сегодня",
+      "pagination": "{{from}}–{{to}} / {{total}} заказов"
+    }
   },
   "orderQr": {
     "title": "QR-код",

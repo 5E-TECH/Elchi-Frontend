@@ -42,6 +42,8 @@ vi.mock("../../entities/region", async (importOriginal) => ({
 }));
 
 vi.mock("../../widgets/dm-delivery/ui/DmDeliveryCard", () => ({ default: () => null }));
+// ZQ5cb1KC TC7: «Bosh ofisda qolib ketganlar» kartasi — o'z testi `DashboardPage.test.tsx` da (bu yerda so'rovsiz).
+vi.mock("./ui/HqLeftoverCard", () => ({ default: () => null }));
 
 /** «Moliyaviy tahlil» o'rinbosari: o'z so'rovi (`revenue`), buzilgan javobda chizishda yiqiladi. */
 vi.mock("../../widgets/financial-analysis/ui/FinancialAnalysis", () => ({
