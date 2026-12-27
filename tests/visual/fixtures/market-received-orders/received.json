@@ -1,0 +1,133 @@
+{
+  "market_id": "7",
+  "business_day": "2026-10-15",
+  "start_day": "2026-10-15",
+  "end_day": "2026-10-15",
+  "data": [
+    {
+      "id": "10318",
+      "order_number": "EL-110318",
+      "market_id": "7",
+      "status": "on the road",
+      "display_status": "on the road",
+      "returned_to_warehouse_at": null,
+      "total_price": 240000,
+      "product_quantity": 1,
+      "where_deliver": "center",
+      "customer": {
+        "id": "c10318",
+        "name": "Sinov Mijoz",
+        "phone_number": "+998900000000"
+      },
+      "district": {
+        "id": "1",
+        "name": "Sinov tumani"
+      },
+      "region": {
+        "id": "1",
+        "name": "Sinov viloyati"
+      },
+      "received_at": "2026-10-15T04:40:00.000Z",
+      "received_by": {
+        "id": "1",
+        "name": "Birinchi Xodim",
+        "role": "registrator"
+      }
+    },
+    {
+      "id": "10317",
+      "order_number": "EL-110317",
+      "market_id": "7",
+      "status": "received",
+      "display_status": "received",
+      "returned_to_warehouse_at": null,
+      "total_price": 185000,
+      "product_quantity": 1,
+      "where_deliver": "center",
+      "customer": {
+        "id": "c10317",
+        "name": "Namuna Mijoz",
+        "phone_number": "+998900000000"
+      },
+      "district": {
+        "id": "1",
+        "name": "Namuna tumani"
+      },
+      "region": {
+        "id": "1",
+        "name": "Sinov viloyati"
+      },
+      "received_at": "2026-10-15T04:31:00.000Z",
+      "received_by": {
+        "id": "2",
+        "name": "Ikkinchi Xodim",
+        "role": "registrator"
+      }
+    },
+    {
+      "id": "10312",
+      "order_number": "EL-110312",
+      "market_id": "7",
+      "status": "sold",
+      "display_status": "sold",
+      "returned_to_warehouse_at": null,
+      "total_price": 320000,
+      "product_quantity": 1,
+      "where_deliver": "center",
+      "customer": {
+        "id": "c10312",
+        "name": "Uzunroq Ismli Sinov Mijoz",
+        "phone_number": "+998900000000"
+      },
+      "district": {
+        "id": "1",
+        "name": "Sinov tumani"
+      },
+      "region": {
+        "id": "1",
+        "name": "Sinov viloyati"
+      },
+      "received_at": "2026-10-15T03:58:00.000Z",
+      "received_by": {
+        "id": "1",
+        "name": "Birinchi Xodim",
+        "role": "registrator"
+      }
+    },
+    {
+      "id": "10309",
+      "order_number": "EL-110309",
+      "market_id": "7",
+      "status": "cancelled",
+      "display_status": "cancelled",
+      "returned_to_warehouse_at": null,
+      "total_price": 95000,
+      "product_quantity": 1,
+      "where_deliver": "center",
+      "customer": {
+        "id": "c10309",
+        "name": "Test Mijoz",
+        "phone_number": "+998900000000"
+      },
+      "district": {
+        "id": "1",
+        "name": "Namuna tumani"
+      },
+      "region": {
+        "id": "1",
+        "name": "Sinov viloyati"
+      },
+      "received_at": "2026-10-15T03:12:00.000Z",
+      "received_by": null
+    }
+  ],
+  "total": 4,
+  "page": 1,
+  "limit": 50,
+  "totals": {
+    "orders": 4,
+    "amount": 840000
+  },
+  "total_pages": 1,
+  "has_next": false
+}

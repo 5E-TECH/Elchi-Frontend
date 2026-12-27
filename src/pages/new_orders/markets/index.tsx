@@ -22,14 +22,17 @@ import {
   type DataTableSort,
 } from "../../../shared/ui/primitives";
 import { extractIntakeProgress } from "../model/intakeProgress";
+import { intakeHistoryHref, useIntakeRange } from "../model/useIntakeRange";
 import {
   extractTodayMarkets,
   filterTodayMarkets,
+  intakeHistoryRows,
   sortTodayMarkets,
   sumTodayMarkets,
   withIntakeProgress,
   type TodayMarketRow,
 } from "../model/todayMarkets";
+import { IntakeDateRange } from "../ui/IntakeDateRange";
 import NewOrdersTabs from "../ui/NewOrdersTabs";
 
 /** Maketdagidek: buyurtmasi ko'p market tepada (`aria-sort="descending"`). */
@@ -55,6 +58,8 @@ const STRONG = <strong className="font-semibold text-text" />;
  * bugun (ish kuni) nechta buyurtma bor va nechtasi qabul qilingan (`orders/intake-progress`); bugun hammasi
  * qabul qilingan market ham ro'yxatda qoladi («0 ta», «12 / 12»). Hisob kelmasa — eski ko'rinish. Qobiqqa kiradigan har xodimda tablar kamida
  * ikkita («Marketlar · Kiruvchi posilkalar», maket `manager-new-orders-markets`).
+ * rW9GHdyU: sana (sukut — bugun). O'tgan kun yoki oraliq tanlansa ro'yxat — shu kunlarda qabul qilingan marketlar
+ * (soni va summasi, `orders/intake-progress?start_day=&end_day=`), qator — market sahifasining «Qabul qilingan»i.
  * Qidiruv va saralash mijoz tomonida (ro'yxat to'liq keladi). Market roli o'z buyurtmalariga yo'naltiriladi.
  */
 const Markets = () => {
@@ -83,23 +88,40 @@ const Markets = () => {
   const progressQuery = useIntakeProgress(undefined, !isMarketRole);
   const progress = useMemo(() => extractIntakeProgress(progressQuery.data), [progressQuery.data]);
 
+  // rW9GHdyU: o'tgan kun yoki oraliq — kutayotganlar emas, shu kunlarda qabul qilinganlar.
+  const intakeRange = useIntakeRange();
+  const isHistory = !intakeRange.isToday;
+  const historyQuery = useIntakeProgress(intakeRange.params, !isMarketRole && isHistory);
+  const historyRows = useMemo(() => intakeHistoryRows(extractIntakeProgress(historyQuery.data)), [historyQuery.data]);
+  const activeQuery = isHistory ? historyQuery : query;
+
   const listRows = useMemo(() => extractTodayMarkets(query.data), [query.data]);
   // Ro'yxat kelmagan/xato bo'lsa hisobdagi «hammasi qabul qilingan» qatorlar yolg'iz chiqmaydi.
   const listReady = query.status === "success";
-  const allRows = useMemo(
+  const todayRows = useMemo(
     () => (listReady ? withIntakeProgress(listRows, progress) : listRows),
     [listReady, listRows, progress],
+  );
+  const allRows = isHistory ? historyRows : todayRows;
+  // Tarixda «Qabul qilindi» — `orders` ustuni (`intakeHistoryRows`): bugungi saralash tanlovi ham shunga ko'chadi.
+  const activeSort = useMemo(
+    () => (isHistory && sort?.key === "received" ? { ...sort, key: "orders" as const } : sort),
+    [isHistory, sort],
   );
   // Xulosa — kunlik jami (qidiruvdan qat'i nazar: «Bugun: …»), v1 dagi uchta StatCard o'rnida.
   const totals = useMemo(() => sumTodayMarkets(allRows), [allRows]);
   const rows = useMemo(
-    () => sortTodayMarkets(filterTodayMarkets(allRows, search), sort, language),
-    [allRows, language, search, sort],
+    () => sortTodayMarkets(filterTodayMarkets(allRows, search), activeSort, language),
+    [activeSort, allRows, language, search],
   );
 
   const money = useCallback((value: number) => formatMoneyLocalized(value, { language }), [language]);
   const count = useCallback((value: number) => formatNumberLocalized(value, { language }), [language]);
-  const marketHref = (row: TodayMarketRow) => `/new-orders/${row.market_id}`;
+  const marketHref = useCallback(
+    (row: TodayMarketRow) =>
+      isHistory ? intakeHistoryHref(row.market_id, intakeRange.range) : `/new-orders/${row.market_id}`,
+    [intakeRange.range, isHistory],
+  );
 
   // «8 / 12»: bugun qabul qilingan / (kutayotgan + qabul qilingan). Hisob noma'lum — «—».
   const receivedCell = useCallback(
@@ -130,7 +152,7 @@ const Markets = () => {
         className: "w-[26%]",
         cell: (row) => (
           <Link
-            to={`/new-orders/${row.market_id}`}
+            to={marketHref(row)}
             className="font-semibold text-text hover:text-action-fg hover:underline"
           >
             {row.name}
@@ -145,27 +167,31 @@ const Markets = () => {
       },
       {
         id: "orders",
-        header: t("markets.columns.orders"),
+        header: t(isHistory ? "markets.history.columnReceived" : "markets.columns.orders"),
         align: "end",
         sortable: true,
         firstDirection: "desc",
-        sortTitle: t("markets.sortByOrders"),
+        sortTitle: t(isHistory ? "markets.sortByReceived" : "markets.sortByOrders"),
         className: "w-[13%]",
         cell: (row) => t("markets.ordersCell", { value: count(row.orders_count) }),
       },
-      {
-        id: "received",
-        header: t("markets.columns.received"),
-        align: "end",
-        sortable: true,
-        firstDirection: "desc",
-        sortTitle: t("markets.sortByReceived"),
-        className: "w-[15%] whitespace-nowrap",
-        cell: receivedCell,
-      },
+      ...(isHistory
+        ? []
+        : [
+            {
+              id: "received",
+              header: t("markets.columns.received"),
+              align: "end",
+              sortable: true,
+              firstDirection: "desc",
+              sortTitle: t("markets.sortByReceived"),
+              className: "w-[15%] whitespace-nowrap",
+              cell: receivedCell,
+            } satisfies DataTableColumn<TodayMarketRow>,
+          ]),
       {
         id: "amount",
-        header: t("markets.columns.amount"),
+        header: t(isHistory ? "markets.history.columnAmount" : "markets.columns.amount"),
         align: "end",
         sortable: true,
         firstDirection: "desc",
@@ -181,20 +207,22 @@ const Markets = () => {
         cell: (row) => {
           const label = t(isAdmin ? "markets.open" : "markets.openOrders", { name: row.name });
           return (
-            <Link to={`/new-orders/${row.market_id}`} aria-label={label} title={label} className={ICON_LINK}>
+            <Link to={marketHref(row)} aria-label={label} title={label} className={ICON_LINK}>
               <ChevronRight aria-hidden="true" size={16} strokeWidth={2} />
             </Link>
           );
         },
       },
     ],
-    [count, isAdmin, money, receivedCell, t],
+    [count, isAdmin, isHistory, marketHref, money, receivedCell, t],
   );
 
   const renderCard = useCallback(
     (row: TodayMarketRow) => {
       const phone = formatPhone(row.phone_number) || "—";
-      const orders = t("markets.ordersSub", { count: row.orders_count, value: count(row.orders_count) });
+      const orders = isHistory
+        ? t("markets.history.sub", { value: count(row.orders_count) })
+        : t("markets.ordersSub", { count: row.orders_count, value: count(row.orders_count) });
       const received =
         row.received_count === undefined
           ? null
@@ -203,7 +231,7 @@ const Markets = () => {
               total: count(row.orders_count + row.received_count),
             });
       return (
-        <Link to={`/new-orders/${row.market_id}`} className="flex min-h-14 items-center gap-3 px-4 py-3 text-sm text-text">
+        <Link to={marketHref(row)} className="flex min-h-14 items-center gap-3 px-4 py-3 text-sm text-text">
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="flex min-w-0 justify-between gap-2">
               <span className="min-w-0 font-semibold">{row.name}</span>
@@ -218,7 +246,7 @@ const Markets = () => {
         </Link>
       );
     },
-    [count, money, t],
+    [count, isHistory, marketHref, money, t],
   );
 
   if (isMarketRole) {
@@ -226,8 +254,8 @@ const Markets = () => {
     return <SkeletonTable rows={4} columns={3} />;
   }
 
-  const isLoading = query.isLoading;
-  const isError = query.isError;
+  const isLoading = activeQuery.isLoading;
+  const isError = activeQuery.isError;
 
   const summaryPart = (key: string, value: number, extra?: Record<string, unknown>): ReactNode => (
     <span className="whitespace-nowrap">
@@ -247,14 +275,16 @@ const Markets = () => {
   // (N = X + Y, bugungi ish kuni); bo'lmasa — avvalgidek kutayotganlar soni va summasi.
   const received = totals.received;
   const summary =
-    query.status === "success" && allRows.length > 0 ? (
+    activeQuery.status === "success" && allRows.length > 0 ? (
       <p className="text-[13px] leading-[18px] text-text-muted" data-testid="new-orders-markets-summary">
-        {isAdmin ? null : <>{t("markets.summaryToday")} </>}
+        {isAdmin || isHistory ? null : <>{t("markets.summaryToday")} </>}
         {summaryPart("markets.summaryMarkets", totals.markets)}
         {" · "}
         {received === undefined ? (
           <>
-            {summaryPart("markets.summaryOrders", totals.orders)}
+            {isHistory
+              ? summaryPart("markets.summaryReceived", totals.orders, { value: count(totals.orders) })
+              : summaryPart("markets.summaryOrders", totals.orders)}
             {" · "}
             {summaryPart("markets.summaryTotal", totals.amount, { amount: money(totals.amount) })}
           </>
@@ -277,13 +307,24 @@ const Markets = () => {
   const skeletonColumns = [
     t("markets.columns.market"),
     t("markets.columns.phone"),
-    t("markets.columns.orders"),
-    t("markets.columns.received"),
-    t("markets.columns.amount"),
+    ...(isHistory
+      ? [t("markets.history.columnReceived"), t("markets.history.columnAmount")]
+      : [t("markets.columns.orders"), t("markets.columns.received"), t("markets.columns.amount")]),
   ];
 
   const empty =
-    allRows.length === 0 ? (
+    allRows.length === 0 && isHistory ? (
+      <EmptyState
+        icon={Inbox}
+        title={t("marketOrders.received.emptyTitle")}
+        description={t("marketOrders.received.emptyDescription")}
+        action={
+          <Button variant="secondary" onClick={intakeRange.reset}>
+            {t("marketOrders.received.backToToday")}
+          </Button>
+        }
+      />
+    ) : allRows.length === 0 ? (
       <EmptyState icon={Inbox} title={t("noOrdersToday")} description={t("markets.emptyDescription")} />
     ) : (
       <EmptyState
@@ -303,15 +344,18 @@ const Markets = () => {
       <NewOrdersTabs />
 
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4">
-        <TextInput
-          mode="search"
-          value={search}
-          onValueChange={setSearch}
-          onClear={() => commitSearch("")}
-          placeholder={t("markets.searchPlaceholder")}
-          aria-label={t("markets.searchLabel")}
-          className="max-w-[480px] flex-[1_1_320px]"
-        />
+        <div className="flex min-w-0 flex-[1_1_480px] flex-wrap gap-2">
+          <TextInput
+            mode="search"
+            value={search}
+            onValueChange={setSearch}
+            onClear={() => commitSearch("")}
+            placeholder={t("markets.searchPlaceholder")}
+            aria-label={t("markets.searchLabel")}
+            className="min-w-0 max-w-[400px] flex-[1_1_280px] max-md:max-w-none"
+          />
+          <IntakeDateRange intakeRange={intakeRange} />
+        </div>
         {summary}
       </div>
 
@@ -320,11 +364,11 @@ const Markets = () => {
           data: isLoading || (isError && allRows.length === 0) ? undefined : rows,
           isLoading,
           isError,
-          error: query.error,
-          refetch: query.refetch,
+          error: activeQuery.error,
+          refetch: activeQuery.refetch,
         }}
         keepPreviousData={false}
-        loadingLabel={t("markets.loading")}
+        loadingLabel={t(isHistory ? "markets.history.loadingHistory" : "markets.loading")}
         loading={<SkeletonTable framed={false} columns={skeletonColumns} rows={6} />}
         empty={empty}
       >
@@ -334,7 +378,7 @@ const Markets = () => {
             columns={columns}
             getRowKey={(row) => row.market_id}
             label={t("markets.listLabel")}
-            sort={sort}
+            sort={activeSort}
             onSortChange={setSort}
             onRowClick={(row) => navigate(marketHref(row))}
             renderCard={renderCard}

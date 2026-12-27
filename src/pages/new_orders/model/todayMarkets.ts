@@ -126,6 +126,21 @@ export const withIntakeProgress = (
   return merged;
 };
 
+/**
+ * rW9GHdyU — o'tgan kun (yoki oraliq) tanlanganda ro'yxat: faqat shu kunlarda qabul qilingan buyurtmasi bor marketlar,
+ * `orders_count` / `total_price_sum` — qabul qilinganlar soni va summasi. Qidiruv, saralash va xulosa funksiyalari o'sha.
+ */
+export const intakeHistoryRows = (progress: IntakeProgress | null): TodayMarketRow[] =>
+  (progress?.markets ?? [])
+    .filter((market) => market.received > 0)
+    .map((market) => ({
+      market_id: market.market_id,
+      name: market.name,
+      phone_number: market.phone_number,
+      orders_count: market.received,
+      total_price_sum: market.received_amount,
+    }));
+
 export type TodayMarketsSortKey = "name" | "orders" | "amount" | "received";
 
 /** Saralash — mijoz tomonida (ro'yxat to'liq keladi, sahifalash yo'q). `null` — server tartibi. */

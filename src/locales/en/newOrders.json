@@ -47,7 +47,13 @@
     "noMatchTitle": "No market matches this search",
     "noMatchDescription": "Check the market name or phone number.",
     "clearSearch": "Clear search",
-    "loading": "Loading markets"
+    "loading": "Loading markets",
+    "history": {
+      "columnReceived": "Received",
+      "columnAmount": "Received amount",
+      "loadingHistory": "Loading received history",
+      "sub": "{{value}} received"
+    }
   },
   "sites": {
     "cardLabel": "External sites",
@@ -915,7 +921,40 @@
     "duplicatePhoneBadge": "Duplicate number",
     "receiveClosedTitle": "Today's intake time is over ({{time}})",
     "receiveClosedReopens": "Receiving new orders reopens at {{time}}, when the day changes.",
-    "receiveClosedBody": "Receiving new orders reopens when the day changes."
+    "receiveClosedBody": "Receiving new orders reopens when the day changes.",
+    "tabs": {
+      "label": "Order state",
+      "waiting": "Waiting",
+      "received": "Received"
+    },
+    "dateLabel": "Received on",
+    "received": {
+      "cardLabel": "{{market}} — received orders",
+      "marketCardLabel": "Received orders",
+      "tableLabel": "Received orders",
+      "loading": "Loading received orders",
+      "summaryOrders_one": "<strong>{{value}}</strong> order",
+      "summaryOrders_other": "<strong>{{value}}</strong> orders",
+      "summaryTotal": "total <strong>{{amount}}</strong>",
+      "columns": {
+        "order": "Order",
+        "customer": "Customer",
+        "location": "District / region",
+        "received": "Received",
+        "status": "Current status",
+        "amount": "Amount"
+      },
+      "cardReceived": "Received: {{time}} · {{name}}",
+      "bySystem": "System",
+      "byUnknown": "Employee №{{id}}",
+      "openOrder": "Open №{{id}}",
+      "emptyTodayTitle": "No orders received today yet",
+      "emptyTodayDescription": "Pick a date above to see earlier days.",
+      "emptyTitle": "No orders were received on this date",
+      "emptyDescription": "Pick another day or range.",
+      "backToToday": "Back to today",
+      "pagination": "{{from}}–{{to}} / {{total}} orders"
+    }
   },
   "orderQr": {
     "title": "QR code",

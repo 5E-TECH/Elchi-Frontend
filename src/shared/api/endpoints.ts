@@ -180,9 +180,12 @@ export const API_ENDPOINTS = {
     SCAN_ASSIGN: "orders/scan-assign", // POST courier scan-assign
     RECEIVE: "orders/receive", // POST market_operator bulk intake
     MARKETS_NEW: "orders/markets/new", // GET markets with NEW orders
-    // wTu14ux7 «Qabul va yaratish» kunlik hisobi: GET ?market_id= → { totals: { total, received, waiting }, markets[] }
+    // wTu14ux7 «Qabul va yaratish» kunlik hisobi: GET ?market_id=&start_day=&end_day= →
+    // { totals: { total, received, waiting }, markets[] } (kunsiz — bugun)
     INTAKE_PROGRESS: "orders/intake-progress",
     MARKET_NEW: (marketId: string | number) => `orders/markets/${marketId}/new`,
+    // rW9GHdyU: marketdan qabul qilinganlar — GET ?start_day=&end_day=&page=&limit= (kunsiz — bugun)
+    MARKET_RECEIVED: (marketId: string | number) => `orders/markets/${marketId}/received`,
     MARKETS_CANCELLED: "orders/markets/cancelled", // GET markets with cancelled orders
     // «Bekor qilinganlar → Topshirilgan» (2026-11-10): HQ topshirish partiyalari (1 market QR / PIN sessiyasi = 1 karta).
     MARKETS_CANCELLED_HANDOVERS: "orders/markets/cancelled/handovers", // GET ?search&start_day&end_day&page&limit

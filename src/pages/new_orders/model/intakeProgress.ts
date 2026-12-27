@@ -7,6 +7,7 @@
  *  - `waiting` — hozirgi «Marketlar» ro'yxati (`orders/markets/new`, sanadan qat'i nazar);
  *  - `received` — joriy ISH KUNIDA (`day_change_time`) «Yangi» → «Qabul qilingan» bo'lganlar (keyin sotilgan yoki
  *    bekor qilingani ham); kun almashganda 0 dan;
+ *  - `?start_day=&end_day=` (rW9GHdyU) — `received` va `received_amount` shu ish kunlaridan; `waiting` — baribir hozirgi;
  *  - `total` = `waiting` + `received`. Doira ro'yxat bilan bir xil (rol bo'yicha backend kesadi).
  *
  * Javob tanilmasa `null` — sahifa hisobsiz (eski ko'rinish) chiziladi, yolg'on «0» chiqmaydi.
@@ -17,6 +18,8 @@ export type IntakeProgressMarket = IntakeProgressCounts & {
   market_id: string;
   name: string;
   phone_number: string;
+  /** rW9GHdyU — qabul qilinganlar summasi (`total_price` yig'indisi). */
+  received_amount: number;
 };
 
 export type IntakeProgress = {
@@ -63,6 +66,7 @@ export const extractIntakeProgress = (response: unknown): IntakeProgress | null 
         market_id: marketId,
         name: typeof market?.name === "string" && market.name.trim() ? market.name.trim() : "—",
         phone_number: typeof market?.phone_number === "string" ? market.phone_number : "",
+        received_amount: Number(row.received_amount) || 0,
       };
     })
     .filter((row): row is IntakeProgressMarket => row !== null);
@@ -82,6 +86,12 @@ export const intakeProgressForMarket = (
   const id = String(marketId ?? "").trim();
   const row = progress.markets.find((market) => market.market_id === id);
   return row ? { total: row.total, received: row.received, waiting: row.waiting } : { total: 0, received: 0, waiting: 0 };
+};
+
+/** Market nomi hisobdan (rW9GHdyU): hammasi qabul qilingan marketda kutayotgan buyurtma yo'q — nom shu yerdan. */
+export const intakeMarketName = (progress: IntakeProgress | null, marketId: string): string | null => {
+  const name = progress?.markets.find((market) => market.market_id === marketId)?.name;
+  return name && name !== "—" ? name : null;
 };
 
 /**
