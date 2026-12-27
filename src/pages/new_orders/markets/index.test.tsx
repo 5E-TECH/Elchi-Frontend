@@ -36,6 +36,10 @@ const respondWith = (markets: unknown) => {
 };
 
 const LocationProbe = () => <span data-testid="location">{useLocation().pathname}</span>;
+const FullLocationProbe = () => {
+  const { pathname, search } = useLocation();
+  return <span data-testid="location">{`${pathname}${search}`}</span>;
+};
 
 const stateFor = (role: string, branchType?: string, id = `${role}-1`) =>
   ({
@@ -369,6 +373,107 @@ describe("Marketlar — bugun nechta buyurtma bor va nechtasi qabul qilingan (wT
     expect(screen.getByTestId("new-orders-markets-summary")).toHaveTextContent(
       "1 ta market · 4 ta buyurtma · 4 tasi qabul qilindi · 0 tasi kutyapti · kutayotganlar 0 so'm",
     );
+  });
+});
+
+/** rW9GHdyU: 30-noyabr tanlangan — o'sha kuni qabul qilinganlar; kutayotganlar (12) ro'yxatga kirmaydi. */
+const HISTORY = {
+  statusCode: 200,
+  data: {
+    business_day: "2026-12-01",
+    start_day: "2026-11-30",
+    end_day: "2026-11-30",
+    totals: { total: 39, received: 25, waiting: 14, received_amount: 5100000 },
+    markets: [
+      { market_id: "12", total: 14, received: 0, waiting: 14, received_amount: 0, market: { id: "12", name: "Baraka Shop" } },
+      { market_id: "11", total: 7, received: 7, waiting: 0, received_amount: 4000000, market: { id: "11", name: "Nur Elektronika" } },
+      { market_id: "20", total: 18, received: 18, waiting: 0, received_amount: 1100000, market: { id: "20", name: "Yangi Do'kon" } },
+    ],
+  },
+};
+
+describe("Marketlar — o'tgan kun (rW9GHdyU)", () => {
+  // Kun qurilma soatidan: 2026-12-01 15:00 Toshkent.
+  beforeEach(() => vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-01T10:00:00.000Z") }));
+  afterEach(() => vi.useRealTimers());
+
+  const respondWithHistory = (history: unknown = HISTORY) =>
+    mocks.get.mockImplementation((url: string, config?: { params?: { start_day?: string } }) => {
+      if (url === "orders/markets/new") return Promise.resolve({ data: { data: TODAY_MARKETS } });
+      if (url === "orders/intake-progress") {
+        if (!config?.params?.start_day) return Promise.resolve({ data: PROGRESS });
+        return history instanceof Error ? Promise.reject(history) : Promise.resolve({ data: history });
+      }
+      return Promise.resolve({ data: { data: [] } });
+    });
+
+  const renderAt = (route: string) =>
+    renderWithProviders(
+      <>
+        <Routes>
+          <Route path="/new-orders" element={<Markets />} />
+          <Route path="/new-orders/:marketId" element={<p>Market sahifasi</p>} />
+        </Routes>
+        <FullLocationProbe />
+      </>,
+      { route, preloadedState: stateFor("registrator", "HQ") },
+    );
+
+  it("⭐ TC2: «Kecha» tanlansa — har marketning o'sha kungi soni va summasi; URL'da; qator shu kun bilan ochiladi", async () => {
+    const user = userEvent.setup();
+    respondWithHistory();
+    renderAt("/new-orders");
+    await waitFor(() => expect(bodyRows()).toHaveLength(4));
+
+    await user.click(screen.getByRole("button", { name: /^Qabul qilingan kun/ }));
+    await user.click(await screen.findByRole("button", { name: "Kecha" }));
+
+    await waitFor(() => expect(marketNames()).toEqual(["Yangi Do'kon", "Nur Elektronika"]));
+    expect(screen.getByTestId("location")).toHaveTextContent("/new-orders?from=2026-11-30&to=2026-11-30");
+    expect(mocks.get).toHaveBeenCalledWith(
+      "orders/intake-progress",
+      expect.objectContaining({ params: { start_day: "2026-11-30", end_day: "2026-11-30" } }),
+    );
+    const [first] = bodyRows();
+    expect(within(first).getByText("18 ta")).toBeInTheDocument();
+    expect(within(first).getByText("1 100 000 so'm")).toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: /^Buyurtmalar/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: /^Qabul qilindi/ })).toHaveAttribute("aria-sort", "descending");
+    expect(screen.getByTestId("new-orders-markets-summary")).toHaveTextContent(
+      /^2 ta market · 25 tasi qabul qilindi · jami 5 100 000 so'm$/,
+    );
+    expect(within(first).getByRole("link", { name: "Yangi Do'kon" })).toHaveAttribute(
+      "href",
+      "/new-orders/20?tab=received&from=2026-11-30&to=2026-11-30",
+    );
+  });
+
+  it("⭐ sana URL'dan tiklanadi; «Bugun» tanlansa — kunlik ro'yxat va toza manzil", async () => {
+    const user = userEvent.setup();
+    respondWithHistory();
+    renderAt("/new-orders?from=2026-11-30&to=2026-11-30");
+    await waitFor(() => expect(marketNames()).toEqual(["Yangi Do'kon", "Nur Elektronika"]));
+
+    await user.click(screen.getByRole("button", { name: /^Qabul qilingan kun/ }));
+    await user.click(await screen.findByRole("button", { name: "Bugun" }));
+
+    await waitFor(() => expect(bodyRows()).toHaveLength(4));
+    expect(screen.getByTestId("location")).toHaveTextContent(/^\/new-orders$/);
+  });
+
+  it("o'sha kuni hech narsa qabul qilinmagan — «Bugunga qaytish»; xato — «Qayta urinish», son yozilmaydi", async () => {
+    const user = userEvent.setup();
+    respondWithHistory({ data: { ...HISTORY.data, markets: [HISTORY.data.markets[0]] } });
+    const { unmount } = renderAt("/new-orders?from=2026-11-30&to=2026-11-30");
+    expect(await screen.findByText("Bu sanada buyurtma qabul qilinmagan")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Bugunga qaytish" }));
+    await waitFor(() => expect(bodyRows()).toHaveLength(4));
+    unmount();
+
+    respondWithHistory(new Error("Network Error"));
+    renderAt("/new-orders?from=2026-11-30&to=2026-11-30");
+    expect(await screen.findByRole("button", { name: "Qayta urinish" })).toBeInTheDocument();
+    expect(screen.queryByTestId("new-orders-markets-summary")).not.toBeInTheDocument();
   });
 });
 
