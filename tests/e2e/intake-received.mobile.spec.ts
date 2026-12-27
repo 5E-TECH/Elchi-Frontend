@@ -64,5 +64,10 @@ test.describe("Qabul qilinganlar — telefon (375px)", () => {
     await cards.first().tap();
     await expect(page.getByRole("radio", { name: /Qabul qilingan/ })).toHaveText("Qabul qilingan11");
     await expect(page).toHaveURL(new RegExp(`/new-orders/38\\?tab=received&from=${YESTERDAY}&to=${YESTERDAY}`));
+
+    // «← Qabul va yaratish» — tanlangan kun bilan qaytadi.
+    await page.getByRole("link", { name: "Qabul va yaratish" }).first().tap();
+    await expect(page).toHaveURL(new RegExp(`/new-orders\\?from=${YESTERDAY}&to=${YESTERDAY}$`));
+    await expect(cards).toHaveCount(2);
   });
 });
