@@ -589,7 +589,8 @@ const POST_LEFT_BEHIND_REASON_CODES = new Set(["not_found", "damaged", "next_bag
 /**
  * ZQ5cb1KC: Bosh ofis jo'natishidagi izlar — holat o'zgarmaydi, xom «Post Left Behind» emas.
  * `post_left_behind` (metadata `{ post_id, reason, reason_label, note }`), `post_unscanned_selected` (superadmin
- * skansiz tanladi, `{ post_id, reason }` — erkin matn), `post_manual_entry` (QR o'qilmadi, EL qo'lda, `{ post_id }`).
+ * skansiz tanladi, `{ post_id, reason }` — erkin matn), `post_manual_entry` (QR o'qilmadi, EL qo'lda, `{ post_id }`),
+ * `post_hq_unscanned_received` (TC8: Bosh ofis qoldirgan buyurtma filial skanerida qabul qilindi, `{ post_id }`).
  */
 const getHqDispatchSelectionTemplate = (
   event: TrackingEvent,
@@ -597,7 +598,12 @@ const getHqDispatchSelectionTemplate = (
   dynamic: (name: string, params?: Record<string, string>) => Template,
 ): Template | null => {
   const action = normalizeKey(event.action);
-  if (action !== "post_left_behind" && action !== "post_unscanned_selected" && action !== "post_manual_entry") {
+  if (
+    action !== "post_left_behind" &&
+    action !== "post_unscanned_selected" &&
+    action !== "post_manual_entry" &&
+    action !== "post_hq_unscanned_received"
+  ) {
     return null;
   }
   const metadata = isRecord(event.metadata) ? event.metadata : {};
@@ -606,6 +612,8 @@ const getHqDispatchSelectionTemplate = (
     postNo ? dynamic(name, { ...params, postNo }) : dynamic(`${name}Short`, params);
 
   if (action === "post_manual_entry") return pick("postManualEntry");
+  // TC8: Bosh ofis qoldirgan buyurtma filial qabulida skanerlanib olindi — «Bosh ofis skanerlamagan».
+  if (action === "post_hq_unscanned_received") return pick("postHqUnscannedReceived");
   if (action === "post_unscanned_selected") {
     return pick("postUnscannedSelected", { reason: asCleanString(metadata.reason) || asCleanString(event.note) || "—" });
   }

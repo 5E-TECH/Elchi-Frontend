@@ -290,6 +290,16 @@ export const API_ENDPOINTS = {
     RECEIPT: (postId: string | number) => `post/${postId}/receipt`, // GET pochta cheki (HTML), ?format=80mm|a4
   },
 
+  // ── Bosh ofis qoldiqlari (Trello ZQ5cb1KC TC7/TC8) ────────────────────────
+  HQ_LEFTOVERS: {
+    // GET { count, posts_count, oldest_left_at } — superadmin, admin, Bosh ofis registratori.
+    SUMMARY: "hq-leftovers/summary",
+    // GET — filial skanerida Bosh ofisda qoldirilgan buyurtma (cheklangan javob, 404 hq_leftover_not_found).
+    SCAN: (token: string) => `hq-leftovers/scan/${encodeURIComponent(token)}`,
+    // POST — filial menejeri «Qabul qilish» (jo'natish + qabul + tarix).
+    RECEIVE: (token: string) => `hq-leftovers/scan/${encodeURIComponent(token)}/receive`,
+  },
+
   // ── Transfer batches (branch staff) — guide §8 ───────────────────────────
   BATCHES: {
     BASE: "transfer-batches", // GET list

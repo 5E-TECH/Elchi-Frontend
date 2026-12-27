@@ -34,6 +34,7 @@ export const actionLabelMap: Record<string, string> = {
   post_left_behind: "tracking.action.postLeftBehind",
   post_unscanned_selected: "tracking.action.postUnscannedSelected",
   post_manual_entry: "tracking.action.postManualEntry",
+  post_hq_unscanned_received: "tracking.action.postHqUnscannedReceived",
   // HQ rad etilgan pochtadagi bekor buyurtmani jo'natgan filialga qaytardi (holat o'zgarmaydi — `cancelled (sent)`).
   cancelled_post_returned: "tracking.action.cancelledPostReturned",
   canceled_post_returned: "tracking.action.cancelledPostReturned",

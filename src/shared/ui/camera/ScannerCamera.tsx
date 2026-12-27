@@ -378,6 +378,23 @@ export const ScannerCamera = ({
       />
     ) : null;
 
+  // TC8 (ZQ5cb1KC): qatordagi asosiy amal («Qabul qilish») — bo'lsa «Bekor qilish» o'rniga.
+  const rowAction = (item: ScanTargetListItem) =>
+    item.action ? (
+      <Button
+        size="md"
+        compact
+        loading={item.action.busy}
+        disabled={item.action.busy}
+        onClick={item.action.onClick}
+        className="shrink-0"
+      >
+        {item.action.label}
+      </Button>
+    ) : (
+      undoButton(item)
+    );
+
   /* ─── Sahna: karta (ruxsat / xato) yoki ramka + holat ─────────────────── */
 
   const statusChips: ReactNode[] = [];
@@ -650,7 +667,7 @@ export const ScannerCamera = ({
         tone={listTone(latest).camera}
         title={latest.title}
         subtitle={latest.subtitle}
-        action={undoButton(latest)}
+        action={rowAction(latest)}
       />
     ) : (
       <CameraLastScan
@@ -853,7 +870,7 @@ export const ScannerCamera = ({
                       <span className="truncate text-sm font-semibold">{item.title}</span>
                       {item.subtitle ? <span className="truncate text-[13px] text-text-muted">{item.subtitle}</span> : null}
                     </span>
-                    {undoButton(item)}
+                    {rowAction(item)}
                   </li>
                 );
               })}
@@ -965,7 +982,7 @@ export const ScannerCamera = ({
                     <span className="truncate text-sm leading-5 font-semibold text-text">{item.title}</span>
                     {item.subtitle ? <span className="truncate text-[13px] leading-[18px] text-text-muted">{item.subtitle}</span> : null}
                   </span>
-                  {undoButton(item)}
+                  {rowAction(item)}
                 </li>
               );
             })}

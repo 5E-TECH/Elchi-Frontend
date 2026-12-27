@@ -521,6 +521,20 @@ describe("describeTrackingEvent — Bosh ofis jo'natishida qoldirildi / skansiz 
     expect(sentence(manual)).toBe("Ro'yxatchi Bobur Xolmatov QR o'qilmagani uchun EL raqamini qo'lda kiritdi (pochta №73)");
     expect(manual.actionName).toBe("Qo'lda kiritildi");
     expect(manual.note).toBe("");
+
+    // ZQ5cb1KC TC8: Bosh ofis qoldirgan buyurtma filial skanerida qabul qilindi.
+    const hqUnscanned = view({
+      action: "post_hq_unscanned_received",
+      from_status: "on the road",
+      to_status: "on the road",
+      note: "Bosh ofis skanerlamagan",
+      metadata: { post_id: "73", branch_name: "Filial" },
+    });
+    expect(sentence(hqUnscanned)).toBe(
+      "Ro'yxatchi Bobur Xolmatov Bosh ofis skanerlamagan buyurtmani filialda skanerlab qabul qildi (pochta №73)",
+    );
+    expect(hqUnscanned.actionName).toBe("Bosh ofis skanerlamagan");
+    expect(hqUnscanned.note).toBe("");
   });
 
   it("ru/en — tarjima, xom kalit yoki o'zbekcha sabab emas", async () => {
