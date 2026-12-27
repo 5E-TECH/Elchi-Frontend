@@ -257,6 +257,24 @@ export const buildTrackingContext = (order: OrderDetail | null) => {
 };
 
 /** Sotish / bekor qilish / qaytarish oynalariga beriladigan buyurtma (`ActionOrder` shakli). */
+const PARCEL_HOLDER_FIELDS = [
+  "holder_type",
+  "holder_branch_id",
+  "holder_courier_id",
+  "branch_id",
+  "courier_id",
+  "branch",
+  "courier",
+] as const;
+
+/** Buyurtma yozuvidagi posilka joyi maydonlari (bor bo'lganlari, xom qiymat). */
+const pickParcelHolderFields = (order: OrderDetail) => {
+  const raw = order as unknown as Record<string, unknown>;
+  const picked: Partial<Record<(typeof PARCEL_HOLDER_FIELDS)[number], unknown>> = {};
+  for (const key of PARCEL_HOLDER_FIELDS) if (key in raw) picked[key] = raw[key];
+  return picked;
+};
+
 export const buildActionOrder = (order: OrderDetail | null) => {
   if (!order) return null;
   const market = readOrderMarket(order);
@@ -300,6 +318,9 @@ export const buildActionOrder = (order: OrderDetail | null) => {
         order.require_cancel_proof ??
         order.cancel_proof_required,
     ),
+    // BE #1106: qaytarish oynasidagi «Posilka hozir qayerda?» hozirgi joyni (filial / kuryer, nomi bilan) shu
+    // maydonlardan o'qiydi (`readRollbackParcelHolder`); ro'yxat qatorlarida ular o'zi bor.
+    ...pickParcelHolderFields(order),
     // Katalog id bo'lmasa (hamkor posilkasi) qator id'si product_id O'RNIGA qo'yilmaydi — SellModal
     // qatorni `order_item_id` (item.id) bilan yuboradi.
     items: order.items.map((item) => ({
