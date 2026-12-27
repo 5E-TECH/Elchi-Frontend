@@ -49,8 +49,37 @@ const mocks = vi.hoisted(() => ({
   refetchDetail: vi.fn(),
   fetchScanDetail: vi.fn(),
   playScanFeedback: vi.fn(),
+  hqLeftoverScan: vi.fn(),
+  hqLeftoverReceive: vi.fn(),
+  notifyWarning: vi.fn(),
+  notifySuccess: vi.fn(),
   scanner: null as null | ScannerOptions,
 }));
+
+// ZQ5cb1KC TC8: Bosh ofis qoldig'i (sukut — qoldiq emas, 404).
+vi.mock("../../../features/hq-leftover", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../features/hq-leftover")>()),
+  fetchHqLeftoverScan: mocks.hqLeftoverScan,
+  receiveHqLeftover: mocks.hqLeftoverReceive,
+}));
+
+vi.mock("../../../shared/lib/notify", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../../shared/lib/notify")>();
+  return {
+    ...actual,
+    notify: {
+      ...actual.notify,
+      warning: (...args: Parameters<typeof actual.notify.warning>) => {
+        mocks.notifyWarning(...args);
+        return actual.notify.warning(...args);
+      },
+      success: (...args: Parameters<typeof actual.notify.success>) => {
+        mocks.notifySuccess(...args);
+        return actual.notify.success(...args);
+      },
+    },
+  };
+});
 
 vi.mock("../../../entities/mails", () => ({
   useMails: () => ({ useGetRefusedMailsCourierByPostId: mocks.useRefused }),
@@ -205,6 +234,12 @@ beforeEach(() => {
   mocks.refetchDetail.mockReset().mockResolvedValue({ data: undefined });
   mocks.fetchScanDetail.mockReset();
   mocks.playScanFeedback.mockReset();
+  mocks.hqLeftoverScan.mockReset().mockRejectedValue({
+    response: { status: 404, data: { statusCode: 404, data: { reason: "hq_leftover_not_found" } } },
+  });
+  mocks.hqLeftoverReceive.mockReset();
+  mocks.notifyWarning.mockReset();
+  mocks.notifySuccess.mockReset();
   mocks.useRefused.mockReturnValue({ data: undefined, isLoading: false, isError: false });
   mocks.scanner = null;
 });
@@ -656,6 +691,71 @@ describe("MailDetailPage — skan-qabul qayerda (gating)", () => {
     expect(screen.queryByText("QR topilmadi")).toBeNull();
     expect(screen.queryByText("backend matni")).toBeNull();
     expect(mocks.receive).not.toHaveBeenCalled();
+  });
+
+  it("menejer, Bosh ofisda skanerlanmay qolgan buyurtma (TC8) — ogohlantirish va «Qabul qilish»; bosilsa qoldiq qabuli", async () => {
+    setup(() => [order("101"), order("102")], TRANSFER_POST);
+    mocks.fetchScanDetail.mockRejectedValue({
+      response: {
+        status: 403,
+        data: { statusCode: 403, message: "backend matni", data: { reason: "order_not_in_your_branch" } },
+      },
+    });
+    const leftover = {
+      orderId: "417",
+      orderNumber: "EL-100417",
+      hqPostId: "73",
+      regionName: "Xorazm",
+      regionMatch: true,
+      canReceive: true,
+    };
+    mocks.hqLeftoverScan.mockResolvedValue(leftover);
+    mocks.hqLeftoverReceive.mockResolvedValue({ ...leftover, received: true, receiveError: null });
+    renderPage(manager());
+
+    await scanMissing("ORD-77031");
+
+    await waitFor(() => expect(mocks.notifyWarning).toHaveBeenCalledTimes(1));
+    const [title, options] = mocks.notifyWarning.mock.calls[0] as [string, { description: string; action?: { label: string; onClick: () => void } }];
+    expect(title).toBe("№EL-100417 · Bosh ofisda skanerlanmay qolgan");
+    expect(options.description).toBe("Bu buyurtma Bosh ofisda skanerlanmay qolgan (Pochta №73)");
+    expect(options.action?.label).toBe("Qabul qilish");
+    expect(mocks.hqLeftoverScan).toHaveBeenCalledWith("ORD-77031");
+    expect(screen.queryByText("Bu buyurtma sizning filialingizda emas")).toBeNull();
+    expect(mocks.receive).not.toHaveBeenCalled();
+    expect(mocks.hqLeftoverReceive).not.toHaveBeenCalled();
+
+    await act(async () => {
+      options.action?.onClick();
+    });
+
+    await waitFor(() => expect(mocks.hqLeftoverReceive).toHaveBeenCalledWith("ORD-77031"));
+    await waitFor(() => expect(mocks.notifySuccess).toHaveBeenCalledWith("№EL-100417 filialga qabul qilindi"));
+  });
+
+  it("menejer, Bosh ofis qoldig'i boshqa viloyatniki (TC8) — qaysi viloyat ekani, «Qabul qilish» yo'q", async () => {
+    setup(() => [order("101")], TRANSFER_POST);
+    mocks.fetchScanDetail.mockRejectedValue({
+      response: { status: 403, data: { statusCode: 403, data: { reason: "order_not_in_your_branch" } } },
+    });
+    mocks.hqLeftoverScan.mockResolvedValue({
+      orderId: "417",
+      orderNumber: "EL-100417",
+      hqPostId: "73",
+      regionName: "Xorazm",
+      regionMatch: false,
+      canReceive: false,
+    });
+    renderPage(manager());
+
+    await scanMissing("ORD-77031");
+
+    await waitFor(() => expect(mocks.notifyWarning).toHaveBeenCalledTimes(1));
+    const [, options] = mocks.notifyWarning.mock.calls[0] as [string, { description: string; action?: unknown }];
+    expect(options.description).toBe(
+      "Bu buyurtma Bosh ofisda skanerlanmay qolgan (Pochta №73). Tegishli viloyat: Xorazm — bu filial qabul qila olmaydi",
+    );
+    expect(options.action).toBeUndefined();
   });
 
   it("menejer, boshqa filialning o'tkazmasi (havola orqali) — faqat o'qish: tanlov yo'q, so'rovsiz (anKpzwxk)", () => {
