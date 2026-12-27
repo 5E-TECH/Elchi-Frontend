@@ -420,6 +420,46 @@
       "text": "{{orders}}. Ular shu pochtada qoldi — qayta jo'nating.",
       "already": "Bu buyurtmalar shu filialga avval jo'natilgan"
     },
+    "dispatchCheck": {
+      "title": "{{value}} ta buyurtma skanerlanmadi",
+      "unscannedTitle": "{{value}} ta buyurtma skansiz tanlangan",
+      "summary": "Pochtada {{total}} · skanerlandi {{scanned}} · skanerlanmadi {{left}}",
+      "summaryUnscanned": "skansiz tanlangan {{value}}",
+      "leftLegend": "Skanerlanmaganlar — {{value}} ta",
+      "leftHint": "Bular Bosh ofisda, shu pochtada qoladi. Posilkani topib skanerlang yoki qoldirish sababini tanlang.",
+      "newInPost": "Pochtaga keyin tushgan",
+      "reasonLegend": "Qoldirish sababi",
+      "reasons": {
+        "not_found": "Posilka topilmadi",
+        "damaged": "Shikastlangan",
+        "next_bag": "Keyingi qop bilan",
+        "other": "Boshqa (izoh)"
+      },
+      "noteLabel": "Izoh",
+      "noteHint": "Kamida {{min}} ta belgi. Har buyurtma tarixiga yoziladi.",
+      "notePlaceholder": "Nima uchun qoldirilmoqda?",
+      "unscannedLegend": "Skansiz tanlangan — {{value}} ta",
+      "unscannedHint": "Bu buyurtmalar QR skansiz tanlangan («Barchasini tanlash» yoki belgi). Sabab har birining tarixiga yoziladi.",
+      "unscannedReasonLabel": "Skansiz jo'natish sababi",
+      "unscannedReasonPlaceholder": "Masalan: skaner ishlamayapti, qop qo'lda sanaldi",
+      "submit": "{{value}} tasini qoldirib jo'natish",
+      "submitUnscanned": "Jo'natishga o'tish",
+      "rescan": "Qaytib skanerlash",
+      "scanOnlyHint": "Buyurtma faqat QR skan bilan tanlanadi. QR o'qilmasa — kamerada «Kodni qo'lda kiriting».",
+      "deselectAllRows": "Tanlanganlarni tanlovdan chiqarish",
+      "deselectRow": "№{{id}} ni tanlovdan chiqarish",
+      "scanRow": "№{{id}} — tanlash uchun QR'ni skanerlang"
+    },
+    "dispatchResult": {
+      "title": "{{sent}} ta jo'natildi · {{left}} ta Bosh ofisda qoldi",
+      "text": "Qoldi: {{orders}}.",
+      "textReason": "Qoldi ({{reason}}): {{orders}}."
+    },
+    "leftBehind": {
+      "badge": "Qoldirilgan: {{reason}} · {{date}}",
+      "noReason": "sababi yo'q",
+      "notice": "{{value}} ta buyurtma avvalgi jo'natishda Bosh ofisda qoldirilgan — ular ro'yxat tepasida."
+    },
     "receiveRest": {
       "title": "{{value}} ta buyurtma belgilanmagan",
       "noneTitle": "Hech biri kelmadi — {{value}} ta buyurtma",

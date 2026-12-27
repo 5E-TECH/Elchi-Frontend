@@ -605,3 +605,72 @@ describe("OrdersTable — «kelmagan» qaytarish so'rovi (kuryer)", () => {
     });
   });
 });
+
+describe("OrdersTable — Bosh ofis jo'natishi: faqat skan bilan tanlash (ZQ5cb1KC)", () => {
+  it("⭐ TC4: «Barchasini tanlash» yo'q; tanlanmagan qatorda o'chiq belgi «skanerlang»; qator bosish tanlamaydi", async () => {
+    const user = userEvent.setup();
+    const onToggleOne = vi.fn();
+    const onToggleAll = vi.fn();
+    renderWithProviders(
+      <OrdersTable
+        {...base}
+        scanOnlySelection
+        selectedIds={new Set(["101"])}
+        someSelected
+        onToggleOne={onToggleOne}
+        onToggleAll={onToggleAll}
+        onClearSelection={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByRole("button", { name: /Barchasini tanlash/ })).toBeNull();
+    const locked = within(table()).getByRole("checkbox", { name: "№EL-100102 — tanlash uchun QR'ni skanerlang" });
+    expect(locked).toBeDisabled();
+    expect(locked).not.toBeChecked();
+
+    // Tanlanmagan qatorni bosish — hech narsa; tanlanganini bosish — tanlovdan chiqarish.
+    await user.click(within(table()).getByText("Mijoz 102"));
+    expect(onToggleOne).not.toHaveBeenCalled();
+    await user.click(within(table()).getByText("Mijoz 101"));
+    expect(onToggleOne).toHaveBeenCalledWith("101");
+
+    // Sarlavha belgisi faqat tanlovdan chiqaradi (onToggleAll — «hammasini tanlash» — chaqirilmaydi).
+    onToggleOne.mockClear();
+    await user.click(within(table()).getByRole("checkbox", { name: "Tanlanganlarni tanlovdan chiqarish" }));
+    expect(onToggleAll).not.toHaveBeenCalled();
+    expect(onToggleOne).toHaveBeenCalledTimes(1);
+    expect(onToggleOne).toHaveBeenCalledWith("101");
+  });
+
+  it("⭐ TC4: tanlov bo'sh — izoh «faqat QR skan bilan»; superadmin rejimida (prop'siz) «Barchasini tanlash» bor", () => {
+    const { unmount } = renderWithProviders(<OrdersTable {...base} scanOnlySelection onClearSelection={vi.fn()} />);
+    expect(screen.getByText(/Buyurtma faqat QR skan bilan tanlanadi/)).toBeInTheDocument();
+    unmount();
+
+    renderWithProviders(<OrdersTable {...base} onClearSelection={vi.fn()} />);
+    expect(screen.getByRole("button", { name: /Barchasini tanlash/ })).toBeInTheDocument();
+  });
+
+  it("⭐ TC6: avval qoldirilgan buyurtma — «Qoldirilgan: sabab · sana» belgisi (izoh — maslahatda)", () => {
+    renderWithProviders(
+      <OrdersTable
+        {...base}
+        orders={[
+          order("101", {
+            left_behind: {
+              order_id: "101",
+              reason: "other",
+              note: "Qop yirtilgan",
+              first_left_at: "2026-12-24T07:30:00.000Z",
+            },
+          }),
+          order("102"),
+        ]}
+      />,
+    );
+    const badges = within(table()).getAllByTestId("post-order-left-behind");
+    expect(badges).toHaveLength(1);
+    expect(badges[0]).toHaveTextContent(/^Qoldirilgan: Boshqa \(izoh\) · /);
+    expect(badges[0]).toHaveAttribute("title", "Qop yirtilgan");
+  });
+});

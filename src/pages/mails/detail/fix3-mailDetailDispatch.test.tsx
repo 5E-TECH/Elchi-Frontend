@@ -7,6 +7,9 @@ import type { Branch } from "../../../entities/branch";
 import MailDetailPage from "./index";
 import { resolveDispatchRegionId } from "./lib/dispatchRegion";
 
+const scannerHolder = vi.hoisted(() => ({
+  current: null as null | { onMatch: (order: { id: string }, raw: string, source: string) => void },
+}));
 const mocks = vi.hoisted(() => ({
   getDispatchDestinations: vi.fn(),
   useMailDetail: vi.fn(),
@@ -45,8 +48,11 @@ vi.mock("../../../entities/batch", () => ({
   useSendTransferBatch: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
+// ZQ5cb1KC: Bosh ofis jo'natishida tanlov faqat QR skan bilan — sahifaning skaner sozlamasi ushlab qolinadi.
 vi.mock("../../../shared/lib/useOrderQrScanner", () => ({
-  useOrderQrScanner: () => undefined,
+  useOrderQrScanner: (options: typeof scannerHolder.current) => {
+    scannerHolder.current = options;
+  },
 }));
 
 vi.mock("./ui/OrdersTable", () => ({
@@ -62,6 +68,12 @@ vi.mock("./ui/OrdersTable", () => ({
         <span data-testid="orders-count">{props.orders.length}</span>
         <button type="button" onClick={props.onToggleAll}>
           test-select-all
+        </button>
+        <button
+          type="button"
+          onClick={() => props.orders.forEach((order) => scannerHolder.current?.onMatch(order, order.id, "keyboard"))}
+        >
+          test-scan-all
         </button>
         {props.canDelete ? (
           <button type="button" onClick={() => props.onDeleteOne?.(props.orders[0].id)}>
@@ -139,8 +151,9 @@ const renderPage = (
     { route, preloadedState },
   );
 
+/** ZQ5cb1KC: Bosh ofis jo'natishida hammasi skanerlanadi (TC3) — taqqoslash oynasisiz manzil oynasi. */
 const selectAllAndSend = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.click(screen.getByRole("button", { name: "test-select-all" }));
+  await user.click(screen.getByRole("button", { name: "test-scan-all" }));
   await user.click(screen.getByRole("button", { name: /Pochtani jo'natish/ }));
 };
 

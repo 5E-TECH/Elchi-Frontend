@@ -113,7 +113,8 @@ const renderApp = (route: string | { pathname: string; state?: unknown }) =>
 
 /** Faqat joriy №101 ro'yxatda, sobiq a'zo №102 — yo'q. */
 const expectOnlyCurrentOrders = async () => {
-  expect(await screen.findByRole("checkbox", { name: "№EL-100101 ni tanlash" })).toBeInTheDocument();
+  // Admin Bosh ofis jo'natishida faqat skan bilan tanlaydi (ZQ5cb1KC) — katakcha nomi «… tanlash uchun QR'ni skanerlang».
+  expect(await screen.findByRole("checkbox", { name: /^№EL-100101 / })).toBeInTheDocument();
   expect(screen.queryByText("Mijoz 102")).not.toBeInTheDocument();
   expect(screen.getByTestId("mail-detail-sub")).toHaveTextContent(/1 ta buyurtma/);
 };

@@ -10,6 +10,15 @@ import { silentErrorMeta, type SilentErrorOption } from "../../shared/lib/queryE
 import { readOrderIssues, type OrderIssue } from "../../shared/lib/orderIssues";
 import { isOutcomeUnknown, refreshAfterAction } from "../../shared/lib/unknownOutcome";
 import type { PostOrderMembership } from "./lib/postHistory";
+import {
+  HQ_DISPATCH_SELECTION_REJECTIONS,
+  toHqDispatchSelectionBody,
+  type HqDispatchSelection,
+  type PostLeftBehindInfo,
+  type PostLeftBehindReason,
+} from "./lib/postLeftBehind";
+
+export * from "./lib/postLeftBehind";
 
 export {
   getPostOrderLocation,
@@ -146,6 +155,11 @@ export interface PostOrder {
   current_canceled_post_id?: string | null;
   /** Bekor pochta tarixi: shu pochtada qabul qilinmagan vaqti (jo'natuvchiga qaytgan). */
   unreceived_at?: string | null;
+  /**
+   * ZQ5cb1KC: Bosh ofis «Yangi» pochtasida — jo'natishda sabab bilan qoldirilgan (sabab, birinchi qoldirilgan vaqt).
+   * Boshqa ko'rinishlarda va eski backendda yo'q.
+   */
+  left_behind?: PostLeftBehindInfo | null;
   /**
    * Qaytarish so'rovi bor. Jo'natilgan (`sent`) pochtada — kuryer (o'z pochtasida) yoki manzil filial menejeri
    * (o'tkazma pochtasida) «kelmagan» deb bildirgan (yoki qisman qabulda tanlamagan) buyurtma, so'rov «Qaytarish»
@@ -296,6 +310,12 @@ export interface MailItem {
    */
   remaining_count?: number | null;
   remaining_total_price?: number | null;
+  /**
+   * ZQ5cb1KC (`post/new`): pochtada jo'natishda sabab bilan qoldirilgan buyurtmalar soni va eng eskisi qachon
+   * qoldirilgani — kartadagi «M ta qolib ketgan · N kundan beri». Eski backendda yo'q.
+   */
+  left_behind_count?: number | null;
+  left_behind_since?: string | null;
   qr_code_token: string;
   region_id: string;
   region: Region;
@@ -780,6 +800,8 @@ export const useRefusedMailDetail = (postId: string) =>
 export interface DispatchPostToBranchPayload {
   destinationBranchId: string;
   orderIds: string[];
+  /** ZQ5cb1KC: Bosh ofis jo'natishi — tanlov qanday qilingani va qoldiq sababi. */
+  selection?: HqDispatchSelection | null;
 }
 
 /**
@@ -802,6 +824,9 @@ export interface DispatchPostToBranchResponse {
     already_sent_order_ids?: string[];
     /** Jo'natilmay qolganlar — pochtada turibdi (`shared/lib/orderIssues`). */
     failed?: unknown;
+    /** ZQ5cb1KC: Bosh ofisda (pochtada) sabab bilan qoldirilganlar. Eski backendda yo'q. */
+    left_behind_order_ids?: string[];
+    left_behind_reason?: PostLeftBehindReason | null;
   } | null;
 }
 
@@ -837,6 +862,8 @@ export interface PostCourierDestinations {
 export interface DispatchPostToCourierPayload {
   courierId: string;
   orderIds: string[];
+  /** ZQ5cb1KC: Bosh ofis jo'natishi — tanlov qanday qilingani va qoldiq sababi. */
+  selection?: HqDispatchSelection | null;
 }
 
 /** `POST branches/posts/:id/dispatch-to-courier` javobi (`data`). */
@@ -851,6 +878,9 @@ export interface DispatchPostToCourierResult {
   /** Berilmay qolganlar — pochtada turibdi (`shared/lib/orderIssues`). */
   failed?: unknown;
   post_deleted: boolean;
+  /** ZQ5cb1KC: Bosh ofisda (pochtada) sabab bilan qoldirilganlar. Eski backendda yo'q. */
+  left_behind_order_ids?: string[];
+  left_behind_reason?: PostLeftBehindReason | null;
 }
 
 const REGION_MATCHES: readonly CourierRegionMatch[] = ["hq_region", "home", "listed", "all_regions"];
@@ -899,7 +929,11 @@ export const getPostCourierDestinations = async (postId: string): Promise<PostCo
 };
 
 /** Pochta holati o'zgargan (boshqa operator jo'natgan / tanlov eskirgan) — tafsilot qayta so'raladi. */
-const STALE_POST_REASONS = new Set(["order_not_in_post", "post_not_sendable"]);
+/**
+ * Tanlov eskirgan — pochta tafsiloti qayta o'qiladi. ZQ5cb1KC: tanlov / qoldiq rad etilsa ham (masalan sahifa
+ * ochilgandan keyin pochtaga yangi buyurtma tushgan — 409 `post_orders_changed`).
+ */
+const STALE_POST_REASONS = new Set(["order_not_in_post", "post_not_sendable", ...HQ_DISPATCH_SELECTION_REJECTIONS]);
 
 /**
  * Pochta buyurtmalarini HQ kuryeriga berish: `POST branches/posts/:id/dispatch-to-courier { courier_id, order_ids }`.
@@ -925,7 +959,11 @@ export const useDispatchPostToCourier = () => {
       api
         .post(
           API_ENDPOINTS.BRANCHES.POST_DISPATCH_TO_COURIER(postId),
-          { courier_id: payload.courierId, order_ids: payload.orderIds },
+          {
+            courier_id: payload.courierId,
+            order_ids: payload.orderIds,
+            ...toHqDispatchSelectionBody(payload.selection),
+          },
           { timeout: BATCH_REQUEST_TIMEOUT_MS },
         )
         .then((res) => res.data as { statusCode?: number; message?: string; data?: DispatchPostToCourierResult }),
@@ -983,6 +1021,7 @@ export const useDispatchPostToBranch = () => {
           {
             destination_branch_id: payload.destinationBranchId,
             order_ids: payload.orderIds,
+            ...toHqDispatchSelectionBody(payload.selection),
           },
           { timeout: BATCH_REQUEST_TIMEOUT_MS },
         )

@@ -61,7 +61,9 @@
     "courierTitle": "Qabul qilinishi kerak",
     "courierDescription": "Pochtani oching, buyurtmalarni tekshirib qabul qiling",
     "partlyReceived": "Qisman qabul qilingan",
-    "remainingOf": "{{total}} tadan {{remaining}} tasi qoldi"
+    "remainingOf": "{{total}} tadan {{remaining}} tasi qoldi",
+    "leftBehind": "{{value}} ta qolib ketgan · {{days}} kundan beri",
+    "leftBehindToday": "{{value}} ta qolib ketgan · bugun"
   },
   "refused": {
     "loading": "Rad etilgan pochtalar yuklanmoqda",

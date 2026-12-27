@@ -421,10 +421,11 @@ describe("MailDetailPage — qidiruv va takroriy telefonlar (MD-1)", () => {
   ];
   const location = () => screen.getByTestId("location");
   const searchbox = () => screen.getByRole("searchbox", { name: "Pochtadagi buyurtmalarni qidirish" });
+  // Qator katakchasi: «№X ni tanlash» yoki (ZQ5cb1KC, faqat skan bilan tanlash) «№X — tanlash uchun QR'ni skanerlang».
   const rowIds = () =>
     within(screen.getByRole("table"))
-      .queryAllByRole("checkbox", { name: /^№EL-\d+ ni tanlash$/ })
-      .map((box) => String(Number(box.getAttribute("aria-label")?.match(/^№EL-(\d+) ni tanlash$/)?.[1]) - 100_000));
+      .queryAllByRole("checkbox", { name: /^№EL-\d+ (ni tanlash|— tanlash uchun QR'ni skanerlang)$/ })
+      .map((box) => String(Number(box.getAttribute("aria-label")?.match(/^№EL-(\d+) /)?.[1]) - 100_000));
 
   beforeEach(() => {
     mocks.useRefused.mockReturnValue({ data: undefined, isLoading: false, isError: false });
@@ -469,7 +470,8 @@ describe("MailDetailPage — qidiruv va takroriy telefonlar (MD-1)", () => {
   it("`?q=` havoladan: rejim maydonlari URL'dan state'ga o'tadi, `q` URL'da qoladi; tanlov qidiruvda yashirin qoladi", async () => {
     const user = userEvent.setup();
     regular(DISPATCH, { status: "new" });
-    renderPage(stateFor("admin"), `/mails/${POST_ID}?from=today&q=Laylo`);
+    // Qo'lda tanlash (katakcha, «Ko'rinayotganlarni tanlash») Bosh ofis jo'natishida faqat superadminda (ZQ5cb1KC).
+    renderPage(stateFor("superadmin"), `/mails/${POST_ID}?from=today&q=Laylo`);
 
     expect(location()).toHaveTextContent(`/mails/${POST_ID}?q=Laylo`);
     expect(location().dataset.state).toContain('"fromTab":"today"');

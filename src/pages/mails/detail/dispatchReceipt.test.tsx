@@ -12,6 +12,9 @@ import MailDetailPage from "./index";
  * darhol chiqadi — manba dispatch javobidagi `destination_posts`. Kelmasa — «Eski pochtalar»dan chiqarish xabari.
  */
 
+const scannerHolder = vi.hoisted(() => ({
+  current: null as null | { onMatch: (order: { id: string }, raw: string, source: string) => void },
+}));
 const mocks = vi.hoisted(() => ({
   getDispatchDestinations: vi.fn(),
   dispatch: vi.fn(),
@@ -66,15 +69,26 @@ vi.mock("../../../entities/batch", () => ({
   useSendTransferBatch: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
+// ZQ5cb1KC: Bosh ofis jo'natishida tanlov faqat QR skan bilan — sahifaning skaner sozlamasi ushlab qolinadi.
 vi.mock("../../../shared/lib/useOrderQrScanner", () => ({
-  useOrderQrScanner: () => undefined,
+  useOrderQrScanner: (options: typeof scannerHolder.current) => {
+    scannerHolder.current = options;
+  },
 }));
 
 vi.mock("./ui/OrdersTable", () => ({
-  default: (props: { onToggleAll: () => void }) => (
-    <button type="button" onClick={props.onToggleAll}>
-      test-select-all
-    </button>
+  default: (props: { orders: Array<{ id: string }>; onToggleAll: () => void }) => (
+    <div>
+      <button type="button" onClick={props.onToggleAll}>
+        test-select-all
+      </button>
+      <button
+        type="button"
+        onClick={() => props.orders.forEach((order) => scannerHolder.current?.onMatch(order, order.id, "keyboard"))}
+      >
+        test-scan-all
+      </button>
+    </div>
   ),
 }));
 
@@ -159,7 +173,7 @@ const renderPage = () =>
 const dispatchToBranch = async () => {
   const user = userEvent.setup();
   renderPage();
-  await user.click(screen.getByRole("button", { name: "test-select-all" }));
+  await user.click(screen.getByRole("button", { name: "test-scan-all" }));
   await user.click(screen.getByRole("button", { name: /Pochtani jo'natish/ }));
   const dialog = await screen.findByRole("dialog");
   await user.click(within(dialog).getByRole("radio", { name: /TEST Claude E Filial/ }));
@@ -192,7 +206,12 @@ describe("MailDetailPage — filialga jo'natgach pochta cheki darhol (ega 2026-1
     await waitFor(() =>
       expect(mocks.dispatch).toHaveBeenCalledWith({
         postId: POST_ID,
-        payload: { destinationBranchId: "7", orderIds: ["509", "510"] },
+        payload: {
+          destinationBranchId: "7",
+          orderIds: ["509", "510"],
+          // ZQ5cb1KC: hammasi skanerlangan (TC3) — qoldiqsiz.
+          selection: { scannedOrderIds: ["509", "510"], manualOrderIds: [], unscannedReason: null, leftBehind: null },
+        },
       }),
     );
     await waitFor(() => expect(mocks.printPostReceipt).toHaveBeenCalledTimes(1));

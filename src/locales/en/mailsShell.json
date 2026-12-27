@@ -65,7 +65,9 @@
     "courierTitle": "To be received",
     "courierDescription": "Open the mail, check the orders and receive them",
     "partlyReceived": "Partly received",
-    "remainingOf": "{{remaining}} of {{total}} left"
+    "remainingOf": "{{remaining}} of {{total}} left",
+    "leftBehind": "{{value}} left behind · for {{days}} d",
+    "leftBehindToday": "{{value}} left behind · today"
   },
   "refused": {
     "loading": "Loading refused mail",
