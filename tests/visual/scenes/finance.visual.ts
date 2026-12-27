@@ -38,8 +38,9 @@ defineScene({
   maket: ["admin-payments-main-cashbox"],
   api: {
     ...MAIN_CASHBOX,
-    // Davrlar, manbalar va jadval — to'liq tarixdan (`limit=10000&cashbox_type=main`).
+    // Jadval — 1-sahifa (jami 34 ta); davrlar va manbalar — server jamlari (butun tarixdan).
     "GET finance/history": fixture("finance/history-main.json"),
+    "GET finance/history/summary": fixture("finance/history-main-summary.json"),
   },
 });
 

@@ -29,6 +29,12 @@ export const actionLabelMap: Record<string, string> = {
   warehouse_returned: "tracking.action.warehouseReturned",
   // Jo'natilgan, hali qabul qilinmagan pochta boshqa filialga o'tkazildi (holat o'zgarmaydi — yo'lda).
   post_branch_reassigned: "tracking.action.postBranchReassigned",
+  // ZQ5cb1KC: Bosh ofis jo'natishi — skanerlanmagan buyurtma sabab bilan qoldirildi / superadmin skansiz tanladi /
+  // QR o'qilmay EL qo'lda kiritildi (holat o'zgarmaydi).
+  post_left_behind: "tracking.action.postLeftBehind",
+  post_unscanned_selected: "tracking.action.postUnscannedSelected",
+  post_manual_entry: "tracking.action.postManualEntry",
+  post_hq_unscanned_received: "tracking.action.postHqUnscannedReceived",
   // HQ rad etilgan pochtadagi bekor buyurtmani jo'natgan filialga qaytardi (holat o'zgarmaydi — `cancelled (sent)`).
   cancelled_post_returned: "tracking.action.cancelledPostReturned",
   canceled_post_returned: "tracking.action.cancelledPostReturned",

@@ -383,5 +383,30 @@
     "unknown": "reason unknown",
     "returned_to_sender": "already returned to the sender",
     "sender_unknown": "the sender was not found"
+  },
+  "hqLeftover": {
+    "title": "Not scanned at the head office",
+    "line": "This order was not scanned at the head office (post №{{postNo}})",
+    "lineNoPost": "This order was not scanned at the head office",
+    "otherRegion": "Belongs to region: {{region}} — this branch cannot accept it",
+    "otherRegionUnknown": "The order belongs to another region — this branch cannot accept it",
+    "managerOnly": "The branch manager accepts it",
+    "notFound": "This order is no longer among those left at the head office — refresh the page and scan again",
+    "receive": "Accept",
+    "receiving": "Accepting…",
+    "received": "{{ref}} accepted at the branch",
+    "dispatchedOnly": "{{ref}} sent to the branch — accept it from the incoming post",
+    "receiveFailed": "Could not accept",
+    "dashboard": {
+      "title": "Left at the head office",
+      "count_one": "{{value}} order",
+      "count_other": "{{value}} orders",
+      "posts_one": "in {{value}} post",
+      "posts_other": "in {{value}} posts",
+      "since_one": "oldest for {{value}} day",
+      "since_other": "oldest for {{value}} days",
+      "hint": "Orders left with a reason when the post was sent and not sent yet",
+      "open": "Open posts"
+    }
   }
 }

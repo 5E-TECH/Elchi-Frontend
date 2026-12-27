@@ -21,7 +21,7 @@ import { formatMoneyLocalized, formatNumberLocalized } from "../../../shared/lib
 import { formatPhone } from "../../../shared/lib/formatPhone";
 import { useGoBack } from "../../../shared/lib/navigationHistory";
 import { notify } from "../../../shared/lib/notify";
-import { useUrlSearch, useUrlSort } from "../../../shared/lib/urlState";
+import { useUrlSearch, useUrlSort, useUrlState } from "../../../shared/lib/urlState";
 import { useOrderQrScanner } from "../../../shared/lib/useOrderQrScanner";
 import {
   Badge,
@@ -43,12 +43,15 @@ import { scanNotify } from "../../../shared/lib/scanner/scanSession";
 import type { ScanSource, ScanTargetListItem } from "../../../shared/lib/scanner/scanTargets";
 import { fetchScanDetail, isTransientScanError } from "../../scan/lib/scanResource";
 import { useHasNewOrdersTabs } from "../model/useNewOrdersTabs";
-import { extractIntakeProgress, intakeProgressForMarket, liveMarketProgress } from "../model/intakeProgress";
+import { extractIntakeProgress, intakeMarketName, intakeProgressForMarket, liveMarketProgress } from "../model/intakeProgress";
 import { extractTodayMarkets, listOf } from "../model/todayMarkets";
+import { MARKET_ORDERS_TABS, useIntakeRange, type MarketOrdersTab } from "../model/useIntakeRange";
 import NewOrdersTabs from "../ui/NewOrdersTabs";
 import { DetailAlert } from "./detail/DetailAlert";
 import { DeleteOrderDialog, ReceiveConfirmDialog } from "./marketOrders/MarketOrderDialogs";
 import { MarketOrdersTable } from "./marketOrders/MarketOrdersTable";
+import { MarketOrdersTabs } from "./marketOrders/MarketOrdersTabs";
+import { ReceivedOrders } from "./marketOrders/ReceivedOrders";
 import { SelectionBar } from "./marketOrders/SelectionBar";
 import {
   DEFAULT_MARKET_ORDERS_SORT,
@@ -90,6 +93,13 @@ import { formatOrderIdRef, orderNumberFromId } from "../../../shared/lib/orderNu
  *     («Boshqa market: … — qabul qilinmadi», hisobga kirmaydi), topilmasa — «Topilmadi» (hisoblanadi);
  *   - kamera ichida market almashtiriladi (yangi buyurtmasi bor marketlar, `GET orders/markets/new`) —
  *     `/new-orders/:id` ga o'tiladi, kamera ochiq qoladi va yangi sahifaning maqsadi bilan davom etadi.
+ *
+ * IKKI BO'LIM (rW9GHdyU, ega 2026-12-26): «Kutyapti» — hozirgi yangi buyurtmalar (yuqoridagi hammasi, sanadan qat'i
+ * nazar) va «Qabul qilingan» — tanlangan kunlarda (sukut — bugun) qabul qilinganlar (`ReceivedOrders`). Tanlov URL'da
+ * (`?tab=&from=&to=`). Tanlanmagan bo'lsa «Kutyapti»; bugun hammasi qabul qilingan yoki o'tgan kun berilgan bo'lsa —
+ * «Qabul qilingan» (bo'sh sahifa emas). USB va kamera skaneri ikkala bo'limda ham ishlaydi, «Qabul qilish» tugmasi —
+ * faqat «Kutyapti» da (tanlov ko'rinib turgan joyda).
+ *
  * Market almashsa sahifa holati (qabul qilinganlar, topilmaganlar) yangidan boshlanadi — `key={marketId}`.
  */
 const NewOrderDetail = () => {
@@ -217,10 +227,38 @@ const NewOrderDetail = () => {
     [marketId, orders.length, progressQuery.data, res],
   );
 
+  // rW9GHdyU: «Kutyapti | Qabul qilingan» va qabul kuni — URL'da.
+  const intakeRange = useIntakeRange();
+  const [tabParam, setTab] = useUrlState<MarketOrdersTab | "">("tab", "", { allowed: MARKET_ORDERS_TABS });
+  const historyQuery = useIntakeProgress(
+    { market_id: String(marketId), ...intakeRange.params },
+    Boolean(marketId) && !intakeRange.isToday,
+  );
+  const historyProgress = useMemo(
+    () => intakeProgressForMarket(extractIntakeProgress(historyQuery.data), marketId),
+    [historyQuery.data, marketId],
+  );
+  const receivedInRange = (intakeRange.isToday ? todayProgress : historyProgress)?.received;
+  // Bo'lim tanlanmagan va bugun hammasi qabul qilingan — «Qabul qilingan». Bir marta: keyin yangi buyurtma kelsa
+  // ro'yxat xodim qarab turganda o'zi almashib ketmaydi.
+  const allReceived = todayProgress !== null && todayProgress.waiting === 0 && todayProgress.received > 0;
+  const [openedReceived, setOpenedReceived] = useState(false);
+  if (allReceived && !openedReceived) setOpenedReceived(true);
+  const tab: MarketOrdersTab =
+    tabParam || (openedReceived || !intakeRange.isToday ? "received" : "waiting");
+  // Yangi buyurtma yo'q, bugungi hisob esa hali kelmagan: «Bugun yangi buyurtma yo'q» bir lahza chiqib yo'qolmasin.
+  const isChoosingTab =
+    !tabParam && intakeRange.isToday && res !== undefined && orders.length === 0 && progressQuery.isLoading;
+
   // Sarlavhadagi market nomi: buyurtmadan; ro'yxat bo'sh bo'lsa — marketlar ro'yxati (kesh «Marketlar» bilan umumiy).
   const nameFromOrders = readMarketName(rawOrders, undefined, marketId);
   const marketsQuery = useGetTodayOrders(undefined, !isMarketRole && ordersQuery.isSuccess && !nameFromOrders);
-  const marketName = nameFromOrders ?? readMarketName([], marketsQuery.data, marketId);
+  // Kutayotgan buyurtma qolmagan bo'lsa nom kunlik hisobdan (bugungi yoki tanlangan kunlarniki).
+  const marketName =
+    nameFromOrders ??
+    readMarketName([], marketsQuery.data, marketId) ??
+    intakeMarketName(extractIntakeProgress(progressQuery.data), String(marketId)) ??
+    intakeMarketName(extractIntakeProgress(historyQuery.data), String(marketId));
   const marketsData = marketsQuery.data;
   const refetchMarkets = marketsQuery.refetch;
 
@@ -844,7 +882,11 @@ const NewOrderDetail = () => {
 
   const list = (
     <QueryBoundary
-      query={{ ...ordersQuery, data: isLoaded ? orders : undefined }}
+      query={{
+        ...ordersQuery,
+        data: isLoaded && !isChoosingTab ? orders : undefined,
+        isLoading: ordersQuery.isLoading || isChoosingTab,
+      }}
       skeleton="table"
       loadingLabel={t("marketOrders.loading")}
       empty={emptyState}
@@ -946,6 +988,24 @@ const NewOrderDetail = () => {
       />
     ) : null;
 
+  const isWaitingTab = tab === "waiting";
+  const tabs = (
+    <MarketOrdersTabs
+      value={tab}
+      onValueChange={setTab}
+      counts={{ waiting: isLoaded ? orders.length : undefined, received: receivedInRange }}
+    />
+  );
+  const body = isWaitingTab ? (
+    <>
+      {toolbar}
+      {selectionBar}
+      {list}
+    </>
+  ) : (
+    <ReceivedOrders marketId={marketId} intakeRange={intakeRange} />
+  );
+
   // Market — sarlavha va sahifa ildizi qobiqda (`hosted`); karta tablar bilan boshlanadi.
   if (isMarketRole) {
     return (
@@ -953,14 +1013,13 @@ const NewOrderDetail = () => {
         <Card
           as="section"
           padding="none"
-          aria-label={t("marketOrders.marketCardLabel")}
+          aria-label={t(isWaitingTab ? "marketOrders.marketCardLabel" : "marketOrders.received.marketCardLabel")}
           title={hasTabs ? undefined : t("marketOrders.marketHeadTitle")}
         >
           <NewOrdersTabs />
-          {duplicateAlert ? <div className="px-5 pt-4 max-md:px-4">{duplicateAlert}</div> : null}
-          {toolbar}
-          {selectionBar}
-          {list}
+          {tabs}
+          {isWaitingTab && duplicateAlert ? <div className="px-5 pt-4 max-md:px-4">{duplicateAlert}</div> : null}
+          {body}
         </Card>
         {deleteDialog}
       </>
@@ -968,7 +1027,7 @@ const NewOrderDetail = () => {
   }
 
   const receiveCount = formatNumberLocalized(selectedOrders.length, { language });
-  const receiveButton = canReceive ? (
+  const receiveButton = canReceive && isWaitingTab ? (
     <Button
       size={isPhone ? "lg" : "md"}
       compact={isPhone}
@@ -1030,12 +1089,15 @@ const NewOrderDetail = () => {
         </DetailAlert>
       ) : null}
 
-      {duplicateAlert}
+      {isWaitingTab ? duplicateAlert : null}
 
-      <Card as="section" padding="none" aria-label={t("marketOrders.cardLabel", { market: cardTitle })}>
-        {toolbar}
-        {selectionBar}
-        {list}
+      <Card
+        as="section"
+        padding="none"
+        aria-label={t(isWaitingTab ? "marketOrders.cardLabel" : "marketOrders.received.cardLabel", { market: cardTitle })}
+      >
+        {tabs}
+        {body}
       </Card>
 
       {canReceive ? (

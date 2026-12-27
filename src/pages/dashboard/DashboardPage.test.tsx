@@ -28,6 +28,16 @@ vi.mock("../../entities/payments", async (importOriginal) => ({
   useCashBox: () => ({ useGetCashboxMyCashbox: (...args: unknown[]) => myCashboxMock(...args) }),
 }));
 
+// ZQ5cb1KC TC7: «Bosh ofisda qolib ketganlar» soni (haqiqiy so'rov yo'q; sukut — ma'lumotsiz, karta yo'q).
+const hqLeftoverSummaryMock = vi.fn();
+vi.mock("../../features/hq-leftover", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../features/hq-leftover")>()),
+  useHqLeftoverSummary: (enabled: boolean) => hqLeftoverSummaryMock(enabled),
+}));
+beforeEach(() => {
+  hqLeftoverSummaryMock.mockReset().mockReturnValue({ data: undefined });
+});
+
 // 2crjWf7v: «Kvitansiya yetkazilishi» (o'z testi — `DmDeliveryCard.test.tsx`); bu yerda faqat qaysi rolga va qaysi
 // davr bilan chiziladi.
 const dmDeliveryMock = vi.fn();
@@ -959,5 +969,54 @@ describe("DashboardPage (v2) — «Kvitansiya yetkazilishi» (2crjWf7v)", () => 
   ])("%s — kartasiz (endpoint faqat superadmin)", (_name, state) => {
     renderWithProviders(<DashboardPage />, { preloadedState: state });
     expect(screen.queryByRole("region", { name: "Kvitansiya yetkazilishi" })).not.toBeInTheDocument();
+  });
+});
+
+describe("DashboardPage — Bosh ofisda qolib ketganlar (ZQ5cb1KC TC7)", () => {
+  const SUMMARY = { count: 3, postsCount: 2, oldestLeftAt: "2026-12-25T10:00:00.000Z", oldestAgeDays: 2 };
+
+  it("admin: soni, pochtalar va eng eskisi; «Pochtalarni ochish» → /mails/today", () => {
+    hqLeftoverSummaryMock.mockReturnValue({ data: SUMMARY });
+    renderWithProviders(<DashboardPage />, { preloadedState: adminState });
+
+    expect(hqLeftoverSummaryMock).toHaveBeenCalledWith(true);
+    const card = screen.getByTestId("hq-leftover-card");
+    expect(card).toHaveTextContent("3 ta buyurtma");
+    expect(card).toHaveTextContent("2 ta pochtada · eng eskisi 2 kundan beri");
+    expect(screen.getByText("Bosh ofisda qolib ketganlar")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Pochtalarni ochish" })).toHaveAttribute("href", "/mails/today");
+  });
+
+  it("son 0 — karta yo'q", () => {
+    hqLeftoverSummaryMock.mockReturnValue({ data: { count: 0, postsCount: 0, oldestLeftAt: null, oldestAgeDays: 0 } });
+    renderWithProviders(<DashboardPage />, { preloadedState: adminState });
+    expect(screen.queryByTestId("hq-leftover-card")).not.toBeInTheDocument();
+  });
+
+  it("Bosh ofis registratori — so'raladi; filial registratori va kuryer — so'rov yo'q", () => {
+    hqLeftoverSummaryMock.mockReturnValue({ data: SUMMARY });
+    const { unmount } = renderWithProviders(<DashboardPage />, {
+      preloadedState: {
+        role: { id: "registrator-1", role: "registrator", region: null, name: "registrator" },
+        user: { user: { id: "9", branch_type: "HQ" } },
+      } as never,
+    });
+    expect(hqLeftoverSummaryMock).toHaveBeenCalledWith(true);
+    expect(screen.getByTestId("hq-leftover-card")).toBeInTheDocument();
+    unmount();
+
+    hqLeftoverSummaryMock.mockClear();
+    const branch = renderWithProviders(<DashboardPage />, {
+      preloadedState: {
+        role: { id: "registrator-1", role: "registrator", region: null, name: "registrator" },
+        user: { user: { id: "8", branch_type: "REGIONAL" } },
+      } as never,
+    });
+    expect(hqLeftoverSummaryMock).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("hq-leftover-card")).not.toBeInTheDocument();
+    branch.unmount();
+
+    renderWithProviders(<DashboardPage />, { preloadedState: courierState });
+    expect(hqLeftoverSummaryMock).not.toHaveBeenCalled();
   });
 });

@@ -180,9 +180,12 @@ export const API_ENDPOINTS = {
     SCAN_ASSIGN: "orders/scan-assign", // POST courier scan-assign
     RECEIVE: "orders/receive", // POST market_operator bulk intake
     MARKETS_NEW: "orders/markets/new", // GET markets with NEW orders
-    // wTu14ux7 «Qabul va yaratish» kunlik hisobi: GET ?market_id= → { totals: { total, received, waiting }, markets[] }
+    // wTu14ux7 «Qabul va yaratish» kunlik hisobi: GET ?market_id=&start_day=&end_day= →
+    // { totals: { total, received, waiting }, markets[] } (kunsiz — bugun)
     INTAKE_PROGRESS: "orders/intake-progress",
     MARKET_NEW: (marketId: string | number) => `orders/markets/${marketId}/new`,
+    // rW9GHdyU: marketdan qabul qilinganlar — GET ?start_day=&end_day=&page=&limit= (kunsiz — bugun)
+    MARKET_RECEIVED: (marketId: string | number) => `orders/markets/${marketId}/received`,
     MARKETS_CANCELLED: "orders/markets/cancelled", // GET markets with cancelled orders
     // «Bekor qilinganlar → Topshirilgan» (2026-11-10): HQ topshirish partiyalari (1 market QR / PIN sessiyasi = 1 karta).
     MARKETS_CANCELLED_HANDOVERS: "orders/markets/cancelled/handovers", // GET ?search&start_day&end_day&page&limit
@@ -287,6 +290,16 @@ export const API_ENDPOINTS = {
     RECEIPT: (postId: string | number) => `post/${postId}/receipt`, // GET pochta cheki (HTML), ?format=80mm|a4
   },
 
+  // ── Bosh ofis qoldiqlari (Trello ZQ5cb1KC TC7/TC8) ────────────────────────
+  HQ_LEFTOVERS: {
+    // GET { count, posts_count, oldest_left_at } — superadmin, admin, Bosh ofis registratori.
+    SUMMARY: "hq-leftovers/summary",
+    // GET — filial skanerida Bosh ofisda qoldirilgan buyurtma (cheklangan javob, 404 hq_leftover_not_found).
+    SCAN: (token: string) => `hq-leftovers/scan/${encodeURIComponent(token)}`,
+    // POST — filial menejeri «Qabul qilish» (jo'natish + qabul + tarix).
+    RECEIVE: (token: string) => `hq-leftovers/scan/${encodeURIComponent(token)}/receive`,
+  },
+
   // ── Transfer batches (branch staff) — guide §8 ───────────────────────────
   BATCHES: {
     BASE: "transfer-batches", // GET list
@@ -375,6 +388,8 @@ export const API_ENDPOINTS = {
     HISTORY: "finance/history",
     // qzjTMWPb — kunlik kirim/chiqim va kun boshi/oxiri qoldig'i (rollar va doira `finance/history` bilan bir xil).
     HISTORY_DAILY: "finance/history/daily",
+    // «Bugun / Bu hafta / Bu oy» jamlari va shu oy manbalari — server hisobi (filtr va doira `finance/history` bilan bir xil).
+    HISTORY_SUMMARY: "finance/history/summary",
     HISTORY_BY_ID: (id: string | number) => `finance/history/${id}`,
     // T6 N2 — to'lovni qaytarish `{ reason }` va summasini tuzatish `{ new_amount, reason }` (faqat SUPERADMIN;
     // `:id` — to'lovning istalgan oyog'i; `Idempotency-Key` MAJBURIY; 201 yangi / 200 `idempotent: true`).

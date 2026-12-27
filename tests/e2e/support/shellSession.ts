@@ -1,4 +1,5 @@
 import { test, type Page, type Route } from "@playwright/test";
+import { historySummaryResponse } from "../../../src/test/cashboxHistorySummary";
 
 /**
  * KI-1 e2e yordamchisi: soxta sessiya + soxta API (`route.fulfill`), yozish so'rovlari taqiqlangan.
@@ -40,6 +41,11 @@ export const setupShellSession = async (
       return reply(route, { message: "e2e: yozish taqiqlangan" }, 403);
     }
     if (path in handlers) return reply(route, wrap(handlers[path]));
+    // «Asosiy kassa» davr jamlari — berilgan tarix qatorlaridan (server qoidasi bilan bir xil hisob).
+    if (path === "finance/history/summary") {
+      const history = handlers["finance/history"] as { items?: unknown[] } | undefined;
+      return reply(route, historySummaryResponse(history?.items));
+    }
     return reply(route, wrap({ items: [], meta: { page: 1, limit: 10, total: 0, totalPages: 0 } }));
   });
 

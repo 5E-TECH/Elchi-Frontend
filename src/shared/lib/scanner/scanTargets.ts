@@ -33,6 +33,11 @@ export type ScanTargetListItem = {
   icon?: LucideIcon;
   /** Berilsa — qatorda «Bekor qilish» (tanlovdan chiqarish; server amali emas). */
   onUndo?: () => void;
+  /**
+   * Qatordagi asosiy amal tugmasi (ZQ5cb1KC TC8: Bosh ofis qoldig'i — «Qabul qilish»). `onUndo` dan ustun.
+   * `busy` — so'rov yo'lda (tugma band, qayta bosilmaydi).
+   */
+  action?: { label: string; onClick: () => void; busy?: boolean };
 };
 
 export type ScanTargetMode = { value: string; label: string };

@@ -2,6 +2,7 @@ import { screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import MainCashbox from "./mainCashbox";
 import type { PaymentRow } from "./patmentHistoryTable";
+import { historyPageResponse, historySummaryResponse } from "../../../test/cashboxHistorySummary";
 import { renderWithProviders } from "../../../test/test-utils";
 
 /**
@@ -164,9 +165,8 @@ beforeEach(() => {
   window.sessionStorage.clear();
   Object.values(http).forEach((fn) => fn.mockReset());
   http.get.mockImplementation(async (url: string) => {
-    if (url === "finance/history") {
-      return { data: { statusCode: 200, message: "success", data: { items: mainRows } } };
-    }
+    if (url === "finance/history") return { data: historyPageResponse(mainRows) };
+    if (url === "finance/history/summary") return { data: historySummaryResponse(mainRows) };
     if (url === "finance/shift/current") {
       return {
         data: {

@@ -1,4 +1,4 @@
-import { queryOptions, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { hashKey, queryOptions, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { api } from "../../shared/api/api";
 import { API_ENDPOINTS } from "../../shared/api";
 import { SHIFT_CLOSE_TIMEOUT_MS, type CloseShiftAccount } from "./shiftAccountCheck";
@@ -456,6 +456,10 @@ const normalizeFinanceHistoryParams = (params?: any) => {
   };
 };
 
+/** Tarix so'rovining sahifasiz izi: ikki so'rov faqat `page` / `limit` bilan farq qilsa — bir xil. */
+const historyFilterKey = (params: unknown) =>
+  hashKey([{ ...((params ?? {}) as Record<string, unknown>), page: undefined, limit: undefined }]);
+
 /**
  * `GET finance/cashbox/user/:id` — foydalanuvchi (kuryer, market, filial) kassasi, xom javob. `useGetCashBoxById` va
  * boshqa o'quvchilar (Carrier API konsolidagi «Qabul qilinishi kerak») bitta kalit va bitta `queryFn` bilan.
@@ -598,7 +602,12 @@ export const useCashBox = () => {
     onSuccess: refreshCashbox,
   });
 
-  const useGetFinanceHistory = (params?: any, enabled: boolean = true) => {
+  /** `keepPreviousPage` — faqat sahifa / hajm almashganda oldingi sahifa ko'rinib turadi (boshqa filtrniki — yo'q). */
+  const useGetFinanceHistory = (
+    params?: any,
+    enabled: boolean = true,
+    { keepPreviousPage = false }: { keepPreviousPage?: boolean } = {},
+  ) => {
     const normalizedParams = normalizeFinanceHistoryParams(params);
 
     return useQuery({
@@ -606,6 +615,14 @@ export const useCashBox = () => {
       queryFn: () =>
         api.get(API_ENDPOINTS.FINANCE.HISTORY, { params: normalizedParams }).then((res) => res.data),
       enabled,
+      ...(keepPreviousPage
+        ? {
+            placeholderData: (previousData: any, previousQuery?: { queryKey: readonly unknown[] }) =>
+              historyFilterKey(previousQuery?.queryKey[2]) === historyFilterKey(normalizedParams)
+                ? previousData
+                : undefined,
+          }
+        : {}),
     });
   };
 

@@ -44,7 +44,13 @@
     "noMatchTitle": "Bu qidiruv bo'yicha market topilmadi",
     "noMatchDescription": "Market nomi yoki telefon raqamini tekshiring.",
     "clearSearch": "Qidiruvni tozalash",
-    "loading": "Marketlar yuklanmoqda"
+    "loading": "Marketlar yuklanmoqda",
+    "history": {
+      "columnReceived": "Qabul qilindi",
+      "columnAmount": "Qabul summasi",
+      "loadingHistory": "Qabul tarixi yuklanmoqda",
+      "sub": "{{value}} ta qabul qilindi"
+    }
   },
   "sites": {
     "cardLabel": "Tashqi saytlar",
@@ -887,7 +893,39 @@
     "duplicatePhoneBadge": "Takroriy raqam",
     "receiveClosedTitle": "Bugungi qabul vaqti tugadi ({{time}})",
     "receiveClosedReopens": "Yangi buyurtmalarni qabul qilish {{time}} da, kun almashganda ochiladi.",
-    "receiveClosedBody": "Yangi buyurtmalarni qabul qilish kun almashganda ochiladi."
+    "receiveClosedBody": "Yangi buyurtmalarni qabul qilish kun almashganda ochiladi.",
+    "tabs": {
+      "label": "Buyurtmalar holati",
+      "waiting": "Kutyapti",
+      "received": "Qabul qilingan"
+    },
+    "dateLabel": "Qabul qilingan kun",
+    "received": {
+      "cardLabel": "{{market}} — qabul qilingan buyurtmalar",
+      "marketCardLabel": "Qabul qilingan buyurtmalar",
+      "tableLabel": "Qabul qilingan buyurtmalar",
+      "loading": "Qabul qilingan buyurtmalar yuklanmoqda",
+      "summaryOrders": "<strong>{{value}}</strong> ta buyurtma",
+      "summaryTotal": "jami <strong>{{amount}}</strong>",
+      "columns": {
+        "order": "Buyurtma",
+        "customer": "Mijoz",
+        "location": "Tuman / viloyat",
+        "received": "Qabul qilindi",
+        "status": "Hozirgi holati",
+        "amount": "Summa"
+      },
+      "cardReceived": "Qabul: {{time}} · {{name}}",
+      "bySystem": "Tizim",
+      "byUnknown": "Xodim №{{id}}",
+      "openOrder": "№{{id}} ni ochish",
+      "emptyTodayTitle": "Bugun hali buyurtma qabul qilinmagan",
+      "emptyTodayDescription": "Oldingi kunlarni ko'rish uchun yuqoridan sanani tanlang.",
+      "emptyTitle": "Bu sanada buyurtma qabul qilinmagan",
+      "emptyDescription": "Boshqa kun yoki oraliqni tanlang.",
+      "backToToday": "Bugunga qaytish",
+      "pagination": "{{from}}–{{to}} / {{total}} ta buyurtma"
+    }
   },
   "orderQr": {
     "title": "QR kod",

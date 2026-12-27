@@ -6,9 +6,10 @@ import { isPassThroughRow } from "./passThrough";
  * «ASOSIY KASSA» HISOBLARI — sahifadagi davr kartalari («Bugun / Bu hafta / Bu oy»), «Pul qayerdan keldi,
  * qayerga ketdi» bloki va «Kassa balansi» grafigi (kun oxiridagi qoldiq) uchun sof funksiyalar.
  *
- * Davr hisobi eski sahifadagi bilan AYNAN bir xil (`mainCashbox.tsx` v1, `filteredIncome` / `weeklyStats` /
- * `monthlyStats`): sana — `payment_date` → `createdAt` → `created_at`, brauzerning mahalliy (Toshkent) kuni;
- * hafta dushanbadan, oy 1-kunidan; summa `|amount|`, yo'nalish `operation_type` (income | expense).
+ * Davr va manba JAMLARI serverda hisoblanadi (`entities/payments/financeHistorySummary`, 2026-12-24) — qoidasi eski
+ * brauzer hisobi bilan AYNAN bir xil: sana — `payment_date` → `createdAt`, Toshkent kuni; hafta dushanbadan, oy
+ * 1-kunidan; summa `|amount|`, yo'nalish `operation_type`. O'sha eski hisob testlarda namuna bo'lib qolgan
+ * (`src/test/cashboxHistorySummary.ts`).
  */
 
 export type PeriodKey = "today" | "week" | "month";
@@ -68,46 +69,11 @@ export const buildRangeStart = (type: PeriodKey, now: Date = new Date()) => {
   return toIsoDate(new Date(today.getFullYear(), today.getMonth(), 1));
 };
 
-/** Kirim / chiqim yig'indisi (`|amount|`, `operation_type` bo'yicha). O'tkazma izi (`pass_through`) kirmaydi. */
-export const summarizeHistory = (items: readonly PaymentRow[] = []): FlowTotals =>
-  items.reduce(
-    (accumulator, item) => {
-      if (isPassThroughRow(item)) return accumulator;
-      const amount = Math.abs(toNumber(item.amount));
-      if (item.operation_type === "income") accumulator.income += amount;
-      else if (item.operation_type === "expense") accumulator.expense += amount;
-      return accumulator;
-    },
-    { income: 0, expense: 0 },
-  );
-
-const hasValidDate = (row: PaymentRow) => {
-  const rawDate = rowDateValue(row);
-  if (!rawDate) return false;
-  return Number.isFinite(new Date(rawDate).getTime());
-};
-
-/** `fromDate` dan bugungacha (ikkala chet ham kiradi) bo'lgan qatorlar — eski `filterByRange`. */
-export const filterRowsFrom = (rows: readonly PaymentRow[], fromDate: string, now: Date = new Date()) => {
-  const todayEnd = toIsoDate(now);
-  return rows.filter((row) => {
-    if (!hasValidDate(row)) return false;
-    const isoDate = toIsoDate(new Date(rowDateValue(row)));
-    return isoDate >= fromDate && isoDate <= todayEnd;
-  });
-};
-
-/** «Bugun / Bu hafta / Bu oy» — har biri kirim, chiqim va sana oralig'i bilan. */
-export const computePeriodStats = (
-  rows: readonly PaymentRow[],
-  now: Date = new Date(),
-): Record<PeriodKey, PeriodStats> => {
+/** «Bugun / Bu hafta / Bu oy» oraliqlari (bugungacha), jamlarsiz — server javobi (`history/summary`) kelguncha. */
+export const blankPeriods = (now: Date = new Date()): Record<PeriodKey, PeriodStats> => {
   const to = toIsoDate(now);
-  const stats = (key: PeriodKey): PeriodStats => {
-    const from = buildRangeStart(key, now);
-    return { ...summarizeHistory(filterRowsFrom(rows, from, now)), from, to };
-  };
-  return { today: stats("today"), week: stats("week"), month: stats("month") };
+  const blank = (key: PeriodKey): PeriodStats => ({ income: 0, expense: 0, from: buildRangeStart(key, now), to });
+  return { today: blank("today"), week: blank("week"), month: blank("month") };
 };
 
 export type SourceBucket = {
@@ -115,6 +81,20 @@ export type SourceBucket = {
   amount: number;
   /** Ulush, 0…100 (yo'nalish jamidan). */
   share: number;
+};
+
+/**
+ * Manba summalari → ulushli qatorlar (kamayish tartibida; nol summa chizilmaydi). Ulush — shu yo'nalish jamidan.
+ * Server hisobi (`history/summary` → `monthSources`) ham, qatorlardan yig'ilgani (`groupBySource`) ham shu yerdan.
+ */
+export const toSourceBuckets = (
+  sources: readonly { sourceType: string; amount: number }[],
+): SourceBucket[] => {
+  const total = sources.reduce((sum, { amount }) => sum + amount, 0);
+  return sources
+    .filter(({ amount }) => amount > 0)
+    .map(({ sourceType, amount }) => ({ sourceType, amount, share: total > 0 ? (amount / total) * 100 : 0 }))
+    .sort((a, b) => b.amount - a.amount);
 };
 
 /**
@@ -129,11 +109,7 @@ export const groupBySource = (rows: readonly PaymentRow[], operation: "income" |
     const key = String(row.source_type ?? "").trim().toLowerCase() || "unknown";
     totals.set(key, (totals.get(key) ?? 0) + Math.abs(toNumber(row.amount)));
   }
-  const total = [...totals.values()].reduce((sum, value) => sum + value, 0);
-  return [...totals.entries()]
-    .filter(([, amount]) => amount > 0)
-    .map(([sourceType, amount]) => ({ sourceType, amount, share: total > 0 ? (amount / total) * 100 : 0 }))
-    .sort((a, b) => b.amount - a.amount);
+  return toSourceBuckets([...totals.entries()].map(([sourceType, amount]) => ({ sourceType, amount })));
 };
 
 export type DailyBalancePoint = {

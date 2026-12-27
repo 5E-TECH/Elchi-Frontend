@@ -376,5 +376,30 @@
     "unknown": "sababi aniqlanmadi",
     "returned_to_sender": "jo'natuvchiga qaytarilgan",
     "sender_unknown": "kim jo'natgani topilmadi"
+  },
+  "hqLeftover": {
+    "title": "Bosh ofisda skanerlanmay qolgan",
+    "line": "Bu buyurtma Bosh ofisda skanerlanmay qolgan (Pochta №{{postNo}})",
+    "lineNoPost": "Bu buyurtma Bosh ofisda skanerlanmay qolgan",
+    "otherRegion": "Tegishli viloyat: {{region}} — bu filial qabul qila olmaydi",
+    "otherRegionUnknown": "Buyurtma boshqa viloyatga tegishli — bu filial qabul qila olmaydi",
+    "managerOnly": "Qabul qilishni filial menejeri bajaradi",
+    "notFound": "Bu buyurtma endi Bosh ofis qoldiqlari orasida yo'q — sahifani yangilab, qayta skanerlang",
+    "receive": "Qabul qilish",
+    "receiving": "Qabul qilinmoqda…",
+    "received": "{{ref}} filialga qabul qilindi",
+    "dispatchedOnly": "{{ref}} filialga jo'natildi — kiruvchi pochtadan qabul qiling",
+    "receiveFailed": "Qabul qilib bo'lmadi",
+    "dashboard": {
+      "title": "Bosh ofisda qolib ketganlar",
+      "count_one": "{{value}} ta buyurtma",
+      "count_other": "{{value}} ta buyurtma",
+      "posts_one": "{{value}} ta pochtada",
+      "posts_other": "{{value}} ta pochtada",
+      "since_one": "eng eskisi {{value}} kundan beri",
+      "since_other": "eng eskisi {{value}} kundan beri",
+      "hint": "Pochta jo'natilganda sabab bilan qoldirilgan va hali jo'natilmagan buyurtmalar",
+      "open": "Pochtalarni ochish"
+    }
   }
 }

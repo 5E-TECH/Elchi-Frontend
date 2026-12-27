@@ -19,6 +19,8 @@ const sendableMock = vi.fn();
 const refusedMock = vi.fn();
 const cancelledMock = vi.fn();
 const invalidateMock = vi.fn();
+const hqLeftoverScanMock = vi.fn();
+const hqLeftoverReceiveMock = vi.fn();
 
 const camera = vi.hoisted(() => ({
   onDecode: null as null | ((value: string) => void),
@@ -66,6 +68,13 @@ vi.mock("./lib/scanResource", async (importOriginal) => ({
     invalidateMock();
     return Promise.resolve();
   },
+}));
+
+// ZQ5cb1KC TC8: Bosh ofis qoldig'i so'rovlari (sukut — qoldiq emas, 404).
+vi.mock("../../features/hq-leftover", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../features/hq-leftover")>()),
+  fetchHqLeftoverScan: (...args: unknown[]) => hqLeftoverScanMock(...args),
+  receiveHqLeftover: (...args: unknown[]) => hqLeftoverReceiveMock(...args),
 }));
 
 // Kadr yorqinligi o'lchanmaydi (jsdom'da canvas yo'q — «getContext not implemented» shovqini).
@@ -160,6 +169,12 @@ beforeEach(() => {
   refusedMock.mockReset();
   cancelledMock.mockReset();
   invalidateMock.mockReset();
+  hqLeftoverScanMock.mockReset().mockRejectedValue(
+    Object.assign(new Error("Not Found"), {
+      response: { status: 404, data: { statusCode: 404, data: { reason: "hq_leftover_not_found" } } },
+    }),
+  );
+  hqLeftoverReceiveMock.mockReset();
   camera.onDecode = null;
   camera.state = { ...camera.state, isStarting: false, hasTorch: false, cameraErrorKind: null, cameraUnavailable: false };
   window.localStorage.clear();
@@ -1615,6 +1630,100 @@ describe("ScanPage — menejer «Pochtadan qabul» (telefon, 2026-11-07)", () =>
     expect(screen.queryByText(/№EL-100405/)).not.toBeInTheDocument();
     expect(patchSpy).not.toHaveBeenCalled();
     expect(navigateMock).not.toHaveBeenCalled();
+  });
+
+  describe("Bosh ofisda skanerlanmay qolgan (ZQ5cb1KC TC8)", () => {
+    const FOREIGN = () =>
+      Object.assign(new Error("Forbidden"), {
+        response: {
+          status: 403,
+          data: { statusCode: 403, message: "backend matni", data: { reason: "order_not_in_your_branch" } },
+        },
+      });
+    const LEFTOVER = {
+      orderId: "417",
+      orderNumber: "EL-100417",
+      hqPostId: "73",
+      regionName: "Xorazm",
+      regionMatch: true,
+      canReceive: true,
+    };
+
+    it("viloyat mos — «Bosh ofisda skanerlanmay qolgan (Pochta №73)» va «Qabul qilish» tugmasi; bosilsa qabul", async () => {
+      const user = userEvent.setup();
+      fetchMock.mockRejectedValueOnce(FOREIGN());
+      hqLeftoverScanMock.mockResolvedValueOnce(LEFTOVER);
+      hqLeftoverReceiveMock.mockResolvedValueOnce({ ...LEFTOVER, received: true, receiveError: null });
+      renderScan("manager", { branchType: "REGIONAL", mode: "branchReceive" });
+
+      await enterManual(user, TOKEN, "Qabul qilish");
+
+      // Qatorda ham, skan natijasi xabarida ham.
+      expect(await screen.findAllByText("Bu buyurtma Bosh ofisda skanerlanmay qolgan (Pochta №73)")).not.toHaveLength(0);
+      expect(screen.getByText("№EL-100417 · Bosh ofisda skanerlanmay qolgan")).toBeInTheDocument();
+      expect(hqLeftoverScanMock).toHaveBeenCalledWith(TOKEN);
+      // Avtomatik qabul yo'q — xodim posilkani ko'rib tasdiqlaydi.
+      expect(hqLeftoverReceiveMock).not.toHaveBeenCalled();
+      expect(screen.queryByText("Bu buyurtma sizning filialingizda emas")).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: "Qabul qilish" }));
+
+      await waitFor(() => expect(hqLeftoverReceiveMock).toHaveBeenCalledWith(TOKEN));
+      await waitFor(() =>
+        expect(feedbackMock).toHaveBeenCalledWith("success", "№EL-100417 filialga qabul qilindi", "manual", {
+          voice: "received",
+        }),
+      );
+      expect(screen.queryByRole("button", { name: "Qabul qilish" })).not.toBeInTheDocument();
+    });
+
+    it("boshqa viloyat — qaysi viloyatga tegishli ekani, «Qabul qilish» yo'q", async () => {
+      const user = userEvent.setup();
+      fetchMock.mockRejectedValueOnce(FOREIGN());
+      hqLeftoverScanMock.mockResolvedValueOnce({ ...LEFTOVER, regionMatch: false, canReceive: false });
+      renderScan("manager", { branchType: "REGIONAL", mode: "branchReceive" });
+
+      await enterManual(user, TOKEN, "Qabul qilish");
+
+      expect(
+        await screen.findAllByText(
+          "Bu buyurtma Bosh ofisda skanerlanmay qolgan (Pochta №73). Tegishli viloyat: Xorazm — bu filial qabul qila olmaydi",
+        ),
+      ).not.toHaveLength(0);
+      expect(screen.queryByRole("button", { name: "Qabul qilish" })).not.toBeInTheDocument();
+      expect(hqLeftoverReceiveMock).not.toHaveBeenCalled();
+    });
+
+    it("«Qabul qilish» rad etilsa (boshqa viloyat 409) — lokal matn bilan xato qatori", async () => {
+      const user = userEvent.setup();
+      fetchMock.mockRejectedValueOnce(FOREIGN());
+      hqLeftoverScanMock.mockResolvedValueOnce(LEFTOVER);
+      hqLeftoverReceiveMock.mockRejectedValueOnce(
+        Object.assign(new Error("Conflict"), {
+          response: {
+            status: 409,
+            data: {
+              statusCode: 409,
+              message: "backend matni",
+              data: { reason: "hq_leftover_other_region", details: { region: { id: "13", name: "Navoiy" } } },
+            },
+          },
+        }),
+      );
+      renderScan("manager", { branchType: "REGIONAL", mode: "branchReceive" });
+
+      await enterManual(user, TOKEN, "Qabul qilish");
+      await user.click(await screen.findByRole("button", { name: "Qabul qilish" }));
+
+      await waitFor(() =>
+        expect(feedbackMock).toHaveBeenCalledWith(
+          "error",
+          "Tegishli viloyat: Navoiy — bu filial qabul qila olmaydi",
+          "manual",
+        ),
+      );
+      expect(screen.queryByText("backend matni")).not.toBeInTheDocument();
+    });
   });
 
   it("qabul 403 post_receive_manager_only (#621) — lokal matn, backend matni emas", async () => {

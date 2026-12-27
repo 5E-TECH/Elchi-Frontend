@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { extractIntakeProgress, intakeProgressForMarket, liveMarketProgress } from "./intakeProgress";
-import { sumTodayMarkets, withIntakeProgress, type TodayMarketRow } from "./todayMarkets";
+import { intakeHistoryRows, sumTodayMarkets, withIntakeProgress, type TodayMarketRow } from "./todayMarkets";
 
 /** wTu14ux7 — «Qabul va yaratish» kunlik hisobi: javobni o'qish, ro'yxat bilan birlashtirish, sarlavha soni. */
 const BODY = {
@@ -10,7 +10,7 @@ const BODY = {
     totals: { total: 12, received: 8, waiting: 4 },
     markets: [
       { market_id: "37", total: 10, received: 6, waiting: 4, market: { id: "37", name: " TEST market ", phone_number: "+998901112233" } },
-      { market_id: 16, total: 2, received: 2, waiting: 0, market: null },
+      { market_id: 16, total: 2, received: 2, waiting: 0, received_amount: "450000", market: null },
     ],
   },
 };
@@ -29,8 +29,8 @@ describe("extractIntakeProgress", () => {
       businessDay: "2026-12-01",
       totals: { total: 12, received: 8, waiting: 4 },
       markets: [
-        { market_id: "37", total: 10, received: 6, waiting: 4, name: "TEST market", phone_number: "+998901112233" },
-        { market_id: "16", total: 2, received: 2, waiting: 0, name: "—", phone_number: "" },
+        { market_id: "37", total: 10, received: 6, waiting: 4, name: "TEST market", phone_number: "+998901112233", received_amount: 0 },
+        { market_id: "16", total: 2, received: 2, waiting: 0, name: "—", phone_number: "", received_amount: 450000 },
       ],
     });
     // O'ramsiz ham.
@@ -94,5 +94,23 @@ describe("withIntakeProgress / sumTodayMarkets", () => {
     const rows = withIntakeProgress([row("37", 4, 500)], null);
     expect(rows).toEqual([row("37", 4, 500)]);
     expect(sumTodayMarkets(rows)).toEqual({ markets: 1, orders: 4, amount: 500 });
+  });
+});
+
+describe("intakeHistoryRows (rW9GHdyU)", () => {
+  it("⭐ faqat qabul qilingani bor marketlar: son va summa — qabul qilinganlarniki", () => {
+    const progress = extractIntakeProgress({
+      data: {
+        totals: { received: 5, waiting: 9 },
+        markets: [
+          { market_id: "1", received: 5, waiting: 2, received_amount: 700000, market: { name: "A" } },
+          { market_id: "2", received: 0, waiting: 7, received_amount: 0, market: { name: "B" } },
+        ],
+      },
+    });
+    const rows = intakeHistoryRows(progress);
+    expect(rows).toEqual([{ market_id: "1", name: "A", phone_number: "", orders_count: 5, total_price_sum: 700000 }]);
+    expect(sumTodayMarkets(rows)).toEqual({ markets: 1, orders: 5, amount: 700000 });
+    expect(intakeHistoryRows(null)).toEqual([]);
   });
 });
